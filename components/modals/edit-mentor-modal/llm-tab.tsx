@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import {
   AgentLLMTab,
   AgentSettingsProvider,
+  type DeepPartial,
   type LLMTabLabels,
 } from '@iblai/iblai-js/web-containers/next';
 
@@ -60,7 +61,9 @@ export function LLMTab({ showConfigurationHeader = true }: Props) {
   // Every slot has a next-intl key already shipped in all four locales, so the
   // tab reads identically to before in every language. Parameterised slots are
   // functions on the SDK side and ICU messages on the OS side.
-  const labels: LLMTabLabels = {
+  // `inChatModelChange` is left out: the OS has no strings for its description
+  // and aria label, so the SDK's own translated defaults fill that slot.
+  const labels: DeepPartial<LLMTabLabels> = {
     header: {
       title: t('llmConfiguration'),
       description: t('configureLanguageModelSettings'),
