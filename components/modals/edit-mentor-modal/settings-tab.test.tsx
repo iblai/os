@@ -15,6 +15,8 @@ const mockGetMentorId = vi.fn();
 const mockCloseEditMentorModal = vi.fn();
 const mockNavigateToMentor = vi.fn();
 const mockUseUsername = vi.fn();
+const mockUseCurrentTenant = vi.fn();
+const mockCheckRbacPermission = vi.fn();
 const mockEnableRBAC = vi.fn();
 const mockExecuteWithTrialCheck = vi.fn();
 const mockDispatch = vi.fn();
@@ -51,6 +53,11 @@ vi.mock('@/hooks/user-navigate', () => ({
 
 vi.mock('@/hooks/use-user', () => ({
   useUsername: () => mockUseUsername(),
+  useCurrentTenant: () => mockUseCurrentTenant(),
+}));
+
+vi.mock('@/hoc/withPermissions', () => ({
+  checkRbacPermission: (...args: unknown[]) => mockCheckRbacPermission(...args),
 }));
 
 vi.mock('@/hooks/user-user-actions', () => ({
@@ -138,6 +145,10 @@ describe('SettingsTab', () => {
     });
     mockGetMentorId.mockReturnValue(null);
     mockUseUsername.mockReturnValue('jane');
+    mockUseCurrentTenant.mockReturnValue({
+      currentTenant: { key: 'acme', enable_monetization: true },
+    });
+    mockCheckRbacPermission.mockReturnValue(true);
     mockEnableRBAC.mockReturnValue(false);
     mockUseGetUserTenantsQuery.mockReturnValue({
       data: [
@@ -388,6 +399,33 @@ describe('SettingsTab', () => {
         expect(prefix, locale).toBe(prefix.trim());
         expect(prefix, locale).not.toContain('{name}');
       }
+    });
+  });
+
+  describe('Monetization sub-tab', () => {
+    it('is offered when the tenant sells and the user can sell items', () => {
+      render(<SettingsTab />);
+      expect(tabProps().monetization).toEqual({
+        authURL: expect.any(String),
+      });
+      expect(mockCheckRbacPermission).toHaveBeenCalledWith(
+        mockRbacPermissions,
+        '/platforms/acme/#can_sell_items',
+      );
+    });
+
+    it('is withheld when the user cannot sell items', () => {
+      mockCheckRbacPermission.mockReturnValue(false);
+      render(<SettingsTab />);
+      expect(tabProps().monetization).toBeUndefined();
+    });
+
+    it('is withheld when the tenant has monetization off', () => {
+      mockUseCurrentTenant.mockReturnValue({
+        currentTenant: { key: 'acme', enable_monetization: false },
+      });
+      render(<SettingsTab />);
+      expect(tabProps().monetization).toBeUndefined();
     });
   });
 
