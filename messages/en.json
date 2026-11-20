@@ -771,6 +771,9 @@
     "configurations": "Configurations",
     "integrations": "Integrations",
     "runtime": "Runtime",
+    "finance": "Finance",
+    "monetization": "Monetization",
+    "cost": "Cost",
     "changeLanguage": "Change language"
   },
   "headerProfileButton": {
@@ -2278,5 +2281,13 @@
     "agentsContent": "Browse the agents available to you, and create or manage your own, from the Agents menu.",
     "accountTitle": "Manage your organization",
     "accountContent": "Invite people, manage users and groups, connect integrations, and change advanced settings from the tools at the bottom of the sidebar."
+  },
+  "editMentorMonetizationTab": {
+    "title": "Monetization",
+    "description": "Put this agent behind a paywall and manage its prices."
+  },
+  "editMentorCostTab": {
+    "title": "Cost",
+    "description": "Track spend, token usage and traces for this agent."
   }
 }

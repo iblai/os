@@ -88,6 +88,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/use-user', () => ({
   useIsAdmin: () => mockIsAdmin,
   useUsername: () => 'testuser',
+  useCurrentTenant: () => ({
+    currentTenant: { key: 'acme', enable_monetization: true },
+  }),
 }));
 
 vi.mock('@/hooks/use-user-type', () => ({
@@ -259,6 +262,10 @@ vi.mock('../tabs', () => ({
   ),
   LtiTab: () => <div data-testid="lti-tab">LTI Tab</div>,
   AnalyticsTab: () => <div data-testid="analytics-tab">Analytics Tab</div>,
+  MonetizationTab: () => (
+    <div data-testid="monetization-tab">Monetization Tab</div>
+  ),
+  CostTab: () => <div data-testid="cost-tab">Cost Tab</div>,
 }));
 
 vi.mock('../tabs/datasets-tab/agent-datasets-tab', () => ({

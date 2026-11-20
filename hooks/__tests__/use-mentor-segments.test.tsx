@@ -70,9 +70,11 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
   },
 }));
 
+const mockCurrentTenant = vi.fn();
 vi.mock('@/hooks/use-user', () => ({
   useIsAdmin: () => mockIsAdmin(),
   useUsername: () => mockUsername(),
+  useCurrentTenant: () => ({ currentTenant: mockCurrentTenant() }),
 }));
 
 vi.mock('@/hooks/use-user-type', () => ({
@@ -141,6 +143,10 @@ const setupDefaults = () => {
   mockGetMentorId.mockReturnValue(undefined);
   mockIsAdmin.mockReturnValue(true);
   mockUsername.mockReturnValue('alice');
+  mockCurrentTenant.mockReturnValue({
+    key: 'custom-tenant',
+    enable_monetization: true,
+  });
   mockRbacPermissions.mockReturnValue({});
   mockIsUserTypeAllowed.mockImplementation((s) =>
     s.userTypes.includes(UserType.ADMIN),
@@ -167,18 +173,56 @@ describe('useMentorSegments', () => {
     setupDefaults();
   });
 
-  it('returns the canonical 26 mentor segments unfiltered', () => {
+  it('returns the canonical 28 mentor segments unfiltered', () => {
     const { result } = renderHook(() => useMentorSegments());
     expect(result.current.segments).toBe(MENTOR_SEGMENTS);
     // 17 original + Voice + Screen Share (feat/mentor/1763) + Tasks
     // (feat/mentor/715) + LTI + Analytics hub (feat/2040) + Human Support + Grader
-    // (feat/2081) + Evals (feat/1178) + Billing / spend caps (feat/2286).
-    expect(MENTOR_SEGMENTS).toHaveLength(26);
+    // (feat/2081) + Evals (feat/1178) + Billing / spend caps (feat/2286)
+    // + Monetization + Cost (Finance category).
+    expect(MENTOR_SEGMENTS).toHaveLength(28);
   });
 
-  it('places the Billing (spend caps) segment right after LLM', () => {
-    const llmIndex = MENTOR_SEGMENTS.findIndex((s) => s.label === 'LLM');
-    expect(MENTOR_SEGMENTS[llmIndex + 1]?.label).toBe('Billing');
+  it('groups Monetization, Billing and Cost under Finance, in that order', () => {
+    const finance = MENTOR_SEGMENTS.filter(
+      (s) => s.navCategory === 'finance',
+    ).map((s) => s.label);
+    expect(finance).toEqual(['Monetization', 'Billing', 'Cost']);
+  });
+
+  describe('Monetization segment gating', () => {
+    const labels = () =>
+      renderHook(() => useMentorSegments()).result.current.filteredSegments.map(
+        (s) => s.label,
+      );
+
+    it('shows Monetization and Cost to an admin who can sell', () => {
+      expect(labels()).toEqual(
+        expect.arrayContaining(['Monetization', 'Billing', 'Cost']),
+      );
+      expect(mockCheckRbacPermission).toHaveBeenCalledWith(
+        expect.anything(),
+        '/platforms/custom-tenant/#can_sell_items',
+      );
+    });
+
+    it('hides Monetization when the tenant has monetization off', () => {
+      mockCurrentTenant.mockReturnValue({
+        key: 'custom-tenant',
+        enable_monetization: false,
+      });
+      expect(labels()).not.toContain('Monetization');
+      expect(labels()).toContain('Cost');
+    });
+
+    it('hides Monetization when can_sell_items is denied', () => {
+      mockCheckRbacPermission.mockImplementation(
+        (_perms: unknown, resource: string) =>
+          !resource.includes('can_sell_items'),
+      );
+      expect(labels()).not.toContain('Monetization');
+      expect(labels()).toContain('Billing');
+    });
   });
 
   it('places the Sandbox segment right after Settings', () => {

@@ -11,7 +11,7 @@ import {
 import { chatPrivacyApiSlice } from '@iblai/iblai-js/data-layer';
 
 import { useNavigate } from '@/hooks/user-navigate';
-import { useCurrentTenant, useUsername } from '@/hooks/use-user';
+import { useUsername } from '@/hooks/use-user';
 import { useShowFreeTrialDialog } from '@/hooks/user-user-actions';
 import { config } from '@/lib/config';
 import {
@@ -20,7 +20,6 @@ import {
   MODALS,
 } from '@/lib/constants';
 import { selectRbacPermissions } from '@/features/rbac/rbac-slice';
-import { checkRbacPermission } from '@/hoc/withPermissions';
 import { useAppDispatch, useAppSelector } from '@/lib/hooks';
 import { useGetUserTenantsQuery } from '@/features/tenants/api-slice';
 import { TenantKeyMentorIdParams } from '@/lib/types';
@@ -58,16 +57,6 @@ export function SettingsTab() {
   const { executeWithTrialCheck } = useShowFreeTrialDialog();
   const { data: tenants, isLoading: isLoadingTenants } =
     useGetUserTenantsQuery();
-  const { currentTenant } = useCurrentTenant();
-
-  // Same gate as the sidebar's Monetization entry: the tenant sells and the
-  // user may sell items on it.
-  const canMonetize =
-    !!currentTenant?.enable_monetization &&
-    checkRbacPermission(
-      rbacPermissions,
-      `/platforms/${currentTenant?.key ?? tenantKey}/#can_sell_items`,
-    );
 
   const activeMentorId = getMentorId() ?? mentorId;
 
@@ -332,7 +321,6 @@ export function SettingsTab() {
         onSuccessfulDelete={handleSuccessfulDelete}
         onSuccessfulCopy={handleSuccessfulCopy}
         labels={labels}
-        monetization={canMonetize ? { authURL: config.authUrl() } : undefined}
       />
     </AgentSettingsProvider>
   );

@@ -35,6 +35,8 @@ import {
   HumanSupportTab,
   LtiTab,
   AnalyticsTab,
+  MonetizationTab,
+  CostTab,
 } from './tabs';
 import { useNavigate } from '@/hooks/user-navigate';
 import { MODALS } from '@/lib/constants';
@@ -76,6 +78,8 @@ export const EDIT_MENTOR_TAB_COMPONENTS: Record<string, ReactNode> = {
   [MODALS.EDIT_MENTOR.tabs.access]: <AccessTab />,
   [MODALS.EDIT_MENTOR.tabs.llm]: <LLMTab />,
   [MODALS.EDIT_MENTOR.tabs.spend_caps]: <SpendCapsTab />,
+  [MODALS.EDIT_MENTOR.tabs.monetization]: <MonetizationTab />,
+  [MODALS.EDIT_MENTOR.tabs.cost]: <CostTab />,
   [MODALS.EDIT_MENTOR.tabs.prompts]: <PromptsTab />,
   [MODALS.EDIT_MENTOR.tabs.skills]: <SkillsTab />,
   [MODALS.EDIT_MENTOR.tabs.grader]: <GraderTab />,
@@ -262,6 +266,10 @@ export function EditMentorModal({ isOpen, onClose }: Props) {
   // Drop the category strip entirely when only one bucket has items —
   // no point in showing a single pill above the segment list.
   const showCategoryStrip = visibleCategories.length > 1;
+  // Three pills share one row; a fourth (Finance) doesn't fit the 320px
+  // sidebar at a readable size, so four or more wrap into a 2-column grid.
+  const categoryColumns =
+    visibleCategories.length > 3 ? 2 : visibleCategories.length;
 
   return (
     /*
@@ -365,7 +373,7 @@ export function EditMentorModal({ isOpen, onClose }: Props) {
                         aria-label={t('agentSettingsCategories')}
                         className="mb-2 box-border grid h-auto w-full gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-800"
                         style={{
-                          gridTemplateColumns: `repeat(${visibleCategories.length}, minmax(0, 1fr))`,
+                          gridTemplateColumns: `repeat(${categoryColumns}, minmax(0, 1fr))`,
                         }}
                       >
                         {visibleCategories.map((category) => {
@@ -442,7 +450,7 @@ export function EditMentorModal({ isOpen, onClose }: Props) {
                       aria-label={t('agentSettingsCategories')}
                       className="mx-3 mt-2 box-border grid h-auto w-[calc(100%-1.5rem)] gap-1 rounded-lg bg-gray-100 p-1"
                       style={{
-                        gridTemplateColumns: `repeat(${visibleCategories.length}, minmax(0, 1fr))`,
+                        gridTemplateColumns: `repeat(${categoryColumns}, minmax(0, 1fr))`,
                       }}
                     >
                       {visibleCategories.map((category) => {

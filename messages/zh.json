@@ -771,6 +771,9 @@
     "configurations": "配置",
     "integrations": "集成",
     "runtime": "运行时",
+    "finance": "财务",
+    "monetization": "变现",
+    "cost": "成本",
     "changeLanguage": "切换语言"
   },
   "headerProfileButton": {
@@ -2278,5 +2281,13 @@
     "agentsContent": "在“智能体”菜单中浏览可用的智能体，或创建和管理你自己的智能体。",
     "accountTitle": "管理你的组织",
     "accountContent": "使用侧边栏底部的工具邀请成员、管理用户和群组、连接集成以及更改高级设置。"
+  },
+  "editMentorMonetizationTab": {
+    "title": "变现",
+    "description": "为此智能体设置付费墙并管理价格。"
+  },
+  "editMentorCostTab": {
+    "title": "成本",
+    "description": "跟踪此智能体的花费、令牌使用量和追踪记录。"
   }
 }
