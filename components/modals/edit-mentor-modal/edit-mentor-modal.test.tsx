@@ -86,6 +86,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/use-user', () => ({
   useIsAdmin: () => mockIsAdmin,
   useUsername: () => 'testuser',
+  useCurrentTenant: () => ({
+    currentTenant: { key: 'acme', enable_monetization: true },
+  }),
 }));
 
 vi.mock('@/hooks/use-user-type', () => ({
@@ -220,6 +223,10 @@ vi.mock('./tabs', () => ({
   ),
   LtiTab: () => <div data-testid="lti-tab">LTI Tab</div>,
   AnalyticsTab: () => <div data-testid="analytics-tab">Analytics Tab</div>,
+  MonetizationTab: () => (
+    <div data-testid="monetization-tab">Monetization Tab</div>
+  ),
+  CostTab: () => <div data-testid="cost-tab">Cost Tab</div>,
 }));
 
 vi.mock('./tabs/datasets-tab/agent-datasets-tab', () => ({
@@ -874,7 +881,6 @@ describe('EditMentorModal', () => {
       {
         tabs: [
           MODALS.EDIT_MENTOR.tabs.access,
-          MODALS.EDIT_MENTOR.tabs.spend_caps,
           MODALS.EDIT_MENTOR.tabs.safety,
           MODALS.EDIT_MENTOR.tabs.disclaimer,
         ],
@@ -891,6 +897,14 @@ describe('EditMentorModal', () => {
       // Activity
       {
         tabs: [MODALS.EDIT_MENTOR.tabs.memory, MODALS.EDIT_MENTOR.tabs.history],
+      },
+      // Finance (Billing moved here from Policies)
+      {
+        tabs: [
+          MODALS.EDIT_MENTOR.tabs.monetization,
+          MODALS.EDIT_MENTOR.tabs.spend_caps,
+          MODALS.EDIT_MENTOR.tabs.cost,
+        ],
       },
     ];
 

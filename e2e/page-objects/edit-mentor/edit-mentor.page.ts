@@ -38,7 +38,7 @@ import { SafetyTab } from './safety.tab';
  */
 const TAB_CATEGORY: Record<
   string,
-  'Setup' | 'Policies' | 'Integrations' | 'Activity'
+  'Setup' | 'Policies' | 'Integrations' | 'Activity' | 'Finance'
 > = {
   // Setup
   Settings: 'Setup',
@@ -51,7 +51,6 @@ const TAB_CATEGORY: Record<
   Screen: 'Setup',
   // Policies
   Access: 'Policies',
-  Billing: 'Policies',
   Privacy: 'Policies',
   Safety: 'Policies',
   Disclaimers: 'Policies',
@@ -72,6 +71,10 @@ const TAB_CATEGORY: Record<
   Audit: 'Activity',
   Evals: 'Activity',
   Analytics: 'Activity',
+  // Finance
+  Monetization: 'Finance',
+  Billing: 'Finance',
+  Cost: 'Finance',
 };
 
 export class EditMentorPage {

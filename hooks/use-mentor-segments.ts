@@ -29,6 +29,8 @@ import {
   MonitorPlay,
   LineChart,
   CircleDollarSign,
+  Coins,
+  Receipt,
   type LucideIcon,
 } from 'lucide-react';
 import { MentorVisibilityEnum } from '@iblai/iblai-api';
@@ -44,7 +46,7 @@ import { rbacPermissionToDisplay } from '@/hoc/utils';
 import { checkRbacPermission } from '@/hoc/withPermissions';
 import { selectRbacPermissions } from '@/features/rbac/rbac-slice';
 import { useAppSelector } from '@/lib/hooks';
-import { useIsAdmin, useUsername } from '@/hooks/use-user';
+import { useCurrentTenant, useIsAdmin, useUsername } from '@/hooks/use-user';
 import { useUserType } from '@/hooks/use-user-type';
 import { useNavigate } from '@/hooks/user-navigate';
 import { config } from '@/lib/config';
@@ -79,6 +81,11 @@ export type MentorSegmentConfigFlags = {
    * when the type cannot be determined (see `resolveIsBaseAgentMentor`).
    */
   isBaseAgent: boolean;
+  /**
+   * True when the current tenant has `enable_monetization` on. Gates the
+   * Monetization tab; optional so a missing flag reads as "off".
+   */
+  isMonetizationEnabled?: boolean;
 };
 
 /**
@@ -137,16 +144,17 @@ export function resolveIsBaseAgentMentor(
  * a segment so ad-hoc/hidden tabs can omit it and fall through to a default.
  *
  * Setup holds tabs that change what the agent says or does in a chat;
- * Policies holds the rules around it (who may use it, spend, personal data,
+ * Policies holds the rules around it (who may use it, personal data,
  * moderation, terms) that never change its replies. Integrations is what the
  * agent can use beyond chatting and where else people reach it; Activity is
- * what has happened with it.
+ * what has happened with it; Finance is what it earns and costs.
  */
 export type MentorSegmentNavCategory =
   | 'setup'
   | 'policies'
   | 'integrations'
-  | 'activity';
+  | 'activity'
+  | 'finance';
 
 /**
  * Category order + display titles. Drives the left-to-right column order
@@ -163,6 +171,7 @@ export const MENTOR_SEGMENT_NAV_CATEGORIES: ReadonlyArray<{
   { key: 'policies', title: 'Policies', titleKey: 'policies' },
   { key: 'integrations', title: 'Integrations', titleKey: 'integrations' },
   { key: 'activity', title: 'Activity', titleKey: 'activity' },
+  { key: 'finance', title: 'Finance', titleKey: 'finance' },
 ];
 
 export type MentorSegment = {
@@ -174,7 +183,8 @@ export type MentorSegment = {
   labelKey: string;
   icon: LucideIcon;
   userTypes: UserType[];
-  rbacResource?: (mentorDbId: number) => string;
+  /** RBAC action to check; also receives the tenant key for platform-level actions. */
+  rbacResource?: (mentorDbId: number, tenantKey?: string) => string;
   permissionFieldsCheck: string[];
   mentorVisibility: MentorVisibilityEnum[];
   /**
@@ -367,6 +377,26 @@ export const MENTOR_SEGMENTS: MentorSegment[] = [
     navCategory: 'policies',
   },
   {
+    // Finance: paywall + prices for this agent (SDK `ItemMonetization`).
+    // Needs the tenant to sell at all (`enable_monetization`) plus the
+    // platform-level `#can_sell_items` action — the same gate as the
+    // sidebar's Account › Monetization entry.
+    value: MODALS.EDIT_MENTOR.tabs.monetization,
+    label: 'Monetization',
+    labelKey: 'monetization',
+    icon: Coins,
+    userTypes: [UserType.ADMIN],
+    rbacResource: (_mentorDbId, tenantKey) =>
+      `/platforms/${tenantKey}/#can_sell_items`,
+    permissionFieldsCheck: [],
+    mentorVisibility: [
+      MentorVisibilityEnum.VIEWABLE_BY_TENANT_ADMINS,
+      MentorVisibilityEnum.VIEWABLE_BY_TENANT_STUDENTS,
+    ],
+    enabledThroughConfig: (flags) => !!flags.isMonetizationEnabled,
+    navCategory: 'finance',
+  },
+  {
     value: MODALS.EDIT_MENTOR.tabs.spend_caps,
     label: 'Billing',
     labelKey: 'billing',
@@ -383,7 +413,23 @@ export const MENTOR_SEGMENTS: MentorSegment[] = [
       MentorVisibilityEnum.VIEWABLE_BY_TENANT_ADMINS,
       MentorVisibilityEnum.VIEWABLE_BY_TENANT_STUDENTS,
     ],
-    navCategory: 'policies',
+    navCategory: 'finance',
+  },
+  {
+    // Finance: the agent's Analytics › Costs view (spend, token usage,
+    // traces) rendered inside the modal. Same gate as the Analytics hub.
+    value: MODALS.EDIT_MENTOR.tabs.cost,
+    label: 'Cost',
+    labelKey: 'cost',
+    icon: Receipt,
+    userTypes: [UserType.FREE_TRIAL, UserType.ADMIN],
+    rbacResource: (mentorDbId) => `/mentors/${mentorDbId}/#view_analytics`,
+    permissionFieldsCheck: [],
+    mentorVisibility: [
+      MentorVisibilityEnum.VIEWABLE_BY_TENANT_ADMINS,
+      MentorVisibilityEnum.VIEWABLE_BY_TENANT_STUDENTS,
+    ],
+    navCategory: 'finance',
   },
   {
     value: MODALS.EDIT_MENTOR.tabs.privacy,
@@ -700,7 +746,7 @@ export function filterMentorSegments<T extends MentorSegment>(
         (!!ctx.mentorSettings &&
           checkRbacPermission(
             ctx.rbacPermissions,
-            segment.rbacResource(ctx.mentorSettings.mentor_id),
+            segment.rbacResource(ctx.mentorSettings.mentor_id, ctx.tenantKey),
           ));
       return hasFieldPermission && hasRbacPermission;
     });
@@ -745,6 +791,7 @@ export function useMentorSegments(options: UseMentorSegmentsOptions = {}) {
   const mentorId = params.mentorId;
   const username = useUsername();
   const isAdmin = useIsAdmin();
+  const { currentTenant } = useCurrentTenant();
   const rbacPermissions = useAppSelector(selectRbacPermissions);
   const { getMentorId } = useNavigate();
 
@@ -815,6 +862,8 @@ export function useMentorSegments(options: UseMentorSegmentsOptions = {}) {
   // the settings response, so resolution is best-effort and fails open.
   const isBaseAgent = resolveIsBaseAgentMentor(mentorSettings);
 
+  const isMonetizationEnabled = !!currentTenant?.enable_monetization;
+
   const { isUserTypeAllowed, userType } = useUserType(mentorSettings);
 
   // `isUserTypeAllowed` is a fresh function on every render of `useUserType`.
@@ -836,6 +885,7 @@ export function useMentorSegments(options: UseMentorSegmentsOptions = {}) {
         isScreenshareEnabled,
         isVoiceCallEnabled,
         isBaseAgent,
+        isMonetizationEnabled,
       },
       isUserTypeAllowed: (segment) => isUserTypeAllowedRef.current(segment),
     }),
@@ -851,6 +901,7 @@ export function useMentorSegments(options: UseMentorSegmentsOptions = {}) {
       isScreenshareEnabled,
       isVoiceCallEnabled,
       isBaseAgent,
+      isMonetizationEnabled,
     ],
   );
 

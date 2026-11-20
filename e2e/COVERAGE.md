@@ -142,7 +142,7 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 - [x] Issue #2502: LLM Selection model picker rows render the backend's `chat_models[].display_name` (falling back to `llm_name`), verified against the same live catalogue response
 - [x] Issue #2502: no network requests are made for the 15 deleted static `/llm-*-provider.*` images while opening the LLM tab and its model picker
 - [x] Issue #2638: LLM model availability is decided per model from route-mocked `mentor-llms` (`availability` wins over `has_credentials`; legacy shape falls back to provider flags) — provider card `data-disabled` only when every model is unavailable (synthetic never-active provider, since the SDK never greys the active card); unavailable rows are disabled with `data-availability-status` and the backend message as a `title` tooltip only (no inline text) and sort after available ones; `byok_main_fallback` model is selectable
-- [x] Edit Agent at desktop width shows exactly four category tabs in its "Agent settings categories" tablist — Setup, Policies, Integrations, Activity, in that order — all on one row, each visible with its title shown in full (`scrollWidth <= clientWidth`; equal quarters of the 320px sidebar cut "Integrations" off, so each pill takes its title's width)
+- [x] Edit Agent at desktop width shows exactly five category tabs in its "Agent settings categories" tablist — Setup, Policies, Integrations, Activity, Finance, in that order — in three equal columns (Setup, Policies, Integrations on the first row; Activity, Finance on the second), each visible with its title shown in full (`scrollWidth <= clientWidth`; five titles do not fit one row of the 320px sidebar)
 
 ---
 
@@ -904,7 +904,7 @@ The Sandbox tab used to wrap the SDK's `SandboxConfig` component in an app-level
 - [x] Computational-runtime and virtual-machine switches are interactable for admins while claw is off
 - [x] Selecting a sandbox kind auto-saves instantly; the three kinds are mutually exclusive and at least one is always active, so selecting one kind turns off whichever kind was previously active (no "disable" operation), and selection never affects Sandbox tab visibility — the tab is unconditionally mounted
 - [x] Selecting claw turns off whichever kind (computational-runtime or virtual-machine) was previously active in the same PATCH (mutual exclusivity); Integrations opens on Tools and Sandbox follows MCP
-- [x] Sandbox follows Tools and MCP in the Integrations category unconditionally (the sidebar is grouped into Setup / Policies / Integrations / Activity)
+- [x] Sandbox follows Tools and MCP in the Integrations category unconditionally (the sidebar is grouped into Setup / Policies / Integrations / Activity / Finance)
 - [x] Switching to computational-runtime while claw is active deactivates claw and hides its instance section, leaving computational-runtime as the sole active kind — never an all-off state — while all three switches remain interactable and the Sandbox tab stays visible
 - [x] Admin navigates to Sandbox tab: the sandbox-kind card always renders; the claw connected/not-connected instance sections render only while claw is enabled
 - [x] Admin selects claw then switches away from it (to the mentor's original kind) in one session, and the claw connected/not-connected instance sections mount and unmount accordingly both times
@@ -1681,7 +1681,7 @@ Covers the "Billing" (LLM spend limits) top-level tab in the Edit Mentor
 tabs (Sandbox/Voice/Screen Share/Privacy/Memory/LTI), Billing has no master
 on/off toggle — it is gated purely by `userTypes: [ADMIN]` in
 `hooks/use-mentor-segments.ts` and is always mounted for admins. It lives in
-the **Policies** sidebar category, immediately after **Access**.
+the **Finance** sidebar category, between **Monetization** and **Cost**.
 `AgentSpendCapsTab` has exactly two sub-tabs — **"This Agent"** and
 **"Per User"** — and the per-user flow is a proper **"Add User Limit" modal**
 with an email-based user picker (replacing the old inline
@@ -1702,7 +1702,7 @@ gates over `test.fixme` for app/backend-level blockers.
 (`MentorTracker`, deleted in `afterAll`); no test here touches tenant-wide
 state (the Workspace cap moved to the tenant block below).
 
-- [x] sc-01: Admin sees the "Billing" tab in the Policies category, positioned immediately after "Access", and it opens on the "This Agent" sub-tab with "Per User" also present
+- [x] sc-01: Admin sees the "Billing" tab in the Finance category (not Policies), positioned immediately before "Cost", and it opens on the "This Agent" sub-tab with "Per User" also present
 - [x] sc-02: Admin creates an agent spend limit (limit, interval, alert-only enforcement, thresholds, enabled) via `setAgentSpendLimit` and the values persist after closing and reopening the Billing tab
 - [x] sc-03: An invalid/zero spend limit shows the "Enter an amount greater than 0" validation error and disables Save
 - [x] sc-04: Admin removes the agent spend limit via the confirm dialog and the "no limit configured" hint reappears

@@ -802,6 +802,9 @@
     "policies": "策略",
     "integrations": "集成",
     "activity": "活动",
+    "finance": "财务",
+    "monetization": "变现",
+    "cost": "成本",
     "changeLanguage": "切换语言"
   },
   "headerProfileButton": {
@@ -2079,5 +2082,13 @@
     "accountContent": "使用侧边栏底部的工具邀请成员、管理用户和群组、添加机密以及更改高级设置。"
   },
   "recordSkillStart": "录制技能",
-  "recordSkillStop": "停止录制（{count}）"
+  "recordSkillStop": "停止录制（{count}）",
+  "editMentorMonetizationTab": {
+    "title": "变现",
+    "description": "为此智能体设置付费墙并管理价格。"
+  },
+  "editMentorCostTab": {
+    "title": "成本",
+    "description": "跟踪此智能体的花费、令牌使用量和追踪记录。"
+  }
 }

@@ -89,6 +89,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/use-user', () => ({
   useIsAdmin: () => mockIsAdmin,
   useUsername: () => 'testuser',
+  useCurrentTenant: () => ({
+    currentTenant: { key: 'acme', enable_monetization: true },
+  }),
 }));
 
 vi.mock('@/hooks/use-user-type', () => ({
@@ -259,6 +262,10 @@ vi.mock('../tabs', () => ({
   ),
   LtiTab: () => <div data-testid="lti-tab">LTI Tab</div>,
   AnalyticsTab: () => <div data-testid="analytics-tab">Analytics Tab</div>,
+  MonetizationTab: () => (
+    <div data-testid="monetization-tab">Monetization Tab</div>
+  ),
+  CostTab: () => <div data-testid="cost-tab">Cost Tab</div>,
 }));
 
 vi.mock('../tabs/datasets-tab/agent-datasets-tab', () => ({
@@ -909,6 +916,35 @@ describe('EditMentorModal', () => {
       );
       expect(desktopStrip.style.gridTemplateColumns).toBe('repeat(3, auto)');
       expect(mobileStrip.style.gridTemplateColumns).toBe('repeat(3, auto)');
+    });
+
+    it('wraps five categories into three equal columns in both strips', async () => {
+      mockFilteredSegments = [
+        ...segmentInEveryCategory(),
+        makeSegment(MODALS.EDIT_MENTOR.tabs.cost, { navCategory: 'finance' }),
+      ];
+
+      render(
+        <Provider store={createTestStore()}>
+          <EditMentorModal isOpen={true} onClose={vi.fn()} />
+        </Provider>,
+      );
+
+      const [desktopStrip, mobileStrip] = await screen.findAllByRole(
+        'tablist',
+        { name: 'Agent settings categories' },
+      );
+      expect(
+        within(desktopStrip)
+          .getAllByRole('tab')
+          .map((pill) => pill.textContent),
+      ).toEqual(['Setup', 'Policies', 'Integrations', 'Activity', 'Finance']);
+      expect(desktopStrip.style.gridTemplateColumns).toBe(
+        'repeat(3, minmax(0, 1fr))',
+      );
+      expect(mobileStrip.style.gridTemplateColumns).toBe(
+        'repeat(3, minmax(0, 1fr))',
+      );
     });
   });
 });

@@ -56,6 +56,8 @@ export const MODALS = {
       settings: 'settings',
       llm: 'llm',
       spend_caps: 'spend_caps',
+      monetization: 'monetization',
+      cost: 'cost',
       prompts: 'prompts',
       mcp: 'mcp',
       tools: 'tools',

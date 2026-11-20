@@ -951,9 +951,9 @@ test.describe('Journey 6: Mentor Management — Admin', () => {
     await editMentorPage.close();
   });
 
-  // Equal quarters of the 320px desktop sidebar (~71px) cut "Integrations"
-  // off; each pill must take its title's width so all four fit one row.
-  test('admin goes to edit mentor modal and sees the Setup, Policies, Integrations and Activity categories on one row with every title shown in full', async ({
+  // Five titles don't fit one row of the 320px desktop sidebar, so they wrap
+  // into three equal columns; none of them may be cut off.
+  test('admin goes to edit mentor modal and sees the Setup, Policies, Integrations, Activity and Finance categories on two rows with every title shown in full', async ({
     page,
     editMentorPage,
   }) => {
@@ -969,19 +969,26 @@ test.describe('Journey 6: Mentor Management — Admin', () => {
       'Policies',
       'Integrations',
       'Activity',
+      'Finance',
     ]);
-    const rowTops = new Set<number>();
+    const rowTops: number[] = [];
     for (const tab of await categoryTabs.all()) {
       await expect(tab).toBeVisible();
       expect(
         await tab.evaluate((el) => el.scrollWidth <= el.clientWidth),
         `the ${await tab.textContent()} title is cut off`,
       ).toBe(true);
-      rowTops.add(Math.round((await tab.boundingBox())!.y));
+      rowTops.push(Math.round((await tab.boundingBox())!.y));
     }
-    expect(rowTops.size, 'the category pills wrap onto more than one row').toBe(
-      1,
-    );
+    expect(
+      new Set(rowTops.slice(0, 3)).size,
+      'the first three category pills share one row',
+    ).toBe(1);
+    expect(
+      new Set(rowTops.slice(3)).size,
+      'Activity and Finance share the second row',
+    ).toBe(1);
+    expect(rowTops[3]).toBeGreaterThan(rowTops[0]);
 
     await editMentorPage.close();
   });

@@ -802,6 +802,9 @@
     "policies": "Politiques",
     "integrations": "Intégrations",
     "activity": "Activité",
+    "finance": "Finance",
+    "monetization": "Monétisation",
+    "cost": "Coût",
     "changeLanguage": "Changer de langue"
   },
   "headerProfileButton": {
@@ -2079,5 +2082,13 @@
     "accountContent": "Invitez des personnes, gérez les utilisateurs et les groupes, ajoutez des secrets et modifiez les paramètres avancés avec les outils en bas de la barre latérale."
   },
   "recordSkillStart": "Enregistrer une compétence",
-  "recordSkillStop": "Arrêter l'enregistrement ({count})"
+  "recordSkillStop": "Arrêter l'enregistrement ({count})",
+  "editMentorMonetizationTab": {
+    "title": "Monétisation",
+    "description": "Placez cet agent derrière un paywall et gérez ses tarifs."
+  },
+  "editMentorCostTab": {
+    "title": "Coût",
+    "description": "Suivez les dépenses, l'utilisation des tokens et les traces de cet agent."
+  }
 }

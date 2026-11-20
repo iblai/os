@@ -389,17 +389,17 @@ test.describe('Journey 69: Spend Limits — Agent settings (Billing tab)', () =>
 
   // ── sc-01: tab position + default sub-tab ─────────────────────────────────
 
-  test('admin sees the Billing tab in the Policies category immediately after Access, and it opens on "This Agent" with "Per User" also available', async ({
+  test('admin sees the Billing tab in the Finance category immediately before Cost, and it opens on "This Agent" with "Per User" also available', async ({
     page,
     editMentorPage,
   }) => {
     const labels = (await visibleSegmentTabLabels(editMentorPage.dialog)).map(
       (l) => l.trim(),
     );
-    const accessIndex = labels.indexOf('Access');
     const billingIndex = labels.indexOf('Billing');
-    expect(accessIndex).toBeGreaterThanOrEqual(0);
-    expect(billingIndex).toBe(accessIndex + 1);
+    expect(billingIndex).toBeGreaterThanOrEqual(0);
+    expect(labels[billingIndex + 1]).toBe('Cost');
+    expect(labels).not.toContain('Access');
 
     expect(await isSpendLimitsTabVisible(page)).toBe(true);
 
