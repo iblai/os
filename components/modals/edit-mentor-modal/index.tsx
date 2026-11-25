@@ -34,8 +34,6 @@ import {
   HumanSupportTab,
   LtiTab,
   AnalyticsTab,
-  MonetizationTab,
-  CostTab,
 } from './tabs';
 import { useNavigate } from '@/hooks/user-navigate';
 import { MODALS } from '@/lib/constants';
@@ -75,8 +73,6 @@ export const EDIT_MENTOR_TAB_COMPONENTS: Record<string, ReactNode> = {
   [MODALS.EDIT_MENTOR.tabs.access]: <AccessTab />,
   [MODALS.EDIT_MENTOR.tabs.llm]: <LLMTab />,
   [MODALS.EDIT_MENTOR.tabs.spend_caps]: <SpendCapsTab />,
-  [MODALS.EDIT_MENTOR.tabs.monetization]: <MonetizationTab />,
-  [MODALS.EDIT_MENTOR.tabs.cost]: <CostTab />,
   [MODALS.EDIT_MENTOR.tabs.prompts]: <PromptsTab />,
   [MODALS.EDIT_MENTOR.tabs.skills]: <SkillsTab />,
   [MODALS.EDIT_MENTOR.tabs.grader]: <GraderTab />,
@@ -214,15 +210,11 @@ export function EditMentorModal({ isOpen, onClose }: Props) {
   // Drop the category strip entirely when only one bucket has items —
   // no point in showing a single pill above the segment list.
   const showCategoryStrip = visibleCategories.length > 1;
-  // Up to four columns each take their title's width, then an equal share of
-  // what is left. Equal quarters of the 320px sidebar (~71px) are narrower than
-  // the longest titles need (~80px for fr "Configuration" / es "Integraciones"
-  // with padding), while four titles together fit in every locale. Five do
-  // not, so they wrap into three equal columns (~88px each).
-  const stripColumns =
-    visibleCategories.length > 4
-      ? 'repeat(3, minmax(0, 1fr))'
-      : `repeat(${visibleCategories.length}, auto)`;
+  // Each column takes its title's width, then an equal share of what is left.
+  // Equal quarters of the 320px sidebar (~71px) are narrower than the longest
+  // titles need (~80px for fr "Configuration" / es "Integraciones" with
+  // padding), while all four titles together fit in every locale.
+  const stripColumns = `repeat(${visibleCategories.length}, auto)`;
 
   return (
     /*

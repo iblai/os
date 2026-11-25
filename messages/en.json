@@ -802,9 +802,6 @@
     "policies": "Policies",
     "integrations": "Integrations",
     "activity": "Activity",
-    "finance": "Finance",
-    "monetization": "Monetization",
-    "cost": "Cost",
     "changeLanguage": "Change language"
   },
   "headerProfileButton": {
@@ -2082,13 +2079,5 @@
     "accountContent": "Invite people, manage users and groups, add secrets and change advanced settings from the tools at the bottom of the sidebar."
   },
   "recordSkillStart": "Record a skill",
-  "recordSkillStop": "Stop recording ({count})",
-  "editMentorMonetizationTab": {
-    "title": "Monetization",
-    "description": "Put this agent behind a paywall and manage its prices."
-  },
-  "editMentorCostTab": {
-    "title": "Cost",
-    "description": "Track spend, token usage and traces for this agent."
-  }
+  "recordSkillStop": "Stop recording ({count})"
 }
