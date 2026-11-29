@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-11-25 | 1221 checkpoints (1112 covered, 66 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 117 journeys (115 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-11-29 | 1224 checkpoints (1112 covered, 69 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 117 journeys (115 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2469,7 +2469,7 @@ Tenant admins choose which models users may use ([iblai-platform#2675](https://g
 
 ---
 
-## Journey 93: Cowork in the Extension Panel (3 checkpoints) — `journeys/93-cowork-extension-panel.spec.ts`
+## Journey 93: Cowork in the Extension Panel (6 checkpoints) — `journeys/93-cowork-extension-panel.spec.ts`
 
 **Source files:** `hooks/use-in-extension-panel.ts`, `lib/embed-context.ts`, `hooks/use-browse-run.ts`, `lib/cowork-approvals.ts`, `components/chat/sdk-chat.tsx`, `messages/en.json`, `e2e/utils/embed-harness-client.ts`, `e2e/utils/embed-harness-server.mjs`
 
@@ -2478,6 +2478,9 @@ The app half of the Chrome extension's Cowork mode, without loading the extensio
 - [x] cw-01: Declared the panel by `enable-cowork=true` on its iframe URL, the app shows the Cowork pill pressed; its popover holds the switch on, the disclosure note mentioning the picture of the tab, and Approvals = Automatic; it sends no `MENTOR:BROWSE_HELLO`
 - [x] cw-02: A goal becomes a `MENTOR:BROWSE_RUN` frame carrying `auto: true`; scripted worker frames (ack, three log rows — the page read, a typed field, a failed click — the reply, done with the time-limit note) render as one assistant turn whose "Used 3 tools" row expands to the rows numbered and named after their actions, whose body ends with the reply then the note, and after which Send is back
 - [x] cw-03: The mentor WebSocket closing mid-run (proxied to the real server and closed with the DM's idle code 4000) leaves the turn in flight — Stop stays and Send stays hidden — until the worker's done, after which Send is back
+- [ ] cw-04: An agent that refuses client tools disables the Cowork pill in the panel instead of hiding it, and its hover text names the reason: Allow Cowork off, the agent not set up to use tools, or a signed-out caller
+- [ ] cw-05: An agent with client tools on can draw in the chat: ui_chart renders a chart under that turn's message, ui_table a scrollable table, ui_metrics a tile row, and ui_form a form whose submission is sent back to the agent and which then reads read-only
+- [ ] cw-06: A ui_form left unanswered when the user starts a new chat is settled rather than stranded: the panels clear and the agent is told it was dismissed
 
 ---
 

@@ -6973,6 +6973,21 @@
           "id": "cw-03",
           "description": "The mentor WebSocket closing mid-run (proxied to the real server and closed with the DM's idle code 4000) leaves the turn in flight — Stop stays and Send stays hidden — until the worker's done, after which Send is back",
           "status": "covered"
+        },
+        {
+          "id": "cw-04",
+          "description": "An agent that refuses client tools disables the Cowork pill in the panel instead of hiding it, and its hover text names the reason: Allow Cowork off, the agent not set up to use tools, or a signed-out caller",
+          "status": "pending"
+        },
+        {
+          "id": "cw-05",
+          "description": "An agent with client tools on can draw in the chat: ui_chart renders a chart under that turn's message, ui_table a scrollable table, ui_metrics a tile row, and ui_form a form whose submission is sent back to the agent and which then reads read-only",
+          "status": "pending"
+        },
+        {
+          "id": "cw-06",
+          "description": "A ui_form left unanswered when the user starts a new chat is settled rather than stranded: the panels clear and the agent is told it was dismissed",
+          "status": "pending"
         }
       ]
     },

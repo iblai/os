@@ -363,6 +363,7 @@ export function SdkChat({
       tenantKey={tenantKey}
       userIsStudent={userIsStudent}
       isPublicRoute={isPublicRoute}
+      toolResultBaseUrl={appConfig.toolResultUrl()}
       embed={embed}
       labels={labels}
       showConversationStarters

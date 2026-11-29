@@ -6,7 +6,7 @@ import {
   handleBrowsePort,
   registerBrowsePort,
 } from '../browse-worker';
-import type { BrowserToolsContext } from '../tools';
+import { createBrowserTools, type BrowserToolsContext } from '../tools';
 import { fakePort, installChromeStub, type ChromeStub } from './chrome.stub';
 
 const runAgent = vi.hoisted(() => vi.fn());
@@ -479,6 +479,82 @@ describe('the browse port', () => {
     await vi.waitFor(() => expect(frames(port, 'done')).toHaveLength(1));
     expect(chromeStub.stub.tabs.get).toHaveBeenCalledWith(42);
     expect(chromeStub.stub.tabs.query).not.toHaveBeenCalled();
+  });
+});
+
+describe('tools the platform agent calls', () => {
+  const withTools = (tools: Record<string, unknown>) => {
+    vi.mocked(createBrowserTools).mockReturnValueOnce({
+      tools,
+      snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+      picture: () => null,
+    } as unknown as ReturnType<typeof createBrowserTools>);
+  };
+
+  const callTool = (port: ReturnType<typeof openPort>, name: string) =>
+    port.emit({
+      type: 'tool:run',
+      callId: 'call_1',
+      name,
+      arguments: { element: 2 },
+      tabId: 7,
+      auto: true,
+    });
+
+  it('runs the named tool and answers with what it returned', async () => {
+    const execute = vi.fn(async () => ({ ok: true }));
+    withTools({ click: { execute } });
+    const port = openPort();
+
+    callTool(port, 'browser_click');
+    await vi.waitFor(() =>
+      expect(port.sent).toContainEqual({
+        type: 'tool:result',
+        callId: 'call_1',
+        ok: true,
+        output: '{"ok":true}',
+      }),
+    );
+    expect(execute).toHaveBeenCalledWith(
+      { element: 2 },
+      expect.objectContaining({ toolCallId: 'call_1' }),
+    );
+  });
+
+  // An unanswered call stalls the turn until the agent's timeout, so every
+  // failure still gets a result — with the reason, so the agent can move on.
+  it('answers a name it cannot run rather than going quiet', async () => {
+    withTools({ click: { execute: vi.fn() } });
+    const port = openPort();
+
+    callTool(port, 'browser_fly');
+    await vi.waitFor(() => {
+      const [result] = port.sent.filter(
+        (m) => (m as { type: string }).type === 'tool:result',
+      ) as { ok: boolean; output: string }[];
+      expect(result).toMatchObject({ ok: false });
+      expect(result!.output).toContain('browser_fly');
+    });
+  });
+
+  it('answers with the reason when the tool itself throws', async () => {
+    withTools({
+      click: {
+        execute: vi.fn(async () => {
+          throw new Error('The page went away');
+        }),
+      },
+    });
+    const port = openPort();
+
+    callTool(port, 'browser_click');
+    await vi.waitFor(() => {
+      const [result] = port.sent.filter(
+        (m) => (m as { type: string }).type === 'tool:result',
+      ) as { ok: boolean; output: string }[];
+      expect(result).toMatchObject({ ok: false });
+      expect(result!.output).toContain('The page went away');
+    });
   });
 });
 

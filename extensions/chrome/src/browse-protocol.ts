@@ -3,6 +3,7 @@
 // side effects (the worker registers listeners as soon as it is evaluated).
 import type { Credentials, AgentEvent } from './agent';
 import type { RecordedStep } from './recorder';
+import type { ClientToolDefinition } from './client-tools';
 
 /** The port name the panel connects on; anything else is ignored. */
 export const BROWSE_PORT = 'browse';
@@ -19,7 +20,23 @@ export type InboundMessage =
   | { type: 'stop' }
   | { type: 'record:start'; tabId: number }
   | { type: 'record:stop' }
-  | { type: 'confirm'; id: number; ok: boolean };
+  | { type: 'confirm'; id: number; ok: boolean }
+  /**
+   * Run one tool the platform agent asked for. Unlike `run`, no agent loop is
+   * involved: the agent is on the other end of the app's chat socket, and this
+   * worker only executes, because it alone has `chrome.scripting`.
+   */
+  /** What tools this worker can run, for the app to publish to the agent. */
+  | { type: 'tools:list'; tabId: number }
+  | {
+      type: 'tool:run';
+      callId: string;
+      name: string;
+      arguments: Record<string, unknown>;
+      tabId: number;
+      /** Approvals = Automatic: act without raising a confirmation. */
+      auto: boolean;
+    };
 
 export type OutboundMessage =
   /** The panel accepted a run and opened the port — the app's first sign of life. */
@@ -31,4 +48,8 @@ export type OutboundMessage =
   | { type: 'error'; message: string }
   /** How much the recording holds so far, for the panel's own row. */
   | { type: 'recording'; steps: number }
-  | { type: 'recorded'; steps: RecordedStep[] };
+  | { type: 'recorded'; steps: RecordedStep[] }
+  /** Answers `tools:list` with definitions in `client_tools` shape. */
+  | { type: 'tools'; definitions: ClientToolDefinition[] }
+  /** Answers exactly one `tool:run`. `ok: false` carries the reason as output. */
+  | { type: 'tool:result'; callId: string; ok: boolean; output: string };

@@ -16,7 +16,15 @@ type FromApp =
   | { type: 'MENTOR:RECORD_STOP' }
   | { type: 'MENTOR:BROWSE_RUN'; goal: string; auto?: unknown }
   | { type: 'MENTOR:BROWSE_STOP' }
-  | { type: 'MENTOR:BROWSE_CONFIRM'; id: number; ok: boolean };
+  | { type: 'MENTOR:BROWSE_CONFIRM'; id: number; ok: boolean }
+  | { type: 'MENTOR:TOOL_LIST' }
+  | {
+      type: 'MENTOR:TOOL_RUN';
+      callId: unknown;
+      name: unknown;
+      arguments: unknown;
+      auto?: unknown;
+    };
 
 const HANDLED = new Set<string>([
   'MENTOR:BROWSE_HELLO',
@@ -25,6 +33,8 @@ const HANDLED = new Set<string>([
   'MENTOR:BROWSE_CONFIRM',
   'MENTOR:RECORD_START',
   'MENTOR:RECORD_STOP',
+  'MENTOR:TOOL_RUN',
+  'MENTOR:TOOL_LIST',
 ]);
 
 function originOf(host: Element): string | null {
@@ -102,6 +112,46 @@ export function startBrowseBridge(host: Element): () => void {
     toApp({ type: 'ack' });
   };
 
+  /**
+   * One tool the platform agent asked for. The call's own id comes back with
+   * the result, so several calls in a step can be in flight at once.
+   *
+   * A tab we cannot resolve is answered, not dropped: the agent waits on every
+   * call it makes, and an unanswered one stalls the turn until it times out.
+   */
+  const runTool = async (
+    callId: string,
+    name: string,
+    args: Record<string, unknown>,
+    auto: boolean,
+  ) => {
+    const tab = await activeTab();
+    if (!tab?.id) {
+      toApp({
+        type: 'tool:result',
+        callId,
+        ok: false,
+        output: t('noActiveTab', tab?.url ?? ''),
+      });
+      return;
+    }
+    connect().postMessage({
+      type: 'tool:run',
+      callId,
+      name,
+      arguments: args,
+      tabId: tab.id,
+      auto,
+    });
+  };
+
+  /** Silent when there is no tab: the app simply offers the agent no tools. */
+  const listTools = async () => {
+    const tab = await activeTab();
+    if (!tab?.id) return;
+    connect().postMessage({ type: 'tools:list', tabId: tab.id });
+  };
+
   const startRecording = async () => {
     const tab = await activeTab();
     if (!tab?.id) {
@@ -137,6 +187,21 @@ export function startBrowseBridge(host: Element): () => void {
       case 'MENTOR:BROWSE_CONFIRM':
         port?.postMessage({ type: 'confirm', id: data.id, ok: data.ok });
         break;
+      case 'MENTOR:TOOL_LIST':
+        void listTools();
+        break;
+      case 'MENTOR:TOOL_RUN': {
+        // Shapes are checked here, not trusted: this arrives from the iframe.
+        const callId = typeof data.callId === 'string' ? data.callId : null;
+        const name = typeof data.name === 'string' ? data.name : null;
+        if (!callId || !name) break;
+        const args =
+          data.arguments && typeof data.arguments === 'object'
+            ? (data.arguments as Record<string, unknown>)
+            : {};
+        void runTool(callId, name, args, data.auto === true);
+        break;
+      }
       case 'MENTOR:RECORD_START':
         void startRecording();
         break;

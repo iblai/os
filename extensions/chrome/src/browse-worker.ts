@@ -40,6 +40,7 @@ import {
 } from './browse-protocol';
 import { logLine } from './log-line';
 import { createBrowserTools } from './tools';
+import { runClientTool, toClientToolDefinitions } from './client-tools';
 
 // Open the side panel when the toolbar icon is clicked.
 // (setPanelBehavior is the supported MV3 way to bind the action to the panel.)
@@ -418,6 +419,71 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
     send({ type: 'recorded', steps });
   };
 
+  /**
+   * What this worker can run, in `client_tools` shape. Built from the same
+   * tool set a run uses, so a published schema cannot drift from the tool
+   * behind it. Nothing is executed here — the context only carries the names
+   * and schemas.
+   */
+  const listTools = (tabId: number) => {
+    const { tools } = createBrowserTools({
+      tabId,
+      confirm,
+      log: () => undefined,
+      withPicture: false,
+      real: realInput(tabId),
+      signal: new AbortController().signal,
+      hud: undefined,
+    });
+    send({ type: 'tools', definitions: toClientToolDefinitions(tools) });
+  };
+
+  /**
+   * One tool the platform agent called, run against the page.
+   *
+   * Same `createBrowserTools` context as a local run, so confirmations, the
+   * action log and the HUD behave identically — the only difference is who
+   * decided to call it. Always answers: the agent waits on every call, and an
+   * unanswered one stalls the turn until its timeout.
+   */
+  const runOneTool = async (
+    callId: string,
+    name: string,
+    args: Record<string, unknown>,
+    tabId: number,
+    auto: boolean,
+  ) => {
+    autoApprove = auto;
+    drivenTab = tabId;
+    const controllerForCall = (controller ??= new AbortController());
+    const { tools } = createBrowserTools({
+      tabId,
+      confirm,
+      log: (entry) => send({ type: 'log', text: logLine(entry), ok: entry.ok }),
+      withPicture: false,
+      real: realInput(tabId),
+      signal: controllerForCall.signal,
+      hud: undefined,
+    });
+
+    try {
+      const output = await runClientTool(tools, {
+        id: callId,
+        name,
+        arguments: args,
+        generation_id: '',
+      });
+      send({
+        type: 'tool:result',
+        callId,
+        ok: true,
+        output: typeof output === 'string' ? output : JSON.stringify(output),
+      });
+    } catch (err) {
+      send({ type: 'tool:result', callId, ok: false, output: message(err) });
+    }
+  };
+
   port.onMessage.addListener((inbound: InboundMessage) => {
     switch (inbound.type) {
       case 'run':
@@ -428,6 +494,18 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         break;
       case 'confirm':
         pending.get(inbound.id)?.(inbound.ok);
+        break;
+      case 'tools:list':
+        listTools(inbound.tabId);
+        break;
+      case 'tool:run':
+        void runOneTool(
+          inbound.callId,
+          inbound.name,
+          inbound.arguments,
+          inbound.tabId,
+          inbound.auto,
+        );
         break;
       case 'record:start':
         void startRecording(inbound.tabId);
