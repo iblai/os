@@ -168,7 +168,6 @@ vi.mock('@/lib/config', () => ({
     supportEmail: () => 'help@x.com',
     authUrl: () => 'https://auth',
     dmUrl: () => 'https://dm',
-    toolResultUrl: () => 'https://manager',
     mainTenantKey: () => 'main',
     enableSupportPhone: () => false,
     defaultSupportPhoneNumber: () => '123',

@@ -2,7 +2,6 @@ const env = {
   NODE_ENV: process.env.NODE_ENV,
   NEXT_PUBLIC_AUTH_URL: process.env.NEXT_PUBLIC_AUTH_URL,
   NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
-  NEXT_PUBLIC_IBL_TOOL_RESULT_URL: process.env.NEXT_PUBLIC_IBL_TOOL_RESULT_URL,
   NEXT_PUBLIC_LEGACY_LMS_URL: process.env.NEXT_PUBLIC_LEGACY_LMS_URL,
   NEXT_PUBLIC_MAIN_TENANT_KEY: process.env.NEXT_PUBLIC_MAIN_TENANT_KEY,
   NEXT_PUBLIC_IBL_TEMPLATE_MENTOR: process.env.NEXT_PUBLIC_IBL_TEMPLATE_MENTOR,
@@ -129,16 +128,6 @@ export const config = {
     if (apiBase) return `${apiBase}/axd`;
     return `https://base.manager.${domain()}`;
   },
-  /**
-   * Where a client tool posts its result. The endpoint is `/v1/chat/tool-results`
-   * at the manager root — not under `/dm`, so it cannot reuse `dmUrl()`, and
-   * not necessarily behind the app's API proxy either, hence its own override.
-   */
-  toolResultUrl: () =>
-    getEnv(
-      'NEXT_PUBLIC_IBL_TOOL_RESULT_URL',
-      `https://base.manager.${domain()}`,
-    ),
   mainTenantKey: () => getEnv('NEXT_PUBLIC_MAIN_TENANT_KEY', 'main'),
   iblTemplateMentor: () =>
     getEnv('NEXT_PUBLIC_IBL_TEMPLATE_MENTOR', 'ai-mentor'),
