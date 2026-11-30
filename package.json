@@ -9,6 +9,9 @@
   "scripts": {
     "dev": "NODE_OPTIONS='--no-experimental-webstorage' next dev",
     "build": "next build && ./scripts/post-build.sh",
+    "sdk:local": "sh scripts/use-local-sdk.sh",
+    "sdk:watch": "sh scripts/sdk-watch.sh",
+    "sdk:status": "node -p \"'@iblai/iblai-js ' + require('./node_modules/@iblai/iblai-js/package.json').version\"",
     "start": "PORT=${PORT:-3000} node server-wrapper.js",
     "lint": "next lint --fix && pnpm typecheck",
     "lint:check": "next lint && pnpm typecheck",

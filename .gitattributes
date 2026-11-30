@@ -18,3 +18,9 @@ e2e/fixtures/agent-ai.umd.js -text
 # restores from the index, which is fine while the index is clean — but once
 # anything has staged those files (a stray `git add -A`, say) it holds the CRLF
 # bytes and restores them again. Re-cloning works too.
+
+# `core.autocrlf=true` is set in this repo, so a shell script checked out on a
+# machine with it enabled gets CRLF and dies on its first line: `sh` reads the
+# \r as part of the command. Keep every script LF whatever the platform does.
+*.sh text eol=lf
+.husky/* text eol=lf
