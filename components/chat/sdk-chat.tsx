@@ -46,6 +46,7 @@ import {
   useVisitingTenant,
 } from '@/hooks/use-user';
 import { useNavigate } from '@/hooks/user-navigate';
+import { useClientToolsEnabled } from '@/hooks/use-cowork-availability';
 import { config as appConfig } from '@/lib/config';
 import { isAppInBackground, playAttentionChime } from '@/lib/attention-chime';
 import eventBus from '@/lib/eventBus';
@@ -222,6 +223,7 @@ export function SdkChat({
     navigateToProject,
   } = useNavigate();
   const mentorId = getMentorId() ?? mentorIdParam;
+  const clientToolsEnabled = useClientToolsEnabled();
   const username = useUsername();
   const axdToken = useAxdToken();
   const { userTenants } = useUserTenants();
@@ -364,6 +366,7 @@ export function SdkChat({
       userIsStudent={userIsStudent}
       isPublicRoute={isPublicRoute}
       toolResultBaseUrl={appConfig.dmUrl()}
+      clientToolsEnabled={clientToolsEnabled}
       embed={embed}
       labels={labels}
       showConversationStarters

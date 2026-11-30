@@ -32,6 +32,17 @@ interface CoworkPublicSettings {
  * Args mirror the mentor page's own call exactly so RTK Query serves this from
  * cache instead of issuing a second request.
  */
+/**
+ * Whether the agent permits tools that run on this device.
+ *
+ * The chat reads this to decide whether to offer the agent any client tools
+ * at all: a turn that carries them with the flag off is refused outright, so
+ * offering them would break every message rather than degrade quietly.
+ */
+export function useClientToolsEnabled(): boolean {
+  return useCoworkAvailability().blocker === null;
+}
+
 export function useCoworkAvailability(): CoworkAvailability {
   const { mentorId, tenantKey } = useParams<TenantKeyMentorIdParams>() ?? {};
   const username = useUsername();

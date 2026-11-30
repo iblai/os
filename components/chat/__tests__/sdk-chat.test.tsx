@@ -120,6 +120,12 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
     return { data: { metadata: { code_mode: { permission_mode: 'manual' } } } };
   },
   useUpdateUserPlatformMetadataMutation: () => [saveMetadata],
+  // Read by useClientToolsEnabled, which decides whether the chat offers the
+  // agent any client tools at all.
+  useGetMentorPublicSettingsQuery: () => ({
+    data: { can_use_tools: true, enable_client_tools: true },
+    isLoading: false,
+  }),
 }));
 vi.mock('@/components/service-worker-provider', () => ({
   useServiceWorker: () => ({ status: { isOnline: false } }),
@@ -168,6 +174,7 @@ vi.mock('@/lib/config', () => ({
     supportEmail: () => 'help@x.com',
     authUrl: () => 'https://auth',
     dmUrl: () => 'https://dm',
+    iblTemplateMentor: () => 'ai-mentor',
     mainTenantKey: () => 'main',
     enableSupportPhone: () => false,
     defaultSupportPhoneNumber: () => '123',
