@@ -12,7 +12,10 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
     useGetMentorPublicSettingsQuery(...args),
 }));
 
-import { useCoworkAvailability } from '@/hooks/use-cowork-availability';
+import {
+  useClientToolsEnabled,
+  useCoworkAvailability,
+} from '@/hooks/use-cowork-availability';
 
 const settings = (data: unknown, isLoading = false) =>
   useGetMentorPublicSettingsQuery.mockReturnValue({ data, isLoading });
@@ -81,5 +84,42 @@ describe('useCoworkAvailability', () => {
         skip: true,
       },
     );
+  });
+});
+
+describe('useClientToolsEnabled', () => {
+  const enabled = () =>
+    renderHook(() => useClientToolsEnabled()).result.current;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useParams.mockReturnValue({ mentorId: 'agent-1', tenantKey: 'acme' });
+    useUsername.mockReturnValue('alice');
+  });
+
+  it('allows a turn to carry tools when the agent flag is on', () => {
+    settings({ can_use_tools: true, enable_client_tools: true });
+    expect(enabled()).toBe(true);
+  });
+
+  // `can_use_tools` is a separate setting the Tools and MCP tabs flip. Gating
+  // on it would withhold charts and forms from an agent whose admin switched
+  // client tools on, which is the whole point of the switch.
+  it('ignores can_use_tools, which gates Cowork rather than client tools', () => {
+    settings({ can_use_tools: false, enable_client_tools: true });
+    expect(enabled()).toBe(true);
+    expect(
+      renderHook(() => useCoworkAvailability()).result.current.blocker,
+    ).toBe('no_tool_support');
+  });
+
+  it('refuses when the agent has the flag off', () => {
+    settings({ can_use_tools: true, enable_client_tools: false });
+    expect(enabled()).toBe(false);
+  });
+
+  it('refuses while the settings have not arrived', () => {
+    settings(undefined, true);
+    expect(enabled()).toBe(false);
   });
 });

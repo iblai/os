@@ -33,17 +33,25 @@ interface CoworkPublicSettings {
  * cache instead of issuing a second request.
  */
 /**
- * Whether the agent permits tools that run on this device.
+ * Whether a turn may carry client tools.
  *
- * The chat reads this to decide whether to offer the agent any client tools
- * at all: a turn that carries them with the flag off is refused outright, so
- * offering them would break every message rather than degrade quietly.
+ * Only the agent's own flag, which is the one the backend checks before it
+ * refuses a turn. Deliberately not the whole Cowork blocker: `can_use_tools`
+ * is a separate setting the Tools and MCP tabs flip, and a signed-out caller
+ * has no chat to send anyway — gating on either would withhold charts and
+ * forms from an agent whose admin has switched client tools on.
  */
 export function useClientToolsEnabled(): boolean {
-  return useCoworkAvailability().blocker === null;
+  const { settings } = usePublicToolSettings();
+  return settings?.enable_client_tools === true;
 }
 
-export function useCoworkAvailability(): CoworkAvailability {
+/** The agent's public settings, asked for with the mentor page's own arguments. */
+function usePublicToolSettings(): {
+  settings: CoworkPublicSettings | undefined;
+  username: string | undefined;
+  isLoading: boolean;
+} {
   const { mentorId, tenantKey } = useParams<TenantKeyMentorIdParams>() ?? {};
   const username = useUsername();
 
@@ -57,6 +65,16 @@ export function useCoworkAvailability(): CoworkAvailability {
     { skip: !mentorId || !tenantKey },
   );
 
+  return {
+    settings: data as CoworkPublicSettings | undefined,
+    username,
+    isLoading,
+  };
+}
+
+export function useCoworkAvailability(): CoworkAvailability {
+  const { settings: data, username, isLoading } = usePublicToolSettings();
+
   if (!username || username === ANONYMOUS_USERNAME) {
     return { blocker: 'signed_out', isLoading: false };
   }
@@ -65,7 +83,7 @@ export function useCoworkAvailability(): CoworkAvailability {
   // worse than a pill that turns on a moment late.
   if (!data) return { blocker: 'flag_off', isLoading };
 
-  const settings = data as CoworkPublicSettings;
+  const settings = data;
   if (!settings.can_use_tools)
     return { blocker: 'no_tool_support', isLoading: false };
   if (!settings.enable_client_tools)
