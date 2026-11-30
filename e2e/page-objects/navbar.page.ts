@@ -69,8 +69,7 @@ export class NavbarPage {
     });
 
     this.profileDropdown = page.getByRole('button', {
-      name: 'More options',
-      exact: true,
+      name: /^More options/,
     });
     this.notificationBell = page.getByRole('button', { name: /notification/i });
     // Anchored: the Incognito pill's accessible name can end in "…start a
