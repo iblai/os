@@ -1566,7 +1566,7 @@ export class ChatPage {
    * writes in the canvas never becomes an artifact chip/canvas without it,
    * so a spec that expects one must call this BEFORE `sendMessage()`. Files
    * the agent shares from its virtual machine are published either way
-   * (Journey 109 sends with the tool off). Some environments/mentors default
+   * (Journey 111 sends with the tool off). Some environments/mentors default
    * the tool on, hence the state check instead of a blind (toggling) click.
    */
   async enableCanvasTool(): Promise<void> {

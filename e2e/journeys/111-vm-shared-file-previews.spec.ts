@@ -1,5 +1,5 @@
 /**
- * Journey 109: files an agent makes in its Ephemeral Virtual Machine,
+ * Journey 111: files an agent makes in its Ephemeral Virtual Machine,
  * previewed in the file viewer.
  *
  * Live: each test creates its own agent, selects the Ephemeral Virtual
@@ -7,6 +7,11 @@
  * that the agent makes and shares from the machine. The Canvas tool is
  * switched off first: files shared from the machine reach the chat without
  * it.
+ *
+ * The agents run on ibl.ai Pro: the default model often shows the code
+ * instead of running it, or shares the script that makes a file instead of
+ * the file. Each prompt asks the agent to run the code itself and to share
+ * only the file it names.
  *
  * Each prompt names the Python package that writes the file. The backend
  * stores a shared file whose bytes read as UTF-8 as a text artifact, so a pdf
@@ -43,6 +48,11 @@ const SCRIPT = [
   '    print(greet("e2e"))',
 ].join('\n');
 
+const AGENT_MODEL = 'iblai-pro';
+
+const RUN_AND_SHARE_ONLY = (fileName: string) =>
+  `Run the code yourself in the virtual machine; do not show it to me. Then share only ${fileName} with me, not the script that makes it.`;
+
 // Starting the machine, installing a Python package and a real reply take minutes.
 test.describe.configure({ timeout: 10 * 60_000 });
 
@@ -59,6 +69,10 @@ async function expectFileInViewer(
     chipTimeout: 300_000,
     generatingTimeout: 300_000,
   });
+  // An agent can share another file of its own first (the script that makes
+  // this one); the viewer then moves to the file asked for, so it is checked
+  // once the reply is done.
+  await chatPage.waitForStreamingComplete(300_000);
   await expect(chatPage.binaryCanvas).toBeVisible({ timeout: 30_000 });
   await expect(chatPage.binaryCanvasTitle).toHaveText(fileName);
   await expect(chatPage.canvasEditor).toHaveCount(0);
@@ -71,7 +85,7 @@ async function expectNoPreviewProblem(chatPage: ChatPage): Promise<void> {
   await expect(chatPage.binaryCanvasPageError).toHaveCount(0);
 }
 
-test.describe('Journey 109: Files from the Ephemeral Virtual Machine — Preview', () => {
+test.describe('Journey 111: Files from the Ephemeral Virtual Machine — Preview', () => {
   test.beforeEach(
     async ({ page, chatPage, createMentorPage, editMentorPage }) => {
       await navigateToMentorApp(page);
@@ -110,6 +124,11 @@ test.describe('Journey 109: Files from the Ephemeral Virtual Machine — Preview
         virtual_machine_egress: 'registries',
       });
 
+      await editMentorPage.open('LLM');
+      await waitForPageReady(page);
+      await editMentorPage.llm.selectProviderAndModel('ibl.ai', AGENT_MODEL);
+      await editMentorPage.close();
+
       await chatPage.disableCanvasTool();
     },
   );
@@ -119,7 +138,7 @@ test.describe('Journey 109: Files from the Ephemeral Virtual Machine — Preview
   }) => {
     const fileName = 'e2e-report.pdf';
     await chatPage.sendMessage(
-      `In your virtual machine, use Python with the reportlab package (install it with pip if it is missing) to create a one-page PDF file named ${fileName} that contains the line "${MARKER} PDF", then share the file with me.`,
+      `In your virtual machine, use Python with the reportlab package (install it with pip if it is missing) to create a one-page PDF file named ${fileName} that contains the line "${MARKER} PDF". ${RUN_AND_SHARE_ONLY(fileName)}`,
     );
 
     await expectFileInViewer(chatPage, fileName);
@@ -142,7 +161,7 @@ test.describe('Journey 109: Files from the Ephemeral Virtual Machine — Preview
     const fileName = 'e2e-notes.docx';
     const line = `${MARKER} Word file`;
     await chatPage.sendMessage(
-      `In your virtual machine, use Python with the python-docx package (install it with pip if it is missing) to create a Word document named ${fileName} whose only paragraph is "${line}", then share the file with me.`,
+      `In your virtual machine, use Python with the python-docx package (install it with pip if it is missing) to create a Word document named ${fileName} whose only paragraph is "${line}". ${RUN_AND_SHARE_ONLY(fileName)}`,
     );
 
     await expectFileInViewer(chatPage, fileName);
@@ -162,7 +181,7 @@ test.describe('Journey 109: Files from the Ephemeral Virtual Machine — Preview
   }) => {
     const fileName = 'e2e-fruit.xlsx';
     await chatPage.sendMessage(
-      `In your virtual machine, use Python with the openpyxl package (install it with pip if it is missing) to create an Excel workbook named ${fileName} with one sheet whose cell A1 is "Fruit", B1 is "Count", A2 is "Apples" and B2 is 3, then share the file with me.`,
+      `In your virtual machine, use Python with the openpyxl package (install it with pip if it is missing) to create an Excel workbook named ${fileName} with one sheet whose cell A1 is "Fruit", B1 is "Count", A2 is "Apples" and B2 is 3. ${RUN_AND_SHARE_ONLY(fileName)}`,
     );
 
     await expectFileInViewer(chatPage, fileName);
