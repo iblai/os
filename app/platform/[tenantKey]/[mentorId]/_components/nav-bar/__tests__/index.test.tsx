@@ -1547,6 +1547,16 @@ describe('NavBar', () => {
       ).toHaveAttribute('data-tour', 'privacy-mode');
     });
 
+    // An agent without Incognito leaves the wrapper empty, and an empty flex
+    // item still takes a gap on each side: 16px between its neighbours, not 8.
+    it('gives up its place in the row when the privacy toggle renders nothing', () => {
+      renderOnAnalytics();
+
+      expect(
+        screen.getByTestId('chat-privacy-toggle').parentElement,
+      ).toHaveClass('empty:hidden');
+    });
+
     // …but the tenant-wide section is NOT the same surface: it has no agent in
     // the URL, so the chat-only chrome has nothing to act on.
     it('drops the privacy chip and the agent dropdown on the tenant-wide section', () => {

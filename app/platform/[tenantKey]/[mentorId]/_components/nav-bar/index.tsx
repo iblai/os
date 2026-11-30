@@ -832,7 +832,10 @@ export function NavBar() {
                 <YourActivityButton org={tenantKey} username={username} />
               )}
             {isOnChatPage && visibleToLoggedInUsersOnly && tenantKey && (
-              <div data-tour={TOUR_TARGET.privacyMode} className="flex">
+              <div
+                data-tour={TOUR_TARGET.privacyMode}
+                className="flex empty:hidden"
+              >
                 <ChatPrivacyToggle
                   org={tenantKey}
                   userId={username ?? ''}
