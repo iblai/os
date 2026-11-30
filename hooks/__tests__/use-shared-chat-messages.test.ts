@@ -106,6 +106,17 @@ describe('transformArtifactVersions', () => {
     });
   });
 
+  // The card treats a partial update's text as a piece, never as the file.
+  it('keeps the mark of a partial update', () => {
+    const result = transformArtifactVersions([
+      { id: 'av-1', is_partial: true, artifact: { id: 'art-1' } },
+      { id: 'av-2', artifact: { id: 'art-1' } },
+    ]);
+
+    expect(result?.[0].is_partial).toBe(true);
+    expect(result?.[1].is_partial).toBeUndefined();
+  });
+
   it('handles missing artifact properties gracefully', () => {
     const input = [{ id: 'av-1', artifact: {} }];
 
@@ -126,7 +137,42 @@ describe('transformArtifactVersions', () => {
       session_id: undefined,
       current_version_number: undefined,
       version_count: undefined,
+      is_binary: undefined,
+      mime_type: undefined,
+      binary_url: undefined,
     });
+  });
+
+  it('keeps the file link and file type a shared viewer needs to open a file', () => {
+    const result = transformArtifactVersions([
+      {
+        id: 'av-1',
+        binary_url: 'https://bucket.s3.amazonaws.com/report.pdf?X-Amz-Date=1',
+        artifact: {
+          id: 'art-1',
+          is_binary: true,
+          mime_type: 'application/pdf',
+          binary_url: 'https://bucket.s3.amazonaws.com/report.pdf?X-Amz-Date=1',
+        },
+      },
+    ]);
+
+    expect(result?.[0].binary_url).toBe(
+      'https://bucket.s3.amazonaws.com/report.pdf?X-Amz-Date=1',
+    );
+    expect(result?.[0].artifact).toMatchObject({
+      is_binary: true,
+      mime_type: 'application/pdf',
+      binary_url: 'https://bucket.s3.amazonaws.com/report.pdf?X-Amz-Date=1',
+    });
+  });
+
+  it('passes a null version link through for an earlier version', () => {
+    const result = transformArtifactVersions([
+      { id: 'av-1', binary_url: null, artifact: {} },
+    ]);
+
+    expect(result?.[0].binary_url).toBeNull();
   });
 });
 

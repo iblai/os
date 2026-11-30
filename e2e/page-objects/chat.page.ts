@@ -1,6 +1,7 @@
 import {
   Page,
   Locator,
+  FrameLocator,
   Route,
   WebSocketRoute,
   Download,
@@ -77,10 +78,46 @@ export class ChatPage {
    * `openBinaryCanvas()`.
    */
   readonly binaryCanvas: Locator;
-  /** The pdf `<iframe>` inside the binary canvas — `src` is a `blob:` URL. */
+  /**
+   * The pdf `<iframe>`, only the fallback now: a pdf whose bytes the viewer
+   * can read is drawn in the app (`binaryCanvasPdfPages`). It is framed from
+   * its storage link when the bucket lets no other site read it (a stub with
+   * no `Access-Control-Allow-Origin`) or in the desktop app, and from a
+   * `blob:` URL of its bytes when the pdf reader cannot start. A link in a
+   * framed pdf still takes the whole tab away.
+   */
   readonly binaryCanvasPdf: Locator;
+  /**
+   * The pdf drawn in the app (a region named after the file, `aria-busy`
+   * while it loads). Each page is a group named "Page N of M"; a web link in
+   * a page opens in a new tab.
+   */
+  readonly binaryCanvasPdfPages: Locator;
   /** The image `<img>` inside the binary canvas (image/svg artifacts). */
   readonly binaryCanvasImage: Locator;
+  /**
+   * The `<iframe>` an html file runs in (`data-testid="binary-canvas-html"`).
+   * Its `src` is the app's own preview page (`/api/html-preview`), never the
+   * file and never `srcdoc`: the file is handed to that page as text and runs
+   * one frame further in — see `binaryCanvasHtmlPage()`. It stays hidden
+   * behind a spinner until that page has taken the file, so a visibility
+   * assertion also proves the hand-over happened. Where pages are not run
+   * (desktop app, embedded chat, offline) it is replaced by the no-preview
+   * message; when the preview page does not take the file within 20 s, by
+   * the Retry panel (`binaryCanvasPageError`). A page that takes the
+   * keyboard while the person is not using it has it taken back (and is
+   * stopped the second time). A page that was stopped is shown again in a
+   * new frame with `data-scripts="off"`.
+   */
+  readonly binaryCanvasHtml: Locator;
+  /**
+   * The line above a page that was stopped (`role="status"`): it flooded the
+   * app with messages, or took the keyboard twice. Holds Run Again.
+   */
+  readonly binaryCanvasHtmlStopped: Locator;
+  readonly binaryCanvasHtmlRunAgain: Locator;
+  /** The Retry panel for an html file the preview page did not take in time. */
+  readonly binaryCanvasPageError: Locator;
   /** The binary canvas's single header action — downloads the raw bytes. */
   readonly binaryCanvasExport: Locator;
   /**
@@ -90,6 +127,43 @@ export class ChatPage {
    * be substituted with "this didn't appear" — assert this is absent too.
    */
   readonly binaryCanvasPreviewError: Locator;
+  /** Shown when an earlier version of a file is opened: only the latest is kept. */
+  readonly binaryCanvasVersionUnavailable: Locator;
+  /** The file's name in the file viewer's header. */
+  readonly binaryCanvasTitle: Locator;
+  /**
+   * The Word preview. Its pages are drawn in a shadow root: reach their text
+   * with `getByText` inside this locator, which pierces it.
+   */
+  readonly binaryCanvasDocx: Locator;
+  /** The Excel preview: a table per sheet, with sheet tabs when there are several. */
+  readonly binaryCanvasXlsx: Locator;
+  /**
+   * The no-preview message for a file that cannot be shown here, including a
+   * Word or Excel file whose bytes storage would not let the app read.
+   * Export stays enabled.
+   */
+  readonly binaryCanvasFallback: Locator;
+  /** The read-only code view of a text file (code, data, configuration). */
+  readonly binaryCanvasCode: Locator;
+  /** The code view's text. Its textContent is the file's text, line breaks and indents kept. */
+  readonly binaryCanvasCodeText: Locator;
+  /** The code view's line-number gutter. */
+  readonly binaryCanvasCodeLines: Locator;
+  readonly binaryCanvasCopy: Locator;
+  /** The Preview / Code tab row of an html file or an svg. */
+  readonly binaryCanvasViewTabs: Locator;
+  readonly binaryCanvasPreviewTab: Locator;
+  readonly binaryCanvasCodeTab: Locator;
+  /**
+   * The three-dot versions button beside a file's name, shown for a file with
+   * two or more versions. Its name is "Version X of Y".
+   */
+  readonly canvasVersionMenu: Locator;
+  /** The bar "You are viewing a previous version" with its two actions. */
+  readonly canvasVersionBanner: Locator;
+  readonly canvasVersionRestore: Locator;
+  readonly canvasVersionLatest: Locator;
   /**
    * The editable TEXT canvas's rich-text surface (TipTap contenteditable /
    * ProseMirror) — the path taken by text artifacts (`is_binary: false`),
@@ -229,11 +303,40 @@ export class ChatPage {
     this.canvasBinaryGenerating = page.getByTestId('canvas-binary-generating');
     this.binaryCanvas = page.getByTestId('binary-canvas');
     this.binaryCanvasPdf = page.getByTestId('binary-canvas-pdf');
+    this.binaryCanvasPdfPages = page.getByTestId('binary-canvas-pdf-pages');
     this.binaryCanvasImage = page.getByTestId('binary-canvas-image');
+    this.binaryCanvasHtml = page.getByTestId('binary-canvas-html');
+    this.binaryCanvasHtmlStopped = page.getByTestId(
+      'binary-canvas-html-stopped',
+    );
+    this.binaryCanvasHtmlRunAgain = page.getByTestId(
+      'binary-canvas-html-run-again',
+    );
+    this.binaryCanvasPageError = page.getByTestId('binary-canvas-page-error');
     this.binaryCanvasExport = page.getByTestId('binary-canvas-export');
     this.binaryCanvasPreviewError = page.getByTestId(
       'binary-canvas-preview-error',
     );
+    this.binaryCanvasVersionUnavailable = page.getByTestId(
+      'binary-canvas-version-unavailable',
+    );
+    this.binaryCanvasTitle = page.getByTestId('binary-canvas-title');
+    this.binaryCanvasDocx = page.getByTestId('binary-canvas-docx');
+    this.binaryCanvasXlsx = page.getByTestId('binary-canvas-xlsx');
+    this.binaryCanvasFallback = page.getByTestId('binary-canvas-fallback');
+    this.binaryCanvasCode = page.getByTestId('binary-canvas-code');
+    this.binaryCanvasCodeText = page.getByTestId('binary-canvas-code-text');
+    this.binaryCanvasCodeLines = page.getByTestId('binary-canvas-code-lines');
+    this.binaryCanvasCopy = page.getByTestId('binary-canvas-copy');
+    this.binaryCanvasViewTabs = page.getByTestId('binary-canvas-view-tabs');
+    this.binaryCanvasPreviewTab = page.getByTestId(
+      'binary-canvas-view-preview',
+    );
+    this.binaryCanvasCodeTab = page.getByTestId('binary-canvas-view-code');
+    this.canvasVersionMenu = page.getByTestId('canvas-version-menu');
+    this.canvasVersionBanner = page.getByTestId('canvas-version-banner');
+    this.canvasVersionRestore = page.getByTestId('canvas-version-restore');
+    this.canvasVersionLatest = page.getByTestId('canvas-version-latest');
     this.canvasEditor = page
       .locator('[contenteditable="true"]')
       .or(page.locator('.ProseMirror'))
@@ -620,6 +723,85 @@ export class ChatPage {
       `${host}/share/chat/${sessionId}/${tenantKey}/${mentorId}`,
       { waitUntil: 'domcontentloaded', timeout: 60_000 },
     );
+  }
+
+  /**
+   * Intercepts the shared-chat GET for a synthetic session with a question and
+   * an assistant reply that carries a single file version, as the backend
+   * sends it: an earlier version has `binary_url: null` while the nested
+   * artifact always points at the current bytes. The question matters: the
+   * agent page shows a lone assistant message as its greeting, on the welcome
+   * screen, not as a reply. Returns the session id for
+   * `gotoSharedChatRedirect`.
+   */
+  async mockSharedBinaryFileSession(
+    tenantKey: string,
+    mentorId: string,
+    file: { artifactId: number; title: string; isCurrent: boolean },
+  ): Promise<string> {
+    const sessionId = `e2e-file-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const currentUrl = `https://e2e-binary-files.s3.amazonaws.com/artifacts/${file.artifactId}/current.pdf?X-Amz-Date=20990101T000000Z&X-Amz-Expires=3600`;
+    await this.page.route(
+      `**/api/ai-mentor/orgs/*/users/*/sessions/${sessionId}/shared/**`,
+      async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            count: 2,
+            title: 'E2E shared file',
+            is_shared: true,
+            proactive_prompt: '',
+            mentor_unique_id: mentorId,
+            platform_key: tenantKey,
+            previous: null,
+            next: null,
+            results: [
+              {
+                id: `e2e-msg-${Date.now()}`,
+                type: 'ai',
+                content: 'Here is your file.',
+                timestamp: new Date().toISOString(),
+                artifact_versions: [
+                  {
+                    id: `e2e-version-${file.artifactId}`,
+                    title: file.title,
+                    version_number: file.isCurrent ? 2 : 1,
+                    is_current: file.isCurrent,
+                    binary_url: file.isCurrent ? currentUrl : null,
+                    artifact: {
+                      id: file.artifactId,
+                      title: file.title,
+                      file_extension: 'pdf',
+                      is_binary: true,
+                      mime_type: 'application/pdf',
+                      binary_url: currentUrl,
+                      current_version_number: 2,
+                      version_count: 2,
+                    },
+                  },
+                ],
+              },
+              {
+                id: `e2e-msg-question-${Date.now()}`,
+                type: 'human',
+                content: 'Please share the report.',
+                timestamp: new Date().toISOString(),
+              },
+            ],
+          }),
+        });
+      },
+    );
+    return sessionId;
+  }
+
+  /** Opens the short share link, which loads the chat into the agent page. */
+  async gotoSharedChatRedirect(host: string, sessionId: string): Promise<void> {
+    await this.page.goto(`${host}/share/chat/${sessionId}`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60_000,
+    });
   }
 
   /** Returns the most recently rendered AI message bubble. */
@@ -1267,6 +1449,87 @@ export class ChatPage {
   }
 
   /**
+   * The html file's own page: the frame inside the preview page that
+   * `binaryCanvasHtml` loads. Both frames are sandboxed and have no origin,
+   * so the file's elements are only reachable through this locator. The
+   * preview page compiles on first use in dev — give the first assertion in
+   * here a generous timeout.
+   */
+  binaryCanvasHtmlPage(): FrameLocator {
+    return this.page
+      .frameLocator('[data-testid="binary-canvas-html"]')
+      .frameLocator('iframe');
+  }
+
+  /**
+   * Opens a text file in the file view the way the chat does while an agent
+   * writes it: a start and an end event, the end carrying the text.
+   */
+  async dispatchTextFileArtifact(file: {
+    artifactId: number;
+    title: string;
+    fileExtension: string;
+    content: string;
+    versionNumber?: number;
+  }): Promise<void> {
+    await this.page.evaluate(
+      ({ content, versionNumber, ...rest }) => {
+        const detail = { ...rest, isUpdate: false, isBinary: false };
+        window.dispatchEvent(
+          new CustomEvent('artifact-stream-start', { detail }),
+        );
+        window.dispatchEvent(
+          new CustomEvent('artifact-stream-end', {
+            detail: { ...detail, content, versionNumber },
+          }),
+        );
+      },
+      { versionNumber: 1, ...file },
+    );
+  }
+
+  /** The text on screen in the code view, exactly as the file has it. */
+  async codeViewText(): Promise<string> {
+    return (await this.binaryCanvasCodeText.textContent()) ?? '';
+  }
+
+  /**
+   * "Version X of Y" for the file on screen, read from the versions button's
+   * name, so the menu stays closed.
+   */
+  async canvasVersionText(): Promise<string> {
+    return (await this.canvasVersionMenu.getAttribute('aria-label')) ?? '';
+  }
+
+  /** Opens the file's versions menu and chooses one of its two items. */
+  async chooseCanvasVersion(
+    item: 'Previous Version' | 'Next Version',
+  ): Promise<void> {
+    // The open menu takes its name from the button that opened it.
+    const menu = this.page.getByRole('menu', { name: /^Version \d+ of \d+$/ });
+    await expect(async () => {
+      if (!(await menu.isVisible())) {
+        await this.canvasVersionMenu.click({ timeout: 5_000 });
+      }
+      await expect(menu).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
+    await menu.getByRole('menuitem', { name: item, exact: true }).click();
+    await expect(menu).toBeHidden();
+  }
+
+  /**
+   * Clicks the file viewer's Export and returns the download. Only for a file
+   * whose bytes the viewer holds (Word, Excel, html, a pdf drawn in the app):
+   * a pdf framed from storage is read again on Export, and where the bucket
+   * refuses that read it opens in a new tab instead of downloading.
+   */
+  async exportFromFileViewer(): Promise<Download> {
+    const download = this.page.waitForEvent('download', { timeout: 60_000 });
+    await this.binaryCanvasExport.click();
+    return download;
+  }
+
+  /**
    * Whether the composer's Canvas tool chip is currently active (artifacts
    * enabled for outgoing messages). Reads the pill's `aria-pressed` — the
    * only reliable signal. Do NOT fall back to the class list: the INACTIVE
@@ -1283,11 +1546,28 @@ export class ChatPage {
   }
 
   /**
-   * Idempotently enables the composer's Canvas tool. The artifact pipeline
-   * is inert without it — the agent's reply never becomes an artifact
-   * chip/canvas — so any spec that expects artifacts must call this BEFORE
-   * `sendMessage()`. Some environments/mentors default the tool on, hence
-   * the state check instead of a blind (toggling) click.
+   * Idempotently switches the composer's Canvas tool off, for a spec that
+   * must show something reaches the chat without it.
+   */
+  async disableCanvasTool(): Promise<void> {
+    await expect(this.canvasToggle.first()).toBeVisible({ timeout: 30_000 });
+    if (await this.isCanvasToolActive()) {
+      await this.canvasToggle.first().click();
+    }
+    await expect(this.canvasToggle.first()).toHaveAttribute(
+      'aria-pressed',
+      'false',
+      { timeout: 10_000 },
+    );
+  }
+
+  /**
+   * Idempotently enables the composer's Canvas tool. A document the agent
+   * writes in the canvas never becomes an artifact chip/canvas without it,
+   * so a spec that expects one must call this BEFORE `sendMessage()`. Files
+   * the agent shares from its virtual machine are published either way
+   * (Journey 109 sends with the tool off). Some environments/mentors default
+   * the tool on, hence the state check instead of a blind (toggling) click.
    */
   async enableCanvasTool(): Promise<void> {
     await expect(this.canvasToggle.first()).toBeVisible({ timeout: 30_000 });

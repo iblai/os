@@ -32,6 +32,8 @@ let mockRouter = { push: mockPush, replace: mockReplace };
 // "Cannot load … after the environment was torn down". Registration itself is
 // covered by lib/__tests__/canvas-markdown-engine.test.ts.
 vi.mock('@/lib/canvas-markdown-engine', () => ({}));
+// Registers the SDK's HTML preview page at load; the SDK is mocked here.
+vi.mock('@/lib/html-preview-frame', () => ({}));
 
 vi.mock('../agent-settings-launcher', () => ({
   AgentSettingsLauncher: ({ children }: { children: React.ReactNode }) => (

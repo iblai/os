@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-11-25",
+  "lastUpdated": "2026-11-28",
   "summary": {
-    "totalCheckpoints": 1221,
+    "totalCheckpoints": 1242,
     "coveredCheckpoints": 1112,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 66,
+    "pendingCheckpoints": 87,
     "percent": 100,
-    "totalJourneys": 117,
-    "activeJourneys": 115
+    "totalJourneys": 118,
+    "activeJourneys": 116
   },
   "journeys": [
     {
@@ -698,7 +698,10 @@
         "components/chat/chat-messages/canvas-message-preview.tsx",
         "components/chat/chat-messages/message-preview.tsx",
         "components/chat/chat-messages/types.ts",
-        "components/chat/sdk-chat.tsx"
+        "components/chat/sdk-chat.tsx",
+        "hooks/use-shared-chat-messages.ts",
+        "app/api/html-preview/route.ts",
+        "lib/html-preview-frame.ts"
       ],
       "checkpoints": [
         {
@@ -758,28 +761,112 @@
         },
         {
           "id": "cvs-12",
-          "description": "Chat message chip for a binary artifact (pdf, xlsx, zip, …) always shows \"Open Canvas\" (data-testid=\"canvas-open-button\") with a file-type label instead of a content snippet — there is no separate \"Download\" chip variant; while the binary is still streaming the button is disabled with a 'hang tight' tooltip (wrapper data-testid=\"canvas-binary-generating\") so a half-written file can't be opened — unit-covered in canvas-message-preview.test.tsx and message-preview.test.tsx; not e2e-reproducible: Journey 71 deliberately shares a .txt file (a TEXT artifact — reliable to generate in the VM with plain shell tooling), so no journey produces a real binary artifact mid-conversation and no mock/fixture in this suite can seed one",
+          "description": "Chat message chip for a binary artifact (pdf, xlsx, zip, …) always shows \"Open Canvas\" (data-testid=\"canvas-open-button\") with a file-type label instead of a content snippet — there is no separate \"Download\" chip variant; while the binary is still streaming the button is disabled with a 'hang tight' tooltip (wrapper data-testid=\"canvas-binary-generating\") so a half-written file can't be opened — unit-covered in canvas-message-preview.test.tsx and message-preview.test.tsx; Journey 109 reaches the chip live with real files the agent shares from its Ephemeral Virtual Machine (vmf-01..vmf-05), but not e2e-reproducible: the disabled-while-generating state and its tooltip last only as long as the file takes to write, so no journey can assert them deterministically",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-13",
-          "description": "Read-only binary canvas (components/canvas/binary-canvas-component.tsx, data-testid=\"binary-canvas\") renders view + a single header Export action only — no formatting toolbar, highlight-to-edit, AI controls, version menu, or rename — previewing pdf inline (iframe, data-testid=\"binary-canvas-pdf\", blob: src) and never the malformed-file preview-error state (data-testid=\"binary-canvas-preview-error\") for a well-formed file — unit-covered in binary-canvas-component.test.tsx, canvas-view.test.tsx, and binary-artifact-utils.test.ts; not e2e-reproducible: Journey 71 shares a .txt (text) file, so the binary canvas is never reached by any journey (same live-binary dependency as cvs-12)",
+          "description": "Read-only binary canvas (components/canvas/binary-canvas-component.tsx, data-testid=\"binary-canvas\") renders view + header Export (with the versions menu only for a file with two or more versions, and Copy only under the Code tab of an html or svg file) — no formatting toolbar, highlight-to-edit, AI controls, or rename — showing a pdf drawn in the app with pdf.js whenever its bytes can be read (data-testid=\"binary-canvas-pdf-pages\", one group named \"Page N of M\" per page; cvs-30 drives it) and framed from its own link or a blob: of its bytes (iframe, data-testid=\"binary-canvas-pdf\") only as the fallback where the bytes cannot be read or the pdf reader cannot start, and never the malformed-file preview-error state (data-testid=\"binary-canvas-preview-error\") for a well-formed file — unit-covered in binary-canvas-component.test.tsx, pdf-preview.test.tsx, canvas-view.test.tsx, and binary-artifact-utils.test.ts; Journey 109 (vmf-01) reaches the pdf preview live with a real file (drawn or framed) and asserts that no preview error or no-preview message shows and that the text editor is absent; the missing formatting toolbar, AI controls and rename stay unit-only; the versions menu is cvs-24 / cvs-25 (in the text file view, which shares it)",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-14",
-          "description": "Binary-artifact stream/open orchestration in components/chat/index.tsx: binary artifacts never auto-open the canvas mid-stream (openCanvasOnStreamStart is false for every binary kind); at stream end, ANY binary artifact — displayable (pdf/svg/image) or not (zip/xlsx/docx/…) — auto-opens the binary canvas when no canvas is open — and TAKES OVER the text canvas when it opened mid-stream for the same artifact (a stream-start `txt` placeholder extension can hide that the artifact is a file; binary content always wins, with the extension re-resolved from the filename-style title via resolveEffectiveFileExtension) — while never hijacking a canvas showing a different artifact; non-displayable types land on the fallback \"no preview yet\" panel rather than a separate Download-only affordance (there is no Download action anywhere in this flow — see cvs-12); opening a binary artifact does not pin it to outgoing chat messages as editable artifact context (unlike text/code canvas artifacts, the `newCanvasState.type !== 'binary'` guard, which also clears a stale pin left by a mid-stream text open of the same artifact). The open/skip decision logic is unit-tested via getBinaryStreamBehavior and resolveEffectiveFileExtension (components/canvas/__tests__/binary-artifact-utils.test.ts); Journey 71 (`71-vm-sandbox-txt-file-canvas.spec.ts`) exercises the TEXT-artifact stream path live (chip + text-canvas auto-open for a VM-shared .txt file) but not the binary branches. Not e2e-reproducible: every binary-specific branch (stream-end binary auto-open, text-canvas takeover, no-pin behavior, handler wiring) — none has a deterministic way to seed the precondition without a real binary artifact mid-conversation",
+          "description": "Binary-artifact stream/open orchestration in the SDK chat container (packages/web-containers/src/components/chat/index.tsx, not this app): a binary artifact that arrives with a binary_url opens the binary canvas at stream start (pending as cvs-17), while one without a link never auto-opens mid-stream; at stream end, ANY NEW binary artifact — displayable (pdf/svg/image/video/audio/docx/xlsx) or not (zip/pptx/doc/…) — opens the binary canvas and takes it from whatever canvas is open: the text canvas that opened mid-stream for the same artifact (a stream-start `txt` placeholder extension can hide that the artifact is a file; binary content always wins, with the extension re-resolved from the filename-style title via resolveEffectiveFileExtension) or a canvas showing a different artifact; only an UPDATE to a file that is not in the viewer leaves the open canvas alone, and a document the same reply writes afterwards does not take the viewer from the file (cvs-19); non-displayable types land on the fallback \"no preview yet\" panel rather than a separate Download-only affordance (there is no Download action anywhere in this flow — see cvs-12); opening a binary artifact does not pin it to outgoing chat messages as editable artifact context (unlike text/code canvas artifacts, the `newCanvasState.type !== 'binary'` guard, which also clears a stale pin left by a mid-stream text open of the same artifact). The orchestration is unit-tested in the SDK chat container's own tests (packages/web-containers/src/components/chat/__tests__/index.test.tsx, 'file viewer for binary artifacts'); the open/skip rule it calls, getBinaryStreamBehavior, and resolveEffectiveFileExtension are unit-tested in the SDK's components/canvas/__tests__/binary-artifact-utils.test.ts; Journey 71 (`71-vm-sandbox-txt-file-canvas.spec.ts`) exercises the TEXT-artifact stream path live (chip + text-canvas auto-open for a VM-shared .txt file), and Journey 109 the plain binary path live (a VM-shared pdf, Word, Excel or html file opens in the file viewer by itself, never in the text editor, with one card for the reply: vmf-05), but neither reaches the other branches. Left to the SDK unit tests rather than e2e: the stream-end auto-open of a file with no link, the text-canvas takeover, the no-pin behavior and the handler wiring. The window events cvs-17 and cvs-19 use could drive them, but no journey does yet",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-15",
-          "description": "Binary canvas preview paths beyond pdf: image/svg inline preview (data-testid=\"binary-canvas-image\"), the non-previewable-type fallback message for zip/xlsx/docx/… (data-testid=\"binary-canvas-fallback\"), the preview-error state for a malformed file (data-testid=\"binary-canvas-preview-error\", invalid SVG XML / non-PDF bytes / image decode failure), and the loading/error/retry states — unit-covered in binary-canvas-component.test.tsx, canvas-view.test.tsx, and binary-artifact-utils.test.ts; not e2e-reproducible because there is no deterministic way to make a live agent produce these specific shapes (Journey 71 shares a .txt file, which takes the text-canvas path and never reaches the binary canvas at all)",
+          "description": "Binary canvas preview paths beyond pdf: image/svg inline preview (data-testid=\"binary-canvas-image\", an svg shown from a data: address, never a blob: one), video and audio in the browser's own player, straight from a storage link and from the file's bytes for a link on the DM (data-testid=\"binary-canvas-video\" / \"binary-canvas-audio\"), Word (.docx) and Excel (.xlsx) drawn from the file's bytes (data-testid=\"binary-canvas-docx\" / \"binary-canvas-xlsx\"), the non-previewable-type fallback message for zip/pptx/doc/xls/… and for a Word or Excel file whose bytes cannot be read from storage (data-testid=\"binary-canvas-fallback\", Export enabled), a pdf framed instead of drawn (data-testid=\"binary-canvas-pdf\") where its bytes cannot be read (a bucket without CORS, any storage link in the desktop app) or the pdf reader cannot start, and in a drawn pdf a link to another page scrolling to that page, links of any other kind (Launch, JavaScript, named actions, tel:, …) and the file's own scripts doing nothing, and a web link going to the system browser in the desktop app, the file's code with Copy (data-testid=\"binary-canvas-code\", no Preview / Code tabs) in place of that message for an html file whose page is not run here — in the desktop or mobile app, in a chat framed inside them (the Assistant column), in a chat embedded in another site, offline, or with no preview page set up — and for an svg that cannot be drawn, the Retry panel under the Preview tab for an html file the preview page has not taken within 20 s (data-testid=\"binary-canvas-page-error\", its Retry data-testid=\"binary-canvas-retry\" loading the page again, Export enabled), the preview-error state for a malformed file (data-testid=\"binary-canvas-preview-error\", invalid SVG XML / non-PDF bytes / image decode failure / a video or audio file that will not play / a Word or Excel file that cannot be drawn, with its own sentence for one that is too large to draw / a pdf that cannot be drawn, damaged or locked with a password), the stopped line without a page under it where the host's preview page is older and cannot show a page with its scripts off, and the loading/error/retry states — unit-covered in binary-canvas-component.test.tsx, code-view.test.tsx, html-preview.test.tsx, html-preview-messages.test.ts, html-preview-page-prelude.test.ts, pdf-preview.test.tsx, docx-preview.test.tsx, xlsx-preview.test.tsx, office-file-limits.test.ts, canvas-view.test.tsx, and binary-artifact-utils.test.ts; not e2e-reproducible because there is no deterministic way to make a live agent produce these specific shapes (Journey 109 reaches only well-formed Word, Excel and html files live: vmf-02..vmf-04); an html page that runs is cvs-20, one whose preview page has the wrong policy cvs-26, WebRTC in a page cvs-27, the cover and a page that takes the keyboard cvs-28, a page that floods the app cvs-29, and a drawn pdf with a web link cvs-30",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-16",
           "description": "Opening the canvas for an agent artifact never sends a session update (PUT sessions/{id}/) without `tools` — the canvas panel used to re-send `{ enable_artifacts: true }` alone, which wiped the session's active tools (mcp, grading, …); the canvas is opened deterministically via the `artifact-stream-start` window event, no live LLM turn needed",
           "status": "covered"
+        },
+        {
+          "id": "cvs-17",
+          "description": "A file shared with a link (artifact-stream-start window event carrying isBinary, mimeType and binaryUrl on a stubbed allowed bucket host) opens the binary canvas straight away and, since the stub lets no other site read the file (its answer to a read names another site in Access-Control-Allow-Origin, as a bucket without CORS for the app would), the viewer cannot read the bytes and falls back to framing the pdf (data-testid=\"binary-canvas-pdf\") from that link, with no drawn pages (data-testid=\"binary-canvas-pdf-pages\"; the drawn pdf is cvs-30), no request to the artifact detail endpoint and no Authorization header on any file request (the read attempt or the frame)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-18",
+          "description": "Opening an earlier version of a shared file (shared-session payload whose version row has binary_url null and is_current false) shows the not-available message (data-testid=\"binary-canvas-version-unavailable\") and no pdf, neither framed (data-testid=\"binary-canvas-pdf\") nor drawn (data-testid=\"binary-canvas-pdf-pages\")",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; also relies on use-shared-chat-messages.ts passing binary_url through. Flip to covered once it runs green."
+        },
+        {
+          "id": "cvs-19",
+          "description": "A reply that shares a file and then writes a document in the canvas keeps the file in the file viewer (artifact-stream-start for a pdf with its link, then artifact-stream-start and artifact-stream-end for a text artifact): the pdf is still drawn in the viewer (data-testid=\"binary-canvas-pdf-pages\", its \"Page 1 of 1\" group) and no text editor opened. The reply keeping ONE card that belongs to the file whichever of the two arrived first, and a document opening again after the reply ends or the person closes the file, are unit-covered in the SDK (chat/chat-messages/__tests__/message-preview.test.tsx and chat/__tests__/index.test.tsx, both under 'a reply that shares a file and writes a document')",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-20",
+          "description": "An html file an agent shares runs as a page in the file viewer (artifact-stream-start and artifact-stream-end window events for a text artifact titled calculator.html, the end event carrying the page's text). The route check comes first: GET /api/html-preview, the page this app serves for the viewer (app/api/html-preview/route.ts), answers with a content-security-policy header of its own that has sandbox allow-scripts, script-src 'unsafe-inline', default-src 'none', connect-src 'none', frame-src 'none' and frame-ancestors 'self' and no nonce or strict-dynamic, no Report-Only policy, and Cache-Control no-store (next.config.ts repeats it for this route, since the app-wide cache rule would win over the route's own header). Then the viewer's frame (data-testid=\"binary-canvas-html\") is on screen with that route as its src, at its own address (?preview= and 16 hex characters), and no srcdoc, and the file's own page, one frame further in, has run its inline script (it reports no origin, \"null\", and a working localStorage of its own), runs its button's inline handler on a click and cannot fetch the app's /api/health; no request goes to the artifact detail endpoint (the text came with the event) and Export is enabled",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-21",
+          "description": "A text file opens in the file view, not the editor (artifact-stream-start and artifact-stream-end window events for dynamic_line_chart.py, a py artifact with isBinary false): the file view (data-testid=\"binary-canvas\") shows its name as the title, the code view (data-testid=\"binary-canvas-code-text\") holds the text exactly, no rich-text editor or contenteditable is on screen, and Export downloads dynamic_line_chart.py with the exact text",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-22",
+          "description": "A file named Dockerfile that arrives with the extension txt opens in the file view under its own name: title Dockerfile, the exact text in the code view, no editor, and Export downloads a file named Dockerfile",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-23",
+          "description": "A markdown document (title Meeting Notes, extension md) still opens in the rich-text editor and not in the file view",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-24",
+          "description": "Versions of a file: with the artifact's versions list (GET .../artifacts/{id}/versions/) answered with three versions, the versions menu button beside the file's name (data-testid=\"canvas-version-menu\") is named Version 3 of 3; Previous Version in the versions menu shows version 2's text and the bar \"You are viewing a previous version\" (data-testid=\"canvas-version-banner\"); Back to latest version returns to version 3's text and the bar goes",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-25",
+          "description": "Restoring an earlier version of a file: with the versions list answered with three versions, Previous Version then Restore this version (data-testid=\"canvas-version-restore\") posts version 2's id to the set-current endpoint (POST .../artifacts/{id}/versions/set-current/ with version_id) once; the bar goes, the versions menu is named Version 2 of 3 and the code view keeps version 2's text",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-26",
+          "description": "An html file whose preview page answers with a policy that is not the page's own (GET /api/html-preview stubbed with sandbox allow-scripts allow-same-origin, as a host whose headers replaced it would serve) is never run: no viewer frame (data-testid=\"binary-canvas-html\") and no Preview / Code tabs; the file's code is shown exactly (data-testid=\"binary-canvas-code\") and Export is enabled",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-27",
+          "description": "An html page cannot use WebRTC, neither itself nor in a frame it makes (artifact-stream-start and artifact-stream-end window events for e2e-webrtc.html): the page's own attempt at new RTCPeerConnection (or webkitRTCPeerConnection) fails and the page writes \"WebRTC off\" into its own text; a srcdoc frame the page makes and that tries the same reports \"WebRTC off\" or, as frames inside a previewed page show without their scripts, nothing at all (the page then writes \"no script\"), never \"WebRTC on\". Read through the file's own page one frame further in (binaryCanvasHtmlPage()). The network side (no packet reaching a STUN or TURN server) and the many other ways of making a frame are measured in the SDK's browser harness and unit-covered in html-preview-page-prelude.test.ts",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-28",
+          "description": "A running html page keeps the keyboard only when the person put it there, with nothing shown over the page: the keyboard arriving in the page while the person types or presses in the app, or as the page appears, is given back. An honest page (e2e-honest-page.html): clicking its field and typing shows the text in the page; clicking the composer and typing puts the text in the composer, and the page is not stopped. A page that keeps taking the keyboard (e2e-keyboard-grab.html, which grabs focus every 30 ms once a key is typed into it) is stopped as soon as the person clicks the composer: the line (data-testid=\"binary-canvas-html-stopped\") says \"This page tried to take over your keyboard, so it was stopped. It now only shows how it looks.\", the composer has the keyboard back and takes every typed character, and the page is shown again with its scripts off (frame data-scripts=\"off\", its static text and not the text its script writes); Run Again (data-testid=\"binary-canvas-html-run-again\") removes the line and runs the page again with its scripts on. The stop part runs in Chromium-based browsers only (measured there; a page that cannot take the keyboard has nothing to stop). Tab, typing or pressing in the app as the page takes the keyboard, a page that takes it once as it opens without being stopped, and a take forgotten once the person uses the page are unit-covered in html-preview.test.tsx",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-29",
+          "description": "An html page that floods the app with messages (e2e-busy-page.html, posting 3000 messages to the app's window on every timer round) is stopped but kept on screen: the line (data-testid=\"binary-canvas-html-stopped\") says \"This page was slowing down the app, so it was stopped. It now only shows how it looks.\" with Run Again, the frame is shown again with its scripts off (data-scripts=\"off\") showing the page's heading and its static text, not the text its script writes, the Preview tab stays selected with no code view, and the composer still takes typing. A loop that never lets the page's thread go is a known limit: in browsers that run the page on the app's thread (the bundled Chromium, Safari, Firefox) it freezes the tab before the app can stop it. Counting per frame, the messages a removed frame keeps sending, and a second flood with scripts off are unit-covered in html-preview-messages.test.ts and html-preview.test.tsx",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-30",
+          "description": "A pdf whose bytes the viewer can read is drawn in the app and its web link opens in a new tab (artifact-stream-start for links.pdf with a link on a stubbed bucket host that sends Access-Control-Allow-Origin, serving a hand-made one-page pdf with a URI link): the drawn pages (data-testid=\"binary-canvas-pdf-pages\") show a page named \"Page 1 of 1\" and no pdf frame (data-testid=\"binary-canvas-pdf\"); the link has target _blank and rel noopener noreferrer, and clicking it opens a new tab at the link's address with no opener while the app's tab keeps its address",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
         }
       ]
     },
@@ -7656,6 +7743,63 @@
           "description": "Issue #2838: the Datasets tab shows an Enhanced Document Retrieval switch in a box under the info box and above the search row, named \"Enhanced Document Retrieval\"; turning it on saves capability_advanced_document_search and enable_multi_query_rag true in the same request with the toast \"Enhanced Document Retrieval turned on\", turning it off saves both false",
           "status": "pending",
           "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        }
+      ]
+    },
+    {
+      "id": "vm-shared-file-previews",
+      "name": "Files from the Ephemeral Virtual Machine — Preview",
+      "spec": "109-vm-shared-file-previews.spec.ts",
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx",
+        "components/modals/edit-mentor-modal/tabs/sandbox-tab.tsx",
+        "app/api/html-preview/route.ts",
+        "lib/html-preview-frame.ts",
+        "lib/save-file.ts",
+        "middleware.ts"
+      ],
+      "checkpoints": [
+        {
+          "id": "vmf-01",
+          "description": "Issue iblai-platform#3000, live: on a new agent with the Ephemeral Virtual Machine selected in its Sandbox tab (read back after reopening the tab) and package registries allowed by API, and with the Canvas tool switched off, the admin asks over a real chat turn for a one-page pdf (e2e-report.pdf, reportlab — a pdf whose bytes read as UTF-8 is stored as a text artifact, so each prompt names the package that writes the file); the file viewer opens with the file's name in its header and shows the pdf: drawn in the app (data-testid=\"binary-canvas-pdf-pages\", a page named \"Page 1 of 1\") when the media bucket lets the app read the bytes, or framed (data-testid=\"binary-canvas-pdf\") from a storage link or a blob: of its bytes when it does not, with no preview error or no-preview message, and Export enabled",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000 and a backend whose virtual machine shares files; flip to covered once journey 109 runs green."
+        },
+        {
+          "id": "vmf-02",
+          "description": "Issue iblai-platform#3000, live: on the same kind of agent, the admin asks for a Word document (e2e-notes.docx, python-docx) whose only paragraph is a known line; the file viewer draws the document (data-testid=\"binary-canvas-docx\", pages in a shadow root) showing that line, with no preview error or no-preview message, and Export downloads e2e-notes.docx whose bytes start with PK",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000, and CORS on the media bucket so the viewer can read the file's bytes (without it the viewer shows the no-preview message); flip to covered once journey 109 runs green."
+        },
+        {
+          "id": "vmf-03",
+          "description": "Issue iblai-platform#3000, live: the admin asks for an Excel workbook (e2e-fruit.xlsx, openpyxl) with Fruit / Count over Apples / 3; the file viewer shows its table (data-testid=\"binary-canvas-xlsx\") with a Fruit column header and an Apples cell, with no preview error or no-preview message, and Export downloads e2e-fruit.xlsx whose bytes start with PK",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000, and CORS on the media bucket so the viewer can read the file's bytes (without it the viewer shows the no-preview message); flip to covered once journey 109 runs green."
+        },
+        {
+          "id": "vmf-04",
+          "description": "Issue iblai-platform#3000, live: the admin asks for an html file (e2e-page.html) with given content; the file viewer runs it as a page: its frame (data-testid=\"binary-canvas-html\") loads the app's /api/html-preview page, and in the file's own page one frame further in the button's script changes the text from off to on; no preview error or no-preview message, and Export downloads e2e-page.html containing the page's markup",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; flip to covered once journey 109 runs green."
+        },
+        {
+          "id": "vmf-05",
+          "description": "Issue iblai-platform#3000 (regression, user-reported): in each reply of vmf-01..vmf-04 the file viewer opens by itself with the shared file, never the text editor (the bug showed the file as a text document until the person closed and reopened the canvas), the reply has exactly one card (data-testid=\"canvas-message-preview\"), and all of it with the composer's Canvas tool switched off before the message is sent (turned off when the new agent has it on), since files the virtual machine shares reach the chat without it",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; flip to covered once journey 109 runs green."
+        },
+        {
+          "id": "vmf-06",
+          "description": "Live: the admin asks for a Python file (e2e-script.py) with given content; the file view opens by itself with the code view (data-testid=\"binary-canvas-code\"), not the editor, showing the comment line with its #, the indented line and the __main__ line, with line numbers, no preview problem, the reply's card saying \"Python file\", and Export downloading e2e-script.py with the script as written",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "vmf-07",
+          "description": "The html file of vmf-04 shows a Preview and a Code tab (data-testid=\"binary-canvas-view-tabs\"): Preview is selected first and the page runs; Code shows the page's source (contains id=\"go\") with a Copy button; Preview again shows the same running page, its text still on after the click (not restarted)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
         }
       ]
     }

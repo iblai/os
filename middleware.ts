@@ -82,7 +82,8 @@ const GITHUB = ['https://api.github.com'];
 // straight to the bucket and downloads GET from it, which the browser treats as
 // fetch/XHR connections, so the bucket host must be in connect-src. It is in
 // frame-src too: the Retrieved Documents preview frames the DM media link, which
-// 302s to the bucket, and CSP checks every redirect hop. Virtual-hosted style; a
+// 302s to the bucket, and CSP checks every redirect hop, and the canvas file
+// viewer frames a shared pdf's presigned link itself. Virtual-hosted style; a
 // CSP host wildcard only covers the leading label, so this matches
 // <bucket>.s3.amazonaws.com. Regional endpoints (<bucket>.s3.<region>.amazonaws.com)
 // need adding per deployment (CSP_FRAME_HOSTS for previews).
