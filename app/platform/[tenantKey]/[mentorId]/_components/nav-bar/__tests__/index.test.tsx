@@ -230,6 +230,7 @@ vi.mock('@/lib/eventBus', () => ({
 }));
 
 const navigateToHomeMock = vi.fn();
+const navigateToNotificationsMock = vi.fn();
 vi.mock('@/hooks/user-navigate', () => ({
   useNavigate: () => ({
     openEditMentorModal: vi.fn(),
@@ -241,7 +242,7 @@ vi.mock('@/hooks/user-navigate', () => ({
     navigateToMentor: vi.fn(),
     navigateToHome: navigateToHomeMock,
     getUpdatedModalStack: vi.fn(),
-    navigateToNotifications: vi.fn(),
+    navigateToNotifications: navigateToNotificationsMock,
   }),
 }));
 
@@ -383,7 +384,10 @@ vi.mock('@/hoc/withPermissions', () => ({
 
 // Mock child components
 vi.mock('../user-profile', () => ({
-  UserProfile: () => <div data-testid="user-profile">User Profile</div>,
+  UserProfile: (props: any) => {
+    lastUserProfileProps = props;
+    return <div data-testid="user-profile">User Profile</div>;
+  },
 }));
 
 vi.mock('../learner-mode-switch', () => ({
@@ -452,6 +456,8 @@ vi.mock('@/components/modals/auth-modal', () => ({
 
 let lastCreditBalanceProps: any = null;
 let lastMasterAgentProps: any = null;
+let lastUserProfileProps: any = null;
+let lastNotificationProps: any = null;
 // On-device selection, driven per-test; default OFF so existing tests see the
 // pre-badge nav-bar. One catalog model lets the badge resolve a display name.
 let mockLocalEnabled = false;
@@ -531,13 +537,17 @@ vi.mock('@iblai/iblai-js/web-containers', () => ({
       tool_support: true,
     },
   ],
-  NotificationDropdown: () => (
-    <div data-testid="notification-dropdown">Notifications</div>
-  ),
+  NotificationDropdown: (props: any) => {
+    lastNotificationProps = props;
+    return <div data-testid="notification-dropdown">Notifications</div>;
+  },
   MasterAgent: (props: any) => {
     lastMasterAgentProps = props;
     return <div data-testid="master-agent" />;
   },
+  YourActivityButton: ({ org, username }: any) => (
+    <div data-testid="your-activity-button">{`${org}/${username}`}</div>
+  ),
   CreditBalance: (props: any) => {
     lastCreditBalanceProps = props;
     return <div data-testid="credit-balance">CreditBalance</div>;
@@ -703,6 +713,9 @@ describe('NavBar', () => {
     mockAllTenants = [{ key: 'test-tenant' }];
     lastCreditBalanceProps = null;
     lastMasterAgentProps = null;
+    lastUserProfileProps = null;
+    lastNotificationProps = null;
+    navigateToNotificationsMock.mockClear();
     mockLocalEnabled = false;
     mockLocalModelId = null;
     emitMock.mockClear();
@@ -782,7 +795,7 @@ describe('NavBar', () => {
       );
 
       expect(screen.getByTestId('master-agent')).toBeInTheDocument();
-      expect(lastMasterAgentProps).toEqual({});
+      expect(lastMasterAgentProps).toEqual({ className: 'max-md:hidden' });
     });
 
     it('renders learner/instructor mode switch for admin users', () => {
@@ -2373,6 +2386,86 @@ describe('NavBar - Menu Filtering Logic (filterMentorSegments)', () => {
   // so the header does not overflow horizontally when the LLM name is long.
   // When CreditBalance is hidden, no responsive override is applied.
   // --------------------------------------------------------------------------
+
+  describe('phone header', () => {
+    function renderNav() {
+      return render(
+        <Provider store={createTestStore()}>
+          <NavBar />
+        </Provider>,
+      );
+    }
+    const withCredits = () => {
+      mockCurrentTenant = {
+        key: 'paying-tenant',
+        is_admin: true,
+        show_paywall: true,
+      };
+      mockIsAdmin = true;
+    };
+
+    it('keeps the Assistant and the bell off the phone header, where the account sheet lists them', () => {
+      renderNav();
+
+      expect(lastMasterAgentProps.className).toBe('max-md:hidden');
+      expect(lastNotificationProps.className).toBe('max-md:hidden');
+      expect(lastUserProfileProps.accountSheet).toMatchObject({
+        showActivity: true,
+        showAssistant: true,
+      });
+    });
+
+    it('keeps the trophy for wider screens, pointed at this user', () => {
+      renderNav();
+
+      expect(screen.getByTestId('your-activity-button')).toHaveTextContent(
+        /^tenant123\/.+/,
+      );
+    });
+
+    it('opens the notifications from the account sheet', () => {
+      renderNav();
+
+      lastUserProfileProps.accountSheet.onNotificationsClick();
+
+      expect(navigateToNotificationsMock).toHaveBeenCalledWith(undefined);
+    });
+
+    it('opens the credit balance from the account sheet', () => {
+      withCredits();
+      renderNav();
+      expect(lastCreditBalanceProps).toMatchObject({
+        open: false,
+        sheet: false,
+      });
+
+      act(() => lastUserProfileProps.accountSheet.onCreditsClick());
+      expect(lastCreditBalanceProps.open).toBe(true);
+
+      act(() => lastCreditBalanceProps.onOpenChange(false));
+      expect(lastCreditBalanceProps.open).toBe(false);
+    });
+
+    it('offers no Credits row when the credit balance is not shown', () => {
+      mockCurrentTenant = {
+        key: 'no-paywall-tenant',
+        is_admin: true,
+        show_paywall: false,
+      };
+      renderNav();
+
+      expect(screen.queryByTestId('credit-balance')).toBeNull();
+      expect(lastUserProfileProps.accountSheet.onCreditsClick).toBeUndefined();
+    });
+
+    it('names the agent on phones, cut short instead of hidden', () => {
+      renderNav();
+
+      const name = screen.getByText('Test Mentor');
+      expect(name.className).not.toContain('hidden');
+      expect(name.className).toContain('max-md:truncate');
+    });
+  });
 
   describe('LLM name span responsive width vs CreditBalance', () => {
     function getLlmNameSpan() {

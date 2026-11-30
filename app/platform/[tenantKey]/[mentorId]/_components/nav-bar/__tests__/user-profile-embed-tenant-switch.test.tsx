@@ -39,6 +39,10 @@ vi.mock('@/hooks/use-user', () => ({
     saveUserTenants: vi.fn(),
   }),
   useVisitingTenant: () => ({ visitingTenant: null }),
+  useLearnerMode: () => ({
+    isInstructorMode: true,
+    toggleLearnerMode: vi.fn(),
+  }),
 }));
 
 vi.mock('@/lib/hooks', () => ({

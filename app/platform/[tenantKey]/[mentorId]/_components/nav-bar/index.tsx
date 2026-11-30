@@ -37,6 +37,7 @@ import {
   CreditBalance,
   MasterAgent,
   NotificationDropdown,
+  YourActivityButton,
 } from '@iblai/iblai-js/web-containers';
 import { UserProfileModal } from '@iblai/iblai-js/web-containers/next';
 import { CreateMentorModal } from '@/components/modals/create-mentor-modal';
@@ -247,6 +248,7 @@ export function NavBar() {
   const { toggleSidebar, open: openSidebar, isMobile } = useSidebar();
 
   const [isUserProfileOpen, setIsUserProfileOpen] = React.useState(false);
+  const [isCreditsOpen, setIsCreditsOpen] = React.useState(false);
   const embedMode = useEmbedMode();
 
   // Local LLM download hook for Tauri app
@@ -564,7 +566,7 @@ export function NavBar() {
   return (
     <>
       <nav className="z-10 mb-4 flex h-16 items-center border-b border-[#D0E0FF] bg-white pr-4">
-        <div className="flex items-center">
+        <div className="flex items-center max-md:min-w-0">
           {/* Add drawer toggle button for tablet view */}
           {isMobile && (
             <TooltipProvider>
@@ -590,7 +592,7 @@ export function NavBar() {
             </TooltipProvider>
           )}
 
-          <div className="flex items-center pl-2 md:pl-4">
+          <div className="flex items-center pl-2 max-md:min-w-0 md:pl-4">
             {/* Code on Codex / Claude Code: the agent's own model picker takes
                 the top-left; the cloud selector and the on-device badge below
                 step aside (the same `!codeAgent` guard on both). */}
@@ -712,11 +714,11 @@ export function NavBar() {
                   >
                     <Button
                       variant="ghost"
-                      className="flex cursor-pointer items-center gap-1"
+                      className="flex cursor-pointer items-center gap-1 max-md:min-w-0 max-md:shrink"
                       aria-label={t('selectedAgentDropdownButton')}
                     >
                       <User className="h-4 w-4 text-[#646464]" />
-                      <span className="hidden sm:block">
+                      <span className="max-md:min-w-0 max-md:truncate">
                         {selectedMentorName}
                       </span>
                       <ChevronDown className="h-4 w-4 text-gray-500" />
@@ -766,11 +768,13 @@ export function NavBar() {
               ) : (
                 <Button
                   variant="ghost"
-                  className="flex items-center gap-1 text-sm font-medium text-[#646464]"
+                  className="flex items-center gap-1 text-sm font-medium text-[#646464] max-md:min-w-0 max-md:shrink"
                   aria-label={t('selectedAgent')}
                 >
                   <User className="h-4 w-4 text-[#646464]" />
-                  <span className="hidden sm:block">{selectedMentorName}</span>
+                  <span className="max-md:min-w-0 max-md:truncate">
+                    {selectedMentorName}
+                  </span>
                 </Button>
               ))}
 
@@ -816,8 +820,17 @@ export function NavBar() {
                 mainPlatformKey={config.mainTenantKey()}
                 currentUserEmail={getUserEmail()}
                 username={getUserName()}
+                open={isCreditsOpen}
+                onOpenChange={setIsCreditsOpen}
+                sheet={isMobile}
               />
             )}
+            {visibleToLoggedInUsersOnly &&
+              isLoggedIn() &&
+              tenantKey &&
+              username && (
+                <YourActivityButton org={tenantKey} username={username} />
+              )}
             {isOnChatPage && visibleToLoggedInUsersOnly && tenantKey && (
               <div data-tour={TOUR_TARGET.privacyMode} className="flex">
                 <ChatPrivacyToggle
@@ -828,18 +841,30 @@ export function NavBar() {
                 />
               </div>
             )}
-            {!embedMode && isLoggedIn() && <MasterAgent />}
+            {!embedMode && isLoggedIn() && (
+              <MasterAgent className="max-md:hidden" />
+            )}
             {!embedMode && visibleToLoggedInUsersOnly && (
               <NotificationDropdown
                 org={tenantKey}
                 userId={username ?? ''}
                 isAdmin={isAdmin}
                 onViewNotifications={handleViewNotifications}
+                className="max-md:hidden"
               />
             )}
             {visibleToLoggedInUsersOnly && (
               <div data-tour={TOUR_TARGET.profile} className="flex">
-                <UserProfile />
+                <UserProfile
+                  accountSheet={{
+                    showActivity: isLoggedIn(),
+                    showAssistant: isLoggedIn(),
+                    onCreditsClick: creditBalanceComponentIsDisplayed
+                      ? () => setIsCreditsOpen(true)
+                      : undefined,
+                    onNotificationsClick: () => handleViewNotifications(),
+                  }}
+                />
               </div>
             )}
           </div>
