@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.0.1](https://github.com/iblai/os/compare/v1.0.0...v1.0.1) (2026-11-27)
+
+### CI
+
+* add a release-candidate tag and image build for a PR ([ea8fa9f](https://github.com/iblai/os/commit/ea8fa9f3fef6a374ff1624b97600b1ccbf7bd04d))
+* remove workflows unused for two months ([74efd57](https://github.com/iblai/os/commit/74efd57f31cec29330314c9ef2670a6cab4596bc))
+
+## [1.0.0](https://github.com/iblai/os/compare/v0.211.0...v1.0.0) (2026-11-26)
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** upgrade @iblai/iblai-js to 3.0.3 and drop the Tools tab
+
+### Features
+
+* **deps:** upgrade @iblai/iblai-js to 3.0.3 and drop the Tools tab ([c8e263b](https://github.com/iblai/os/commit/c8e263b3fc03451b299424a8c71c20f3d3add039))
+
+### Bug Fixes
+
+* **auth:** stop handing the edX JWT to the auth app on the URL ([7087403](https://github.com/iblai/os/commit/7087403640f8b6efa3bbc68121eeac69db20c25c))
+
 ## [0.211.0](https://github.com/iblai/os/compare/v0.210.1...v0.211.0) (2026-11-25)
 
 ### Features
