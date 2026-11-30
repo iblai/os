@@ -2714,7 +2714,7 @@ Issue iblai-platform#2838. The Tools tab is gone; what an agent can do is a set 
 
 ---
 
-## Journey 109: Your Activity (7 checkpoints) — `journeys/109-your-activity.spec.ts`
+## Journey 109: Your Activity (8 checkpoints) — `journeys/109-your-activity.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`
 
@@ -2727,6 +2727,7 @@ Issue iblai-platform#2765. A trophy button in the header, left of Incognito, ope
 - [x] ya-05: A streak under the best shows "Best Streak N Days" beside it; with no streak running only the best shows, never "0 Days"
 - [x] ya-06: Escape closes the panel and returns focus to the trophy; a click outside closes it
 - [x] ya-07: No trophy when the user has no chat in the last 30 days
+- [x] ya-08: Every visible button in the header row is the same distance from its neighbour
 
 ---
 
@@ -2745,6 +2746,6 @@ Issue iblai-platform#2765. Below 768px the header keeps only the sidebar button,
 - [x] pas-07: Assistant row closes the sheet and opens the Assistant panel (where the tenant shows it)
 - [x] pas-08: User | Admin group switches both directions with aria-pressed, the sheet stays open, and the Credits row and model selector follow
 - [x] pas-09: Credits row closes the sheet and opens a second sheet named Credits (paywalled tenants)
-- [x] pas-10: Organizations, Help (new-tab link) and Log Out are in the sheet, Log Out last
+- [x] pas-10: Organizations, Help (new-tab link, absent when the organization hides it) and Log Out are in the sheet, Log Out last
 - [x] pas-11: After every sheet or modal closes, body has no pointer-events none and no data-scroll-locked (asserted in pas-03 to pas-10)
 - [x] pas-12: At 834px the picture opens the old dropdown (role menu) and there is no account-sheet

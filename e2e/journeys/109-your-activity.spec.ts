@@ -22,7 +22,7 @@ import { waitForPageReady } from '../utils/resilient';
  * numbers, ya-04 the 30-day numbers load on first open only, ya-05 the best
  * streak shows beside a shorter one and alone when none is running, ya-06
  * Escape and an outside click close it, ya-07 no trophy without a chat in the
- * last 30 days.
+ * last 30 days, ya-08 the header's buttons are evenly spaced.
  */
 
 const LLM_USAGE = '**/analytics/llm-usage/**';
@@ -179,6 +179,7 @@ test.describe('Journey 109: Your Activity', () => {
     );
     expect(mocks.chatHistoryCalls).toBe(2);
     await page.keyboard.press('Escape');
+    await expect(panel(page)).toBeHidden();
     await trophy(page).click();
     await expect(panel(page).getByTestId('your-activity-stats')).toContainText(
       '311',
@@ -246,5 +247,18 @@ test.describe('Journey 109: Your Activity', () => {
     // The trophy would render right after this answer; give React a beat.
     await page.waitForTimeout(1_500);
     await expect(trophy(page)).toHaveCount(0);
+  });
+
+  test('ya-08 the header buttons are evenly spaced', async ({ page }) => {
+    await mockActivity(page);
+    await openApp(page);
+    const gaps = await page.locator('[data-tour="profile"]').evaluate((el) => {
+      const boxes = [...el.parentElement!.children]
+        .map((c) => c.getBoundingClientRect())
+        .filter((r) => r.width > 0);
+      return boxes.slice(1).map((r, i) => Math.round(r.left - boxes[i].right));
+    });
+    expect(gaps.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(gaps).size, `header gaps: ${gaps}`).toBe(1);
   });
 });

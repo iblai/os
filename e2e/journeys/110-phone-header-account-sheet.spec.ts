@@ -1,6 +1,7 @@
 import type { Locator, Page, Route } from '@playwright/test';
 import { test, expect } from '../fixtures/mentor-test';
 import { navigateToMentorApp, checkAdminStatus } from '../utils/auth';
+import { navigateAndObserveTenantMetadata } from '../utils/tenant-metadata-observed';
 import { waitForPageReady } from '../utils/resilient';
 
 /**
@@ -300,18 +301,26 @@ test.describe('Journey 110: Phone header and Account sheet', () => {
     await expectBodyClean(page);
   });
 
-  test('pas-10 admin sees Organizations, Help and Log Out last in the sheet', async ({
+  test('pas-10 admin sees Organizations, Help (when the organization shows it) and Log Out last in the sheet', async ({
     page,
   }) => {
-    await startPhone(page);
+    await mockActivity(page);
+    const metadata = await navigateAndObserveTenantMetadata(page);
+    const isAdmin = await checkAdminStatus(page);
+    if (!isAdmin) test.skip(true, 'Requires admin access');
+    await waitForPageReady(page);
     await openSheet(page);
     const s = sheet(page);
     await expect(
       s.getByRole('button', { name: /Organizations/ }),
     ).toBeVisible();
     const help = s.getByRole('link', { name: 'Help' });
-    await expect(help).toBeVisible();
-    await expect(help).toHaveAttribute('target', '_blank');
+    if (metadata.show_help === false) {
+      await expect(help).toHaveCount(0);
+    } else {
+      await expect(help).toBeVisible();
+      await expect(help).toHaveAttribute('target', '_blank');
+    }
     const logout = s.getByRole('button', { name: 'Log Out' });
     await expect(logout).toBeVisible();
     const lastIsLogout = await s.evaluate((el) => {

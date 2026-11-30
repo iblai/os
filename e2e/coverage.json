@@ -2,7 +2,7 @@
   "version": 2,
   "lastUpdated": "2026-11-26",
   "summary": {
-    "totalCheckpoints": 1240,
+    "totalCheckpoints": 1241,
     "coveredCheckpoints": 1131,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
@@ -7701,6 +7701,11 @@
           "id": "ya-07",
           "description": "No trophy when the user has no chat in the last 30 days",
           "status": "covered"
+        },
+        {
+          "id": "ya-08",
+          "description": "Every visible button in the header row is the same distance from its neighbour",
+          "status": "covered"
         }
       ]
     },
@@ -7760,7 +7765,7 @@
         },
         {
           "id": "pas-10",
-          "description": "Organizations, Help (new-tab link) and Log Out are in the sheet, Log Out last",
+          "description": "Organizations, Help (new-tab link, absent when the organization hides it) and Log Out are in the sheet, Log Out last",
           "status": "covered"
         },
         {
