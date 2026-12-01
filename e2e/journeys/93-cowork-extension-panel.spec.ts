@@ -292,30 +292,24 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
   // cw-04: an agent that would make the backend refuse a tool-carrying turn
   // leaves the pill ON SCREEN and disabled, with the reason as its hover text.
   // Hiding it would leave the user with nothing to read: the chatbox is
-  // Cowork's only surface. The two reasons are separate agent settings, so
-  // each is checked on its own.
-  for (const { fields, reason, label } of [
-    {
-      label: 'Enable Cowork is off',
-      fields: { can_use_tools: true, enable_client_tools: false },
-      reason:
-        'Cowork is turned off for this agent. An admin can switch on Enable Cowork in the agent’s settings.',
-    },
-    {
-      label: 'the agent cannot call tools at all',
-      fields: { can_use_tools: false, enable_client_tools: true },
-      reason:
-        'This agent is not set up to use tools, so it cannot work on your screen.',
-    },
-  ]) {
-    test(`the Cowork pill is disabled with its reason when ${label}`, async ({
-      page,
-    }) => {
-      await mockPublicToolSettings(page, fields);
-      const frame = await openPanelChat(page);
-      const pill = frame.getByTestId('cowork-pill');
-      await expect(pill).toBeDisabled();
-      await expect(pill).toHaveAttribute('title', reason);
+  // Cowork's only surface.
+  //
+  // One reason, not three. In the panel Cowork IS the turn's client tools, so
+  // the agent's `enable_client_tools` is what decides — `can_use_tools` and a
+  // signed-out caller are refused by the backend but are not on the pill.
+  test('the Cowork pill is disabled with its reason when Enable Cowork is off', async ({
+    page,
+  }) => {
+    await mockPublicToolSettings(page, {
+      can_use_tools: true,
+      enable_client_tools: false,
     });
-  }
+    const frame = await openPanelChat(page);
+    const pill = frame.getByTestId('cowork-pill');
+    await expect(pill).toBeDisabled();
+    await expect(pill).toHaveAttribute(
+      'title',
+      'Cowork is turned off for this agent. An admin can switch on Enable Cowork in the agent’s settings.',
+    );
+  });
 });
