@@ -1345,6 +1345,53 @@ test.describe('Journey 34: Workflows', () => {
     });
   });
 
+  test('admin leaves an Agent step and a Transform unconnected beside the If / Else workflow, and Preview still replies with the branch each message takes', async ({
+    page,
+    chatPage,
+  }) => {
+    test.setTimeout(240_000);
+    await withFreshWorkflow(page, async () => {
+      await buildRefundRouter(page);
+      // Both left as added: an Agent step with no agent and an empty Transform.
+      const { id: spareAgentId } = await addSavedNodeFromSidebar(
+        page,
+        'Agent',
+        'mentor',
+      );
+      let spareTransformId = '';
+      const { validation } = await captureAutosave(
+        page,
+        async () => {
+          spareTransformId = await addNodeFromSidebar(
+            page,
+            'Transform',
+            'transform',
+          );
+        },
+        (definition) =>
+          definition.nodes.some((node) => node.id === spareTransformId),
+      );
+      const { errors = [], notice_details: notices = [] } = JSON.parse(
+        validation,
+      ) as { errors?: string[]; notice_details?: { node_id: string }[] };
+      expect(errors).toEqual([]);
+      expect(notices.map((notice) => notice.node_id)).toEqual(
+        expect.arrayContaining([spareAgentId, spareTransformId]),
+      );
+
+      await enterPreviewMode(page);
+      await expect(chatPage.getComposerTextarea()).toBeEditable({
+        timeout: 15_000,
+      });
+      await chatPage.sendMessage('I want a refund');
+      await expectLastReply(chatPage, REFUND_REPLY);
+      await chatPage.sendMessage('hello');
+      await expectLastReply(chatPage, GENERAL_REPLY);
+      // Preview opens the banner only when its own check finds an error.
+      await expect(page.getByTestId('workflow-validation-list')).toHaveCount(0);
+    });
+  });
+
   test("admin checks the default Agent step is connected to End, and Preview shows the agent's own reply", async ({
     page,
     chatPage,

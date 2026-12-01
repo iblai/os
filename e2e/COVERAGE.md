@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-01 | 1246 checkpoints (1167 covered, 36 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 119 journeys (117 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-01 | 1247 checkpoints (1168 covered, 36 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 119 journeys (117 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -683,7 +683,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ---
 
-## Journey 34: Workflows (72 checkpoints; 1 deprecated) — `journeys/34-workflows.spec.ts`
+## Journey 34: Workflows (73 checkpoints; 1 deprecated) — `journeys/34-workflows.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/workflows/[mentorId]/page.tsx`, `app/platform/[tenantKey]/workflows/[mentorId]/[id]/page.tsx`. The workflow builder itself — `WorkflowsList`, `WorkflowEditor`, `WorkflowCanvas`, `NodeConfigPanel`, `ClassifierPanel`, `WorkflowPreviewChat` and the definition helpers — lives in the SDK at `packages/web-containers/src/components/workflows/` and is imported from `@iblai/iblai-js/web-containers/next`; the two OS pages are thin route wrappers that pass the route ids, user identity, socket URL, RBAC / free-trial gate and dataset upload config, and turn its callbacks into navigation (back, the list after a delete, the edit-agent modal for an Agent step).
 
@@ -759,6 +759,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 - [x] The banner's X hides it: a refused publish (End deleted) opens it, the X in its header closes it, and the next refused publish shows it again
 - [x] A step no path from Start reaches gets a grey notice: publishing a workflow with an unconnected Transform succeeds (200) and shows the banner collapsed, titled Not Connected with 1 step; opened, it holds a grey notice line (`data-problem-kind` notice, info icon) linked to the Transform by `data-step-id`, with no error line
 - [x] End has only an input connection point on the canvas: the Agent step has one output dot and End has none, only its input dot
+- [x] Spare steps left unconnected do not stop a run: with an Agent step that has no agent and an empty Transform added beside the If / Else workflow of wf-65 and not connected, the validate response after their auto-save has no errors and a notice for each, Preview replies Refund path and General path exactly as in wf-65, and no banner opens
 
 ---
 

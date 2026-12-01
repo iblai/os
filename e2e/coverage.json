@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-01",
   "summary": {
-    "totalCheckpoints": 1246,
-    "coveredCheckpoints": 1167,
+    "totalCheckpoints": 1247,
+    "coveredCheckpoints": 1168,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 36,
@@ -2847,6 +2847,11 @@
         {
           "id": "wf-72",
           "description": "End has only an input connection point on the canvas: the Agent step has one output dot and End has none, only its input dot",
+          "status": "covered"
+        },
+        {
+          "id": "wf-73",
+          "description": "Spare steps left unconnected do not stop a run: with an Agent step that has no agent and an empty Transform added beside the If / Else workflow of wf-65 and not connected, the validate response after their auto-save has no errors and a notice for each, Preview replies Refund path and General path exactly as in wf-65, and no banner opens",
           "status": "covered"
         }
       ]
