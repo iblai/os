@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-11-25",
+  "lastUpdated": "2026-11-26",
   "summary": {
-    "totalCheckpoints": 1226,
-    "coveredCheckpoints": 1101,
+    "totalCheckpoints": 1241,
+    "coveredCheckpoints": 1131,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 82,
     "percent": 100,
-    "totalJourneys": 117,
-    "activeJourneys": 115
+    "totalJourneys": 119,
+    "activeJourneys": 117
   },
   "journeys": [
     {
@@ -2366,7 +2366,7 @@
         },
         {
           "id": "mob-08",
-          "description": "Admin on mobile sees Admin/User labels (not Instructor/Learner) on the profile dropdown's learner-mode row, and the label flips correctly when the switch is toggled (#2592)",
+          "description": "Admin on mobile opens the account sheet and sees Admin/User labels (not Instructor/Learner) in its User or Admin group, and the pressed side flips when toggled (#2592, #2765)",
           "status": "covered"
         },
         {
@@ -7697,6 +7697,127 @@
           "description": "Issue #2838: the Datasets tab shows an Enhanced Document Retrieval switch in a box under the info box and above the search row, named \"Enhanced Document Retrieval\"; turning it on saves capability_advanced_document_search and enable_multi_query_rag true in the same request with the toast \"Enhanced Document Retrieval turned on\", turning it off saves both false",
           "status": "pending",
           "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        }
+      ]
+    },
+    {
+      "id": "your-activity",
+      "name": "Your Activity",
+      "spec": "109-your-activity.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "ya-01",
+          "description": "Trophy button sits immediately left of Incognito, 40×40, 8px from it, top-aligned",
+          "status": "covered"
+        },
+        {
+          "id": "ya-02",
+          "description": "Trophy is named \"Your Activity\" and shows that tooltip on hover",
+          "status": "covered"
+        },
+        {
+          "id": "ya-03",
+          "description": "Opening it shows Current Streak (\"16 Days\", \"Today Is Counted\", marked Best with its tooltip) and Last 30 Days: Active Days \"N / 30\", Messages, Tokens, never a cost",
+          "status": "covered"
+        },
+        {
+          "id": "ya-04",
+          "description": "The 30-day numbers (my-chat-history pages, tokens) load only on first open with placeholders, and are instant on reopen",
+          "status": "covered"
+        },
+        {
+          "id": "ya-05",
+          "description": "A streak under the best shows \"Best Streak N Days\" beside it; with no streak running only the best shows, never \"0 Days\"",
+          "status": "covered"
+        },
+        {
+          "id": "ya-06",
+          "description": "Escape closes the panel and returns focus to the trophy; a click outside closes it",
+          "status": "covered"
+        },
+        {
+          "id": "ya-07",
+          "description": "No trophy when the user has no chat in the last 30 days",
+          "status": "covered"
+        },
+        {
+          "id": "ya-08",
+          "description": "Every visible button in the header row is the same distance from its neighbour",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "phone-header-account-sheet",
+      "name": "Phone header and Account sheet",
+      "spec": "110-phone-header-account-sheet.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "pas-01",
+          "description": "At 390px the header holds Open sidebar, LLM Model Selector, the agent picker and the account picture, with no sideways scroll",
+          "status": "covered"
+        },
+        {
+          "id": "pas-02",
+          "description": "On a phone the notification bell, credit balance and Assistant buttons are gone from the header",
+          "status": "covered"
+        },
+        {
+          "id": "pas-03",
+          "description": "The picture opens the Account sheet (dialog named Account, no dropdown); Close and Escape close it",
+          "status": "covered"
+        },
+        {
+          "id": "pas-04",
+          "description": "View Profile closes the sheet and opens the profile modal",
+          "status": "covered"
+        },
+        {
+          "id": "pas-05",
+          "description": "Your Activity row opens the activity numbers inside the sheet; Back returns to Account",
+          "status": "covered"
+        },
+        {
+          "id": "pas-06",
+          "description": "Notifications row closes the sheet and opens the notifications page",
+          "status": "covered"
+        },
+        {
+          "id": "pas-07",
+          "description": "Assistant row closes the sheet and opens the Assistant panel (where the tenant shows it)",
+          "status": "covered"
+        },
+        {
+          "id": "pas-08",
+          "description": "User | Admin group switches both directions with aria-pressed, the sheet stays open, and the Credits row and model selector follow",
+          "status": "covered"
+        },
+        {
+          "id": "pas-09",
+          "description": "Credits row closes the sheet and opens a second sheet named Credits (paywalled tenants)",
+          "status": "covered"
+        },
+        {
+          "id": "pas-10",
+          "description": "Organizations, Help (new-tab link, absent when the organization hides it) and Log Out are in the sheet, Log Out last",
+          "status": "covered"
+        },
+        {
+          "id": "pas-11",
+          "description": "After every sheet or modal closes, body has no pointer-events none and no data-scroll-locked (asserted in pas-03 to pas-10)",
+          "status": "covered"
+        },
+        {
+          "id": "pas-12",
+          "description": "At 834px the picture opens the old dropdown (role menu) and there is no account-sheet",
+          "status": "covered"
         }
       ]
     }
