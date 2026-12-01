@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-11-25 | 1221 checkpoints (1112 covered, 66 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 117 journeys (115 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-11-26 | 1228 checkpoints (1119 covered, 66 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 118 journeys (116 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -648,7 +648,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 - [x] Explore page title, description, and tabs display correctly on mobile
 - [x] Search and mentor cards work correctly on mobile
 - [x] Dataset upload and untrain/delete flow works on mobile
-- [x] Admin on mobile sees Admin/User labels (not Instructor/Learner) on the profile dropdown's learner-mode row, and the label flips correctly when the switch is toggled (#2592)
+- [x] Admin on mobile opens the account sheet and sees Admin/User labels (not Instructor/Learner) in its User or Admin group, and the pressed side flips when toggled (#2592, #2765)
 - [x] Issue #121: on an iPhone 14 viewport the chat page's html and body have `overscroll-behavior: none` (computed), so swiping up cannot scroll the app shell and leave a blank gap
 
 ---
@@ -2711,3 +2711,41 @@ Issue iblai-platform#2838. The Tools tab is gone; what an agent can do is a set 
 - [ ] agc-09: A capability row's "More info about {name}" button shows its tooltip on hover (Web Search) and on keyboard focus (Plan), and the switch's accessible name is the capability label ("Web Search") — replaces tools-03 and tools-04 of the removed Tools tab _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
 - [ ] agc-10: The MCP tab's header switch (`mcp-capability-toggle`, named "MCP") is off on a new agent with the connector list greyed; turning it on saves `tool_slugs` containing `mcp` with the toast "MCP turned on" and the list becomes usable; turning it off saves without `mcp` ("MCP turned off") and greys the list again _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
 - [ ] agc-11: The Datasets tab shows an Enhanced Document Retrieval switch in a box under the info box and above the search row, named "Enhanced Document Retrieval"; turning it on saves `capability_advanced_document_search` and `enable_multi_query_rag` true in the same request with the toast "Enhanced Document Retrieval turned on", turning it off saves both false _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+
+---
+
+## Journey 109: Your Activity (8 checkpoints) — `journeys/109-your-activity.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`
+
+Issue iblai-platform#2765. A trophy button in the header, left of Incognito, opens the user's activity: their current chat streak in a ring beside their best one, and three numbers for the last 30 days (SDK `YourActivityButton`). Days come from llm-usage (`trace_name=chat`, one row per day); Messages and Tokens load on first open from every my-chat-history page and llm-usage (`total_tokens`). All requests are mocked so the streak and numbers are exact.
+
+- [x] ya-01: Trophy button sits immediately left of Incognito, 40×40, 8px from it, top-aligned
+- [x] ya-02: Trophy is named "Your Activity" and shows that tooltip on hover
+- [x] ya-03: Opening it shows Current Streak ("16 Days", "Today Is Counted", marked Best with its tooltip) and Last 30 Days: Active Days "N / 30", Messages, Tokens, never a cost
+- [x] ya-04: The 30-day numbers (my-chat-history pages, tokens) load only on first open with placeholders, and are instant on reopen
+- [x] ya-05: A streak under the best shows "Best Streak N Days" beside it; with no streak running only the best shows, never "0 Days"
+- [x] ya-06: Escape closes the panel and returns focus to the trophy; a click outside closes it
+- [x] ya-07: No trophy when the user has no chat in the last 30 days
+- [x] ya-08: Every visible button in the header row is the same distance from its neighbour
+
+---
+
+## Journey 110: Phone header and Account sheet (12 checkpoints) — `journeys/110-phone-header-account-sheet.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`
+
+Issue iblai-platform#2765. Below 768px the header keeps only the sidebar button, model selector, agent picker and account picture; credits, Assistant and the bell moved into the Account bottom sheet. Counts that move daily are never asserted; pas-07, pas-08 and pas-09 skip (with a reason) on tenants without the Assistant, Admin switch or Credits row.
+
+- [x] pas-01: At 390px the header holds Open sidebar, LLM Model Selector, the agent picker and the account picture, with no sideways scroll
+- [x] pas-02: On a phone the notification bell, credit balance and Assistant buttons are gone from the header
+- [x] pas-03: The picture opens the Account sheet (dialog named Account, no dropdown); Close and Escape close it
+- [x] pas-04: View Profile closes the sheet and opens the profile modal
+- [x] pas-05: Your Activity row opens the activity numbers inside the sheet; Back returns to Account
+- [x] pas-06: Notifications row closes the sheet and opens the notifications page
+- [x] pas-07: Assistant row closes the sheet and opens the Assistant panel (where the tenant shows it)
+- [x] pas-08: User | Admin group switches both directions with aria-pressed, the sheet stays open, and the Credits row and model selector follow
+- [x] pas-09: Credits row closes the sheet and opens a second sheet named Credits (paywalled tenants)
+- [x] pas-10: Organizations, Help (new-tab link, absent when the organization hides it) and Log Out are in the sheet, Log Out last
+- [x] pas-11: After every sheet or modal closes, body has no pointer-events none and no data-scroll-locked (asserted in pas-03 to pas-10)
+- [x] pas-12: At 834px the picture opens the old dropdown (role menu) and there is no account-sheet

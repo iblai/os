@@ -62,6 +62,10 @@ vi.mock('@/hooks/use-user', () => ({
     saveUserTenants: mockSaveUserTenants,
   }),
   useVisitingTenant: () => ({ visitingTenant: null }),
+  useLearnerMode: () => ({
+    isInstructorMode: true,
+    toggleLearnerMode: vi.fn(),
+  }),
 }));
 
 // Mock Redux hooks
