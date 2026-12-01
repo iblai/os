@@ -439,6 +439,19 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
   };
 
   /**
+   * The page takes one action at a time, in the order they were made. A local
+   * run gets that from the one tool set it builds, whose own queue serialises
+   * the step's calls; here each call builds its own, so without this two calls
+   * the agent made together would act on the page at once.
+   */
+  let pageQueue: Promise<unknown> = Promise.resolve();
+  const inOrder = <T>(fn: () => Promise<T>): Promise<T> => {
+    const run = pageQueue.then(fn, fn);
+    pageQueue = run.catch(() => undefined);
+    return run;
+  };
+
+  /**
    * One tool the platform agent called, run against the page.
    *
    * Same `createBrowserTools` context as a local run, so confirmations, the
@@ -446,43 +459,45 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
    * decided to call it. Always answers: the agent waits on every call, and an
    * unanswered one stalls the turn until its timeout.
    */
-  const runOneTool = async (
+  const runOneTool = (
     callId: string,
     name: string,
     args: Record<string, unknown>,
     tabId: number,
     auto: boolean,
-  ) => {
-    autoApprove = auto;
-    drivenTab = tabId;
-    const controllerForCall = (controller ??= new AbortController());
-    const { tools } = createBrowserTools({
-      tabId,
-      confirm,
-      log: (entry) => send({ type: 'log', text: logLine(entry), ok: entry.ok }),
-      withPicture: false,
-      real: realInput(tabId),
-      signal: controllerForCall.signal,
-      hud: undefined,
-    });
+  ) =>
+    inOrder(async () => {
+      autoApprove = auto;
+      drivenTab = tabId;
+      const controllerForCall = (controller ??= new AbortController());
+      const { tools } = createBrowserTools({
+        tabId,
+        confirm,
+        log: (entry) =>
+          send({ type: 'log', text: logLine(entry), ok: entry.ok }),
+        withPicture: false,
+        real: realInput(tabId),
+        signal: controllerForCall.signal,
+        hud: undefined,
+      });
 
-    try {
-      const output = await runClientTool(tools, {
-        id: callId,
-        name,
-        arguments: args,
-        generation_id: '',
-      });
-      send({
-        type: 'tool:result',
-        callId,
-        ok: true,
-        output: typeof output === 'string' ? output : JSON.stringify(output),
-      });
-    } catch (err) {
-      send({ type: 'tool:result', callId, ok: false, output: message(err) });
-    }
-  };
+      try {
+        const output = await runClientTool(tools, {
+          id: callId,
+          name,
+          arguments: args,
+          generation_id: '',
+        });
+        send({
+          type: 'tool:result',
+          callId,
+          ok: true,
+          output: typeof output === 'string' ? output : JSON.stringify(output),
+        });
+      } catch (err) {
+        send({ type: 'tool:result', callId, ok: false, output: message(err) });
+      }
+    });
 
   port.onMessage.addListener((inbound: InboundMessage) => {
     switch (inbound.type) {

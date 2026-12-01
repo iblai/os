@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-11-29 | 1224 checkpoints (1112 covered, 69 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 117 journeys (115 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-02 | 1224 checkpoints (1113 covered, 68 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 117 journeys (115 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 

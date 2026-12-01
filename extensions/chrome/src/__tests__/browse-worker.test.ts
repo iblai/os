@@ -1002,3 +1002,54 @@ describe('recording what a person does', () => {
     expect(sent(port, 'recorded')).toHaveLength(0);
   });
 });
+
+// The agent can call several tools in one step. Each call builds its own tool
+// set, so their own queues are separate — the page would be acted on by two at
+// once without a queue above them.
+describe('two tool calls the agent made together', () => {
+  it('runs them against the page one at a time, in order', async () => {
+    const order: string[] = [];
+    const release: Array<() => void> = [];
+    vi.mocked(createBrowserTools).mockImplementation(
+      () =>
+        ({
+          tools: {
+            click: {
+              execute: async (args: { element: number }) => {
+                order.push(`start ${args.element}`);
+                await new Promise<void>((resolve) => release.push(resolve));
+                order.push(`end ${args.element}`);
+                return 'clicked';
+              },
+            },
+          },
+          snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+          picture: () => null,
+        }) as unknown as ReturnType<typeof createBrowserTools>,
+    );
+    const port = openPort();
+
+    const call = (callId: string, element: number) =>
+      port.emit({
+        type: 'tool:run',
+        callId,
+        name: 'browser_click',
+        arguments: { element },
+        tabId: 7,
+        auto: true,
+      });
+    call('call_1', 1);
+    call('call_2', 2);
+
+    await vi.waitFor(() => expect(order).toEqual(['start 1']));
+    // The second has not touched the page while the first is still running.
+    release[0]!();
+    await vi.waitFor(() =>
+      expect(order).toEqual(['start 1', 'end 1', 'start 2']),
+    );
+    release[1]!();
+    await vi.waitFor(() =>
+      expect(order).toEqual(['start 1', 'end 1', 'start 2', 'end 2']),
+    );
+  });
+});

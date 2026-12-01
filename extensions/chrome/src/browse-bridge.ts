@@ -114,7 +114,8 @@ export function startBrowseBridge(host: Element): () => void {
 
   /**
    * One tool the platform agent asked for. The call's own id comes back with
-   * the result, so several calls in a step can be in flight at once.
+   * the result, so several calls in a step can be sent without waiting — the
+   * worker runs them against the page one at a time, in order.
    *
    * A tab we cannot resolve is answered, not dropped: the agent waits on every
    * call it makes, and an unanswered one stalls the turn until it times out.

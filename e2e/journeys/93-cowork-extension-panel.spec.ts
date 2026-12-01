@@ -32,6 +32,7 @@ const GOAL = 'Open the billing page for me.';
 interface FakePanelWindow extends Window {
   __browseHellos?: unknown[];
   __toolRuns?: unknown[];
+  __toolLists?: unknown[];
   __browseEmit?: (payload: unknown) => void;
 }
 
@@ -63,9 +64,11 @@ async function installFakePanel(page: Page): Promise<void> {
       const w = window as FakePanelWindow;
       const hellos: unknown[] = [];
       const toolRuns: unknown[] = [];
+      const toolLists: unknown[] = [];
       let app: { win: Window; origin: string } | null = null;
       w.__browseHellos = hellos;
       w.__toolRuns = toolRuns;
+      w.__toolLists = toolLists;
       w.__browseEmit = (payload: unknown) =>
         app?.win.postMessage(
           { type: 'MENTOR:BROWSE_EVENT', payload },
@@ -87,8 +90,10 @@ async function installFakePanel(page: Page): Promise<void> {
         }
         // The worker publishing what it can run; the app offers these to the
         // agent as the turn's `client_tools`.
-        if (type === 'MENTOR:TOOL_LIST')
+        if (type === 'MENTOR:TOOL_LIST') {
           w.__browseEmit?.({ type: 'tools', definitions: tools });
+          toolLists.push(event.data);
+        }
         if (type === 'MENTOR:TOOL_RUN') toolRuns.push(event.data);
       });
     },
@@ -98,6 +103,9 @@ async function installFakePanel(page: Page): Promise<void> {
 
 const recordedToolRuns = (page: Page) =>
   page.evaluate(() => (window as FakePanelWindow).__toolRuns ?? []);
+
+const recordedToolLists = (page: Page) =>
+  page.evaluate(() => (window as FakePanelWindow).__toolLists ?? []);
 
 const recordedHellos = (page: Page) =>
   page.evaluate(() => (window as FakePanelWindow).__browseHellos ?? []);
@@ -210,12 +218,13 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
     const socket = await chatPage.mockChatWebSocket();
     const frame = await openPanelChat(page);
 
-    // Asked for on mount, so the first turn can already carry them.
+    // Asked for on mount, and the turn can only carry what has come back — so
+    // wait for the panel to have answered rather than racing the round trip.
     await expect
-      .poll(async () => (await recordedHellos(page)).length >= 0, {
+      .poll(async () => (await recordedToolLists(page)).length, {
         timeout: 15_000,
       })
-      .toBe(true);
+      .toBeGreaterThan(0);
 
     await sendGoal(frame);
     const payload = await socket.waitForClientMessage(30_000);
