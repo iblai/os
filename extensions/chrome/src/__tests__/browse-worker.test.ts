@@ -537,6 +537,59 @@ describe('tools the platform agent calls', () => {
     });
   });
 
+  // The definitions come from the same tool set a call runs against, so a
+  // published schema cannot drift from the tool behind it.
+  it('publishes what it can run, built from the tools themselves', async () => {
+    withTools({
+      click: {
+        description: 'Click an element on the page.',
+        inputSchema: {
+          type: 'object',
+          properties: { element: { type: 'number' } },
+        },
+      },
+    });
+    const port = openPort();
+
+    port.emit({ type: 'tools:list', tabId: 7 });
+
+    await vi.waitFor(() => {
+      const [frame] = port.sent.filter(
+        (m) => (m as { type: string }).type === 'tools',
+      ) as { definitions: { function: { name: string } }[] }[];
+      expect(frame!.definitions.map((d) => d.function.name)).toEqual([
+        'browser_click',
+      ]);
+    });
+  });
+
+  // Each action is reported as it happens, the same as in a local run — the
+  // only difference is who decided to call it.
+  // Each action is reported as it happens, the same as in a local run — the
+  // only difference is who decided to call it.
+  it('reports the action as it happens, like a local run', async () => {
+    let log:
+      | ((entry: { tool: string; target: string; ok: boolean }) => void)
+      | undefined;
+    vi.mocked(createBrowserTools).mockImplementationOnce((options) => {
+      log = options.log;
+      return {
+        tools: { click: { execute: vi.fn(async () => 'clicked') } },
+        snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+        picture: () => null,
+      } as unknown as ReturnType<typeof createBrowserTools>;
+    });
+    const port = openPort();
+
+    callTool(port, 'browser_click');
+    await vi.waitFor(() => expect(log).toBeDefined());
+    log!({ tool: 'click', target: '[2] button "Pay"', ok: true });
+
+    expect(port.sent).toContainEqual(
+      expect.objectContaining({ type: 'log', ok: true }),
+    );
+  });
+
   it('answers with the reason when the tool itself throws', async () => {
     withTools({
       click: {

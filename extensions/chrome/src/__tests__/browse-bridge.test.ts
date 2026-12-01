@@ -210,3 +210,190 @@ describe('relaying a run', () => {
     expect(posted(contentWindow)).toEqual([]);
   });
 });
+
+/**
+ * The panel's half of the client-tools contract. The platform agent owns the
+ * loop now, so these frames are the whole of what the app asks of the worker:
+ * what it can run, and one call at a time.
+ */
+describe('relaying the agent’s client tools', () => {
+  it('asks the worker what it can run, against the active tab', async () => {
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post({ type: 'MENTOR:TOOL_LIST' }, contentWindow);
+
+    await vi.waitFor(() => expect(port.sent).toHaveLength(1));
+    expect(port.sent[0]).toEqual({ type: 'tools:list', tabId: 7 });
+  });
+
+  // The app simply offers the agent no tools; there is nothing to tell it.
+  it('says nothing about tools when there is no tab to drive', async () => {
+    chromeStub.stub.tabs.query.mockResolvedValue([]);
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post({ type: 'MENTOR:TOOL_LIST' }, contentWindow);
+
+    await vi.waitFor(() =>
+      expect(chromeStub.stub.tabs.query).toHaveBeenCalled(),
+    );
+    expect(port.sent).toEqual([]);
+    expect(posted(contentWindow)).toEqual([]);
+  });
+
+  it('runs one call on the active tab, carrying its own id', async () => {
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post(
+      {
+        type: 'MENTOR:TOOL_RUN',
+        callId: 'call_1',
+        name: 'browser_click',
+        arguments: { element: 2 },
+        auto: true,
+      },
+      contentWindow,
+    );
+
+    await vi.waitFor(() => expect(port.sent).toHaveLength(1));
+    expect(port.sent[0]).toEqual({
+      type: 'tool:run',
+      callId: 'call_1',
+      name: 'browser_click',
+      arguments: { element: 2 },
+      tabId: 7,
+      auto: true,
+    });
+  });
+
+  // Approvals decides whether the user is asked before an action, so it is
+  // coerced at the trust boundary rather than forwarded as it arrived.
+  it('trusts nothing but a literal true for Approvals, and defaults its arguments', async () => {
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post(
+      {
+        type: 'MENTOR:TOOL_RUN',
+        callId: 'c',
+        name: 'browser_scroll',
+        auto: 'yes',
+      },
+      contentWindow,
+    );
+
+    await vi.waitFor(() => expect(port.sent).toHaveLength(1));
+    expect(port.sent[0]).toMatchObject({ auto: false, arguments: {} });
+  });
+
+  it.each([
+    ['no call id', { type: 'MENTOR:TOOL_RUN', name: 'browser_click' }],
+    ['no name', { type: 'MENTOR:TOOL_RUN', callId: 'c' }],
+    [
+      'a call id that is not a string',
+      { type: 'MENTOR:TOOL_RUN', callId: 7, name: 'x' },
+    ],
+  ])('drops a tool call with %s', async (_label, frame) => {
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post(frame, contentWindow);
+
+    await vi.waitFor(() =>
+      expect(chromeStub.stub.runtime.connect).not.toHaveBeenCalled(),
+    );
+    expect(port.sent).toEqual([]);
+  });
+
+  // The agent waits on every call it makes; an unanswered one stalls the turn
+  // until its timeout, so a tab we cannot resolve is answered, not dropped.
+  it('answers a call it cannot run rather than leaving the agent waiting', async () => {
+    chromeStub.stub.tabs.query.mockResolvedValue([]);
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post(
+      { type: 'MENTOR:TOOL_RUN', callId: 'call_9', name: 'browser_click' },
+      contentWindow,
+    );
+
+    await vi.waitFor(() => expect(posted(contentWindow)).toHaveLength(1));
+    expect(posted(contentWindow)[0]).toMatchObject({
+      type: 'MENTOR:BROWSE_EVENT',
+      payload: { type: 'tool:result', callId: 'call_9', ok: false },
+    });
+    expect(port.sent).toEqual([]);
+  });
+});
+
+describe('recording a skill', () => {
+  it('starts on the active tab and stops over the open port', async () => {
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post({ type: 'MENTOR:RECORD_START' }, contentWindow);
+    await vi.waitFor(() => expect(port.sent).toHaveLength(1));
+    post({ type: 'MENTOR:RECORD_STOP' }, contentWindow);
+
+    expect(port.sent).toEqual([
+      { type: 'record:start', tabId: 7 },
+      { type: 'record:stop' },
+    ]);
+  });
+
+  it('says why when there is no tab to watch', async () => {
+    chromeStub.stub.tabs.query.mockResolvedValue([]);
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post({ type: 'MENTOR:RECORD_START' }, contentWindow);
+
+    await vi.waitFor(() => expect(posted(contentWindow)).toHaveLength(1));
+    expect(posted(contentWindow)[0]).toMatchObject({
+      payload: { type: 'error' },
+    });
+    expect(port.sent).toEqual([]);
+  });
+});
+
+describe('a run with no tab', () => {
+  it('says why instead of opening a port', async () => {
+    chromeStub.stub.tabs.query.mockResolvedValue([]);
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post({ type: 'MENTOR:BROWSE_RUN', goal: 'go' }, contentWindow);
+
+    await vi.waitFor(() => expect(posted(contentWindow)).toHaveLength(1));
+    expect(posted(contentWindow)[0]).toMatchObject({
+      payload: { type: 'error' },
+    });
+    expect(chromeStub.stub.runtime.connect).not.toHaveBeenCalled();
+  });
+});
+
+// The port the worker would report over is what just went away, so without
+// this the app waits forever.
+describe('the worker dying', () => {
+  it('tells the app, since the port it would report over has gone', async () => {
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+    post({ type: 'MENTOR:TOOL_LIST' }, contentWindow);
+    await vi.waitFor(() => expect(port.sent).toHaveLength(1));
+
+    port.close();
+
+    expect(posted(contentWindow)).toEqual([
+      {
+        type: 'MENTOR:BROWSE_EVENT',
+        payload: {
+          type: 'error',
+          message:
+            'The extension stopped responding, so the run ended. Try again.',
+        },
+      },
+    ]);
+  });
+});
