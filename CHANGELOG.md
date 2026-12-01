@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.0](https://github.com/iblai/os/compare/v1.0.1...v1.1.0) (2026-12-01)
+
+### Features
+
+* **nav-bar:** add the Your Activity trophy and the phone Account sheet ([dcaf378](https://github.com/iblai/os/commit/dcaf378bf61332dcb36e9d2ca58a7d1593b719bd)), closes [iblai/iblai-platform#2765](https://github.com/iblai/iblai-platform/issues/2765)
+
+### Bug Fixes
+
+* **nav-bar:** keep the header buttons evenly spaced without Incognito ([bb22484](https://github.com/iblai/os/commit/bb224849fdb2730d03af70994113925c5e23e1b0))
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.3.0 ([4255c7d](https://github.com/iblai/os/commit/4255c7de75d49612ad43e05bb9e577b0a4eb1780))
+
+### Tests
+
+* **e2e:** cover the header spacing and steady three stg1 failures ([8cab8d0](https://github.com/iblai/os/commit/8cab8d02655c96b8e6585591aa1db9c43050b38e))
+* **e2e:** cover the Your Activity trophy and the phone Account sheet ([f2826f2](https://github.com/iblai/os/commit/f2826f2b0ac6c0fd88d80c050c8b1feb77700b7b)), closes [iblai/iblai-platform#2765](https://github.com/iblai/iblai-platform/issues/2765)
+
 ## [1.0.1](https://github.com/iblai/os/compare/v1.0.0...v1.0.1) (2026-11-27)
 
 ### CI
