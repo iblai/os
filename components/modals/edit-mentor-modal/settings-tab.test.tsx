@@ -344,6 +344,10 @@ describe('SettingsTab', () => {
       expect(labels.fields.promptCaching.label).toBe(
         'enablePromptCachingLabel',
       );
+      expect(labels.fields.clientTools).toEqual({
+        label: 'enableClientToolsLabel',
+        tooltip: 'enableClientToolsTooltip',
+      });
       expect(labels.fields.chatHistoryMessages).toEqual({
         label: 'chatHistoryMessagesLabel',
         tooltip: 'chatHistoryMessagesTooltip',
