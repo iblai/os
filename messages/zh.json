@@ -1805,6 +1805,8 @@
     "enablePromptCachingLabel": "启用提示缓存",
     "enablePromptCachingInfoAriaLabel": "关于启用提示缓存的更多信息",
     "enablePromptCachingTooltip": "缓存较大或较长的系统提示，以便在多次请求中重复使用，从而降低 LLM 的成本和延迟。默认情况下处于禁用状态。 该设置只有一个值，因此同时适用于应用内聊天和嵌入式挂件。",
+    "enableCoworkLabel": "启用 Cowork",
+    "enableCoworkTooltip": "让此智能体在用户的浏览器或桌面上与其协同工作，在获得许可后读取其所在页面并进行操作。关闭后，无法为此智能体开启 Cowork。 该设置只有一个值，因此同时适用于应用内聊天和嵌入式挂件。",
     "inAppChatSurfaceLabel": "应用内聊天",
     "embedWidgetSurfaceLabel": "嵌入式挂件",
     "embedShowAttachmentLabel": "启用文件附件（嵌入式挂件）",
