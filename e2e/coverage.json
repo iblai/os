@@ -2,11 +2,11 @@
   "version": 2,
   "lastUpdated": "2026-11-25",
   "summary": {
-    "totalCheckpoints": 1221,
-    "coveredCheckpoints": 1112,
+    "totalCheckpoints": 1226,
+    "coveredCheckpoints": 1101,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 66,
+    "pendingCheckpoints": 82,
     "percent": 100,
     "totalJourneys": 117,
     "activeJourneys": 115
@@ -2539,8 +2539,9 @@
         },
         {
           "id": "wf-11",
-          "description": "Default nodes (Start and Agent) are visible with an edge connecting them",
-          "status": "covered"
+          "description": "Default nodes (Start, Agent and End) are visible with two connections between them (Start to Agent, Agent to End)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-12",
@@ -2559,8 +2560,9 @@
         },
         {
           "id": "wf-15",
-          "description": "Publishing: a workflow with an End step after its Agent is published (the publish POST answers 200 with a published_at), Workflow published shows and the status is Active; without an End step the backend refuses it (400, is_valid false, an error about the missing End step, in either backend wording); a published workflow can be deactivated back to Draft",
-          "status": "covered"
+          "description": "Publishing: a new workflow (Start, Agent, End) is published as created (the publish POST answers 200 with a published_at), Workflow published shows and the status is Active; once its End step is deleted the backend refuses it (400, is_valid false, the error Add an End step...); a published workflow can be deactivated back to Draft",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-16",
@@ -2581,8 +2583,9 @@
         },
         {
           "id": "wf-19",
-          "description": "The Agent step's trash button removes it along with its connection from the saved definition",
-          "status": "covered"
+          "description": "The Agent step's trash button removes it along with both its connections (to Start and to End) from the canvas and the saved definition, and End stays",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-20",
@@ -2611,18 +2614,21 @@
         },
         {
           "id": "wf-25",
-          "description": "Set State: an expression is saved as data.assignments [{variable, expression}] with no setStateAssignments, and the validate response has no message about the step's own settings (none tied to the step, by error_details/warning_details on backend #3218 or by \" at nodes[<index>]\" before it, however worded; messages about its connections are expected)",
-          "status": "covered"
+          "description": "Set State: connected into the run, an expression is saved as data.assignments [{variable, expression}] with no setStateAssignments, and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-26",
-          "description": "Transform: Key and Value are saved as data.expressions [{target, expression}] with no transformExpressions/transformMode, and the validate response has no message about the step's own settings (none tied to the step, by error_details/warning_details on backend #3218 or by \" at nodes[<index>]\" before it, however worded; messages about its connections are expected)",
-          "status": "covered"
+          "description": "Transform: connected into the run, Key and Value are saved as data.expressions [{target, expression}] with no transformExpressions/transformMode, and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-27",
-          "description": "While: an invalid Max Iterations (0) shows \"Enter a whole number of 1 or more.\"; a valid Condition and Max Iterations are saved as data.condition and data.maxIterations (a number), and the validate response has no message about the step's own settings (none tied to the step, by error_details/warning_details on backend #3218 or by \" at nodes[<index>]\" before it, however worded; messages about its connections are expected)",
-          "status": "covered"
+          "description": "While: an invalid Max Iterations (0) shows \"Enter a whole number of 1 or more.\"; connected into the run (Loop and Done to End), a valid Condition and Max Iterations are saved as data.condition and data.maxIterations (a number), and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-28",
@@ -2631,8 +2637,9 @@
         },
         {
           "id": "wf-29",
-          "description": "If / Else: the condition is saved in data.conditions[0].expression and the validate response has no message about the step's own settings (none tied to the step, by error_details/warning_details on backend #3218 or by \" at nodes[<index>]\" before it, however worded; messages about its connections are expected)",
-          "status": "covered"
+          "description": "If / Else: connected into the run (condition and Else to End), the condition is saved in data.conditions[0].expression and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-30",
@@ -2656,8 +2663,9 @@
         },
         {
           "id": "wf-34",
-          "description": "Adding a Note: the validation banner never shows a line about the Note, whether the backend warns that it is not connected (#3163) or leaves Notes out (#3218), and still shows the missing End step (found in either backend wording); the banner the editor shows on open is collapsed before the Note is added, so the End message coming back proves the post-save validation is on screen",
-          "status": "covered"
+          "description": "Adding a Note: the validate response after its save has no error, warning or notice and none about the Note, and no banner shows (the banner never opens by itself while building)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-35",
@@ -2673,9 +2681,9 @@
         },
         {
           "id": "wf-37",
-          "description": "Agent step added from the step list is saved with no mentor_id (never this workflow's own agent) and shows no Agent Settings button, since it has no agent yet; clicking its card opens its panel like any other step, with an empty Instructions box, and an Output Variable typed there is saved as output_variable; the banner says An Agent step has no agent selected. instead of the backend's mentor wording",
+          "description": "Agent step added from the step list is saved with no mentor_id (never this workflow's own agent) and shows no Agent Settings button, since it has no agent yet; once connected into the run, publishing it is refused (400) and the banner opens with an error line linked to the step (data-step-id) that says No agent selected; clicking its card opens its panel like any other step, with an empty Instructions box, and an Output Variable typed there is saved as output_variable",
           "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-38",
@@ -2727,9 +2735,9 @@
         },
         {
           "id": "wf-46",
-          "description": "Phone (393x852, touch; wf-46 to wf-51 skip Firefox, which has no isMobile, and wf-47, wf-49 and wf-51 run in Chromium only): a workflow created at phone size opens with its default steps fitted into view (the whole Start and Agent steps on screen); the step list is in the page but hidden beside the canvas, and the canvas's Add Step button opens a sheet (dialog named Add Step) listing the steps; tapping Transform there closes the sheet and the new step lands fully on screen",
+          "description": "Phone (393x852, touch; wf-46 to wf-51 skip Firefox, which has no isMobile, and wf-47, wf-49 and wf-51 run in Chromium only): a workflow created at phone size opens with its default steps fitted into view (the whole Start, Agent and End steps on screen); the step list is in the page but hidden beside the canvas, and the canvas's Add Step button opens a sheet (dialog named Add Step) listing the steps; tapping Transform there closes the sheet and the new step lands fully on screen",
           "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-47",
@@ -2775,9 +2783,9 @@
         },
         {
           "id": "wf-54",
-          "description": "The validation banner a new workflow shows on open has a header button named Warnings and Errors followed by its counts (e.g. 1 error, 1 warning), which match the listed lines; the header carries no alert icon, and every listed line has its own error or warning icon; the backend's runtime check of each Agent step shows as The agent in each Agent step is checked when the workflow runs.",
+          "description": "The validation banner has a header button named Warnings and Errors followed by its counts (e.g. 1 error, 1 step not connected), which match the listed lines; shown here by a refused publish of a workflow with its End deleted and an unconnected Transform added; the header carries no alert icon, and every listed line has the icon of its kind (data-problem-kind error, warning or notice)",
           "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-55",
@@ -2805,9 +2813,9 @@
         },
         {
           "id": "wf-59",
-          "description": "Validation lines link to their step: after an unconnected Transform is added and saved, the banner line marked with that step's id (data-step-id, so a backend rewording of the message changes nothing) shows the tooltip Show Transform on hover, and clicking it opens that step's settings panel (Delete Transform) with the step on screen",
+          "description": "Validation lines link to their step: after an unconnected Transform is added and saved and the workflow is published (200, banner collapsed, opened from its header), the notice line marked with that step's id (data-step-id, so a backend rewording of the message changes nothing) shows the tooltip Show Transform on hover, and clicking it opens that step's settings panel (Delete Transform) with the step on screen",
           "status": "pending",
-          "note": "Fails until the app moves to the @iblai/iblai-js release with iblai/iblai-web-frontend#2241, which marks each banner line with data-step-id and links it by the error_details/warning_details node_id. 2.71.0 to 2.73.0 link a line only by an \" at nodes[i]\" ending or a quoted step id, both gone since backend #3218. Flip to covered once it passes."
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-60",
@@ -2823,9 +2831,9 @@
         },
         {
           "id": "wf-62",
-          "description": "A refused publish lists what to fix: publishing a new workflow (no End step) gets a 400, the toast Workflow has validation issues (never Failed to publish workflow) and the banner, collapsed beforehand, opens again with the line about the missing End step",
+          "description": "A refused publish lists what to fix: publishing a workflow whose End step was deleted gets a 400, the toast Workflow has validation issues (never Failed to publish workflow) and the banner, absent until then, opens with the missing End step error line (data-problem-kind error)",
           "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-63",
@@ -2841,18 +2849,51 @@
         },
         {
           "id": "wf-65",
-          "description": "Running a workflow in Preview: built in the editor as Start → If / Else (condition 'refund' in input) → a Transform on each branch setting output to 'Refund path' or 'General path' → End, with the Agent step deleted, the saved workflow has no validation errors; in Preview, 'I want a refund' gets exactly Refund path and then 'hello' gets exactly General path (no model involved: End replies with the Transform's output)",
-          "status": "covered"
+          "description": "Running a workflow in Preview: built in the editor as Start → If / Else (condition 'refund' in input) → a Transform on each branch setting output to 'Refund path' or 'General path' → the default End, with the Agent step deleted, the saved workflow has no validation errors; in Preview, 'I want a refund' gets exactly Refund path and then 'hello' gets exactly General path (no model involved: End replies with the Transform's output)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-66",
-          "description": "Running an Agent step in Preview: in a workflow of a freshly created agent (its virtual machine turned off, so it answers without starting one), the default Agent step keeps that agent's mentor_id and, connected to an End, saves with no validation errors; a message sent in Preview gets the agent's own reply, neither empty nor the workflow's 'went wrong' apology",
-          "status": "covered"
+          "description": "Running an Agent step in Preview: in a workflow of a freshly created agent (its virtual machine turned off, so it answers without starting one), the default Agent step, already connected to the default End, keeps that agent's mentor_id and saves with no validation errors; a message sent in Preview gets the agent's own reply, neither empty nor the workflow's 'went wrong' apology",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         },
         {
           "id": "wf-67",
           "description": "A published workflow answers its own agent's chat: the If / Else workflow of wf-65 publishes (200, returning the entry_mentor_id of the agent created with the workflow), and in a second tab that agent's normal chat answers 'I want a refund' with exactly Refund path",
-          "status": "covered"
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
+        },
+        {
+          "id": "wf-68",
+          "description": "A new workflow opens with no Warnings and Errors banner: the validation the editor makes on open comes back with no errors or warnings",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
+        },
+        {
+          "id": "wf-69",
+          "description": "Building shows no banner: adding an unconnected Agent step and waiting for its auto-save (and the check after it) shows no Warnings and Errors header or list",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
+        },
+        {
+          "id": "wf-70",
+          "description": "The banner's X hides it: a refused publish (End deleted) opens it, the X in its header closes it, and the next refused publish shows it again",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
+        },
+        {
+          "id": "wf-71",
+          "description": "A step no path from Start reaches gets a grey notice: publishing a workflow with an unconnected Transform succeeds (200) and shows the banner collapsed, titled Not Connected with 1 step; opened, it holds a grey notice line (data-problem-kind notice, info icon) linked to the Transform by data-step-id, with no error line",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
+        },
+        {
+          "id": "wf-72",
+          "description": "End has only an input connection point on the canvas: the Agent step has one output dot and End has none, only its input dot",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release with the #2993 builder change (SDK branch feat/web-containers/2993); flip to covered once journey 34 runs green on it."
         }
       ]
     },
