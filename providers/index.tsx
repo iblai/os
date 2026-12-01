@@ -368,10 +368,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const isTenantAnalyticsPage = /^\/platform\/[^/]+\/analytics(\/|$)/.test(
     pathname,
   );
+  // A certificate inside the app (/platform/<tenant>/credentials/<id>) belongs
+  // to the tenant, not to an agent, so it carries no mentor in the URL either.
+  const isTenantCredentialPage =
+    /^\/platform\/[^/]+\/credentials\/[^/]+\/?$/.test(pathname);
   // Pages that own their mentor context and must not be redirected away when the
   // URL has no mentorId segment.
   const skipMentorCheck =
-    isWorkflowPage || isProjectsIndexPage || isTenantAnalyticsPage;
+    isWorkflowPage ||
+    isProjectsIndexPage ||
+    isTenantAnalyticsPage ||
+    isTenantCredentialPage;
 
   // Use the same offline check (already computed above)
   const isTauriOffline = isTauriOfflineEarly;
@@ -672,6 +679,12 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     map.set(new RegExp('^\/share\/chat\/([a-zA-Z0-9_-]+)'), async () => {
       return false;
     });
+
+    // allow anyone with the link to view a certificate without auth
+    map.set(
+      new RegExp('^\/(certificates|credentials)\/[^/]+\/?$'),
+      async () => false,
+    );
 
     // allow user to go to oauth page without auth
     map.set(new RegExp('^\/uploads\/?'), async () => false);

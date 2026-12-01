@@ -212,6 +212,7 @@ vi.mock('@iblai/iblai-js/web-containers/next', () => ({
       onBillingTabRequest: props.onBillingTabRequest,
       onModalOpenChange: props.onModalOpenChange,
       onAccountDeleted: props.onAccountDeleted,
+      certificateUrl: props.certificateUrl,
     };
 
     return (

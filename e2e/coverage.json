@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-11-25",
+  "lastUpdated": "2026-11-26",
   "summary": {
-    "totalCheckpoints": 1221,
-    "coveredCheckpoints": 1112,
+    "totalCheckpoints": 1224,
+    "coveredCheckpoints": 1115,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 66,
     "percent": 100,
-    "totalJourneys": 117,
-    "activeJourneys": 115
+    "totalJourneys": 118,
+    "activeJourneys": 116
   },
   "journeys": [
     {
@@ -7656,6 +7656,47 @@
           "description": "Issue #2838: the Datasets tab shows an Enhanced Document Retrieval switch in a box under the info box and above the search row, named \"Enhanced Document Retrieval\"; turning it on saves capability_advanced_document_search and enable_multi_query_rag true in the same request with the toast \"Enhanced Document Retrieval turned on\", turning it off saves both false",
           "status": "pending",
           "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        }
+      ]
+    },
+    {
+      "id": "certificate-pages",
+      "name": "Certificate Pages",
+      "spec": "109-certificate-pages.spec.ts",
+      "sourceFiles": [
+        "app/certificates/[credential_id]/page.tsx",
+        "app/certificates/[credential_id]/opengraph-image.tsx",
+        "app/certificates/[credential_id]/twitter-image.tsx",
+        "app/credentials/[credential_id]/page.tsx",
+        "app/credentials/[credential_id]/opengraph-image.tsx",
+        "app/credentials/[credential_id]/twitter-image.tsx",
+        "app/platform/[tenantKey]/credentials/layout.tsx",
+        "app/platform/[tenantKey]/credentials/[credential_id]/page.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx",
+        "components/certificates/public-certificate.tsx",
+        "components/certificates/public-certificate-page.tsx",
+        "lib/certificates.ts",
+        "lib/seo-certificate.ts",
+        "lib/certificate-social-image.tsx",
+        "providers/index.tsx",
+        "lib/config.ts"
+      ],
+      "checkpoints": [
+        {
+          "id": "cpg-01",
+          "description": "A profile Credentials card links to the certificate's page (/certificates/<id>); someone signed in who opens it is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>) with the Verified certificate badge, the tenant's platform name as \"Issued by\" and on the certificate (not when it is a generated 32-character key), an Add to LinkedIn Profile link and the app's navbar around it",
+          "status": "covered"
+        },
+        {
+          "id": "cpg-02",
+          "description": "A visitor gets the certificate as a page of its own (also at the /credentials/<id> alias, which keeps its own path): Verified certificate, the organisation logo on the certificate, Share on LinkedIn/Facebook/X links but no LinkedIn profile button, the verify line without its protocol, the course linked to its LMS (SkillsAI) page in a new tab, a canonical link to /certificates/<id>, an og:title naming the achievement and a 1200x630 PNG opengraph-image",
+          "status": "covered"
+        },
+        {
+          "id": "cpg-03",
+          "description": "An unknown or revoked certificate shows Certificate not found and carries a noindex robots tag",
+          "status": "covered"
         }
       ]
     }

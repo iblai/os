@@ -91,6 +91,7 @@ import {
   useLlmProviderCatalogue,
 } from '@iblai/iblai-js/web-containers';
 import { config } from '@/lib/config';
+import { publicCertificateUrl } from '@/lib/certificates';
 import { MentorVisibilityEnum } from '@iblai/iblai-api';
 import { toast } from 'sonner';
 import { useModelDownload } from '@/hooks/use-model-download';
@@ -893,6 +894,7 @@ export function NavBar() {
           authURL={config.authUrl()}
           currentPlatformBaseDomain={config.platformBaseDomain()}
           defaultSupportPhone={config.defaultSupportPhoneNumber()}
+          certificateUrl={publicCertificateUrl}
           localLLMProps={{
             isAvailable: isLocalLLMAvailable,
             state: localLLMState,
