@@ -23,16 +23,6 @@ interface CoworkPublicSettings {
 }
 
 /**
- * Whether the agent lets a turn carry tools that run on this device.
- *
- * The backend refuses such a turn unless the agent's flag is on, the agent can
- * call tools at all, and the caller is signed in — so the pill is gated on the
- * same three things rather than letting the user start a run that cannot work.
- *
- * Args mirror the mentor page's own call exactly so RTK Query serves this from
- * cache instead of issuing a second request.
- */
-/**
  * Whether a turn may carry client tools.
  *
  * Only the agent's own flag, which is the one the backend checks before it

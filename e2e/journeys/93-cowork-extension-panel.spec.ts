@@ -86,6 +86,34 @@ const emit = (page: Page, payload: unknown) =>
     payload,
   );
 
+/**
+ * Overwrites only the named fields on the agent's public-settings GET, against
+ * the real response, so the Cowork gate (`hooks/use-cowork-availability.ts`)
+ * sees them and everything else about the agent stays real. Registered after
+ * `mockShowReasoning`, so it is this handler Playwright runs for
+ * `public-settings/`; `show_reasoning` still arrives on the admin
+ * `settings/` GET, which is the one a signed-in admin reads first.
+ */
+async function mockPublicToolSettings(
+  page: Page,
+  fields: Record<string, boolean>,
+): Promise<void> {
+  await page.route(
+    '**/api/ai-mentor/orgs/*/users/*/mentors/*/public-settings/**',
+    async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      const response = await route.fetch();
+      let json: Record<string, unknown>;
+      try {
+        json = await response.json();
+      } catch {
+        return route.continue();
+      }
+      await route.fulfill({ response, json: { ...json, ...fields } });
+    },
+  );
+}
+
 function launcherFrame(page: Page): FrameLocator {
   return page.frameLocator('agent-ai iframe');
 }
@@ -229,4 +257,34 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
     await emit(page, { type: 'done', text: REPLY });
     await expect(send).toBeVisible({ timeout: 15_000 });
   });
+
+  // cw-04: an agent that would make the backend refuse a tool-carrying turn
+  // leaves the pill ON SCREEN and disabled, with the reason as its hover text.
+  // Hiding it would leave the user with nothing to read: the chatbox is
+  // Cowork's only surface. The two reasons are separate agent settings, so
+  // each is checked on its own.
+  for (const { fields, reason, label } of [
+    {
+      label: 'Enable Cowork is off',
+      fields: { can_use_tools: true, enable_client_tools: false },
+      reason:
+        'Cowork is turned off for this agent. An admin can switch on Enable Cowork in the agent’s settings.',
+    },
+    {
+      label: 'the agent cannot call tools at all',
+      fields: { can_use_tools: false, enable_client_tools: true },
+      reason:
+        'This agent is not set up to use tools, so it cannot work on your screen.',
+    },
+  ]) {
+    test(`the Cowork pill is disabled with its reason when ${label}`, async ({
+      page,
+    }) => {
+      await mockPublicToolSettings(page, fields);
+      const frame = await openPanelChat(page);
+      const pill = frame.getByTestId('cowork-pill');
+      await expect(pill).toBeDisabled();
+      await expect(pill).toHaveAttribute('title', reason);
+    });
+  }
 });
