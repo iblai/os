@@ -133,8 +133,6 @@ vi.mock('@/components/service-worker-provider', () => ({
 vi.mock('@/hooks/use-anonymous-mentor', () => ({
   useAccessingPublicRoute: () => true,
 }));
-const browse = { run: vi.fn(), stop: vi.fn(), isRunning: true };
-vi.mock('@/hooks/use-browse-run', () => ({ useBrowseRun: () => browse }));
 vi.mock('@/hooks/use-embed-mode', () => ({ useEmbedMode: () => true }));
 vi.mock('@/hooks/use-in-extension-panel', () => ({
   useInExtensionPanel: () => true,
@@ -358,12 +356,11 @@ describe('SdkChat', () => {
     expect(config.isOnline).toBe(false);
     expect(config.on402Error).toBe(handle402Error);
     expect(config.suppressChatErrorToast).toBe(wasRecent402);
+    // The whole of the bridge for a turn: the panel's tools reach the agent as
+    // client tools on the ordinary socket turn, so there is no loop to hand a
+    // goal to.
     expect(config.browse.inExtensionPanel).toBe(true);
-    expect(config.browse.isRunning).toBe(true);
-    config.browse.run('goal');
-    config.browse.stop();
-    expect(browse.run).toHaveBeenCalledWith('goal');
-    expect(browse.stop).toHaveBeenCalled();
+    expect(config.browse.run).toBeUndefined();
     expect(config.eventBus).toBeDefined();
     // Messages render through the SDK's own chat renderer (a port of the OS
     // one), so the OS passes none.

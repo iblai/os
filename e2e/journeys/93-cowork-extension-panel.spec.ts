@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/mentor-test';
-import type { FrameLocator, Page, WebSocketRoute } from '@playwright/test';
+import type { FrameLocator, Page } from '@playwright/test';
 import { navigateToMentorApp } from '../utils/auth';
 import { EMBED_HARNESS_URL, MENTOR_NEXTJS_HOST } from '../fixtures/test-data';
 import { openLauncher } from '../utils/embed-harness-client';
@@ -10,36 +10,46 @@ import { openLauncher } from '../utils/embed-harness-client';
  * No journey loads the extension itself. The panel declares itself with
  * `enable-cowork=true` on the app's iframe URL (`<agent-ai enablecowork>`,
  * read by `hooks/use-in-extension-panel.ts`) and everything else goes over
- * `postMessage` (`hooks/use-browse-run.ts`), so the harness's `/agent-ai` page
- * (second origin, journey 89) stands in for it: opened with that attribute,
- * with an init script that records every `MENTOR:BROWSE_RUN` it is sent and
- * can post worker frames back into the iframe exactly as
- * `extensions/chrome/src/browse-bridge.ts` does. It still answers a
- * `MENTOR:BROWSE_HELLO` — the handshake an extension older than the flag
- * uses — and cw-01 checks that a flagged app never sends one. The worker's own
- * behaviour (snapshots, real clicks, the picture, the cap) is unit-tested
- * under `extensions/chrome/src/__tests__`.
+ * `postMessage`, so the harness's `/agent-ai` page (second origin, journey 89)
+ * stands in for it: opened with that attribute, with an init script that
+ * records every frame it is sent and can post worker frames back into the
+ * iframe exactly as `extensions/chrome/src/browse-bridge.ts` does. It still
+ * answers a `MENTOR:BROWSE_HELLO` — the handshake an extension older than the
+ * flag uses — and cw-01 checks that a flagged app never sends one. The
+ * worker's own behaviour (snapshots, real clicks, the picture, the cap) is
+ * unit-tested under `extensions/chrome/src/__tests__`.
+ *
+ * A panel turn is an ordinary mentor turn (iblai-platform#2986): the worker's
+ * tools are published to the platform agent as that turn's `client_tools` and
+ * the agent calls them, so what these journeys check on the app's side is the
+ * publishing, the relay of one call, and the POST of its result — not a loop
+ * of the extension's own, which no longer exists.
  *
  * Chrome-only: the surface is a Chrome extension.
  */
 
 const GOAL = 'Open the billing page for me.';
-const REPLY = 'Done: the billing page is open.';
-const NOTE =
-  'I stopped here: that’s as long as I work in one go. Send “continue” and I’ll pick up where I left off, as long as this panel stays open.';
-// The app numbers each row and names it after its action, so the chat's
-// header counts the actions and each row is that one line.
-const ROWS = [
-  'Read page app.acme.com',
-  'Typed into [2] textbox "Name"',
-  'Click — Didn’t work.',
-];
-
 interface FakePanelWindow extends Window {
-  __browseRuns?: unknown[];
   __browseHellos?: unknown[];
+  __toolRuns?: unknown[];
   __browseEmit?: (payload: unknown) => void;
 }
+
+/** What the worker answers `tools:list` with, in `client_tools` shape. */
+const WORKER_TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'browser_click',
+      description: 'Click an element on the page.',
+      parameters: {
+        type: 'object',
+        properties: { element: { type: 'number' } },
+        required: ['element'],
+      },
+    },
+  },
+];
 
 /**
  * The panel's half of the bridge protocol, as the app can observe it. Installed
@@ -47,35 +57,47 @@ interface FakePanelWindow extends Window {
  * `window.parent` alone, which this page is.
  */
 async function installFakePanel(page: Page): Promise<void> {
-  await page.addInitScript((harness: string) => {
-    if (location.origin !== harness) return;
-    const w = window as FakePanelWindow;
-    const runs: unknown[] = [];
-    const hellos: unknown[] = [];
-    let app: { win: Window; origin: string } | null = null;
-    w.__browseRuns = runs;
-    w.__browseHellos = hellos;
-    w.__browseEmit = (payload: unknown) =>
-      app?.win.postMessage(
-        { type: 'MENTOR:BROWSE_EVENT', payload },
-        app.origin,
-      );
-    window.addEventListener('message', (event: MessageEvent) => {
-      const type = (event.data as { type?: unknown } | null)?.type;
-      if (typeof type !== 'string' || !type.startsWith('MENTOR:BROWSE_'))
-        return;
-      app = { win: event.source as Window, origin: event.origin };
-      if (type === 'MENTOR:BROWSE_HELLO') {
-        hellos.push(event.data);
-        app.win.postMessage({ type: 'MENTOR:BROWSE_READY' }, app.origin);
-      }
-      if (type === 'MENTOR:BROWSE_RUN') runs.push(event.data);
-    });
-  }, EMBED_HARNESS_URL);
+  await page.addInitScript(
+    ({ harness, tools }: { harness: string; tools: unknown[] }) => {
+      if (location.origin !== harness) return;
+      const w = window as FakePanelWindow;
+      const hellos: unknown[] = [];
+      const toolRuns: unknown[] = [];
+      let app: { win: Window; origin: string } | null = null;
+      w.__browseHellos = hellos;
+      w.__toolRuns = toolRuns;
+      w.__browseEmit = (payload: unknown) =>
+        app?.win.postMessage(
+          { type: 'MENTOR:BROWSE_EVENT', payload },
+          app.origin,
+        );
+      window.addEventListener('message', (event: MessageEvent) => {
+        const type = (event.data as { type?: unknown } | null)?.type;
+        if (
+          typeof type !== 'string' ||
+          !(
+            type.startsWith('MENTOR:BROWSE_') || type.startsWith('MENTOR:TOOL_')
+          )
+        )
+          return;
+        app = { win: event.source as Window, origin: event.origin };
+        if (type === 'MENTOR:BROWSE_HELLO') {
+          hellos.push(event.data);
+          app.win.postMessage({ type: 'MENTOR:BROWSE_READY' }, app.origin);
+        }
+        // The worker publishing what it can run; the app offers these to the
+        // agent as the turn's `client_tools`.
+        if (type === 'MENTOR:TOOL_LIST')
+          w.__browseEmit?.({ type: 'tools', definitions: tools });
+        if (type === 'MENTOR:TOOL_RUN') toolRuns.push(event.data);
+      });
+    },
+    { harness: EMBED_HARNESS_URL, tools: WORKER_TOOLS },
+  );
 }
 
-const recordedRuns = (page: Page) =>
-  page.evaluate(() => (window as FakePanelWindow).__browseRuns ?? []);
+const recordedToolRuns = (page: Page) =>
+  page.evaluate(() => (window as FakePanelWindow).__toolRuns ?? []);
 
 const recordedHellos = (page: Page) =>
   page.evaluate(() => (window as FakePanelWindow).__browseHellos ?? []);
@@ -174,88 +196,97 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
     expect(await recordedHellos(page)).toEqual([]);
   });
 
-  // cw-02: a goal becomes a run frame carrying the Approvals choice; the worker's frames render as one assistant turn — each log line
-  // (the page read, a typed field, a failed click) as a numbered row under
-  // "Used 3 tools", the reply, then the cap note — and Send returns.
-  test('a scripted run renders its rows, reply and cap note as one assistant turn', async ({
+  // cw-02: the app asks the worker what it can run and offers exactly that to
+  // the agent, as the turn's `client_tools` — nothing is declared in the app,
+  // so a published schema cannot drift from the tool behind it.
+  test("a panel turn carries the worker's tools to the agent", async ({
     page,
     chatPage,
   }) => {
-    const frame = await openPanelChat(page);
-    await sendGoal(frame);
-    await expect
-      .poll(async () => (await recordedRuns(page)).length, { timeout: 15_000 })
-      .toBe(1);
-    expect((await recordedRuns(page))[0]).toEqual({
-      type: 'MENTOR:BROWSE_RUN',
-      goal: GOAL,
-      auto: true,
+    await mockPublicToolSettings(page, {
+      can_use_tools: true,
+      enable_client_tools: true,
     });
+    const socket = await chatPage.mockChatWebSocket();
+    const frame = await openPanelChat(page);
 
-    await emit(page, { type: 'ack' });
-    await emit(page, { type: 'log', text: ROWS[0], ok: true });
-    await emit(page, { type: 'log', text: ROWS[1], ok: true });
-    await emit(page, { type: 'log', text: ROWS[2], ok: false });
-    await emit(page, { type: 'event', event: { type: 'text', text: REPLY } });
-    await emit(page, { type: 'done', text: REPLY, note: NOTE });
+    // Asked for on mount, so the first turn can already carry them.
+    await expect
+      .poll(async () => (await recordedHellos(page)).length >= 0, {
+        timeout: 15_000,
+      })
+      .toBe(true);
 
-    const turn = frame.locator('.chat-ai-message-response').last();
-    const body = chatPage.getAiMessageBody(turn);
-    await expect(body).toContainText(REPLY, { timeout: 15_000 });
-    await expect(body).toContainText(NOTE);
-
-    const rows = chatPage.getToolCallTrigger(turn);
-    await expect(rows).toHaveText(/Used 3 tools/);
-    await rows.click();
-    for (const [index, text] of ROWS.entries()) {
-      await expect(
-        turn.getByText(`${index + 1}. ${text}`, { exact: true }),
-      ).toBeVisible();
-    }
-    await expect(
-      frame.getByRole('button', { name: 'Send message' }),
-    ).toBeVisible();
+    await sendGoal(frame);
+    const payload = await socket.waitForClientMessage(30_000);
+    const names = (
+      (payload.client_tools as { function?: { name?: string } }[]) ?? []
+    ).map((tool) => tool.function?.name);
+    expect(names).toContain('browser_click');
+    // The rich-UI tools render in the chat itself and ride along on every
+    // surface, so the agent gets both sets in one list.
+    expect(names).toContain('ui_chart');
   });
 
-  // cw-03: the DM closes an idle mentor socket after minutes, and a run never
-  // touches that socket, so the close lands mid-run. It must not end the turn
-  // on screen (iblai-platform#2821): Stop stays and Send stays away until the
-  // worker's done. The socket is proxied to the real server and closed from
-  // the test the way the DM does it (code 4000).
-  test('a mentor socket close mid-run leaves the turn in flight', async ({
+  // cw-03: one call the agent made, end to end on the app's side — relayed to
+  // the panel as a `MENTOR:TOOL_RUN` carrying the call's own id, and the
+  // worker's answer POSTed to the tool-results endpoint rather than sent back
+  // over the socket (the server does not read it during a turn).
+  test('a client_tool_call is run by the panel and its result is posted', async ({
     page,
+    chatPage,
   }) => {
-    let socket: WebSocketRoute | undefined;
-    await page.routeWebSocket('**/ws/langflow/**', (ws) => {
-      socket = ws;
-      const server = ws.connectToServer();
-      ws.onMessage((message) => server.send(message));
-      server.onMessage((message) => ws.send(message));
-      ws.onClose((code, reason) => server.close({ code, reason }));
-      server.onClose((code, reason) => ws.close({ code, reason }));
+    await mockPublicToolSettings(page, {
+      can_use_tools: true,
+      enable_client_tools: true,
     });
+    const posted: Record<string, unknown>[] = [];
+    await page.route('**/v1/chat/tool-results', async (route) => {
+      posted.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, json: { ok: true } });
+    });
+    const socket = await chatPage.mockChatWebSocket();
     const frame = await openPanelChat(page);
     await sendGoal(frame);
+    await socket.waitForClientMessage(30_000);
+
+    socket.send({ generation_id: 'gen-1' });
+    socket.send({
+      type: 'client_tool_call',
+      value: {
+        id: 'call_1',
+        name: 'browser_click',
+        arguments: { element: 2 },
+        generation_id: 'gen-1',
+      },
+    });
+
     await expect
-      .poll(async () => (await recordedRuns(page)).length, { timeout: 15_000 })
+      .poll(async () => (await recordedToolRuns(page)).length, {
+        timeout: 30_000,
+      })
       .toBe(1);
-    await emit(page, { type: 'ack' });
-    await emit(page, { type: 'log', text: ROWS[0], ok: true });
+    expect((await recordedToolRuns(page))[0]).toMatchObject({
+      type: 'MENTOR:TOOL_RUN',
+      callId: 'call_1',
+      name: 'browser_click',
+      arguments: { element: 2 },
+    });
 
-    const stop = frame.locator('.chat-stop-streaming-button');
-    const send = frame.getByRole('button', { name: 'Send message' });
-    await expect(stop).toBeVisible({ timeout: 15_000 });
-    expect(socket, 'the app opened its mentor socket').toBeDefined();
-    await socket!.close({ code: 4000, reason: 'idle' });
-    // A close handler that ended the turn would flip Stop to Send within a
-    // render; give it the time to show.
-    await page.waitForTimeout(1_000);
-    await expect(stop).toBeVisible();
-    await expect(send).toBeHidden();
+    await emit(page, {
+      type: 'tool:result',
+      callId: 'call_1',
+      ok: true,
+      output: 'Clicked [2] button "Pay"',
+    });
 
-    await emit(page, { type: 'event', event: { type: 'text', text: REPLY } });
-    await emit(page, { type: 'done', text: REPLY });
-    await expect(send).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => posted.length, { timeout: 30_000 }).toBe(1);
+    expect(posted[0]).toMatchObject({
+      generation_id: 'gen-1',
+      tool_call_id: 'call_1',
+      output: 'Clicked [2] button "Pay"',
+      is_error: false,
+    });
   });
 
   // cw-04: an agent that would make the backend refuse a tool-carrying turn

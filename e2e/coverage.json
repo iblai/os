@@ -6951,7 +6951,6 @@
       "spec": "93-cowork-extension-panel.spec.ts",
       "sourceFiles": [
         "hooks/use-in-extension-panel.ts",
-        "hooks/use-browse-run.ts",
         "hooks/use-cowork-availability.ts",
         "components/chat-input-form/inside-buttons.tsx",
         "lib/cowork-approvals.ts",
@@ -6968,12 +6967,12 @@
         },
         {
           "id": "cw-02",
-          "description": "A goal sent in the panel becomes a MENTOR:BROWSE_RUN frame carrying auto: true; scripted worker frames (ack, three log rows — the page read, a typed field, a failed click — the reply text, done with the time-limit note) render as one assistant turn whose \"Used 3 tools\" row expands to the rows numbered and named after their actions, whose body ends with the reply then the note, and after which Send is back",
+          "description": "A panel turn carries the worker's own tools to the platform agent: the app asks the panel what it can run and the turn's socket payload declares exactly that in client_tools, alongside the rich-UI tools that ride along on every surface",
           "status": "covered"
         },
         {
           "id": "cw-03",
-          "description": "The mentor WebSocket closing mid-run (proxied to the real server and closed with the DM's idle code 4000) leaves the turn in flight — Stop stays and Send stays hidden — until the worker's done, after which Send is back",
+          "description": "One client_tool_call frame, end to end on the app's side: relayed to the panel as a MENTOR:TOOL_RUN carrying the call's own id and arguments, and the worker's answer POSTed to /v1/chat/tool-results with that generation and call id rather than sent back over the socket",
           "status": "covered"
         },
         {
