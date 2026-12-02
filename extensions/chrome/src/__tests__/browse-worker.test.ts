@@ -1395,3 +1395,120 @@ describe('a later turn queued behind a hung call', () => {
     }
   });
 });
+
+/**
+ * What the call's number settles that its turn alone could not.
+ *
+ * Numbering every call as it arrives says exactly which ones were already
+ * queued when something was given up on — without a clock, and without
+ * needing the app to send a turn at all.
+ */
+describe('giving up by call number', () => {
+  const hangOn = (hangFor: number, ran: number[]) =>
+    vi.mocked(createBrowserTools).mockImplementation(
+      () =>
+        ({
+          tools: {
+            click: {
+              execute: async (args: { element: number }) => {
+                ran.push(args.element);
+                if (args.element === hangFor)
+                  await new Promise<never>(() => {});
+                return 'clicked';
+              },
+            },
+          },
+          snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+          picture: () => null,
+        }) as unknown as ReturnType<typeof createBrowserTools>,
+    );
+
+  const call = (
+    port: ReturnType<typeof openPort>,
+    callId: string,
+    element: number,
+    turn: string,
+  ) =>
+    port.emit({
+      type: 'tool:run',
+      callId,
+      generationId: turn,
+      name: 'browser_click',
+      arguments: { element },
+      tabId: 7,
+      auto: false,
+    });
+
+  // The agent is told the call failed and tries something else in the SAME
+  // turn. Refusing by turn alone refused that follow-up for good.
+  it('runs a follow-up the agent makes in the same turn after the failure', async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: number[] = [];
+      hangOn(1, ran);
+      const port = openPort();
+
+      call(port, 'hangs', 1, 'gen_1');
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(frames(port, 'tool:result')).toContainEqual(
+        expect.objectContaining({ callId: 'hangs', ok: false }),
+      );
+
+      call(port, 'retry', 2, 'gen_1');
+
+      await vi.waitFor(() => expect(ran).toContain(2));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // An app that sends no turn gives every call the same empty one, so Stop
+  // cannot be expressed as "this turn is over".
+  it('stops queued calls from an app that sends no turn', async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: number[] = [];
+      hangOn(1, ran);
+      const port = openPort();
+
+      call(port, 'hangs', 1, '');
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+      call(port, 'queued', 9, '');
+
+      port.emit({ type: 'stop' });
+      await vi.advanceTimersByTimeAsync(300_000);
+
+      expect(ran).not.toContain(9);
+      expect(frames(port, 'tool:result')).toContainEqual(
+        expect.objectContaining({ callId: 'queued', ok: false }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Same empty turn, so only the number tells the abandoned step from the one
+  // the agent went on to make.
+  it('still runs a later call from an app that sends no turn', async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: number[] = [];
+      hangOn(1, ran);
+      const port = openPort();
+
+      call(port, 'hangs', 1, '');
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+      call(port, 'sibling', 8, '');
+      await vi.advanceTimersByTimeAsync(300_000);
+
+      // The sibling was queued when the hang was given up on.
+      expect(ran).not.toContain(8);
+
+      call(port, 'later', 9, '');
+      await vi.waitFor(() => expect(ran).toContain(9));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

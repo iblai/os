@@ -461,22 +461,18 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
   /** The panel closed. Whatever is still queued must not touch the page. */
   let closed = false;
   /**
-   * Turns the agent has stopped waiting on: a call abandoned at its deadline,
-   * or a Stop. Its siblings are still queued, and running them would drive the
-   * page for a turn that is over — but a LATER turn's calls, queued behind the
-   * same held slot, still have their deadline and must run. Only the turn they
-   * belong to separates the two.
+   * Calls are numbered as they arrive, and what is given up on is named by the
+   * number rather than the moment: a call still queued when its turn was
+   * abandoned belongs to a step that is over, while one the agent makes after
+   * being told of the failure has a higher number and must run — even in the
+   * same turn, and even from an app that sends no turn at all.
    */
-  const abandonedTurns = new Set<string>();
-  /**
-   * An app that sends no turn gives every call the same empty one, so treating
-   * that as a turn would let one abandonment refuse the rest of the session.
-   * Those calls fall back to their own deadline alone.
-   */
-  const abandoned = (turn: string) => !!turn && abandonedTurns.has(turn);
-  const abandon = (turn: string) => {
-    if (turn) abandonedTurns.add(turn);
-  };
+  let nextSeq = 0;
+  let queueDepth = 0;
+  /** Every call up to here is refused whatever its turn: Stop, or the panel closing. */
+  let stoppedThrough = -1;
+  /** Per turn, the last call number the agent has stopped waiting on. */
+  const abandonedThrough = new Map<string, number>();
 
   const inOrder = (
     fn: () => Promise<void>,
@@ -506,8 +502,6 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
    * this port with "a run is already going".
    */
   const liveCalls = new Map<string, AbortController>();
-  /** Turns with a call running or queued, so Stop knows what it is ending. */
-  const liveTurns = new Set<string>();
 
   /**
    * One tool the platform agent called, run against the page.
@@ -535,12 +529,16 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
       send({ type: 'tool:result', callId, ok, output });
     };
 
-    liveTurns.add(generationId);
+    const seq = nextSeq++;
+    queueDepth += 1;
     return inOrder(async () => {
-      // Acting now would drive the page for a turn that is over. The turn, not
-      // the clock: a sibling that arrived a millisecond later has a deadline a
-      // millisecond later too, so a bare comparison lets it past.
-      if (closed || abandoned(generationId) || Date.now() >= deadline) {
+      // Acting now would drive the page for a step that is over.
+      if (
+        closed ||
+        seq <= stoppedThrough ||
+        seq <= (abandonedThrough.get(generationId) ?? -1) ||
+        Date.now() >= deadline
+      ) {
         answer(false, translate('errorToolTooLate'));
         return;
       }
@@ -578,14 +576,21 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         clearTimeout(expiry);
         liveCalls.delete(callId);
       }
-    }, deadline).then(() => {
-      if (answered) return;
-      // The queue gave up on it. The call may still be running, but the agent
-      // is owed an answer either way — and so is the rest of its turn, which
-      // this hang has outlived.
-      abandon(generationId);
-      answer(false, translate('errorToolNoAnswer'));
-    });
+    }, deadline)
+      .then(() => {
+        if (answered) return;
+        // The queue gave up on it. The call may still be running, but the
+        // agent is owed an answer either way — and so is everything of this
+        // turn already queued behind it, which the hang has outlived. A call
+        // the agent makes after this answer is numbered higher and still runs.
+        abandonedThrough.set(generationId, nextSeq - 1);
+        answer(false, translate('errorToolNoAnswer'));
+      })
+      .finally(() => {
+        // Nothing is queued, so nothing can still match: the only thing these
+        // hold is a decision about calls that have all been answered.
+        if ((queueDepth -= 1) === 0) abandonedThrough.clear();
+      });
   };
 
   port.onMessage.addListener((inbound: InboundMessage) => {
@@ -595,9 +600,9 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         break;
       case 'stop':
         controller?.abort();
-        // Whatever is queued for a turn now running is no longer wanted; a
-        // later turn's calls are untouched.
-        for (const turn of liveTurns) abandon(turn);
+        // Everything queued right now, whatever turn it claims — an app that
+        // sends none would otherwise keep driving the page after Stop.
+        stoppedThrough = nextSeq - 1;
         for (const abort of liveCalls.values()) abort.abort();
         break;
       case 'confirm':

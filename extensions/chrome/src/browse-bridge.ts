@@ -156,42 +156,35 @@ export function startBrowseBridge(host: Element): () => void {
   ) =>
     inArrivalOrder(async () => {
       let gaveUp = false;
-      const tab = await Promise.race([
-        activeTab(),
-        new Promise<undefined>((resolve) =>
-          setTimeout(() => {
-            gaveUp = true;
-            resolve(undefined);
-          }, RELAY_TIMEOUT_MS),
-        ),
-      ]);
-      if (gaveUp) {
-        toApp({
-          type: 'tool:result',
+      const refuse = (output: string) =>
+        toApp({ type: 'tool:result', callId, ok: false, output });
+      try {
+        const tab = await Promise.race([
+          activeTab(),
+          new Promise<undefined>((resolve) =>
+            setTimeout(() => {
+              gaveUp = true;
+              resolve(undefined);
+            }, RELAY_TIMEOUT_MS),
+          ),
+        ]);
+        if (gaveUp) return refuse(t('errorToolNoAnswer'));
+        if (!tab?.id) return refuse(t('noActiveTab', tab?.url ?? ''));
+        connect().postMessage({
+          type: 'tool:run',
           callId,
-          ok: false,
-          output: t('errorToolNoAnswer'),
+          generationId,
+          name,
+          arguments: args,
+          tabId: tab.id,
+          auto,
         });
-        return;
+      } catch {
+        // The window lookup or the port threw — an extension reloaded under an
+        // open panel does both. Nothing downstream knows about this call, so
+        // the answer has to come from here or the agent waits out its timeout.
+        refuse(t('errorWorkerGone'));
       }
-      if (!tab?.id) {
-        toApp({
-          type: 'tool:result',
-          callId,
-          ok: false,
-          output: t('noActiveTab', tab?.url ?? ''),
-        });
-        return;
-      }
-      connect().postMessage({
-        type: 'tool:run',
-        callId,
-        generationId,
-        name,
-        arguments: args,
-        tabId: tab.id,
-        auto,
-      });
     });
 
   /** Silent when there is no tab: the app simply offers the agent no tools. */

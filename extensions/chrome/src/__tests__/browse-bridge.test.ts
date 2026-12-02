@@ -515,3 +515,71 @@ describe('relaying several calls', () => {
     }
   });
 });
+
+// An extension reloaded under an open panel makes both the window lookup and
+// the port throw. Nothing downstream knows about the call, so if this side
+// says nothing the agent waits out its whole timeout.
+describe('a relay that throws', () => {
+  it('answers the agent when the tab lookup fails', async () => {
+    chromeStub.stub.windows.getCurrent.mockRejectedValue(
+      new Error('Extension context invalidated.'),
+    );
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post(
+      {
+        type: 'MENTOR:TOOL_RUN',
+        callId: 'call_1',
+        generationId: 'gen_1',
+        name: 'browser_click',
+        arguments: {},
+        auto: true,
+      },
+      contentWindow,
+    );
+
+    await vi.waitFor(() =>
+      expect(posted(contentWindow)).toContainEqual({
+        type: 'MENTOR:BROWSE_EVENT',
+        payload: expect.objectContaining({
+          type: 'tool:result',
+          callId: 'call_1',
+          ok: false,
+        }),
+      }),
+    );
+    expect(port.sent).toEqual([]);
+  });
+
+  it('answers the agent when the port is already gone', async () => {
+    chromeStub.stub.runtime.connect.mockImplementation(() => {
+      throw new Error('Attempting to use a disconnected port object');
+    });
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post(
+      {
+        type: 'MENTOR:TOOL_RUN',
+        callId: 'call_2',
+        generationId: 'gen_1',
+        name: 'browser_click',
+        arguments: {},
+        auto: true,
+      },
+      contentWindow,
+    );
+
+    await vi.waitFor(() =>
+      expect(posted(contentWindow)).toContainEqual({
+        type: 'MENTOR:BROWSE_EVENT',
+        payload: expect.objectContaining({
+          type: 'tool:result',
+          callId: 'call_2',
+          ok: false,
+        }),
+      }),
+    );
+  });
+});
