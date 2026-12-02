@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.2](https://github.com/iblai/os/compare/v1.1.1...v1.1.2) (2026-12-02)
+
+### Chores
+
+* **sdk:** a working loop for testing an unreleased SDK locally ([92b8f05](https://github.com/iblai/os/commit/92b8f05222a3c58c5babe744fa83fe6cc58a78c4))
+
 ## [1.1.1](https://github.com/iblai/os/compare/v1.1.0...v1.1.1) (2026-12-02)
 
 ### Bug Fixes
