@@ -735,8 +735,9 @@ describe('the overlay on the driven tab', () => {
     await vi.waitFor(() => expect(frames(port, 'done')).toHaveLength(1));
     expect((await ctxOf()).hud).toBeDefined();
     // Down again however the run ended: an overlay left behind tells the user
-    // their page is still being driven when it is not.
-    expect(overlay()).toBeNull();
+    // their page is still being driven when it is not. Awaited, because the
+    // `done` frame goes out before `finally` gets to `hud.stop()`.
+    await vi.waitFor(() => expect(overlay()).toBeNull(), { timeout: 5_000 });
     expect(chromeStub.grouped.has(7)).toBe(false);
   });
 
@@ -745,7 +746,7 @@ describe('the overlay on the driven tab', () => {
     const port = openPort();
     port.emit({ type: 'run', tabId: 7, goal: 'go', creds });
     await vi.waitFor(() => expect(frames(port, 'error')).toHaveLength(1));
-    expect(overlay()).toBeNull();
+    await vi.waitFor(() => expect(overlay()).toBeNull(), { timeout: 5_000 });
     expect(chromeStub.grouped.has(7)).toBe(false);
   });
 
@@ -755,7 +756,7 @@ describe('the overlay on the driven tab', () => {
     port.emit({ type: 'run', tabId: 7, goal: 'go', creds });
     await vi.waitFor(() => expect(signalOf()).not.toBeNull());
     port.close();
-    await vi.waitFor(() => expect(overlay()).toBeNull());
+    await vi.waitFor(() => expect(overlay()).toBeNull(), { timeout: 5_000 });
     expect(chromeStub.grouped.has(7)).toBe(false);
   });
 
@@ -766,7 +767,7 @@ describe('the overlay on the driven tab', () => {
     await vi.waitFor(() => expect(signalOf()).not.toBeNull());
     stopFromPage(7);
     await vi.waitFor(() => expect(signalOf()?.aborted).toBe(true));
-    await vi.waitFor(() => expect(overlay()).toBeNull());
+    await vi.waitFor(() => expect(overlay()).toBeNull(), { timeout: 5_000 });
   });
 
   it('ignores a Stop from a tab this run is not driving', async () => {
