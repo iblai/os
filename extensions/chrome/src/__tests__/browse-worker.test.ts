@@ -773,10 +773,13 @@ describe('the overlay on the driven tab', () => {
     await vi.waitFor(() => expect(signalOf()).not.toBeNull());
     port.close();
     await vi.waitFor(() => expect(overlay()).toBeNull(), { timeout: 5_000 });
-    // The grouping is deliberately not asserted here. `markTab` is
-    // fire-and-forget (`hud.ts`), so a panel that closes this early may leave
-    // it unresolved — and `unmarkTab(null)` ungroups nothing. Whether the tab
-    // was ever grouped is a race by design; the overlay is what this is about.
+    // Either order calls it: `hud.stop()` sets `stopped` before it awaits
+    // anything, so a `markTab` still in flight unmarks itself when it lands.
+    // Generous, because that second path is not waited on by anything.
+    await vi.waitFor(
+      () => expect(chromeStub.stub.tabs.ungroup).toHaveBeenCalledWith([7]),
+      { timeout: 20_000 },
+    );
   });
 
   it('ends the run when Stop is pressed on the page', async () => {

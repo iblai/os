@@ -985,8 +985,10 @@ describe('remarkLatexIslands - display maths that is entirely \\text{}', () => {
 // A chat tab is long-lived and every distinct residual run is a new key, so
 // an unbounded cache grows for the lifetime of the session.
 describe('the KaTeX render cache', () => {
-  // 1200 KaTeX renders takes ~2.7s on its own, against a 5s default — not
-  // enough headroom for a full parallel run, where it times out mid-loop.
+  // 1200 KaTeX renders take ~2.7s on their own, against the suite's 15s
+  // timeout — about 5x, which a full run on 16 workers does not reliably
+  // leave it, and the failure lands mid-loop rather than looking like a
+  // timeout.
   it('stops growing once it is full', { timeout: 30_000 }, () => {
     for (let i = 0; i < 1200; i++) {
       render(`\\[\\textbf{Note:} \\alpha_{${i}} plus four more words here.\\]`);

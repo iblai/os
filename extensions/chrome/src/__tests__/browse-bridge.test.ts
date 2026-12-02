@@ -719,13 +719,15 @@ describe('the give-up timer', () => {
 // after Stop drives the page with nothing left to abort it: the worker's `stop`
 // arrived first and found no controller, or no port at all.
 describe('Stop while a run is being started', () => {
+  const ACTIVE = [{ id: 7, url: 'https://app.acme.com/', active: true }];
+
+  /** Holds the lookup open; the caller decides what it finally answers with. */
   const holdLookup = () => {
-    let answer: (() => void) | undefined;
+    let answer: ((tabs: unknown[]) => void) | undefined;
     chromeStub.stub.tabs.query.mockImplementation(
       async () =>
         new Promise((resolve) => {
-          answer = () =>
-            resolve([{ id: 7, url: 'https://app.acme.com/', active: true }]);
+          answer = resolve as (tabs: unknown[]) => void;
         }),
     );
     return () => answer;
@@ -740,7 +742,7 @@ describe('Stop while a run is being started', () => {
     await vi.waitFor(() => expect(lookup()).toBeDefined());
 
     post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
-    lookup()!();
+    lookup()!(ACTIVE);
 
     // On a session's first run no port exists yet, so the `stop` reaches no
     // worker either: without this the app would never hear anything at all.
@@ -786,9 +788,9 @@ describe('Stop while a run is being started', () => {
     await vi.waitFor(() => expect(lookup()).toBeDefined());
 
     post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
-    // The tab is gone by the time the lookup answers.
-    chromeStub.stub.tabs.query.mockResolvedValue([]);
-    lookup()!();
+    // The lookup itself answers with no tab — the only way to make the tab
+    // genuinely absent, since the promise is already out by now.
+    lookup()!([]);
 
     await vi.waitFor(() =>
       expect(posted(contentWindow)).toContainEqual({
@@ -796,6 +798,11 @@ describe('Stop while a run is being started', () => {
         payload: expect.objectContaining({ type: 'done' }),
       }),
     );
-    expect(JSON.stringify(posted(contentWindow))).not.toContain('tab');
+    // Checking the stop won the ordering: the other way round reports a
+    // missing tab, and an `error` is how that reaches the app.
+    expect(posted(contentWindow)).not.toContainEqual({
+      type: 'MENTOR:BROWSE_EVENT',
+      payload: expect.objectContaining({ type: 'error' }),
+    });
   });
 });
