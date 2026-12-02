@@ -600,33 +600,18 @@ describe('Stop while calls are still being relayed', () => {
     auto: true,
   });
 
-  it('answers the ones still waiting instead of sending them on', async () => {
-    vi.useFakeTimers();
-    try {
-      let answerLookup: (() => void) | undefined;
-      chromeStub.stub.tabs.query.mockImplementation(
-        async () =>
-          new Promise((resolve) => {
-            answerLookup = () =>
-              resolve([{ id: 7, url: 'https://app.acme.com/', active: true }]);
-          }),
-      );
-      const { element, contentWindow } = host();
-      startBrowseBridge(element);
+  // Stop arrives in the same batch of frames, so neither call has reached its
+  // tab lookup yet. The in-flight case is the test below.
+  it('answers the ones that had not started instead of sending them on', async () => {
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
 
-      post(callFrame('first'), contentWindow);
-      post(callFrame('queued'), contentWindow);
-      post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
+    post(callFrame('first'), contentWindow);
+    post(callFrame('queued'), contentWindow);
+    post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
 
-      // The lookup finally answers, so the chain drains.
-      answerLookup?.();
-      await vi.advanceTimersByTimeAsync(1_000);
-
-      // Neither reached the worker: both belonged to the stopped turn.
-      expect(
-        port.sent.filter((m) => (m as { type: string }).type === 'tool:run'),
-      ).toEqual([]);
-      for (const callId of ['first', 'queued'])
+    for (const callId of ['first', 'queued'])
+      await vi.waitFor(() =>
         expect(posted(contentWindow)).toContainEqual({
           type: 'MENTOR:BROWSE_EVENT',
           payload: expect.objectContaining({
@@ -634,10 +619,50 @@ describe('Stop while calls are still being relayed', () => {
             callId,
             ok: false,
           }),
-        });
-    } finally {
-      vi.useRealTimers();
-    }
+        }),
+      );
+    // Neither reached the worker: both belonged to the stopped turn.
+    expect(
+      port.sent.filter((m) => (m as { type: string }).type === 'tool:run'),
+    ).toEqual([]);
+  });
+
+  // The one that matters: already suspended on its tab lookup when Stop
+  // arrives. A guard that only runs before the await lets this one post when
+  // the lookup answers, and the worker cannot catch it — by then it is simply
+  // the newest call it has seen.
+  it('answers one already waiting on its tab lookup', async () => {
+    let answerLookup: (() => void) | undefined;
+    chromeStub.stub.tabs.query.mockImplementation(
+      async () =>
+        new Promise((resolve) => {
+          answerLookup = () =>
+            resolve([{ id: 7, url: 'https://app.acme.com/', active: true }]);
+        }),
+    );
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post(callFrame('inflight'), contentWindow);
+    // Genuinely in flight: the lookup has been asked and has not answered.
+    await vi.waitFor(() => expect(answerLookup).toBeDefined());
+
+    post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
+    answerLookup!();
+
+    await vi.waitFor(() =>
+      expect(posted(contentWindow)).toContainEqual({
+        type: 'MENTOR:BROWSE_EVENT',
+        payload: expect.objectContaining({
+          type: 'tool:result',
+          callId: 'inflight',
+          ok: false,
+        }),
+      }),
+    );
+    expect(
+      port.sent.filter((m) => (m as { type: string }).type === 'tool:run'),
+    ).toEqual([]);
   });
 
   it('still relays a call made after the stop', async () => {

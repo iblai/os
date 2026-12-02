@@ -184,6 +184,11 @@ export function startBrowseBridge(host: Element): () => void {
           ),
         ]);
         if (gaveUp) return refuse(t('errorToolNoAnswer'));
+        // Again, because the lookup above is where a call waits: Stop may have
+        // arrived while this one was suspended on it, and once sent on there
+        // is nothing to mark it as stopped — to the worker it is simply the
+        // newest call it has seen.
+        if (seq <= stoppedThrough) return refuse(t('errorToolTooLate'));
         if (!tab?.id) return refuse(t('noActiveTab', tab?.url ?? ''));
         connect().postMessage({
           type: 'tool:run',
