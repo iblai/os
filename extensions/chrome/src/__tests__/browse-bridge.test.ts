@@ -719,27 +719,83 @@ describe('the give-up timer', () => {
 // after Stop drives the page with nothing left to abort it: the worker's `stop`
 // arrived first and found no controller, or no port at all.
 describe('Stop while a run is being started', () => {
-  it('does not start the run', async () => {
-    let answerLookup: (() => void) | undefined;
+  const holdLookup = () => {
+    let answer: (() => void) | undefined;
     chromeStub.stub.tabs.query.mockImplementation(
       async () =>
         new Promise((resolve) => {
-          answerLookup = () =>
+          answer = () =>
             resolve([{ id: 7, url: 'https://app.acme.com/', active: true }]);
         }),
     );
+    return () => answer;
+  };
+
+  it('does not start the run, and still gives the app an ending', async () => {
+    const lookup = holdLookup();
     const { element, contentWindow } = host();
     startBrowseBridge(element);
 
     post({ type: 'MENTOR:BROWSE_RUN', goal: 'go' }, contentWindow);
-    await vi.waitFor(() => expect(answerLookup).toBeDefined());
+    await vi.waitFor(() => expect(lookup()).toBeDefined());
 
     post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
-    answerLookup!();
+    lookup()!();
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // On a session's first run no port exists yet, so the `stop` reaches no
+    // worker either: without this the app would never hear anything at all.
+    await vi.waitFor(() =>
+      expect(posted(contentWindow)).toContainEqual({
+        type: 'MENTOR:BROWSE_EVENT',
+        payload: expect.objectContaining({ type: 'done' }),
+      }),
+    );
     expect(
       port.sent.filter((m) => (m as { type: string }).type === 'run'),
     ).toEqual([]);
+  });
+
+  // The other half: a guard written `stoppedThrough >= 0` would suppress every
+  // run after the first Stop, and the test above alone would not notice.
+  it('starts a run submitted after the stop', async () => {
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post({ type: 'MENTOR:BROWSE_RUN', goal: 'first' }, contentWindow);
+    await vi.waitFor(() =>
+      expect(
+        port.sent.filter((m) => (m as { type: string }).type === 'run'),
+      ).toHaveLength(1),
+    );
+    post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
+    post({ type: 'MENTOR:BROWSE_RUN', goal: 'second' }, contentWindow);
+
+    await vi.waitFor(() =>
+      expect(
+        port.sent.filter((m) => (m as { type: string }).type === 'run'),
+      ).toHaveLength(2),
+    );
+  });
+
+  it('answers a stopped run whose tab went away as stopped, not as a missing tab', async () => {
+    const lookup = holdLookup();
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post({ type: 'MENTOR:BROWSE_RUN', goal: 'go' }, contentWindow);
+    await vi.waitFor(() => expect(lookup()).toBeDefined());
+
+    post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
+    // The tab is gone by the time the lookup answers.
+    chromeStub.stub.tabs.query.mockResolvedValue([]);
+    lookup()!();
+
+    await vi.waitFor(() =>
+      expect(posted(contentWindow)).toContainEqual({
+        type: 'MENTOR:BROWSE_EVENT',
+        payload: expect.objectContaining({ type: 'done' }),
+      }),
+    );
+    expect(JSON.stringify(posted(contentWindow))).not.toContain('tab');
   });
 });

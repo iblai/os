@@ -103,14 +103,15 @@ export function startBrowseBridge(host: Element): () => void {
   };
 
   /**
-   * Calls are numbered as they arrive here, and Stop records the last one it
-   * saw. Everything up to that number is still somewhere in the chain above —
-   * each call waits on the tab lookups ahead of it — and belongs to the turn
-   * being stopped, so it is answered here instead of being sent on. A call the
-   * user's next message produces is numbered higher and relays normally.
+   * Everything the panel sends on is numbered as it arrives, and Stop records
+   * the last number it saw. Anything up to that number is still waiting on a
+   * tab lookup here — a tool call behind the ones queued ahead of it, or a run
+   * on its own — and belongs to the turn being stopped, so it is answered here
+   * instead of being sent on. What the user's next message produces is
+   * numbered higher and goes on as usual.
    *
    * The worker cannot do this for us: by the time one of these reaches it, it
-   * is simply the newest call it has seen.
+   * is simply the newest thing it has seen.
    */
   let nextCall = 0;
   let stoppedThrough = -1;
@@ -123,14 +124,20 @@ export function startBrowseBridge(host: Element): () => void {
       return;
     }
     const tab = await activeTab();
+    // Before the tab branch, so a stopped run whose tab went away is not
+    // reported as a missing tab. Stop can arrive while the lookup above is
+    // out, and the `stop` that follows reaches a worker with nothing to abort
+    // — or no port at all, on the first run of a session — so the run must not
+    // start. It still owes the app an ending, or an app waiting for one sits
+    // in "running" for good.
+    if (seq <= stoppedThrough) {
+      toApp({ type: 'done', text: '' });
+      return;
+    }
     if (!tab?.id) {
       toApp({ type: 'error', message: t('noActiveTab', tab?.url ?? '') });
       return;
     }
-    // Stop can arrive while the lookup above is out, and a `stop` that reaches
-    // the worker before the run it was meant to end finds nothing to abort —
-    // or no port at all. The run simply does not start.
-    if (seq <= stoppedThrough) return;
     // Credentials go DOWN to the worker only; they are never posted back into
     // the iframe.
     connect().postMessage({ type: 'run', goal, creds, tabId: tab.id, auto });
