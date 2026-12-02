@@ -134,6 +134,19 @@ export function startBrowseBridge(host: Element): () => void {
   };
 
   /**
+   * Calls are numbered as they arrive here, and Stop records the last one it
+   * saw. Everything up to that number is still somewhere in the chain above —
+   * each call waits on the tab lookups ahead of it — and belongs to the turn
+   * being stopped, so it is answered here instead of being sent on. A call the
+   * user's next message produces is numbered higher and relays normally.
+   *
+   * The worker cannot do this for us: by the time one of these reaches it, it
+   * is simply the newest call it has seen.
+   */
+  let nextCall = 0;
+  let stoppedThrough = -1;
+
+  /**
    * One tool the platform agent asked for. The call's own id comes back with
    * the result, so several calls in a step can be sent without waiting.
    *
@@ -153,11 +166,13 @@ export function startBrowseBridge(host: Element): () => void {
     name: string,
     args: Record<string, unknown>,
     auto: boolean,
-  ) =>
-    inArrivalOrder(async () => {
+  ) => {
+    const seq = nextCall++;
+    return inArrivalOrder(async () => {
       let gaveUp = false;
       const refuse = (output: string) =>
         toApp({ type: 'tool:result', callId, ok: false, output });
+      if (seq <= stoppedThrough) return refuse(t('errorToolTooLate'));
       try {
         const tab = await Promise.race([
           activeTab(),
@@ -186,6 +201,7 @@ export function startBrowseBridge(host: Element): () => void {
         refuse(t('errorWorkerGone'));
       }
     });
+  };
 
   /** Silent when there is no tab: the app simply offers the agent no tools. */
   const listTools = async () => {
@@ -224,6 +240,7 @@ export function startBrowseBridge(host: Element): () => void {
         void startRun(data.goal, data.auto === true);
         break;
       case 'MENTOR:BROWSE_STOP':
+        stoppedThrough = nextCall - 1;
         port?.postMessage({ type: 'stop' });
         break;
       case 'MENTOR:BROWSE_CONFIRM':

@@ -583,3 +583,74 @@ describe('a relay that throws', () => {
     );
   });
 });
+
+/**
+ * Stop reaches the calls still waiting here. Each one waits on the tab lookups
+ * ahead of it, so a stopped turn's calls can sit in this chain for seconds —
+ * and by the time one reached the worker it would simply be the newest call it
+ * had seen, with a fresh deadline and nothing to mark it as stopped.
+ */
+describe('Stop while calls are still being relayed', () => {
+  const callFrame = (callId: string) => ({
+    type: 'MENTOR:TOOL_RUN',
+    callId,
+    generationId: 'gen_1',
+    name: 'browser_click',
+    arguments: {},
+    auto: true,
+  });
+
+  it('answers the ones still waiting instead of sending them on', async () => {
+    vi.useFakeTimers();
+    try {
+      let answerLookup: (() => void) | undefined;
+      chromeStub.stub.tabs.query.mockImplementation(
+        async () =>
+          new Promise((resolve) => {
+            answerLookup = () =>
+              resolve([{ id: 7, url: 'https://app.acme.com/', active: true }]);
+          }),
+      );
+      const { element, contentWindow } = host();
+      startBrowseBridge(element);
+
+      post(callFrame('first'), contentWindow);
+      post(callFrame('queued'), contentWindow);
+      post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
+
+      // The lookup finally answers, so the chain drains.
+      answerLookup?.();
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      // Neither reached the worker: both belonged to the stopped turn.
+      expect(
+        port.sent.filter((m) => (m as { type: string }).type === 'tool:run'),
+      ).toEqual([]);
+      for (const callId of ['first', 'queued'])
+        expect(posted(contentWindow)).toContainEqual({
+          type: 'MENTOR:BROWSE_EVENT',
+          payload: expect.objectContaining({
+            type: 'tool:result',
+            callId,
+            ok: false,
+          }),
+        });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('still relays a call made after the stop', async () => {
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
+    post(callFrame('next-turn'), contentWindow);
+
+    await vi.waitFor(() =>
+      expect(
+        port.sent.filter((m) => (m as { type: string }).type === 'tool:run'),
+      ).toHaveLength(1),
+    );
+  });
+});

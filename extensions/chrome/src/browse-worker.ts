@@ -583,6 +583,12 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         // agent is owed an answer either way — and so is everything of this
         // turn already queued behind it, which the hang has outlived. A call
         // the agent makes after this answer is numbered higher and still runs.
+        //
+        // An app that sends no turn gives every call the same empty one, so a
+        // new turn's calls that arrived during the hang are refused with the
+        // dead turn's. They are told so and can be made again, where running
+        // them would have driven the page for a turn nobody was watching —
+        // and only the app sending its turn can tell the two apart.
         abandonedThrough.set(generationId, nextSeq - 1);
         answer(false, translate('errorToolNoAnswer'));
       })
