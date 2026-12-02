@@ -41,6 +41,6 @@
     "https://*/*"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.iblai.app https://*.ibl.ai; frame-src https://os.ibl.ai https://*.iblai.app https://*.ibl.ai https://accounts.google.com https://appleid.apple.com; child-src https://os.ibl.ai https://*.iblai.app https://*.ibl.ai"
+    "extension_pages": "script-src 'self'; object-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.iblai.app https://*.ibl.ai; frame-src __MENTOR_ORIGIN__ https://*.iblai.app https://*.ibl.ai https://accounts.google.com https://appleid.apple.com; child-src __MENTOR_ORIGIN__ https://*.iblai.app https://*.ibl.ai"
   }
 }

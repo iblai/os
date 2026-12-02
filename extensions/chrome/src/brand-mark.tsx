@@ -1,5 +1,4 @@
 import './brand/mark.css';
-import { BRAND } from './settings';
 
 const BLUE = '#3e6bad';
 
@@ -17,21 +16,6 @@ const BLUE = '#3e6bad';
  * watching; without it the wait would be silent to everyone else.
  */
 export function BrandMark({ label }: { label: string }) {
-  // A client build supplies its own mark, which the build copies next to the
-  // panel (see `markPath` in brand.ts). It is shown still: the keyframes below
-  // are this wordmark's own geometry and would animate someone else's logo into
-  // nonsense.
-  if (BRAND.markPath) {
-    return (
-      <img
-        className="mark"
-        src={BRAND.markPath}
-        alt={label}
-        role="status"
-        data-testid="brand-mark"
-      />
-    );
-  }
   return (
     <svg
       className="mark"

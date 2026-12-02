@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { BrandMark } from '../brand-mark';
 
@@ -41,26 +41,5 @@ describe('BrandMark', () => {
     for (const glyph of ['i1', 'b', 'l', 'a', 'i2', 'd1', 'd2', 'd3']) {
       expect(container.querySelector(`.mark-${glyph}`)).toBeInTheDocument();
     }
-  });
-});
-
-// A client build replaces the wordmark. It is shown still: the keyframes are
-// this wordmark's own geometry and would animate someone else's logo into
-// nonsense.
-describe('BrandMark, in a client build', () => {
-  it("shows the brand's own mark instead of drawing ibl.ai's", async () => {
-    vi.resetModules();
-    vi.doMock('../settings', () => ({ BRAND: { markPath: 'brand-mark.svg' } }));
-    const { BrandMark: Branded } = await import('../brand-mark');
-
-    const { container } = render(<Branded label="Signing you in" />);
-
-    const img = screen.getByRole('status');
-    expect(img).toHaveAttribute('src', 'brand-mark.svg');
-    expect(img).toHaveAccessibleName('Signing you in');
-    expect(container.querySelector('svg.mark')).toBeNull();
-
-    vi.doUnmock('../settings');
-    vi.resetModules();
   });
 });

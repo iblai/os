@@ -11,7 +11,12 @@ import {
 } from './mentor-frame';
 import { t } from './i18n';
 import { OrgPicker } from './org-picker';
-import { BRAND, MENTOR_URL } from './settings';
+import { MENTOR_URL } from './settings';
+
+// The auth host is its own setting everywhere in this workspace: it is never
+// derived from the platform domain.
+export const AUTH_URL = 'https://login.iblai.app';
+export const LMS_URL = 'https://learn.iblai.app';
 
 interface MentorChatProps {
   onSignOut: () => void;
@@ -97,8 +102,8 @@ export function MentorChat({ onSignOut, who }: MentorChatProps) {
       <agent-ai
         ref={ref}
         mentorurl={MENTOR_URL}
-        authurl={BRAND.authUrl}
-        lmsurl={BRAND.lmsUrl}
+        authurl={AUTH_URL}
+        lmsurl={LMS_URL}
         theme="light"
         component="chat"
         authrelyonhost=""

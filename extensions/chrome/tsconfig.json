@@ -15,10 +15,5 @@
     "esModuleInterop": true,
     "types": ["chrome", "node", "vite/client", "vitest/globals"]
   },
-  "include": [
-    "src",
-    "vite.config.ts",
-    "vite.worker.config.ts",
-    "brand-build.ts"
-  ]
+  "include": ["src", "vite.config.ts"]
 }
