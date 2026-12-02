@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.1.1](https://github.com/iblai/os/compare/v1.1.0...v1.1.1) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** raise cross-spawn to 7.1 for GHSA-ghv9-86vm-4v8m ([46f94f8](https://github.com/iblai/os/commit/46f94f8970c52d20cf7f4b5ee816e59d6124da4c))
+* **deps:** raise minimatch to 11.0.7+ and ws to 8.23+ for the audit gate ([1af901e](https://github.com/iblai/os/commit/1af901ea61965455b59d217110af72c743c6537b))
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.6.0 ([8bb4620](https://github.com/iblai/os/commit/8bb46201010368902d15270e0e833696427f8080)), closes [#2993](https://github.com/iblai/os/issues/2993)
+
+### Tests
+
+* **e2e:** check spare unconnected steps leave the Preview run alone (wf-73) ([16a0812](https://github.com/iblai/os/commit/16a0812710d8324c4891a5f828177a8d0b001fce))
+* **e2e:** cover the quieter workflow builder in the Workflows journey ([#2993](https://github.com/iblai/os/issues/2993)) ([9b2138b](https://github.com/iblai/os/commit/9b2138bafb07573c6e9852ada420a28b66e0f104))
+* **e2e:** mark the Workflows journey covered on iblai-js 3.6.0 ([510801b](https://github.com/iblai/os/commit/510801bd01904479bf02f6a2aa60a257af478b28))
+* **e2e:** use gpt-6-luna-pro for the journey 52 reasoning + tool call test ([186008e](https://github.com/iblai/os/commit/186008ec7a86d82ed82c0643f68330a9ab22532a))
+
+### CI
+
+* request a Duo approval with /approve [skip ci] ([2ed8c0e](https://github.com/iblai/os/commit/2ed8c0ea2d5646db3486b48360d4f0bd61b61519))
+
 ## [1.1.0](https://github.com/iblai/os/compare/v1.0.1...v1.1.0) (2026-12-01)
 
 ### Features
