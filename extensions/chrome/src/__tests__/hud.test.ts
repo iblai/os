@@ -101,16 +101,22 @@ describe('startHud', () => {
     expect(injected('mountHud')).toHaveLength(beats);
   });
 
-  // An overlay left behind says the page is still being driven when it is not,
-  // and only the page-side watchdog would clear it — seconds later.
-  it('undoes a paint that was still in flight when the run ended', async () => {
+  // Both ways round are wrong: a mount landing after the removal leaves the
+  // user reading that their page is being driven, and a removal landing after
+  // the next run's mount takes the marker off a page that is being driven.
+  it('waits for a paint that was still in flight before taking the overlay down', async () => {
+    // When each injection LANDS, not when it was issued: the removal being
+    // issued first is fine, it landing first is the bug.
+    const landed: string[] = [];
     let landMount: (() => void) | undefined;
     chromeStub.stub.scripting.executeScript.mockImplementation(
       async (call: { func: { name: string } }) => {
-        if (call.func.name !== 'mountHud') return [];
-        await new Promise<void>((resolve) => {
-          landMount = resolve;
-        });
+        if (call.func.name === 'mountHud') {
+          await new Promise<void>((resolve) => {
+            landMount = resolve;
+          });
+        }
+        landed.push(call.func.name);
         return [];
       },
     );
@@ -118,13 +124,21 @@ describe('startHud', () => {
     const hud = startHud(7);
     await vi.waitFor(() => expect(landMount).toBeDefined());
 
-    // Stops while the mount is out, so the mount lands after the removal.
-    const stopping = hud.stop();
+    let stopped = false;
+    const stopping = hud.stop().then(() => {
+      stopped = true;
+    });
+    // Still out, so the stop cannot have finished.
+    await Promise.resolve();
+    expect(stopped).toBe(false);
+
     landMount!();
     await stopping;
 
-    await vi.waitFor(() =>
-      expect(injected('removeHud').length).toBeGreaterThanOrEqual(2),
+    // One removal, and it landed after the mount it had to outlive.
+    expect(landed.filter((name) => name === 'removeHud')).toHaveLength(1);
+    expect(landed.indexOf('mountHud')).toBeLessThan(
+      landed.indexOf('removeHud'),
     );
   });
 

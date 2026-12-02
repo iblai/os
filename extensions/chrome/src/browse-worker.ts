@@ -136,7 +136,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
       send({ type: 'error', message: translate('errorRunInProgress') });
       return;
     }
-    controller = new AbortController();
+    const controllerForRun = (controller = new AbortController());
     autoApprove = auto;
     // The user closed Chrome's debug bar or opened DevTools mid-run: the run
     // is aborted and ends saying so, never quietly on scripted clicks.
@@ -203,6 +203,11 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         lostRealInput = true;
         controller?.abort();
       });
+      // Stop can land anywhere above — reading the settings, resolving the
+      // tab, attaching the debugger — and nothing up to here looks at the
+      // signal, so the run would go on to mark a page the user has already
+      // finished with. The `finally` detaches what was attached.
+      if (controllerForRun.signal.aborted) return;
       // Up alongside Chrome's own debug bar, and down in the `finally` below:
       // between the two the user can see on the page itself which tab is
       // being driven, what it is doing, and how to end it.

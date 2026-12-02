@@ -80,8 +80,15 @@ const frames = (port: ReturnType<typeof fakePort>, type: string) =>
 
 afterEach(async () => {
   for (const port of openPorts.splice(0)) port.close();
-  // One tick for the aborts to reach the runs, which take their overlays down.
-  await Promise.resolve();
+  // Waited for, not given a tick: a run still reading its settings or
+  // attaching the debugger reaches `startHud` after that tick and paints into
+  // the next test. The abort is now seen before the HUD starts
+  // (`browse-worker`), so an overlay that goes and stays gone is the signal
+  // the runs have finished with the page.
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-ibl-agent-overlay]')).toBeNull(),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
   document
     .querySelectorAll('[data-ibl-agent-overlay]')
     .forEach((node) => node.remove());
