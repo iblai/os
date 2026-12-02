@@ -1053,3 +1053,123 @@ describe('two tool calls the agent made together', () => {
     );
   });
 });
+
+/**
+ * A call that cannot settle must not take the session with it. With Ask Me a
+ * confirmation nobody answers used to hold every later call behind it, which
+ * is worse than the one stranded call the queue replaced.
+ */
+describe('a call that cannot settle', () => {
+  /** A tool set whose calls settle only when the test says so. */
+  const releasable = () => {
+    const ran: number[] = [];
+    const release: Array<() => void> = [];
+    vi.mocked(createBrowserTools).mockImplementation(
+      () =>
+        ({
+          tools: {
+            click: {
+              execute: async (args: { element: number }) => {
+                ran.push(args.element);
+                await new Promise<void>((resolve) => release.push(resolve));
+                return 'clicked';
+              },
+            },
+          },
+          snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+          picture: () => null,
+        }) as unknown as ReturnType<typeof createBrowserTools>,
+    );
+    return { ran, release };
+  };
+
+  const call = (
+    port: ReturnType<typeof openPort>,
+    callId: string,
+    element: number,
+  ) =>
+    port.emit({
+      type: 'tool:run',
+      callId,
+      name: 'browser_click',
+      arguments: { element },
+      tabId: 7,
+      auto: false,
+    });
+
+  it('abandons it at the deadline, and the session still works afterwards', async () => {
+    vi.useFakeTimers();
+    try {
+      const { ran } = releasable();
+      const port = openPort();
+
+      call(port, 'stuck', 1);
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+      await vi.advanceTimersByTimeAsync(300_000);
+
+      // The agent is owed an answer even though the call never came back.
+      expect(frames(port, 'tool:result')).toContainEqual(
+        expect.objectContaining({ callId: 'stuck', ok: false }),
+      );
+
+      // And the queue is free: a call from a later turn runs.
+      call(port, 'after', 2);
+      await vi.waitFor(() => expect(ran).toEqual([1, 2]));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Running one now would drive the page during a later turn, for an answer
+  // nobody is waiting for any more — and a step's calls share a deadline, so
+  // one hanging to the end of it expires its siblings with it.
+  it('does not touch the page for a call whose turn is already over', async () => {
+    vi.useFakeTimers();
+    try {
+      const { ran } = releasable();
+      const port = openPort();
+
+      call(port, 'hangs', 1);
+      call(port, 'sibling', 9);
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+
+      await vi.advanceTimersByTimeAsync(300_000);
+
+      expect(ran).not.toContain(9);
+      // Both are answered: an unanswered call stalls the turn regardless.
+      for (const callId of ['hangs', 'sibling'])
+        expect(frames(port, 'tool:result')).toContainEqual(
+          expect.objectContaining({ callId, ok: false }),
+        );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // The local run's controller is nulled by its own `finally`; sharing it meant
+  // a call left it set, and every later run was refused as already going.
+  it('leaves a later run able to start', async () => {
+    vi.mocked(createBrowserTools).mockImplementation(
+      () =>
+        ({
+          tools: { click: { execute: async () => 'clicked' } },
+          snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+          picture: () => null,
+        }) as unknown as ReturnType<typeof createBrowserTools>,
+    );
+    const port = openPort();
+    port.emit({
+      type: 'tool:run',
+      callId: 'c1',
+      name: 'browser_click',
+      arguments: {},
+      tabId: 7,
+      auto: true,
+    });
+    await vi.waitFor(() => expect(frames(port, 'tool:result')).toHaveLength(1));
+
+    port.emit({ type: 'run', tabId: 7, goal: 'go', creds });
+
+    await vi.waitFor(() => expect(frames(port, 'error')).toHaveLength(0));
+  });
+});

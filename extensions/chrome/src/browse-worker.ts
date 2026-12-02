@@ -51,6 +51,14 @@ export function enablePanelOnActionClick(): void {
     .catch((err) => console.error('[ibl.ai] setPanelBehavior failed:', err));
 }
 
+/**
+ * How long one client-tool call is worth. The agent stops waiting after this
+ * (`CALL_TIMEOUT_MS` in the SDK's `use-extension-client-tools.ts`), so a call
+ * that has not run by then is answered without touching the page, and one that
+ * overruns is abandoned so the queue behind it moves on.
+ */
+const CALL_DEADLINE_MS = 300_000;
+
 const message = (err: unknown) =>
   translate('errorGeneric', err instanceof Error ? err.message : String(err));
 
@@ -443,13 +451,39 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
    * run gets that from the one tool set it builds, whose own queue serialises
    * the step's calls; here each call builds its own, so without this two calls
    * the agent made together would act on the page at once.
+   *
+   * The queue always advances. A body that cannot settle — a confirmation
+   * nobody answers, an `executeScript` behind the page's own `alert()` — would
+   * otherwise hold every later call in the session behind it, which is worse
+   * than the one stranded call it replaced.
    */
   let pageQueue: Promise<unknown> = Promise.resolve();
-  const inOrder = <T>(fn: () => Promise<T>): Promise<T> => {
-    const run = pageQueue.then(fn, fn);
+  const inOrder = (
+    fn: () => Promise<void>,
+    giveUpAfter: number,
+  ): Promise<void> => {
+    const run = pageQueue.then(
+      () =>
+        new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, Math.max(0, giveUpAfter));
+          const done = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          void fn().then(done, done);
+        }),
+    );
     pageQueue = run.catch(() => undefined);
     return run;
   };
+
+  /**
+   * Every client-tool call still running, so a stop reaches the confirmation
+   * one of them is waiting on. Never the local run's `controller`: that one is
+   * nulled by `run`'s own `finally`, and sharing it refused every later run on
+   * this port with "a run is already going".
+   */
+  const liveCalls = new Map<string, AbortController>();
 
   /**
    * One tool the platform agent called, run against the page.
@@ -465,11 +499,29 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
     args: Record<string, unknown>,
     tabId: number,
     auto: boolean,
-  ) =>
-    inOrder(async () => {
+  ) => {
+    // From arrival, not from reaching the front of the queue: the agent's own
+    // clock started when it made the call.
+    const deadline = Date.now() + CALL_DEADLINE_MS;
+    let answered = false;
+    const answer = (ok: boolean, output: string) => {
+      if (answered) return;
+      answered = true;
+      send({ type: 'tool:result', callId, ok, output });
+    };
+
+    return inOrder(async () => {
+      if (Date.now() >= deadline) {
+        // Acting now would drive the page during a later turn, for an answer
+        // nobody is waiting for any more.
+        answer(false, 'The browser did not get to this in time.');
+        return;
+      }
       autoApprove = auto;
       drivenTab = tabId;
-      const controllerForCall = (controller ??= new AbortController());
+      const abort = new AbortController();
+      liveCalls.set(callId, abort);
+      const expiry = setTimeout(() => abort.abort(), deadline - Date.now());
       const { tools } = createBrowserTools({
         tabId,
         confirm,
@@ -477,27 +529,34 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
           send({ type: 'log', text: logLine(entry), ok: entry.ok }),
         withPicture: false,
         real: realInput(tabId),
-        signal: controllerForCall.signal,
+        signal: abort.signal,
         hud: undefined,
       });
 
       try {
-        const output = await runClientTool(tools, {
-          id: callId,
-          name,
-          arguments: args,
-          generation_id: '',
-        });
-        send({
-          type: 'tool:result',
-          callId,
-          ok: true,
-          output: typeof output === 'string' ? output : JSON.stringify(output),
-        });
+        const output = await runClientTool(
+          tools,
+          { id: callId, name, arguments: args, generation_id: '' },
+          // Without this the tools hand `undefined` to `confirm`, whose only
+          // other way out is an answer from the panel.
+          { abortSignal: abort.signal },
+        );
+        answer(
+          true,
+          typeof output === 'string' ? output : JSON.stringify(output),
+        );
       } catch (err) {
-        send({ type: 'tool:result', callId, ok: false, output: message(err) });
+        answer(false, message(err));
+      } finally {
+        clearTimeout(expiry);
+        liveCalls.delete(callId);
       }
-    });
+    }, deadline - Date.now()).then(() =>
+      // The queue gave up on it. The call may still be running, but the agent
+      // is owed an answer either way.
+      answer(false, 'The browser did not answer in time.'),
+    );
+  };
 
   port.onMessage.addListener((inbound: InboundMessage) => {
     switch (inbound.type) {
@@ -506,6 +565,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         break;
       case 'stop':
         controller?.abort();
+        for (const abort of liveCalls.values()) abort.abort();
         break;
       case 'confirm':
         pending.get(inbound.id)?.(inbound.ok);
@@ -534,6 +594,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
   // Closing the panel drops the port, which both ends the run and lets the
   // worker be torn down; leaving the abort out would strand the loop.
   port.onDisconnect.addListener(() => {
+    for (const abort of liveCalls.values()) abort.abort();
     chrome.runtime.onMessage.removeListener(onStopFromPage);
     chrome.runtime.onMessage.removeListener(onRecorderStep);
     stopWatchingTabs?.();

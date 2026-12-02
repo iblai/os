@@ -113,38 +113,48 @@ export function startBrowseBridge(host: Element): () => void {
   };
 
   /**
+   * Relayed in arrival order. The worker runs the calls one at a time in the
+   * order they reach it, so resolving each one's tab first — two chrome round
+   * trips — would decide that order by which lookup happened to answer first.
+   */
+  let relayed: Promise<unknown> = Promise.resolve();
+  const inArrivalOrder = (fn: () => Promise<void>) => {
+    relayed = relayed.then(fn, fn).catch(() => undefined);
+  };
+
+  /**
    * One tool the platform agent asked for. The call's own id comes back with
-   * the result, so several calls in a step can be sent without waiting — the
-   * worker runs them against the page one at a time, in order.
+   * the result, so several calls in a step can be sent without waiting.
    *
    * A tab we cannot resolve is answered, not dropped: the agent waits on every
    * call it makes, and an unanswered one stalls the turn until it times out.
    */
-  const runTool = async (
+  const runTool = (
     callId: string,
     name: string,
     args: Record<string, unknown>,
     auto: boolean,
-  ) => {
-    const tab = await activeTab();
-    if (!tab?.id) {
-      toApp({
-        type: 'tool:result',
+  ) =>
+    inArrivalOrder(async () => {
+      const tab = await activeTab();
+      if (!tab?.id) {
+        toApp({
+          type: 'tool:result',
+          callId,
+          ok: false,
+          output: t('noActiveTab', tab?.url ?? ''),
+        });
+        return;
+      }
+      connect().postMessage({
+        type: 'tool:run',
         callId,
-        ok: false,
-        output: t('noActiveTab', tab?.url ?? ''),
+        name,
+        arguments: args,
+        tabId: tab.id,
+        auto,
       });
-      return;
-    }
-    connect().postMessage({
-      type: 'tool:run',
-      callId,
-      name,
-      arguments: args,
-      tabId: tab.id,
-      auto,
     });
-  };
 
   /** Silent when there is no tab: the app simply offers the agent no tools. */
   const listTools = async () => {
@@ -200,7 +210,7 @@ export function startBrowseBridge(host: Element): () => void {
           data.arguments && typeof data.arguments === 'object'
             ? (data.arguments as Record<string, unknown>)
             : {};
-        void runTool(callId, name, args, data.auto === true);
+        runTool(callId, name, args, data.auto === true);
         break;
       }
       case 'MENTOR:RECORD_START':
