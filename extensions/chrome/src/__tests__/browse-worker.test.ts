@@ -1642,3 +1642,104 @@ describe('the deadline the agent gave', () => {
     }
   });
 });
+
+/**
+ * The tool set a turn shares needs the debugger: the real clicks and every
+ * typed field go through it, and its session is what keeps this worker alive
+ * while a confirmation waits.
+ */
+describe('the turn’s debugger session', () => {
+  const tools = () =>
+    vi.mocked(createBrowserTools).mockReturnValue({
+      tools: { click: { execute: async () => 'clicked' } },
+      snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+      picture: () => null,
+    } as unknown as ReturnType<typeof createBrowserTools>);
+
+  const call = (port: ReturnType<typeof openPort>, callId = 'c1') =>
+    port.emit({
+      type: 'tool:run',
+      callId,
+      generationId: 'gen_1',
+      timeoutSeconds: 60,
+      name: 'browser_click',
+      arguments: {},
+      tabId: 7,
+      auto: true,
+    });
+
+  // Without it every click and every typed field fails on an unattached tab,
+  // so the call is answered rather than left to look like it worked.
+  it('answers the call when the tab will not attach', async () => {
+    tools();
+    chromeStub.stub.debugger.attach.mockRejectedValue(
+      new Error('Another debugger is already attached'),
+    );
+    const port = openPort();
+
+    call(port);
+
+    await vi.waitFor(() =>
+      expect(frames(port, 'tool:result')).toContainEqual(
+        expect.objectContaining({ callId: 'c1', ok: false }),
+      ),
+    );
+  });
+
+  // The user closed Chrome's bar or opened DevTools. The calls cannot act any
+  // more, so they are told — the real tools check the signal between steps and
+  // on every retry, which is how the call ends rather than waiting out its
+  // deadline pretending to work.
+  it('tells the calls when the debugger goes away', async () => {
+    let seen: AbortSignal | undefined;
+    vi.mocked(createBrowserTools).mockReturnValue({
+      tools: {
+        click: {
+          execute: async (
+            _args: unknown,
+            options: { abortSignal?: AbortSignal },
+          ) => {
+            seen = options.abortSignal;
+            return new Promise<string>(() => {});
+          },
+        },
+      },
+      snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+      picture: () => null,
+    } as unknown as ReturnType<typeof createBrowserTools>);
+    const port = openPort();
+
+    call(port);
+    await vi.waitFor(() => expect(seen).toBeDefined());
+    expect(seen!.aborted).toBe(false);
+
+    for (const listener of [...chromeStub.detached])
+      listener({ tabId: 7 }, 'canceled_by_user');
+
+    await vi.waitFor(() => expect(seen!.aborted).toBe(true));
+  });
+
+  // A turn has no end signal, so the tab is released once its calls stop
+  // arriving — Chrome's debug bar down and the overlay off.
+  it('releases the tab once the calls stop coming', async () => {
+    vi.useFakeTimers();
+    try {
+      tools();
+      const port = openPort();
+
+      call(port);
+      await vi.waitFor(() =>
+        expect(frames(port, 'tool:result')).toHaveLength(1),
+      );
+      expect(chromeStub.stub.debugger.detach).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(90_000);
+
+      expect(chromeStub.stub.debugger.detach).toHaveBeenCalledWith({
+        tabId: 7,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
