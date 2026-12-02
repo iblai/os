@@ -106,6 +106,25 @@ export function startHud(tabId: number, goal?: string | null): Hud {
     target: null,
   };
 
+  /**
+   * Takes the overlay off the page. Shared with `stop`, because a paint that
+   * was in flight when the run ended has to undo itself: `mountHud` can land
+   * after `stop`'s removal, and an overlay left behind tells the user their
+   * page is still being driven until the page-side watchdog clears it.
+   */
+  const clear = async (): Promise<void> => {
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [0] },
+        func: removeHud,
+        args: [],
+      });
+    } catch {
+      // The tab is gone, or navigated somewhere we cannot inject. The
+      // page-side watchdog clears the overlay within WATCHDOG_MS either way.
+    }
+  };
+
   const paint = async (): Promise<void> => {
     if (stopped) return;
     try {
@@ -114,6 +133,8 @@ export function startHud(tabId: number, goal?: string | null): Hud {
         func: mountHud,
         args: [{ ...state }],
       });
+      // Checked again: the run can end while the mount above is in flight.
+      if (stopped) return await clear();
       painted = true;
     } catch (err) {
       // Mid-navigation, or a page that cannot be injected into: the next beat
@@ -197,16 +218,7 @@ export function startHud(tabId: number, goal?: string | null): Hud {
     async stop() {
       stopped = true;
       clearInterval(beat);
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId, frameIds: [0] },
-          func: removeHud,
-          args: [],
-        });
-      } catch {
-        // The tab is gone, or navigated somewhere we cannot inject. The
-        // page-side watchdog clears the overlay within WATCHDOG_MS either way.
-      }
+      await clear();
       await unmarkTab(mark);
       mark = null;
     },

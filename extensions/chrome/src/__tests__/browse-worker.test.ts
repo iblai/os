@@ -1,5 +1,5 @@
 import { APICallError } from 'ai';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentEvent } from '../agent';
 import {
   enablePanelOnActionClick,
@@ -40,8 +40,17 @@ vi.mock('../tools', async (importOriginal) => ({
 let chromeStub: ChromeStub;
 const creds = { dmToken: 'dm', org: 'acme', username: 'jane' };
 
+/**
+ * Every port a test opened, closed again between tests. A run left live keeps
+ * its HUD beating — a real 2s interval injecting `mountHud` into the one jsdom
+ * document every test shares — so the overlay another test is waiting to see
+ * gone reappears under it. Closing the port aborts the run, which stops it.
+ */
+const openPorts: ReturnType<typeof fakePort>[] = [];
+
 const openPort = () => {
   const port = fakePort();
+  openPorts.push(port);
   handleBrowsePort(port as unknown as chrome.runtime.Port);
   return port;
 };
@@ -68,6 +77,15 @@ const ctxOf = async (index = 0) => {
 
 const frames = (port: ReturnType<typeof fakePort>, type: string) =>
   port.sent.filter((m) => (m as { type: string }).type === type);
+
+afterEach(async () => {
+  for (const port of openPorts.splice(0)) port.close();
+  // One tick for the aborts to reach the runs, which take their overlays down.
+  await Promise.resolve();
+  document
+    .querySelectorAll('[data-ibl-agent-overlay]')
+    .forEach((node) => node.remove());
+});
 
 beforeEach(async () => {
   chromeStub = installChromeStub();
@@ -766,21 +784,28 @@ describe('the overlay on the driven tab', () => {
     );
   });
 
-  it('comes down when the panel closes mid-run', async () => {
-    const signalOf = pending();
-    const port = openPort();
-    port.emit({ type: 'run', tabId: 7, goal: 'go', creds });
-    await vi.waitFor(() => expect(signalOf()).not.toBeNull());
-    port.close();
-    await vi.waitFor(() => expect(overlay()).toBeNull(), { timeout: 5_000 });
-    // Either order calls it: `hud.stop()` sets `stopped` before it awaits
-    // anything, so a `markTab` still in flight unmarks itself when it lands.
-    // Generous, because that second path is not waited on by anything.
-    await vi.waitFor(
-      () => expect(chromeStub.stub.tabs.ungroup).toHaveBeenCalledWith([7]),
-      { timeout: 20_000 },
-    );
-  });
+  // The budget is on the test, not only on the waits inside it: a `waitFor`
+  // given longer than the suite's own 15s is cut off by it first, and reports
+  // a bare timeout instead of the assertion.
+  it(
+    'comes down when the panel closes mid-run',
+    { timeout: 40_000 },
+    async () => {
+      const signalOf = pending();
+      const port = openPort();
+      port.emit({ type: 'run', tabId: 7, goal: 'go', creds });
+      await vi.waitFor(() => expect(signalOf()).not.toBeNull());
+      port.close();
+      await vi.waitFor(() => expect(overlay()).toBeNull(), { timeout: 5_000 });
+      // Either order calls it: `hud.stop()` sets `stopped` before it awaits
+      // anything, so a `markTab` still in flight unmarks itself when it lands.
+      // Generous, because that second path is not waited on by anything.
+      await vi.waitFor(
+        () => expect(chromeStub.stub.tabs.ungroup).toHaveBeenCalledWith([7]),
+        { timeout: 20_000 },
+      );
+    },
+  );
 
   it('ends the run when Stop is pressed on the page', async () => {
     const signalOf = pending();

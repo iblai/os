@@ -101,6 +101,33 @@ describe('startHud', () => {
     expect(injected('mountHud')).toHaveLength(beats);
   });
 
+  // An overlay left behind says the page is still being driven when it is not,
+  // and only the page-side watchdog would clear it — seconds later.
+  it('undoes a paint that was still in flight when the run ended', async () => {
+    let landMount: (() => void) | undefined;
+    chromeStub.stub.scripting.executeScript.mockImplementation(
+      async (call: { func: { name: string } }) => {
+        if (call.func.name !== 'mountHud') return [];
+        await new Promise<void>((resolve) => {
+          landMount = resolve;
+        });
+        return [];
+      },
+    );
+
+    const hud = startHud(7);
+    await vi.waitFor(() => expect(landMount).toBeDefined());
+
+    // Stops while the mount is out, so the mount lands after the removal.
+    const stopping = hud.stop();
+    landMount!();
+    await stopping;
+
+    await vi.waitFor(() =>
+      expect(injected('removeHud').length).toBeGreaterThanOrEqual(2),
+    );
+  });
+
   it('says what is happening, and rings the element it is about to touch', async () => {
     const hud = startHud(7);
     await vi.waitFor(() => expect(host()).not.toBeNull());
