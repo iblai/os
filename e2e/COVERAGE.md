@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-01 | 1247 checkpoints (1168 covered, 36 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 119 journeys (117 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-02 | 1250 checkpoints (1171 covered, 36 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 120 journeys (118 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -1695,8 +1695,10 @@ Covers the "Billing" (LLM spend limits) top-level tab in the Edit Mentor
 tabs (Sandbox/Voice/Screen Share/Privacy/Memory/LTI), Billing has no master
 on/off toggle — it is gated purely by `userTypes: [ADMIN]` in
 `hooks/use-mentor-segments.ts` and is always mounted for admins. It lives in
-the **Policies** sidebar category, immediately after **Access**.
-`AgentSpendCapsTab` has exactly two sub-tabs — **"This Agent"** and
+the **Policies** sidebar category, immediately after **Access**. For an
+admin it opens on a section strip — **Costs** (selected), **Limits**, and
+**Monetization** only where the organization sells — and the limits UI lives
+under Limits. Limits has exactly two sub-tabs — **"This Agent"** and
 **"Per User"** — and the per-user flow is a proper **"Add User Limit" modal**
 with an email-based user picker (replacing the old inline
 username-text-input draft card).
@@ -1716,7 +1718,7 @@ gates over `test.fixme` for app/backend-level blockers.
 (`MentorTracker`, deleted in `afterAll`); no test here touches tenant-wide
 state (the Workspace cap moved to the tenant block below).
 
-- [x] sc-01: Admin sees the "Billing" tab in the Policies category, positioned immediately after "Access", and it opens on the "This Agent" sub-tab with "Per User" also present
+- [x] sc-01: Admin sees the "Billing" tab in the Policies category, positioned immediately after "Access" (no Cost or Monetization tabs); it opens on its Costs section (strip: Costs, Limits, and Monetization only where the organization sells), and Limits opens on the "This Agent" sub-tab with "Per User" also present
 - [x] sc-02: Admin creates an agent spend limit (limit, interval, alert-only enforcement, thresholds, enabled) via `setAgentSpendLimit` and the values persist after closing and reopening the Billing tab
 - [x] sc-03: An invalid/zero spend limit shows the "Enter an amount greater than 0" validation error and disables Save
 - [x] sc-04: Admin removes the agent spend limit via the confirm dialog and the "no limit configured" hint reappears
@@ -2755,3 +2757,15 @@ Issue iblai-platform#2765. Below 768px the header keeps only the sidebar button,
 - [x] pas-10: Organizations, Help (new-tab link, absent when the organization hides it) and Log Out are in the sheet, Log Out last
 - [x] pas-11: After every sheet or modal closes, body has no pointer-events none and no data-scroll-locked (asserted in pas-03 to pas-10)
 - [x] pas-12: At 834px the picture opens the old dropdown (role menu) and there is no account-sheet
+
+---
+
+## Journey 111: Certificate Pages (3 checkpoints) — `journeys/111-certificate-pages.spec.ts`
+
+**Source files:** `app/certificates/[credential_id]/page.tsx`, `app/certificates/[credential_id]/opengraph-image.tsx`, `app/certificates/[credential_id]/twitter-image.tsx`, `app/credentials/[credential_id]/page.tsx`, `app/credentials/[credential_id]/opengraph-image.tsx`, `app/credentials/[credential_id]/twitter-image.tsx`, `app/platform/[tenantKey]/credentials/layout.tsx`, `app/platform/[tenantKey]/credentials/[credential_id]/page.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `components/certificates/public-certificate.tsx`, `components/certificates/public-certificate-page.tsx`, `lib/certificates.ts`, `lib/seo-certificate.ts`, `lib/certificate-social-image.tsx`, `providers/index.tsx`, `lib/config.ts`
+
+A certificate earned on the platform has a page anyone with the link can open and verify, `/certificates/<id>` (alias `/credentials/<id>`), rendered by the SDK's `PublicCertificate` (`@iblai/iblai-js` web-containers) with the organisation logo, the course, signatories, a verify line and share links, plus Open Graph/Twitter metadata, a generated social image and JSON-LD for crawlers. The profile's Education > Credentials cards link to it; someone signed in here is taken to the same certificate inside the app, `/platform/<tenant>/credentials/<id>`, where Add to LinkedIn Profile is offered. Needs a certificate issued to the test account; without one the journey skips.
+
+- [x] cpg-01: A profile Credentials card links to the certificate's page (/certificates/<id>); someone signed in who opens it is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>) with the Verified certificate badge, the tenant's platform name as "Issued by" and on the certificate (not when it is a generated 32-character key), an Add to LinkedIn Profile link and the app's navbar around it
+- [x] cpg-02: A visitor gets the certificate as a page of its own (also at the /credentials/<id> alias, which keeps its own path): Verified certificate, the organisation logo on the certificate, Share on LinkedIn/Facebook/X links but no LinkedIn profile button, the verify line without its protocol, the course linked to its LMS (SkillsAI) page in a new tab, a canonical link to /certificates/<id>, an og:title naming the achievement and a 1200x630 PNG opengraph-image
+- [x] cpg-03: An unknown or revoked certificate shows Certificate not found and carries a noindex robots tag

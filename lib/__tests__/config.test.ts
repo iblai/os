@@ -220,6 +220,16 @@ describe('config', () => {
       });
     });
 
+    describe('skillsUrl', () => {
+      it('names the SkillsAI app on the platform domain by default, or the configured one', () => {
+        expect(config.skillsUrl()).toMatch(/^https:\/\/skillsai\./);
+        (global.window as any).__ENV__ = {
+          NEXT_PUBLIC_SKILLS_URL: 'https://learn.example.com',
+        };
+        expect(config.skillsUrl()).toBe('https://learn.example.com');
+      });
+    });
+
     describe('mentorUrl', () => {
       it('should return mentor URL', () => {
         const result = config.mentorUrl();

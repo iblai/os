@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-01",
+  "lastUpdated": "2026-12-02",
   "summary": {
-    "totalCheckpoints": 1247,
-    "coveredCheckpoints": 1168,
+    "totalCheckpoints": 1250,
+    "coveredCheckpoints": 1171,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 36,
     "percent": 100,
-    "totalJourneys": 119,
-    "activeJourneys": 117
+    "totalJourneys": 120,
+    "activeJourneys": 118
   },
   "journeys": [
     {
@@ -5098,7 +5098,7 @@
       "checkpoints": [
         {
           "id": "sc-01",
-          "description": "Admin sees the \"Billing\" tab in the Policies category, positioned immediately after \"Access\", and it opens on the \"This Agent\" sub-tab with \"Per User\" also present (AgentSpendCapsTab now has exactly these two sub-tabs — the old \"Workspace\" sub-tab moved to the tenant Billing tab, covered by journey 69)",
+          "description": "Admin sees the \"Billing\" tab in the Policies category, positioned immediately after \"Access\" (no Cost or Monetization tabs); it opens on its Costs section (strip: Costs, Limits, and Monetization only where the organization sells), and Limits opens on the \"This Agent\" sub-tab with \"Per User\" also present (the old \"Workspace\" sub-tab moved to the tenant Billing tab, covered by journey 69)",
           "status": "covered"
         },
         {
@@ -7776,6 +7776,47 @@
         {
           "id": "pas-12",
           "description": "At 834px the picture opens the old dropdown (role menu) and there is no account-sheet",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "certificate-pages",
+      "name": "Certificate Pages",
+      "spec": "111-certificate-pages.spec.ts",
+      "sourceFiles": [
+        "app/certificates/[credential_id]/page.tsx",
+        "app/certificates/[credential_id]/opengraph-image.tsx",
+        "app/certificates/[credential_id]/twitter-image.tsx",
+        "app/credentials/[credential_id]/page.tsx",
+        "app/credentials/[credential_id]/opengraph-image.tsx",
+        "app/credentials/[credential_id]/twitter-image.tsx",
+        "app/platform/[tenantKey]/credentials/layout.tsx",
+        "app/platform/[tenantKey]/credentials/[credential_id]/page.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx",
+        "components/certificates/public-certificate.tsx",
+        "components/certificates/public-certificate-page.tsx",
+        "lib/certificates.ts",
+        "lib/seo-certificate.ts",
+        "lib/certificate-social-image.tsx",
+        "providers/index.tsx",
+        "lib/config.ts"
+      ],
+      "checkpoints": [
+        {
+          "id": "cpg-01",
+          "description": "A profile Credentials card links to the certificate's page (/certificates/<id>); someone signed in who opens it is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>) with the Verified certificate badge, the tenant's platform name as \"Issued by\" and on the certificate (not when it is a generated 32-character key), an Add to LinkedIn Profile link and the app's navbar around it",
+          "status": "covered"
+        },
+        {
+          "id": "cpg-02",
+          "description": "A visitor gets the certificate as a page of its own (also at the /credentials/<id> alias, which keeps its own path): Verified certificate, the organisation logo on the certificate, Share on LinkedIn/Facebook/X links but no LinkedIn profile button, the verify line without its protocol, the course linked to its LMS (SkillsAI) page in a new tab, a canonical link to /certificates/<id>, an og:title naming the achievement and a 1200x630 PNG opengraph-image",
+          "status": "covered"
+        },
+        {
+          "id": "cpg-03",
+          "description": "An unknown or revoked certificate shows Certificate not found and carries a noindex robots tag",
           "status": "covered"
         }
       ]

@@ -24,6 +24,7 @@ import {
 import { LearnerModeSwitch } from './learner-mode-switch';
 import { TenantKeyMentorIdParams } from '@/lib/types';
 import { config } from '@/lib/config';
+import { publicCertificateUrl } from '@/lib/certificates';
 import { getUserEmail } from '@/features/utils';
 import { useAppDispatch, useAppSelector } from '@/lib/hooks';
 import {
@@ -334,6 +335,7 @@ export function UserProfile({
       defaultSupportPhone={config.defaultSupportPhoneNumber()}
       enableSupportPhone={config.enableSupportPhone()}
       showGradebookTab={config.enableGradebookTab()}
+      certificateUrl={publicCertificateUrl}
       // Modal props
       currentPlan={currentPlan}
       userActiveApp={userActiveApp}
