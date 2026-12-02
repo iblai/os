@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleBrowsePort } from '../browse-worker';
 import {
   fakePort,
@@ -33,11 +33,28 @@ const PAY_FRAME = {
   dropped: 0,
 };
 
+/**
+ * Ports are closed between tests. A turn's tool set outlives its calls on
+ * purpose — the next call resolves against its snapshot — so it holds a real
+ * HUD beating into the shared document and an idle timer. Closing the port is
+ * what ends it; left open they fire inside whatever test runs next.
+ */
+const openPorts: ReturnType<typeof fakePort>[] = [];
+
 const open = () => {
   const port = fakePort();
+  openPorts.push(port);
   handleBrowsePort(port as unknown as chrome.runtime.Port);
   return port;
 };
+
+afterEach(async () => {
+  for (const port of openPorts.splice(0)) port.close();
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-ibl-agent-overlay]')).toBeNull(),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+});
 
 const call = (
   port: ReturnType<typeof fakePort>,
