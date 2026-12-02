@@ -170,18 +170,19 @@ export function startBrowseBridge(host: Element): () => void {
     const seq = nextCall++;
     return inArrivalOrder(async () => {
       let gaveUp = false;
+      let giveUp: ReturnType<typeof setTimeout> | undefined;
       const refuse = (output: string) =>
         toApp({ type: 'tool:result', callId, ok: false, output });
       if (seq <= stoppedThrough) return refuse(t('errorToolTooLate'));
       try {
         const tab = await Promise.race([
           activeTab(),
-          new Promise<undefined>((resolve) =>
-            setTimeout(() => {
+          new Promise<undefined>((resolve) => {
+            giveUp = setTimeout(() => {
               gaveUp = true;
               resolve(undefined);
-            }, RELAY_TIMEOUT_MS),
-          ),
+            }, RELAY_TIMEOUT_MS);
+          }),
         ]);
         if (gaveUp) return refuse(t('errorToolNoAnswer'));
         // Again, because the lookup above is where a call waits: Stop may have
@@ -204,6 +205,10 @@ export function startBrowseBridge(host: Element): () => void {
         // open panel does both. Nothing downstream knows about this call, so
         // the answer has to come from here or the agent waits out its timeout.
         refuse(t('errorWorkerGone'));
+      } finally {
+        // The lookup won the race, so this would otherwise sit for the rest of
+        // the budget — one live timer per call for as long as the panel is open.
+        clearTimeout(giveUp);
       }
     });
   };
