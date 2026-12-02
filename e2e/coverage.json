@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "lastUpdated": "2026-11-26",
+  "lastUpdated": "2026-12-02",
   "summary": {
     "totalCheckpoints": 1244,
     "coveredCheckpoints": 1135,
@@ -492,7 +492,7 @@
         },
         {
           "id": "mgmt-24",
-          "description": "Admin opens the Edit Agent modal at desktop width and its \"Agent settings categories\" tablist shows exactly five tabs in order — Setup, Policies, Integrations, Activity, Finance — in three equal columns (Setup, Policies, Integrations on the first row; Activity, Finance on the second), each visible with its title shown in full (scrollWidth <= clientWidth; five titles do not fit one row of the 320px sidebar)",
+          "description": "Admin opens the Edit Agent modal at desktop width and its \"Agent settings categories\" tablist shows exactly four tabs in order — Setup, Policies, Integrations, Activity — all on one row, each visible with its title shown in full (scrollWidth <= clientWidth; equal quarters of the 320px sidebar cut \"Integrations\" off, so each pill takes its title's width)",
           "status": "covered"
         }
       ]
@@ -5098,7 +5098,7 @@
       "checkpoints": [
         {
           "id": "sc-01",
-          "description": "Admin sees the \"Billing\" tab in the Finance category (not Policies), positioned immediately before \"Cost\", and it opens on the \"This Agent\" sub-tab with \"Per User\" also present (AgentSpendCapsTab now has exactly these two sub-tabs — the old \"Workspace\" sub-tab moved to the tenant Billing tab, covered by journey 69)",
+          "description": "Admin sees the \"Billing\" tab in the Policies category, positioned immediately after \"Access\" (no Cost or Monetization tabs); it opens on its Costs section (strip: Costs, Limits, and Monetization only where the organization sells), and Limits opens on the \"This Agent\" sub-tab with \"Per User\" also present (the old \"Workspace\" sub-tab moved to the tenant Billing tab, covered by journey 69)",
           "status": "covered"
         },
         {

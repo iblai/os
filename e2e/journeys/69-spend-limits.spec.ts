@@ -61,7 +61,10 @@ import {
  *      admin-only — `userTypes: [UserType.ADMIN]` in
  *      `hooks/use-mentor-segments.ts`, always mounted, no `CapabilityGate`
  *      master toggle). Lives in the **Policies** sidebar category,
- *      immediately after **Access**. Exactly two sub-tabs — "This Agent" and
+ *      immediately after **Access**. For an admin it opens on a section strip,
+ *      Costs (selected) | Limits | Monetization (only where the organization
+ *      sells); `showBillingLimits` selects Limits before any limits
+ *      interaction. Limits has exactly two sub-tabs — "This Agent" and
  *      "Per User" — the per-user flow is an "Add User Limit" MODAL with an
  *      email-based user picker.
  *
@@ -240,6 +243,26 @@ async function visibleSegmentTabLabels(dialog: Locator): Promise<string[]> {
 }
 
 /**
+ * Selects the agent Billing tab's Limits section. For an admin who may see
+ * the agent's costs the tab opens on a Costs | Limits [| Monetization] strip
+ * with Costs selected, and the This Agent / Per User sub-tabs only mount
+ * under Limits; the SDK's spend-limits helpers don't select it themselves.
+ * With no strip (limits only) there is nothing to select.
+ */
+async function showBillingLimits(page: Page, scope?: Locator): Promise<void> {
+  const body = spendLimitsTabBody(page, scope);
+  const strip = body.getByTestId('billing-sections');
+  const subTabs = body.getByTestId('spend-caps-sub-tabs');
+  await expect(strip.or(subTabs).first()).toBeVisible({ timeout: 15_000 });
+  if (await strip.isVisible()) {
+    const limits = strip.getByTestId('billing-section-limits');
+    await limits.click();
+    await expect(limits).toHaveAttribute('data-state', 'active');
+  }
+  await expect(subTabs).toBeVisible({ timeout: 10_000 });
+}
+
+/**
  * The tenant Agent Limits autocomplete filter (`agent-limits-filter-input`,
  * driven with raw locators in `tal-01` below rather than the SDK's
  * `filterAgentLimits` — that helper expects an EXACT match on one option
@@ -319,6 +342,7 @@ async function createAgentCapViaEditDialog(
 ): Promise<void> {
   await editMentorPage.open('Billing');
   await waitForPageReady(page);
+  await showBillingLimits(page);
   await setAgentSpendLimit(page, values);
   await editMentorPage.close();
 }
@@ -389,21 +413,37 @@ test.describe('Journey 69: Spend Limits — Agent settings (Billing tab)', () =>
 
   // ── sc-01: tab position + default sub-tab ─────────────────────────────────
 
-  test('admin sees the Billing tab in the Finance category immediately before Cost, and it opens on "This Agent" with "Per User" also available', async ({
+  test('admin sees the Billing tab in the Policies category immediately after Access; it opens on Costs, and Limits opens on "This Agent" with "Per User" also available', async ({
     page,
     editMentorPage,
   }) => {
     const labels = (await visibleSegmentTabLabels(editMentorPage.dialog)).map(
       (l) => l.trim(),
     );
+    const accessIndex = labels.indexOf('Access');
     const billingIndex = labels.indexOf('Billing');
-    expect(billingIndex).toBeGreaterThanOrEqual(0);
-    expect(labels[billingIndex + 1]).toBe('Cost');
-    expect(labels).not.toContain('Access');
+    expect(accessIndex).toBeGreaterThanOrEqual(0);
+    expect(billingIndex).toBe(accessIndex + 1);
+    expect(labels).not.toContain('Cost');
+    expect(labels).not.toContain('Monetization');
 
     expect(await isSpendLimitsTabVisible(page)).toBe(true);
 
     const body = spendLimitsTabBody(page);
+    // Monetization is offered only where the organization sells, so it may
+    // or may not follow Limits; Costs and Limits are always there for an admin.
+    const sections = body.getByTestId('billing-sections').getByRole('tab');
+    await expect(sections.first()).toHaveText('Costs', { timeout: 15_000 });
+    const sectionNames = (await sections.allTextContents()).map((s) =>
+      s.trim(),
+    );
+    expect(['Costs,Limits', 'Costs,Limits,Monetization']).toContain(
+      sectionNames.join(','),
+    );
+    await expect(sections.first()).toHaveAttribute('data-state', 'active');
+    await expect(body.getByTestId('spend-caps-sub-tabs')).toBeHidden();
+
+    await showBillingLimits(page);
     const agentSubTab = body.getByRole('tab', {
       name: SPEND_LIMITS_LABELS.subTabs.agent,
       exact: true,
@@ -426,6 +466,7 @@ test.describe('Journey 69: Spend Limits — Agent settings (Billing tab)', () =>
     page,
     editMentorPage,
   }) => {
+    await showBillingLimits(page);
     const body = spendLimitsTabBody(page);
     // Freshly created mentor — no agent limit exists yet.
     await expect(body.getByTestId('agent-cap-no-cap-hint')).toBeVisible({
@@ -445,6 +486,7 @@ test.describe('Journey 69: Spend Limits — Agent settings (Billing tab)', () =>
     await editMentorPage.close();
     await editMentorPage.open('Billing');
     await waitForPageReady(page);
+    await showBillingLimits(page);
 
     const reopened = spendLimitsTabBody(page);
     // The form rehydrates the limit as `String(Number(cap.max_cost_usd))` —
@@ -484,6 +526,7 @@ test.describe('Journey 69: Spend Limits — Agent settings (Billing tab)', () =>
     page,
     editMentorPage,
   }) => {
+    await showBillingLimits(page);
     const body = spendLimitsTabBody(page);
     await body.getByTestId('agent-cap-limit-input').fill('0');
     await expect(body.getByTestId('agent-cap-limit-error')).toBeVisible({
@@ -507,6 +550,7 @@ test.describe('Journey 69: Spend Limits — Agent settings (Billing tab)', () =>
     page,
     editMentorPage,
   }) => {
+    await showBillingLimits(page);
     await setAgentSpendLimit(page, {
       limitUsd: '15',
       interval: 'month',
@@ -536,6 +580,7 @@ test.describe('Journey 69: Spend Limits — Agent settings (Billing tab)', () =>
     page,
     editMentorPage,
   }) => {
+    await showBillingLimits(page);
     const { email, username } = await getCurrentAdminIdentity(page);
 
     // `addUserSpendLimit` switches to the "Per User" sub-tab itself before
@@ -561,6 +606,7 @@ test.describe('Journey 69: Spend Limits — Agent settings (Billing tab)', () =>
     page,
     editMentorPage,
   }) => {
+    await showBillingLimits(page);
     const { email, username } = await getCurrentAdminIdentity(page);
 
     await addUserSpendLimit(page, {
@@ -590,6 +636,7 @@ test.describe('Journey 69: Spend Limits — Agent settings (Billing tab)', () =>
     page,
     editMentorPage,
   }) => {
+    await showBillingLimits(page);
     const { email, username } = await getCurrentAdminIdentity(page);
 
     await addUserSpendLimit(page, {
@@ -631,6 +678,7 @@ test.describe('Journey 69: Spend Limits — Agent settings (Billing tab)', () =>
     page,
     editMentorPage,
   }) => {
+    await showBillingLimits(page);
     const { email, username } = await getCurrentAdminIdentity(page);
 
     await addUserSpendLimit(page, {

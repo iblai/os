@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-11-26 | 1244 checkpoints (1135 covered, 66 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 120 journeys (118 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-02 | 1244 checkpoints (1135 covered, 66 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 120 journeys (118 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -142,7 +142,7 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 - [x] Issue #2502: LLM Selection model picker rows render the backend's `chat_models[].display_name` (falling back to `llm_name`), verified against the same live catalogue response
 - [x] Issue #2502: no network requests are made for the 15 deleted static `/llm-*-provider.*` images while opening the LLM tab and its model picker
 - [x] Issue #2638: LLM model availability is decided per model from route-mocked `mentor-llms` (`availability` wins over `has_credentials`; legacy shape falls back to provider flags) — provider card `data-disabled` only when every model is unavailable (synthetic never-active provider, since the SDK never greys the active card); unavailable rows are disabled with `data-availability-status` and the backend message as a `title` tooltip only (no inline text) and sort after available ones; `byok_main_fallback` model is selectable
-- [x] Edit Agent at desktop width shows exactly five category tabs in its "Agent settings categories" tablist — Setup, Policies, Integrations, Activity, Finance, in that order — in three equal columns (Setup, Policies, Integrations on the first row; Activity, Finance on the second), each visible with its title shown in full (`scrollWidth <= clientWidth`; five titles do not fit one row of the 320px sidebar)
+- [x] Edit Agent at desktop width shows exactly four category tabs in its "Agent settings categories" tablist — Setup, Policies, Integrations, Activity, in that order — all on one row, each visible with its title shown in full (`scrollWidth <= clientWidth`; equal quarters of the 320px sidebar cut "Integrations" off, so each pill takes its title's width)
 
 ---
 
@@ -1689,8 +1689,10 @@ Covers the "Billing" (LLM spend limits) top-level tab in the Edit Mentor
 tabs (Sandbox/Voice/Screen Share/Privacy/Memory/LTI), Billing has no master
 on/off toggle — it is gated purely by `userTypes: [ADMIN]` in
 `hooks/use-mentor-segments.ts` and is always mounted for admins. It lives in
-the **Finance** sidebar category, between **Monetization** and **Cost**.
-`AgentSpendCapsTab` has exactly two sub-tabs — **"This Agent"** and
+the **Policies** sidebar category, immediately after **Access**. For an
+admin it opens on a section strip — **Costs** (selected), **Limits**, and
+**Monetization** only where the organization sells — and the limits UI lives
+under Limits. Limits has exactly two sub-tabs — **"This Agent"** and
 **"Per User"** — and the per-user flow is a proper **"Add User Limit" modal**
 with an email-based user picker (replacing the old inline
 username-text-input draft card).
@@ -1710,7 +1712,7 @@ gates over `test.fixme` for app/backend-level blockers.
 (`MentorTracker`, deleted in `afterAll`); no test here touches tenant-wide
 state (the Workspace cap moved to the tenant block below).
 
-- [x] sc-01: Admin sees the "Billing" tab in the Finance category (not Policies), positioned immediately before "Cost", and it opens on the "This Agent" sub-tab with "Per User" also present
+- [x] sc-01: Admin sees the "Billing" tab in the Policies category, positioned immediately after "Access" (no Cost or Monetization tabs); it opens on its Costs section (strip: Costs, Limits, and Monetization only where the organization sells), and Limits opens on the "This Agent" sub-tab with "Per User" also present
 - [x] sc-02: Admin creates an agent spend limit (limit, interval, alert-only enforcement, thresholds, enabled) via `setAgentSpendLimit` and the values persist after closing and reopening the Billing tab
 - [x] sc-03: An invalid/zero spend limit shows the "Enter an amount greater than 0" validation error and disables Save
 - [x] sc-04: Admin removes the agent spend limit via the confirm dialog and the "no limit configured" hint reappears
