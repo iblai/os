@@ -1,0 +1,43 @@
+name: Duo approval request
+
+# An approver comments /approve on a pull request. This starts the approval run in iblai/duo-approvals,
+# which checks the request and sends the approver a Duo push; when they tap Approve, the "Duo approval"
+# check on the PR's latest commit turns green. The trigger App's key is in the duo-trigger environment,
+# which only the default branch can use. The canonical copy is templates/duo-approval.yml in
+# iblai/duo-approvals.
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  request:
+    if: >-
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/approve') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    environment: duo-trigger
+    timeout-minutes: 5
+    steps:
+      - name: Token for iblai/duo-approvals
+        id: token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.DUO_TRIGGER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DUO_TRIGGER_APP_KEY }}
+          owner: iblai
+          repositories: duo-approvals
+          permission-actions: write
+
+      - name: Start the approval run
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+        run: >-
+          gh workflow run pr-approval.yml --repo iblai/duo-approvals --ref main
+          -f repo="$REPO" -f pr="$PR" -f comment_id="$COMMENT_ID"

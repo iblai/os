@@ -1805,6 +1805,8 @@
     "enablePromptCachingLabel": "Enable Prompt Caching",
     "enablePromptCachingInfoAriaLabel": "More info about enable prompt caching",
     "enablePromptCachingTooltip": "Caches large or long system prompts so they are reused across requests, reducing LLM cost and latency. By default this is disabled. This setting has one value, so it applies to both in-app chat and the embed widget.",
+    "enableClientToolsLabel": "Enable Cowork",
+    "enableClientToolsTooltip": "Let this agent work alongside people in their browser or on their desktop, reading the page they are on and acting on it with their permission. Off means Cowork cannot be turned on for this agent. This setting has one value, so it applies to both in-app chat and the embed widget.",
     "inAppChatSurfaceLabel": "In-App Chat",
     "embedWidgetSurfaceLabel": "Embed Widget",
     "embedShowAttachmentLabel": "Enable File Attachments (Embed Widget)",
