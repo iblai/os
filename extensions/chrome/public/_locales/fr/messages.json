@@ -115,6 +115,9 @@
   "errorRealClicksBusy": {
     "message": "Les clics réels ne peuvent pas démarrer tant que les outils de développement sont ouverts sur cet onglet. Fermez-les, puis réessayez."
   },
+  "errorTabUnavailable": {
+    "message": "Impossible de travailler sur cette page pour le moment. Elle a peut-être été fermée, ou les outils de développement du navigateur y sont ouverts."
+  },
   "errorRealClicksOff": {
     "message": "Les clics réels ont été arrêtés depuis la barre de l’onglet ou par les outils de développement, l’exécution s’est donc terminée. Réessayez."
   },

@@ -645,12 +645,14 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
       try {
         ({ tools } = await sessionFor(generationId, tabId));
       } catch {
-        // Chrome refuses a second debugger on the tab, or it is gone. Without
-        // it the real clicks and all typing cannot run at all.
+        // Chrome refuses a second debugger on the tab, or the tab is gone.
+        // Without it the real clicks and all typing cannot run at all — and
+        // the agent relays this, so it must not tell someone with no developer
+        // tools open to close them.
         clearTimeout(expiry);
         liveCalls.delete(callId);
         runningCall = null;
-        answer(false, translate('errorRealClicksBusy'));
+        answer(false, translate('errorTabUnavailable'));
         return;
       }
 

@@ -115,6 +115,9 @@
   "errorRealClicksBusy": {
     "message": "Real clicks can’t start while the developer tools are open on this tab. Close them and try again."
   },
+  "errorTabUnavailable": {
+    "message": "That page can’t be worked on right now. It may have been closed, or the browser’s developer tools are open on it."
+  },
   "errorRealClicksOff": {
     "message": "Real clicks were stopped from the bar on the tab or by the developer tools, so the run ended. Try again."
   },

@@ -76,8 +76,8 @@ importers:
         specifier: 4.166.0-ai
         version: 4.166.0-ai
       '@iblai/iblai-js':
-        specifier: 3.6.0
-        version: 3.6.0(092edd2a29e0bb58cd642274bbdc21a8)
+        specifier: 3.10.0
+        version: 3.10.0(092edd2a29e0bb58cd642274bbdc21a8)
       '@iblai/iblai-web-mentor':
         specifier: 1.3.4
         version: 1.3.4(@babel/core@7.29.7)(@types/babel__core@7.20.5)(rollup@4.62.2)(typescript@5.9.3)
@@ -1173,8 +1173,8 @@ packages:
   '@iblai/iblai-api@4.166.0-ai':
     resolution: {integrity: sha512-dY9Jv+CkXEyTxRsOQFay5YvYe8K2LSQluJJvtssGQV2RbrxPPzONaKfnhcyarDs7Ft35Xqk1fuErjhUwNG3OIg==}
 
-  '@iblai/iblai-js@3.6.0':
-    resolution: {integrity: sha512-bVMHFseFPuhq9w1eu4dM/tv0sbN3vVoiB4QtxEEnUSOwNb/Y6Jd+SdNmw2xosE9PYJIik6QdIn25vu838t6O3w==}
+  '@iblai/iblai-js@3.10.0':
+    resolution: {integrity: sha512-vYZm1YnkIls1/i6hKv7xKVBZr/GLXo6GfIJuN+Ea1+3D2U2fV4DItskj4lRcYg7Urc/cwUxmWud5Ex/F7wncKg==}
     engines: {node: '>=20.0.0'}
     hasBin: true
     peerDependencies:
@@ -1198,13 +1198,13 @@ packages:
   '@iblai/iblai-web-mentor@1.3.4':
     resolution: {integrity: sha512-w0K22cQl/LquXDDnVi7DgiOeuS+iha85poZxuLCtJqvwyCxAMLch1DWN3LbNCxw+YGhrV7BOEENp8s7bZ+7ZGw==}
 
-  '@iblai/mcp@2.4.0':
-    resolution: {integrity: sha512-hOt+pemfaRoUOWWl6n2hwmINvFZWHUoA1ELVslNeo59T4IuxiJo++Usk+Y8M7YnygXAAHBeUgciqvLFHpFYpNg==}
+  '@iblai/mcp@2.8.0':
+    resolution: {integrity: sha512-XzgHm96v8Kb5HoGTX/wWF/Bghf/f2NkecBQxlkDOyG8x17DewS5TddwxrZfwBOl0QFgDhIp3i9yZc2ZVHwu3uA==}
     engines: {node: '>=20.0.0'}
     hasBin: true
 
-  '@iblai/web-containers@2.6.0':
-    resolution: {integrity: sha512-9taN8ij9dU1qSMHelZfMw9/ios7xSMNum+HXueuyLnL7oDjXNn7xsBG+UHgNGBRiV57eIdlKK0lydV3yAV5NMQ==}
+  '@iblai/web-containers@2.10.0':
+    resolution: {integrity: sha512-uGXBGsc5dK+21Bo3A/mAINk/uCAijnzbpQ1R5xmP8fyahi6KKD7DdU2Bb/wlSsAayi8ttNO/41lIO4mhE35G/g==}
     engines: {node: 25.3.0}
     peerDependencies:
       '@iblai/agent-ai': 2.15.3
@@ -11215,12 +11215,12 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@iblai/iblai-js@3.6.0(092edd2a29e0bb58cd642274bbdc21a8)':
+  '@iblai/iblai-js@3.10.0(092edd2a29e0bb58cd642274bbdc21a8)':
     dependencies:
       '@iblai/data-layer': 2.4.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
       '@iblai/iblai-api': 4.166.0-ai
-      '@iblai/mcp': 2.4.0
-      '@iblai/web-containers': 2.6.0(182d83713523bd09dfeac2dc07f30a57)
+      '@iblai/mcp': 2.8.0
+      '@iblai/web-containers': 2.10.0(182d83713523bd09dfeac2dc07f30a57)
       '@iblai/web-utils': 3.2.0(@iblai/data-layer@2.4.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(@iblai/iblai-api@4.166.0-ai)(@tauri-apps/api@2.11.0)(@tauri-apps/plugin-os@2.3.2)(@types/react@19.1.17)(next@15.5.28(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@20.17.48)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(redux@5.0.1)(sonner@2.0.7(react-dom@19.1.0(react@19.1.0))(react@19.1.0))
       '@radix-ui/react-dialog': 1.1.7(@types/react-dom@19.2.1(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@reduxjs/toolkit': 2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
@@ -11269,7 +11269,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@iblai/mcp@2.4.0':
+  '@iblai/mcp@2.8.0':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.1(zod@4.6.6)
       zod: 4.6.6
@@ -11277,7 +11277,7 @@ snapshots:
       - '@cfworker/json-schema'
       - supports-color
 
-  '@iblai/web-containers@2.6.0(182d83713523bd09dfeac2dc07f30a57)':
+  '@iblai/web-containers@2.10.0(182d83713523bd09dfeac2dc07f30a57)':
     dependencies:
       '@iblai/agent-ai': 2.15.1(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@iblai/data-layer': 2.4.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)

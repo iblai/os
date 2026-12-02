@@ -115,6 +115,9 @@
   "errorRealClicksBusy": {
     "message": "此标签页打开了开发者工具，真实点击无法开始。请关闭它，然后重试。"
   },
+  "errorTabUnavailable": {
+    "message": "目前无法在该页面上操作。它可能已关闭，或浏览器的开发者工具正在该页面上打开。"
+  },
   "errorRealClicksOff": {
     "message": "真实点击已从标签页的提示栏或开发者工具处停止，本次运行已结束。请重试。"
   },
