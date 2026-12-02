@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/mentor-test';
 import { MENTOR_NEXTJS_HOST } from '../fixtures/test-data';
 import { ChatPage } from '../page-objects/chat.page';
@@ -22,7 +22,7 @@ import {
   exitPreviewMode,
   saveWorkflow,
   publishWorkflow,
-  addEndStepOnLoad,
+  deleteDefaultEnd,
   getWorkflowStatus,
   withFreshWorkflow,
   deleteWorkflowAfter,
@@ -38,6 +38,7 @@ import {
   selectConnection,
   connectionPoint,
   connectHandle,
+  connectIntoRun,
   canvasNode,
   canvasEdge,
   nodePanel,
@@ -47,7 +48,6 @@ import {
   unconnectedBranch,
   validationMessages,
   stepMessages,
-  validationMessageText,
   waitForDefinitionSave,
   mockClassifierTry,
   workflowHeaderAction,
@@ -238,27 +238,18 @@ test.describe('Journey 34: Workflows', () => {
     await deleteCurrentWorkflow(page);
   });
 
-  test('admin goes to workflow editor and sees default Start and Agent nodes', async ({
+  test('admin goes to workflow editor and sees default Start, Agent and End nodes with two connections', async ({
     page,
   }) => {
-    await navigateToWorkflowsPage(page);
-    await createWorkflow(page);
-    await waitForWorkflowEditorReady(page);
-
-    const canvas = page.locator('[data-testid="workflow-canvas"]');
-    const startNode = canvas.locator('span').filter({ hasText: 'Start' });
-    await expect(startNode).toBeVisible({ timeout: 15_000 });
-
-    const agentNode = canvas.locator('p').filter({ hasText: 'Agent' });
-    await expect(agentNode).toBeVisible({ timeout: 15_000 });
-
-    const edges = canvas.locator(
-      'path[stroke="#38A1E5"]:not([stroke-dasharray])',
-    );
-    const edgeCount = await edges.count();
-    expect(edgeCount).toBeGreaterThanOrEqual(1);
-
-    await deleteCurrentWorkflow(page);
+    await withFreshWorkflow(page, async () => {
+      for (const nodeId of ['start', 'mentor-1', 'end-1']) {
+        await expect(canvasNode(page, nodeId)).toBeVisible({
+          timeout: 15_000,
+        });
+      }
+      await expect(canvasEdge(page, 'e-start-mentor-1')).toBeAttached();
+      await expect(canvasEdge(page, 'e-mentor-1-end-1')).toBeAttached();
+    });
   });
 
   test('admin goes to workflow editor and finds Deactivate and Delete in its header or More workflow options', async ({
@@ -328,7 +319,6 @@ test.describe('Journey 34: Workflows', () => {
   test('admin goes to workflow editor and publishes a workflow', async ({
     page,
   }) => {
-    await addEndStepOnLoad(page);
     await withFreshWorkflow(page, async () => {
       const published = await publishWorkflow(page);
 
@@ -348,6 +338,7 @@ test.describe('Journey 34: Workflows', () => {
     page,
   }) => {
     await withFreshWorkflow(page, async () => {
+      await deleteDefaultEnd(page);
       const refused = await publishWorkflow(page);
 
       expect(refused.status()).toBe(400);
@@ -363,7 +354,6 @@ test.describe('Journey 34: Workflows', () => {
   test('admin goes to workflow editor and deactivates an active workflow', async ({
     page,
   }) => {
-    await addEndStepOnLoad(page);
     await withFreshWorkflow(page, async () => {
       const published = await publishWorkflow(page);
       expect(published.status()).toBe(200);
@@ -439,7 +429,7 @@ test.describe('Journey 34: Workflows', () => {
     });
   });
 
-  test('admin deletes the Agent step with its trash button and its connection goes with it', async ({
+  test('admin deletes the Agent step with its trash button and both its connections go with it', async ({
     page,
   }) => {
     await withFreshWorkflow(page, async () => {
@@ -455,7 +445,12 @@ test.describe('Journey 34: Workflows', () => {
 
       await expect(agentNode).toHaveCount(0);
       await expect(canvasEdge(page, DEFAULT_EDGE_ID)).toHaveCount(0);
+      await expect(canvasEdge(page, 'e-mentor-1-end-1')).toHaveCount(0);
       expect(hasNoDefaultEdge(definition)).toBe(true);
+      expect(
+        definition.edges.some((edge) => edge.id === 'e-mentor-1-end-1'),
+      ).toBe(false);
+      await expect(canvasNode(page, 'end-1')).toBeVisible();
     });
   });
 
@@ -636,6 +631,7 @@ test.describe('Journey 34: Workflows', () => {
   }) => {
     await withFreshWorkflow(page, async () => {
       const nodeId = await addNodeFromSidebar(page, 'Set State', 'set-state');
+      await connectIntoRun(page, nodeId);
       const panel = await openNodePanel(page, nodeId);
       await createVariableFromSetState(page, 'total');
 
@@ -662,6 +658,7 @@ test.describe('Journey 34: Workflows', () => {
   }) => {
     await withFreshWorkflow(page, async () => {
       const nodeId = await addNodeFromSidebar(page, 'Transform', 'transform');
+      await connectIntoRun(page, nodeId);
       const panel = await openNodePanel(page, nodeId);
 
       const expression = "step_results['mentor-1']['output']";
@@ -689,6 +686,7 @@ test.describe('Journey 34: Workflows', () => {
   }) => {
     await withFreshWorkflow(page, async () => {
       const nodeId = await addNodeFromSidebar(page, 'While', 'while');
+      await connectIntoRun(page, nodeId, ['continue', 'done']);
       const panel = await openNodePanel(page, nodeId);
 
       const condition = "variables['attempts'] < 3";
@@ -757,6 +755,7 @@ test.describe('Journey 34: Workflows', () => {
   }) => {
     await withFreshWorkflow(page, async () => {
       const nodeId = await addNodeFromSidebar(page, 'If / Else', 'conditional');
+      await connectIntoRun(page, nodeId, ['condition-0', 'else']);
       const panel = await openNodePanel(page, nodeId);
 
       const expression = "variables['score'] > 5";
@@ -1027,18 +1026,6 @@ test.describe('Journey 34: Workflows', () => {
     page,
   }) => {
     await withFreshWorkflow(page, async () => {
-      // The editor validates when the workflow opens. Collapsing that banner
-      // means the End message can only come back from the validation after
-      // the Note is saved.
-      const endOnOpen = page
-        .getByTestId('workflow-validation-list')
-        .getByText(MISSING_END);
-      await expect(endOnOpen).toBeVisible({ timeout: 15_000 });
-      await page
-        .getByRole('button', { name: /^Warnings and Errors\b/ })
-        .click();
-      await expect(endOnOpen).toHaveCount(0);
-
       let noteId = '';
       const { validation } = await captureAutosave(
         page,
@@ -1047,25 +1034,19 @@ test.describe('Journey 34: Workflows', () => {
         },
         (def) => !!nodeOfType(def, 'note'),
       );
-      const endMessage = validationMessages(validation).find((message) =>
-        MISSING_END.test(message),
-      );
-      expect(
-        endMessage,
-        'missing End message in the validate body',
-      ).toBeTruthy();
 
-      // The banner was collapsed before the Note was added, so the End
-      // message reappearing proves the post-save validation is on screen.
-      await expect(
-        page.getByText(validationMessageText(endMessage!)),
-      ).toBeVisible({ timeout: 10_000 });
-      // Backend #3163 warns that the Note is not connected and names it by
-      // its quoted id; #3218 leaves Notes out. Either way no line is about it.
-      await expect(page.getByText(`'${noteId}'`)).toHaveCount(0);
-      await expect(
-        page.getByTestId('workflow-validation-list').getByText(/\bNote\b/),
-      ).toHaveCount(0);
+      const { notices = [], notice_details: noticeDetails = [] } = JSON.parse(
+        validation,
+      ) as {
+        notices?: string[];
+        notice_details?: { node_id: string | null }[];
+      };
+      expect(validationMessages(validation)).toEqual([]);
+      expect(notices).toEqual([]);
+      expect(noticeDetails.map((detail) => detail.node_id)).not.toContain(
+        noteId,
+      );
+      await expect(page.getByTestId('workflow-validation-list')).toHaveCount(0);
     });
   });
 
@@ -1173,11 +1154,18 @@ test.describe('Journey 34: Workflows', () => {
           exact: true,
         }),
       ).toHaveCount(0);
-      // The backend words this in terms of mentors; the banner never does.
-      await expect(page.getByTestId('workflow-validation-list')).toContainText(
-        'An Agent step has no agent selected.',
-        { timeout: 10_000 },
-      );
+      // The backend only checks a step a path from Start reaches.
+      await connectIntoRun(page, agent.id);
+      const refused = await publishWorkflow(page);
+      expect(refused.status()).toBe(400);
+      const line = page
+        .getByTestId('workflow-validation-list')
+        .locator(
+          `[data-problem-kind="error"]:has(button[data-step-id="${agent.id}"])`,
+        );
+      await expect(line).toContainText('No agent selected', {
+        timeout: 10_000,
+      });
 
       const panel = await openNodePanel(page, agent.id);
       await expect(
@@ -1357,7 +1345,54 @@ test.describe('Journey 34: Workflows', () => {
     });
   });
 
-  test("admin connects the Agent step to an End, and Preview shows the agent's own reply", async ({
+  test('admin leaves an Agent step and a Transform unconnected beside the If / Else workflow, and Preview still replies with the branch each message takes', async ({
+    page,
+    chatPage,
+  }) => {
+    test.setTimeout(240_000);
+    await withFreshWorkflow(page, async () => {
+      await buildRefundRouter(page);
+      // Both left as added: an Agent step with no agent and an empty Transform.
+      const { id: spareAgentId } = await addSavedNodeFromSidebar(
+        page,
+        'Agent',
+        'mentor',
+      );
+      let spareTransformId = '';
+      const { validation } = await captureAutosave(
+        page,
+        async () => {
+          spareTransformId = await addNodeFromSidebar(
+            page,
+            'Transform',
+            'transform',
+          );
+        },
+        (definition) =>
+          definition.nodes.some((node) => node.id === spareTransformId),
+      );
+      const { errors = [], notice_details: notices = [] } = JSON.parse(
+        validation,
+      ) as { errors?: string[]; notice_details?: { node_id: string }[] };
+      expect(errors).toEqual([]);
+      expect(notices.map((notice) => notice.node_id)).toEqual(
+        expect.arrayContaining([spareAgentId, spareTransformId]),
+      );
+
+      await enterPreviewMode(page);
+      await expect(chatPage.getComposerTextarea()).toBeEditable({
+        timeout: 15_000,
+      });
+      await chatPage.sendMessage('I want a refund');
+      await expectLastReply(chatPage, REFUND_REPLY);
+      await chatPage.sendMessage('hello');
+      await expectLastReply(chatPage, GENERAL_REPLY);
+      // Preview opens the banner only when its own check finds an error.
+      await expect(page.getByTestId('workflow-validation-list')).toHaveCount(0);
+    });
+  });
+
+  test("admin checks the default Agent step is connected to End, and Preview shows the agent's own reply", async ({
     page,
     chatPage,
     createMentorPage,
@@ -1374,23 +1409,7 @@ test.describe('Journey 34: Workflows', () => {
       enable_virtual_machine: false,
     });
     await withFreshWorkflow(page, async () => {
-      // The editor places a new step as if the Agent card were 140px wide,
-      // but it is as wide as the agent's name, so an End added beside it
-      // covers its output dot. Scrolled sideways first, the End lands clear.
-      const bare = await bareCanvasPoint(page);
-      await page.mouse.move(bare.x, bare.y);
-      await page.mouse.wheel(400, 0);
-      const endId = await addNodeFromSidebar(page, 'End', 'end');
-      const { definition, validation } = await captureAutosave(
-        page,
-        () => connectHandle(page, 'mentor-1', 'right', endId),
-        (def) =>
-          def.edges.some(
-            (edge) => edge.source === 'mentor-1' && edge.target === endId,
-          ),
-      );
-      expect(nodeById(definition, 'mentor-1')?.data.mentor_id).toBe(agentId);
-      expect(errorsOf(validation)).toEqual([]);
+      await expect(canvasEdge(page, 'e-mentor-1-end-1')).toBeAttached();
 
       await enterPreviewMode(page);
       await expect(chatPage.getComposerTextarea()).toBeEditable({
@@ -1665,10 +1684,17 @@ test.describe('Journey 34: Workflows', () => {
   test('admin sees the validation banner titled Warnings and Errors with its count, and alert icons only on its lines', async ({
     page,
   }) => {
-    const errorIcon = 'svg.lucide-circle-alert';
-    const warningIcon = 'svg.lucide-triangle-alert';
+    const icons = {
+      error: 'svg.lucide-circle-alert',
+      warning: 'svg.lucide-triangle-alert',
+      notice: 'svg.lucide-info',
+    };
     await withFreshWorkflow(page, async () => {
-      // The editor validates when it opens, and a new workflow has no End.
+      await deleteDefaultEnd(page);
+      await addSavedNodeFromSidebar(page, 'Transform', 'transform');
+      const refused = await publishWorkflow(page);
+      expect(refused.status()).toBe(400);
+
       const header = page.getByRole('button', {
         name: /^Warnings and Errors\b/,
       });
@@ -1678,28 +1704,27 @@ test.describe('Journey 34: Workflows', () => {
         .locator(':scope > div');
       await expect(lines.first()).toBeVisible();
 
-      const total = await lines.count();
-      const errors = await lines
-        .filter({ has: page.locator(errorIcon) })
-        .count();
-      const warnings = await lines
-        .filter({ has: page.locator(warningIcon) })
-        .count();
-      expect(errors + warnings).toBe(total);
-
-      const counts = [
-        errors > 0 && `${errors} error${errors === 1 ? '' : 's'}`,
-        warnings > 0 && `${warnings} warning${warnings === 1 ? '' : 's'}`,
-      ]
-        .filter(Boolean)
-        .join(', ');
-      await expect(header).toContainText(counts);
-      await expect(header.locator(`${errorIcon}, ${warningIcon}`)).toHaveCount(
+      const list = page.getByTestId('workflow-validation-list');
+      const counts: string[] = [];
+      let listed = 0;
+      for (const kind of ['error', 'warning', 'notice'] as const) {
+        const ofKind = list.locator(`[data-problem-kind="${kind}"]`);
+        const count = await ofKind.count();
+        listed += count;
+        if (count === 0) continue;
+        const plural = count === 1 ? '' : 's';
+        counts.push(
+          kind === 'notice'
+            ? `${count} step${plural} not connected`
+            : `${count} ${kind}${plural}`,
+        );
+        await expect(ofKind.locator(icons[kind])).toHaveCount(count);
+      }
+      expect(listed).toBe(await lines.count());
+      expect(counts.length).toBeGreaterThanOrEqual(2);
+      await expect(header).toContainText(counts.join(', '));
+      await expect(header.locator(Object.values(icons).join(', '))).toHaveCount(
         0,
-      );
-      // The backend's "Mentor existence will be validated at runtime".
-      await expect(page.getByTestId('workflow-validation-list')).toContainText(
-        'The agent in each Agent step is checked when the workflow runs.',
       );
     });
   });
@@ -1856,22 +1881,34 @@ test.describe('Journey 34: Workflows', () => {
     });
   });
 
+  // A step no path from Start reaches only gets a notice. Publishing with it
+  // succeeds and shows the banner collapsed, so the header opens it.
+  async function openNoticeForUnconnectedTransform(
+    page: Page,
+  ): Promise<string> {
+    const { id } = await addSavedNodeFromSidebar(
+      page,
+      'Transform',
+      'transform',
+    );
+    await expect(page.getByTestId('workflow-validation-list')).toHaveCount(0);
+    const published = await publishWorkflow(page);
+    expect(published.status()).toBe(200);
+    await page.getByRole('button', { name: /^Not Connected\b/ }).click();
+    return id;
+  }
+
   test('admin clicks a validation line that names a step and the step settings open', async ({
     page,
   }) => {
     await withFreshWorkflow(page, async () => {
-      const { id } = await addSavedNodeFromSidebar(
-        page,
-        'Transform',
-        'transform',
-      );
+      const id = await openNoticeForUnconnectedTransform(page);
       await expect(nodePanel(page)).toBeHidden();
 
       // Found by the step's id, so a backend rewording changes nothing.
       const line = page
         .getByTestId('workflow-validation-list')
-        .locator(`[data-step-id="${id}"]`)
-        .first();
+        .locator(`button[data-step-id="${id}"]`);
       await line.hover();
       await expect(
         page.getByRole('tooltip', { name: 'Show Transform' }),
@@ -1884,6 +1921,107 @@ test.describe('Journey 34: Workflows', () => {
         panel.getByRole('button', { name: 'Delete Transform' }),
       ).toBeVisible();
       await expect(canvasNode(page, id)).toBeInViewport();
+    });
+  });
+
+  test('admin publishes with a step that is not connected and the banner, titled Not Connected, lists it in grey linked to the step', async ({
+    page,
+  }) => {
+    await withFreshWorkflow(page, async () => {
+      const id = await openNoticeForUnconnectedTransform(page);
+
+      const list = page.getByTestId('workflow-validation-list');
+      const line = list.locator(
+        `[data-problem-kind="notice"]:has(button[data-step-id="${id}"])`,
+      );
+      await expect(line).toBeVisible();
+      await expect(line.locator('svg.lucide-info')).toBeVisible();
+      await expect(list.locator('[data-problem-kind="error"]')).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: /^Not Connected\b/ }),
+      ).toContainText('1 step');
+    });
+  });
+
+  test('admin adds a half-built step and the editor shows no banner while building', async ({
+    page,
+  }) => {
+    await withFreshWorkflow(page, async () => {
+      const { validation } = await captureAutosave(
+        page,
+        async () => {
+          await addNodeFromSidebar(page, 'Agent', 'mentor');
+        },
+        (def) => def.nodes.filter((node) => node.type === 'mentor').length > 1,
+      );
+
+      expect(validationMessages(validation)).toEqual([]);
+      await expect(
+        page.getByRole('button', { name: /^Warnings and Errors\b/ }),
+      ).toHaveCount(0);
+      await expect(page.getByTestId('workflow-validation-list')).toHaveCount(0);
+    });
+  });
+
+  test('admin closes the validation banner with its X and it stays closed until the next publish', async ({
+    page,
+  }) => {
+    await withFreshWorkflow(page, async () => {
+      await deleteDefaultEnd(page);
+      const header = page.getByRole('button', {
+        name: /^Warnings and Errors\b/,
+      });
+      const list = page.getByTestId('workflow-validation-list');
+
+      expect((await publishWorkflow(page)).status()).toBe(400);
+      await expect(list).toBeVisible({ timeout: 10_000 });
+
+      await header.getByRole('button').click();
+      await expect(header).toHaveCount(0);
+
+      expect((await publishWorkflow(page)).status()).toBe(400);
+      await expect(list).toBeVisible({ timeout: 10_000 });
+    });
+  });
+
+  test('admin sees End with only an input connection point', async ({
+    page,
+  }) => {
+    await withFreshWorkflow(page, async () => {
+      await expect(
+        canvasNode(page, 'mentor-1').locator('[class~="-right-2"]'),
+      ).toHaveCount(1);
+      await expect(
+        canvasNode(page, 'end-1').locator('[class~="-right-2"]'),
+      ).toHaveCount(0);
+      await expect(
+        canvasNode(page, 'end-1').locator('[class~="-left-2"]'),
+      ).toHaveCount(1);
+    });
+  });
+
+  test('admin opens a new workflow and the validation on open shows no banner', async ({
+    page,
+  }) => {
+    await navigateToWorkflowsPage(page);
+    const validated = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        /\/workflows\/[^/]+\/validate\/?$/.test(
+          new URL(response.url()).pathname,
+        ),
+      { timeout: 60_000 },
+    );
+    validated.catch(() => {});
+    await deleteWorkflowAfter(page, async () => {
+      await createWorkflow(page, generateWorkflowName());
+      await waitForWorkflowEditorReady(page);
+
+      const body = await (await validated).text();
+      expect(validationMessages(body)).toEqual([]);
+      await expect(
+        page.getByRole('button', { name: /^Warnings and Errors\b/ }),
+      ).toHaveCount(0);
     });
   });
 
@@ -1970,20 +2108,13 @@ test.describe('Journey 34: Workflows', () => {
     });
   });
 
-  test('admin publishes a workflow with no End step and the banner lists what to fix', async ({
+  test('admin publishes a workflow whose End step was deleted and the banner lists what to fix', async ({
     page,
   }) => {
     await withFreshWorkflow(page, async () => {
-      // Collapse the banner the editor shows on open, so its coming back is
-      // the refused publish's own list.
-      const endLine = page
-        .getByTestId('workflow-validation-list')
-        .getByText(MISSING_END);
-      await expect(endLine).toBeVisible({ timeout: 15_000 });
-      await page
-        .getByRole('button', { name: /^Warnings and Errors\b/ })
-        .click();
-      await expect(endLine).toBeHidden();
+      await deleteDefaultEnd(page);
+      const list = page.getByTestId('workflow-validation-list');
+      await expect(list).toHaveCount(0);
 
       const refused = await publishWorkflow(page);
 
@@ -1991,7 +2122,9 @@ test.describe('Journey 34: Workflows', () => {
       await expect(
         page.getByText('Workflow has validation issues'),
       ).toBeVisible({ timeout: 10_000 });
-      await expect(endLine).toBeVisible();
+      await expect(
+        list.locator('[data-problem-kind="error"]').getByText(MISSING_END),
+      ).toBeVisible();
       await expect(page.getByText('Failed to publish workflow')).toHaveCount(0);
     });
   });
@@ -2209,8 +2342,8 @@ test.describe('Journey 34: Workflows', () => {
     }) => {
       test.skip(browserName !== 'chromium', CDP_ONLY);
       await withFreshPhoneWorkflow(page, async () => {
-        // The While's auto-save is validated and the banner grows with its
-        // lines, moving the canvas, so positions are read only after that.
+        // Positions are read only after the auto-save, once the new step has
+        // settled.
         let whileId = '';
         await captureAutosave(
           page,
@@ -2282,6 +2415,18 @@ test.describe('Journey 34: Workflows', () => {
         'Coarse pointer checked in Chromium',
       );
       await withFreshPhoneWorkflow(page, async () => {
+        // Start, Agent and End open at the fit's smallest zoom, where the
+        // corner below sits within Chrome's touch area around the Agent
+        // Settings button.
+        const canvas = page.getByTestId('workflow-canvas');
+        const zoomIn = canvas.getByRole('button', {
+          name: 'Zoom In',
+          exact: true,
+        });
+        await zoomIn.tap();
+        await zoomIn.tap();
+        await expect(canvas.getByText('70%', { exact: true })).toBeVisible();
+
         const connection = canvasEdge(page, DEFAULT_EDGE_ID);
         const agent = canvasNode(page, 'mentor-1');
 

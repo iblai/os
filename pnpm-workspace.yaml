@@ -8,11 +8,6 @@ onlyBuiltDependencies:
   - unrs-resolver
 overrides:
   flatted: '3.4.2'
-  # GHSA-ghv9-86vm-4v8m (critical) — command injection on Windows when spawning
-  # batch files, affecting >=7.0.0 <7.1.0. Taken at 4 days old, ahead of the
-  # 7-day release-age rule, because the PR audit gate blocks on it. 7.1.0 keeps
-  # 7.0.6's engines and dependencies. Upper bound keeps a future major out.
-  cross-spawn: '>=7.1.0 <8'
   glob: '>=14.0.2'
   # Floor raised to 11.0.9 for GHSA-cf2h-pxjq-68xw (quadratic compile time for
   # long wildcard patterns, >=11.0.0 <=11.0.6). Dev-only reach: @wdio/cli >
@@ -272,6 +267,10 @@ overrides:
   # GHSA-68fv-2mgg-jv7q (event-loop DoS via indexed source-map offsets).
   # Dev-only reach: @vitest/coverage-istanbul > magicast.
   source-map-js: '>=1.2.2 <2'
+  # GHSA-ghv9-86vm-4v8m (critical, command injection on Windows when spawning
+  # batch files), affecting >=7.0.0 <7.1.0. Reached through the MCP SDK, eslint,
+  # execa, cross-env and wdio; every consumer asks for ^7, so a minor inside 7.x.
+  cross-spawn: '>=7.1.0 <8'
 patchedDependencies:
   google-drive-picker@1.1.29: patches/google-drive-picker@1.1.29.patch
   # Three missing Pandoc/markdown-it-katex rules for dollar-delimited text math:

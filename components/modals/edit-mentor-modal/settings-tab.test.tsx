@@ -345,8 +345,8 @@ describe('SettingsTab', () => {
         'enablePromptCachingLabel',
       );
       expect(labels.fields.clientTools).toEqual({
-        label: 'enableCoworkLabel',
-        tooltip: 'enableCoworkTooltip',
+        label: 'enableClientToolsLabel',
+        tooltip: 'enableClientToolsTooltip',
       });
       expect(labels.fields.chatHistoryMessages).toEqual({
         label: 'chatHistoryMessagesLabel',

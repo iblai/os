@@ -186,8 +186,8 @@ export function SettingsTab() {
         tooltip: t('enablePromptCachingTooltip'),
       },
       clientTools: {
-        label: t('enableCoworkLabel'),
-        tooltip: t('enableCoworkTooltip'),
+        label: t('enableClientToolsLabel'),
+        tooltip: t('enableClientToolsTooltip'),
       },
       chatHistoryMessages: {
         label: t('chatHistoryMessagesLabel'),
