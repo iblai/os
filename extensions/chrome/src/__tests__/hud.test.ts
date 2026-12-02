@@ -37,10 +37,9 @@ describe('the brand colour', () => {
     // drift apart.
     // Read, not imported: vitest serves a stylesheet import as an empty
     // string, which would make this assertion pass for the wrong reason.
-    const css = readFileSync(
-      resolve(process.cwd(), 'extensions/chrome/src/panel.css'),
-      'utf-8',
-    );
+    // Relative to this file, not to the working directory: the panel is built
+    // from more than one place (this package, and a consuming app's repo).
+    const css = readFileSync(resolve(__dirname, '..', 'panel.css'), 'utf-8');
     expect(css).toContain(`--primary: ${BRAND}`);
   });
 });

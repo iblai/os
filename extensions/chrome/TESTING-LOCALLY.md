@@ -22,7 +22,10 @@ pnpm ext:build
 ```
 
 `.env.local` is git-ignored and CI has none, so a release always points at
-`https://os.ibl.ai` — nothing about this setup can leak into one.
+`https://os.ibl.ai` — nothing about this setup can leak into one. A build for a
+client's deployment is a profile rather than this file (`IBL_BRAND=<key>`, see
+[brands/README.md](brands/README.md)), and a profile build ignores `.env.local`
+outright.
 
 Re-run `pnpm ext:build` after any change under `extensions/chrome/src`, then
 press **Reload** on the extension card. Changing only the app needs neither:

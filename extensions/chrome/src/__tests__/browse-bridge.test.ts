@@ -387,7 +387,19 @@ describe('the worker dying', () => {
 
     port.close();
 
+    // Two frames: `worker:gone` is what says every call is lost, and the
+    // `error` is what an app older than that frame shows the user. An app
+    // reading the first must ignore the second, which also arrives on a live
+    // port when something smaller fails.
     expect(posted(contentWindow)).toEqual([
+      {
+        type: 'MENTOR:BROWSE_EVENT',
+        payload: {
+          type: 'worker:gone',
+          message:
+            'The extension stopped responding, so the run ended. Try again.',
+        },
+      },
       {
         type: 'MENTOR:BROWSE_EVENT',
         payload: {

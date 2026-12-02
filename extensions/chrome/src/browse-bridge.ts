@@ -85,6 +85,12 @@ export function startBrowseBridge(host: Element): () => void {
       if (disposed) return;
       // A worker that dies mid-run cannot report it — the port it would report
       // over is what just went away. Without this the app waits forever.
+      //
+      // Both frames: `worker:gone` says what happened, and the `error` is
+      // what an app older than that frame shows the user. An app that reads
+      // `worker:gone` must ignore `error`, which also arrives on a live port
+      // when something smaller fails.
+      toApp({ type: 'worker:gone', message: t('errorWorkerGone') });
       toApp({ type: 'error', message: t('errorWorkerGone') });
     });
     return port;

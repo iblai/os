@@ -1,5 +1,14 @@
 # ibl.ai — Chrome Side Panel Extension
 
+> **This tree is being replaced by `@iblai/chrome-panel`**, which lives in
+> `ibl-frontend/packages/chrome-panel` and is published to npm so a customer can
+> build their own branded extension without this repository. Every file under
+> `src/`, `public/`, `bin/` and `brand-build.ts` is **byte-identical** to that
+> package's — a fix here must be made there too, or the two will drift. The copy
+> exists only because this repo's release cannot depend on a package that is not
+> published yet; once it is, this directory goes and the release workflow
+> installs the package instead.
+
 A Manifest V3 Chrome extension whose **side panel** is the platform's chat and
 nothing else — no tabs, no settings row, nothing above it.
 
@@ -50,34 +59,60 @@ pnpm ext:build          # → extensions/chrome/dist
 pnpm ext:watch          # rebuild on change (there is no dev server for a packaged panel)
 ```
 
+`ext:build` is `bin/ibl-panel.mjs`, the one front door for every deployment —
+ibl.ai's release and a client's own build run the same command:
+
+```bash
+node extensions/chrome/bin/ibl-panel.mjs build --help
+node extensions/chrome/bin/ibl-panel.mjs build --profile acme --out dist-acme --zip acme.zip
+```
+
 1. Open `chrome://extensions` → enable **Developer mode**.
 2. **Load unpacked** → select `extensions/chrome/dist`.
 3. Click the toolbar icon to open the side panel and sign in.
 
 ## Configuration
 
-There is nothing to configure in the UI, and one thing to configure at build
-time: copy `.env.example` to `.env.local` (gitignored) and set
+There is nothing to configure in the UI, and one file to configure at build
+time: a **deployment profile**, which holds everything that differs between
+ibl.ai's extension and a client's — the app it frames, the platform hosts, the
+sign-in host, the name, the icons. `IBL_BRAND` picks one:
+
+```bash
+pnpm ext:build                   # no profile: the ibl.ai build, which CI publishes
+IBL_BRAND=acme pnpm ext:build    # brands/acme.json
+```
+
+A client who owns only the frontend writes one key (`mentorUrl`) and inherits
+every ibl.ai host; a client who owns the whole platform adds `platformDomain`
+and `authUrl`. The full field list, both examples, and the one step no profile
+can remove — allow-listing a branded extension's `chromiumapp.org` redirect URI
+on the `authUrl` host — are in [brands/README.md](brands/README.md).
+
+Everything the build derives from a profile lives in `src/brand.ts`: the
+manifest's whole `content_security_policy` and `host_permissions`, and each
+locale's branded strings. Nothing in `public/manifest.json` has to be edited by
+hand any more — a host that no wildcard covers is added to `connect-src` by
+itself, and the brand's name replaces "ibl.ai" in all four locales by
+substitution, so a one-key profile still ships in every language.
+
+For the dev loop there is also `.env.local` (copy `.env.example`):
 
 - `VITE_MENTOR_URL` — the web app the panel loads in its iframe. Unset it and
   the build points at `https://os.ibl.ai`, which is what CI publishes; set it to
-  `http://localhost:3000` to develop against `pnpm dev`. Vite reads `.env.local`
-  from this directory, so the value is baked in by `pnpm ext:build` — including
-  into the manifest: `public/manifest.json` carries `__MENTOR_ORIGIN__` in
-  `frame-src`/`child-src` and the build replaces it with this host's origin
-  (`src/mentor-origin.ts`), so whatever you point it at is framed instead of
-  blocked by CSP. A platform on another domain still needs its DM hosts added to
-  `connect-src` by hand; that comes from `PLATFORM_DOMAIN`, not from here.
+  `http://localhost:3000` to develop against `pnpm dev`. The value reaches the
+  manifest's `frame-src`/`child-src` the same way a profile's does.
+  **A profile build ignores this file entirely**, so a `VITE_MENTOR_URL` left on
+  the machine that runs a client's release cannot retarget their extension.
 
-The rest are constants in `src/settings.ts`:
+The resolved profile reaches the panel and the service worker through the vite
+configs' `define` of `__IBL_BRAND__`, read once in `src/settings.ts` as `BRAND`
+and never re-resolved — the two are separate bundles, and a second resolution is
+a second place for them to disagree about which deployment they are talking to.
+`brand-build.ts` asserts the resolved host is in the built code, because a
+`define` that silently stopped matching would produce a manifest naming the
+client's host and code still calling ibl.ai.
 
-- `PLATFORM_DOMAIN` (`iblai.app`) — every DM host derives from it. The platform
-  answers on more than one: chat streams from `asgi.data.<domain>` (only the ASGI
-  host can stream) while the model list is served from the DM base,
-  `base.manager.<domain>` or `api.<domain>/dm`. `apiBases()` tries those in
-  order — the same list, for the same reason, as `fetch_tenant_models` in
-  `src-tauri/src/remote_code.rs` — and if none answers it reports each host and
-  what it said. Pairs with `AUTH_URL` in `src/auth.ts`.
 - The model is not configured: the first run lists what the platform can use and
   picks one (`pickModel`: Claude Sonnet, then Opus, then GPT-5, then ibl.ai Pro,
   else the first), then caches it in `chrome.storage.local`. A model from a
@@ -86,9 +121,9 @@ The rest are constants in `src/settings.ts`:
 
 There is no allow list: the agent acts on whatever page is in the active tab.
 Only `http` and `https` pages can be driven at all, because `chrome.scripting`
-cannot inject anywhere else. The manifest's `connect-src` allows `*.iblai.app`
-and `*.ibl.ai`; a platform on another domain needs its origin added there before
-the build, or every request is blocked by CSP.
+cannot inject anywhere else. The manifest's `connect-src` allows the
+platform hosts the profile resolved to — `*.iblai.app` and `*.ibl.ai` for the
+ibl.ai build.
 
 Cowork is **on when the panel opens** — driving the tab is what the panel is
 for, and there is no consent dialog to dismiss: Chrome asked at install time,
@@ -166,6 +201,8 @@ follow the **browser UI language** instead, which is the one thing
 panel.html                 Vite entry: the React panel + the vendored <agent-ai> script
 vite.config.ts             the panel build (root is this directory)
 vite.worker.config.ts      the service worker, built separately so it is ONE file
+brand-build.ts             build-time: reads a profile, writes what it implies into dist/
+brands/                    the deployment profiles, one JSON file each
 tsconfig.json              extension-only typecheck (pnpm typecheck runs it too)
 public/manifest.json       MV3 manifest (side_panel, action, permissions, CSP, i18n)
 public/_locales/           en, es, fr, zh_CN — every key in all four
@@ -176,8 +213,8 @@ src/browse-bridge.ts       panel-side relay between the iframe and the worker po
 src/browse-protocol.ts     the port message types, shared by both ends
 src/App.tsx                the panel: the chat, behind a sign-in gate
 src/mentor-chat.tsx        <agent-ai> + session install + context feed + bridge
-src/settings.ts            the host constants and the cached model
-src/mentor-origin.ts       build-time: the mentor URL default and the manifest's CSP hole
+src/settings.ts            the resolved brand, the hosts it implies, the cached model
+src/brand.ts               the profile: its schema, its defaults, and what it generates
 src/auth.ts                chrome.identity sign-in against the auth SPA
 src/mentor-frame.ts        installs the session into the mentor iframe; context feed
 src/page-scripts.ts        the functions injected into the tab (snapshot, act, settle)
@@ -246,10 +283,16 @@ change.
 ## Release
 
 Bump `public/manifest.json`'s `version` on `main`; the
-`release-chrome-extension.yml` workflow installs, builds, zips `dist/` and
-publishes to the Chrome Web Store (needs the `CHROME_*` repo secrets — see the
-workflow header). CI has no `.env.local`, so what it publishes always points at
-`https://os.ibl.ai`; nothing about a local dev setup can leak into a release.
+`release-chrome-extension.yml` workflow installs, builds, zips and publishes to
+the Chrome Web Store (needs the `CHROME_*` repo secrets — see the workflow
+header). Its steps live in `reusable-release-chrome-extension.yml`,
+parameterized by deployment; the caller is only the list of deployments, so
+releasing a client's listing is one more job block plus their own four Web Store
+secrets, never a copy of the steps. Every deployment ships the same manifest
+version, so one bump covers all of them. CI has neither `.env.local` nor `IBL_BRAND`, so what it publishes always points
+at `https://os.ibl.ai`; nothing about a local dev setup can leak into a release.
+Publishing a client's branded build needs their own Web Store credentials and is
+not wired into this workflow yet.
 
 ## Updating the agent component
 
