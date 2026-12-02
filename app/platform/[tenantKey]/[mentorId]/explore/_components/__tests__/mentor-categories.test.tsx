@@ -1065,10 +1065,12 @@ describe('MentorCategories', () => {
       });
       await user.click(createdByButton);
 
-      await waitFor(async () => {
-        const meOption = screen.getByRole('menuitem', { name: /Me/i });
-        await user.click(meOption);
-      });
+      // The click is outside the waiting: `waitFor` retries its callback, so a
+      // click inside it is sent again on every attempt.
+      const meOption = await waitFor(() =>
+        screen.getByRole('menuitem', { name: /Me/i }),
+      );
+      await user.click(meOption);
 
       expect(mockOnCreatedByChange).toHaveBeenCalledWith('me');
     });
