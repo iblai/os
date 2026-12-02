@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures/mentor-test';
 import { navigateToMentorApp } from '../utils/auth';
 
 /**
- * Journey 109 — Certificate pages.
+ * Journey 111 — Certificate pages.
  *
  * A certificate earned on the platform has a page anyone with the link can
  * open and verify (`/certificates/<id>`, alias `/credentials/<id>`), rendered
@@ -17,7 +17,7 @@ const HOST = process.env.MENTOR_NEXTJS_HOST || 'http://localhost:3000';
 
 test.describe.configure({ mode: 'serial', timeout: 300_000 });
 
-test.describe('Journey 109: Certificate pages', () => {
+test.describe('Journey 111: Certificate pages', () => {
   let publicUrl: string | null = null;
 
   test("cpg-01: a profile Credentials card links to the certificate's page, which someone signed in sees inside the app with Add to LinkedIn Profile", async ({

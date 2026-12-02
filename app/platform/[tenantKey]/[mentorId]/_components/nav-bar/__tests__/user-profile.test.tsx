@@ -21,7 +21,9 @@ const {
   mockIsStripeActivated,
   mockFetchTenantMetadata,
   mockOnAccountDeleted,
+  learnerMode,
 } = vi.hoisted(() => ({
+  learnerMode: { isInstructorMode: true, toggleLearnerMode: vi.fn() },
   mockRouterPush: vi.fn(),
   mockRouterReplace: vi.fn(),
   mockSearchParamsGet: vi.fn(),
@@ -77,6 +79,7 @@ vi.mock('@/hooks/use-user', () => ({
     saveUserTenants: mockSaveUserTenants,
   }),
   useVisitingTenant: () => ({ visitingTenant: null }),
+  useLearnerMode: () => learnerMode,
 }));
 
 // Mock Redux hooks
@@ -213,6 +216,7 @@ vi.mock('@iblai/iblai-js/web-containers/next', () => ({
       onModalOpenChange: props.onModalOpenChange,
       onAccountDeleted: props.onAccountDeleted,
       certificateUrl: props.certificateUrl,
+      accountSheet: props.accountSheet,
     };
 
     return (
@@ -828,6 +832,35 @@ describe('UserProfile', () => {
 
       expect(capturedCallbacks.onAccountDeleted).toBeDefined();
       expect(typeof capturedCallbacks.onAccountDeleted).toBe('function');
+    });
+  });
+
+  describe('account sheet', () => {
+    it('is left out unless the header asks for it', () => {
+      render(<UserProfile />);
+
+      expect(capturedCallbacks.accountSheet).toBeUndefined();
+    });
+
+    it('carries the header rows and a User / Admin picker that follows the mode', () => {
+      const onCreditsClick = vi.fn();
+      render(
+        <UserProfile accountSheet={{ showActivity: true, onCreditsClick }} />,
+      );
+
+      expect(capturedCallbacks.accountSheet).toEqual({
+        showActivity: true,
+        onCreditsClick,
+        adminView: { on: true, onChange: learnerMode.toggleLearnerMode },
+      });
+    });
+
+    it('marks User in user mode', () => {
+      learnerMode.isInstructorMode = false;
+      render(<UserProfile accountSheet={{}} />);
+      learnerMode.isInstructorMode = true;
+
+      expect(capturedCallbacks.accountSheet.adminView.on).toBe(false);
     });
   });
 
