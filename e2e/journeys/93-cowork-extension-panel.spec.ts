@@ -299,14 +299,15 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
   });
 
   // cw-04: an agent that would make the backend refuse a tool-carrying turn
-  // leaves the pill ON SCREEN and disabled, with the reason as its hover text.
-  // Hiding it would leave the user with nothing to read: the chatbox is
-  // Cowork's only surface.
+  // leaves the SWITCH locked with the reason, and the pill reading off but
+  // still opening — Approvals and Record a skill are behind it and need
+  // nothing Cowork needs. Hiding either would leave the user with nothing to
+  // read: the chatbox is Cowork's only surface.
   //
   // One reason, not three. In the panel Cowork IS the turn's client tools, so
   // the agent's `enable_client_tools` is what decides — `can_use_tools` and a
   // signed-out caller are refused by the backend but are not on the pill.
-  test('the Cowork pill is disabled with its reason when Enable Cowork is off', async ({
+  test('the Cowork switch is locked with its reason when Enable Cowork is off', async ({
     page,
   }) => {
     await mockPublicToolSettings(page, {
@@ -315,10 +316,16 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
     });
     const frame = await openPanelChat(page);
     const pill = frame.getByTestId('cowork-pill');
-    await expect(pill).toBeDisabled();
+    await expect(pill).toBeEnabled();
+    await expect(pill).toHaveAttribute('aria-pressed', 'false');
     await expect(pill).toHaveAttribute(
       'title',
       'Cowork is turned off for this agent. An admin can switch on Enable Cowork in the agent’s settings.',
     );
+
+    await pill.click();
+    const panel = frame.getByTestId('cowork-panel');
+    await expect(panel.getByRole('switch')).toBeDisabled();
+    await expect(frame.getByTestId('cowork-switch-locked')).toBeVisible();
   });
 });

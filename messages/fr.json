@@ -1808,6 +1808,8 @@
     "enablePromptCachingLabel": "Activer la mise en cache des invites",
     "enablePromptCachingInfoAriaLabel": "Plus d'informations sur l'activation de la mise en cache des invites",
     "enablePromptCachingTooltip": "Met en cache les invites système volumineuses ou longues afin de les réutiliser entre les requêtes, réduisant le coût et la latence du LLM. Désactivé par défaut. Ce reglage n'a qu'une seule valeur : il s'applique donc aussi bien au chat dans l'application qu'au widget integre.",
+    "enableClientToolsLabel": "Activer Cowork",
+    "enableClientToolsTooltip": "Permet à cet agent de travailler aux côtés des utilisateurs dans leur navigateur ou sur leur bureau, en lisant la page sur laquelle ils se trouvent et en agissant dessus avec leur permission. Désactivé, Cowork ne peut pas être activé pour cet agent. Ce réglage n'a qu'une seule valeur : il s'applique donc aussi bien au chat dans l'application qu'au widget intégré.",
     "inAppChatSurfaceLabel": "Chat dans l'application",
     "embedWidgetSurfaceLabel": "Widget intégré",
     "embedShowAttachmentLabel": "Activer les pièces jointes (widget intégré)",
