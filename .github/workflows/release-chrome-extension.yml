@@ -3,30 +3,32 @@ name: Release Chrome Extension
 # Publishes the side-panel extension (extensions/chrome/) to the Chrome Web
 # Store whenever its manifest version is bumped on main. Also runnable manually.
 #
-# The panel is a Vite build: the job installs dependencies, runs `pnpm ext:build`
-# and zips extensions/chrome/dist (public/ is copied into it verbatim).
+# The steps live in reusable-release-chrome-extension.yml, parameterized by
+# deployment: this file is only the list of deployments to release. Adding a
+# client is a job block below plus their four Web Store secrets — never a copy
+# of the steps.
 #
-# Chrome rejects re-uploading an existing version, so a publish only happens when
-# extensions/chrome/public/manifest.json "version" changes vs the previous commit —
-# bump it in the same change you want shipped. A manual "Run workflow" builds the
-# current version and, with its "publish" input checked (default), also publishes.
+# Chrome rejects re-uploading an existing version, so a push only publishes when
+# extensions/chrome/public/manifest.json "version" changes — bump it in the same
+# change you want shipped. A manual "Run workflow" builds the current version
+# and, with "publish" checked (default), also publishes.
 #
-# Every build that runs also uploads the packaged .zip as the "ibl-ai-extension"
-# workflow artifact (2-day retention) so it can be downloaded, unzipped and loaded
-# unpacked for testing. To get a test build WITHOUT publishing, run the workflow
-# manually and UNCHECK "publish".
+# Every build uploads the packaged .zip as a workflow artifact (2-day retention)
+# so it can be downloaded, unzipped and loaded unpacked for testing. For a test
+# build WITHOUT publishing, run the workflow manually and UNCHECK "publish".
 #
-# Requires these repo secrets (Chrome Web Store API — generate for the publishing
-# Google account: https://github.com/fregante/chrome-webstore-upload-keys):
+# Requires these repo secrets for the ibl.ai listing (Chrome Web Store API —
+# generate for the publishing Google account:
+# https://github.com/fregante/chrome-webstore-upload-keys):
 #   CHROME_EXTENSION_ID    the item's ID in the Web Store developer dashboard
 #   CHROME_CLIENT_ID       OAuth client id
 #   CHROME_CLIENT_SECRET   OAuth client secret
 #   CHROME_REFRESH_TOKEN   OAuth refresh token
-# Until CHROME_EXTENSION_ID is set the job no-ops (logs a notice) instead of failing.
+# Until CHROME_EXTENSION_ID is set the job builds the artifact but publishes
+# nothing.
 #
-# The panel's MENTOR_URL comes from VITE_MENTOR_URL in extensions/chrome/.env.local,
-# which only exists on dev checkouts — this job builds without one, so it always
-# publishes a panel pointed at https://os.ibl.ai.
+# CI passes no profile and has no .env.local, so this always publishes a panel
+# pointed at https://os.ibl.ai.
 
 on:
   push:
@@ -41,100 +43,41 @@ on:
         default: true
 
 concurrency:
-  group: release-chrome-extension
+  group: release-chrome-extension-iblai
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  publish:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 2 # need HEAD~1 to detect a manifest version bump
+  iblai:
+    uses: ./.github/workflows/reusable-release-chrome-extension.yml
+    with:
+      publish: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+      # A manual run builds whatever version is on the branch; a push publishes
+      # only a bump, because Chrome refuses a version it already has.
+      require_version_bump: ${{ github.event_name != 'workflow_dispatch' }}
+    secrets:
+      CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+      CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+      CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+      CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
 
-      - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '25.3.0'
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-
-      - name: Check Web Store credentials are configured
-        id: creds
-        env:
-          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-        run: |
-          if [ -z "$CHROME_EXTENSION_ID" ]; then
-            echo "::notice::Chrome Web Store secrets not configured — skipping publish."
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Resolve version and whether it changed
-        if: steps.creds.outputs.configured == 'true'
-        id: version
-        run: |
-          VERSION=$(node -p "require('./extensions/chrome/public/manifest.json').version")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Manual dispatch — building v$VERSION (publish=${{ inputs.publish }})."
-            exit 0
-          fi
-          PREV=$(git show HEAD~1:extensions/chrome/public/manifest.json 2>/dev/null \
-            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{process.stdout.write(String(JSON.parse(s).version))}catch{process.stdout.write('')}})")
-          if [ "$VERSION" != "$PREV" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Version bumped ${PREV:-<none>} -> $VERSION — will publish."
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::manifest version unchanged ($VERSION) — nothing to publish. Bump extensions/chrome/public/manifest.json/version to release."
-          fi
-
-      - name: Install dependencies
-        if: steps.creds.outputs.configured == 'true' && steps.version.outputs.changed == 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Build the panel
-        if: steps.creds.outputs.configured == 'true' && steps.version.outputs.changed == 'true'
-        run: pnpm ext:build
-
-      - name: Package extension
-        if: steps.creds.outputs.configured == 'true' && steps.version.outputs.changed == 'true'
-        run: |
-          cd extensions/chrome/dist
-          zip -r "$GITHUB_WORKSPACE/ibl-ai-extension.zip" .
-          echo "Packaged contents:" && unzip -l "$GITHUB_WORKSPACE/ibl-ai-extension.zip"
-
-      # Keep the packaged .zip as a downloadable workflow artifact so a build can
-      # be sideloaded and tested before (or instead of) publishing. Short
-      # retention — it's a throwaway test build, the store holds the real release.
-      - name: Upload extension artifact
-        if: steps.creds.outputs.configured == 'true' && steps.version.outputs.changed == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: ibl-ai-extension
-          path: ibl-ai-extension.zip
-          retention-days: 2
-          if-no-files-found: error
-
-      - name: Upload and publish to the Chrome Web Store
-        if: >-
-          steps.creds.outputs.configured == 'true' &&
-          steps.version.outputs.changed == 'true' &&
-          (github.event_name != 'workflow_dispatch' || inputs.publish)
-        env:
-          EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
-          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
-          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
-        run: |
-          npx --yes chrome-webstore-upload-cli@3 upload \
-            --source ibl-ai-extension.zip \
-            --auto-publish
-          echo "::notice::Published ibl.ai extension v${{ steps.version.outputs.version }} to the Chrome Web Store."
+  # A client's listing is one more job. Theirs, not a fork of the steps:
+  #
+  #   acme:
+  #     uses: ./.github/workflows/reusable-release-chrome-extension.yml
+  #     with:
+  #       brand: acme                       # extensions/chrome/brands/acme.json
+  #       artifact_name: acme-extension
+  #       publish: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+  #       require_version_bump: ${{ github.event_name != 'workflow_dispatch' }}
+  #     secrets:
+  #       CHROME_EXTENSION_ID: ${{ secrets.ACME_CHROME_EXTENSION_ID }}
+  #       CHROME_CLIENT_ID: ${{ secrets.ACME_CHROME_CLIENT_ID }}
+  #       CHROME_CLIENT_SECRET: ${{ secrets.ACME_CHROME_CLIENT_SECRET }}
+  #       CHROME_REFRESH_TOKEN: ${{ secrets.ACME_CHROME_REFRESH_TOKEN }}
+  #
+  # Add the secrets before the job: without CHROME_EXTENSION_ID it builds and
+  # uploads the artifact but publishes nothing, which is how a new client's
+  # build is sideloaded and checked before their listing exists.

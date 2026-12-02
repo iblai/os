@@ -9,6 +9,8 @@ out/
 
 # build outputs
 dist/
+# A brand build goes beside dist/ rather than over it (extensions/chrome/bin/ibl-panel.mjs --out).
+extensions/chrome/dist-*/
 build/
 *.tsbuildinfo
 

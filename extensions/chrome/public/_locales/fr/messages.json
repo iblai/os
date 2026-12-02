@@ -8,6 +8,9 @@
   "actionDoubleClick": {
     "message": "Double-cliquer sur"
   },
+  "actionFailed": {
+    "message": "Ça n’a pas marché."
+  },
   "actionNavigate": {
     "message": "Ouvrir"
   },
@@ -32,11 +35,18 @@
   "appDescription": {
     "message": "Discutez avec vos agents ibl.ai depuis un panneau latéral de Chrome, sur n’importe quelle page, et laissez-les naviguer pour vous."
   },
+  "appDescriptionShort": {
+    "message": "Discutez avec vos agents ibl.ai depuis un panneau latéral de Chrome.",
+    "description": "Used in place of appDescription when a brand's name would push it past Chrome's 132-character limit."
+  },
   "appName": {
     "message": "ibl.ai"
   },
   "declined": {
     "message": "Refusé."
+  },
+  "defaultOrgFailed": {
+    "message": "Impossible de définir l'organisation par défaut. Réessayez."
   },
   "errorAccess": {
     "message": "Votre session n’est plus valide. Reconnectez-vous."
@@ -52,6 +62,15 @@
       }
     }
   },
+  "errorModelNoKey": {
+    "message": "Aucun des modèles que cette organisation peut utiliser n'a de clé configurée. Demandez à la personne qui gère l'organisation d'en ajouter une."
+  },
+  "errorRealClicksBusy": {
+    "message": "Les clics réels ne peuvent pas démarrer tant que les outils de développement sont ouverts sur cet onglet. Fermez-les, puis réessayez."
+  },
+  "errorRealClicksOff": {
+    "message": "Les clics réels ont été arrêtés depuis la barre de l’onglet ou par les outils de développement, l’exécution s’est donc terminée. Réessayez."
+  },
   "errorRunInProgress": {
     "message": "Une exécution est déjà en cours."
   },
@@ -66,6 +85,45 @@
       }
     }
   },
+  "hudBack": {
+    "message": "Retour en arrière"
+  },
+  "hudClick": {
+    "message": "Clic sur"
+  },
+  "hudDoubleClick": {
+    "message": "Double-clic sur"
+  },
+  "hudLabel": {
+    "message": "ibl.ai travaille sur cette page"
+  },
+  "hudNavigate": {
+    "message": "Ouverture de"
+  },
+  "hudReadPage": {
+    "message": "Lecture de cette page"
+  },
+  "hudScroll": {
+    "message": "Défilement"
+  },
+  "hudSelect": {
+    "message": "Sélection dans"
+  },
+  "hudStop": {
+    "message": "Arrêter"
+  },
+  "hudStopping": {
+    "message": "Arrêt en cours…"
+  },
+  "hudType": {
+    "message": "Saisie dans"
+  },
+  "hudWait": {
+    "message": "Attente"
+  },
+  "hudWorking": {
+    "message": "Travail en cours sur cette page"
+  },
   "noActiveTab": {
     "message": "$URL$ ne peut pas être piloté — seules les pages http et https le peuvent. Passez à la page sur laquelle vous voulez qu’il travaille.",
     "placeholders": {
@@ -76,6 +134,112 @@
   },
   "noModels": {
     "message": "Aucun modèle n’est disponible sur cette plateforme."
+  },
+  "noScriptablePage": {
+    "message": "Je ne peux pas lire cette page : le navigateur ne l’autorise pas. Ouvrez la page sur laquelle vous voulez que je travaille, puis réessayez."
+  },
+  "orgsAdmin": {
+    "message": "Admin"
+  },
+  "orgsClose": {
+    "message": "Fermer"
+  },
+  "orgsCopyKey": {
+    "message": "Copier la clé de plateforme"
+  },
+  "orgsCopyKeyFor": {
+    "message": "Copier la clé de plateforme $KEY$",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "orgsCountMany": {
+    "message": "$COUNT$ orgs",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "orgsCountOne": {
+    "message": "1 org"
+  },
+  "orgsCurrent": {
+    "message": "Actuelle"
+  },
+  "orgsDefault": {
+    "message": "Par défaut"
+  },
+  "orgsEmpty": {
+    "message": "Aucune organisation trouvée."
+  },
+  "orgsFailed": {
+    "message": "Impossible de charger les organisations."
+  },
+  "orgsLandedElsewhere": {
+    "message": "Vous êtes maintenant dans $ORG$. Choisissez de nouveau pour réessayer celle que vous voulez.",
+    "placeholders": {
+      "org": {
+        "content": "$1"
+      }
+    }
+  },
+  "orgsLoading": {
+    "message": "Chargement de vos organisations…"
+  },
+  "orgsMakeDefault": {
+    "message": "Ouvrir celle-ci par défaut"
+  },
+  "orgsNoMatch": {
+    "message": "Aucune organisation ne correspond à votre recherche."
+  },
+  "orgsRetry": {
+    "message": "Réessayer"
+  },
+  "orgsSearch": {
+    "message": "Rechercher des organisations"
+  },
+  "orgsSearchPlaceholder": {
+    "message": "Rechercher des organisations…"
+  },
+  "orgsSetDefault": {
+    "message": "Définir par défaut"
+  },
+  "orgsSetDefaultFor": {
+    "message": "Définir $ORG$ comme organisation par défaut",
+    "placeholders": {
+      "org": {
+        "content": "$1"
+      }
+    }
+  },
+  "orgsSettingDefault": {
+    "message": "Définition…"
+  },
+  "orgsSignInTo": {
+    "message": "Se connecter à $ORG$",
+    "placeholders": {
+      "org": {
+        "content": "$1"
+      }
+    }
+  },
+  "orgsSignedOut": {
+    "message": "Votre session est terminée. Fermez puis réouvrez le panneau pour vous reconnecter."
+  },
+  "orgsSubtitle": {
+    "message": "Sélectionnez l'organisation à laquelle vous voulez vous connecter"
+  },
+  "orgsSwitchFailed": {
+    "message": "Cela n'a pas abouti. Choisissez une organisation pour réessayer."
+  },
+  "orgsSwitching": {
+    "message": "Changement d'organisation…"
+  },
+  "orgsTitle": {
+    "message": "Organisations"
   },
   "refused": {
     "message": "Refusé : $REASON$",
@@ -97,170 +261,10 @@
   "signOut": {
     "message": "Se déconnecter"
   },
-  "timeLimit": {
-    "message": "Je me suis arrêté ici : c’est le temps maximal pendant lequel je travaille d’un coup. Envoyez « continuer » et je reprendrai là où j’en étais, tant que ce panneau reste ouvert."
-  },
-  "noScriptablePage": {
-    "message": "Je ne peux pas lire cette page : le navigateur ne l’autorise pas. Ouvrez la page sur laquelle vous voulez que je travaille, puis réessayez."
-  },
-  "actionFailed": {
-    "message": "Ça n’a pas marché."
-  },
-  "errorRealClicksBusy": {
-    "message": "Les clics réels ne peuvent pas démarrer tant que les outils de développement sont ouverts sur cet onglet. Fermez-les, puis réessayez."
-  },
-  "errorRealClicksOff": {
-    "message": "Les clics réels ont été arrêtés depuis la barre de l’onglet ou par les outils de développement, l’exécution s’est donc terminée. Réessayez."
-  },
   "signingIn": {
     "message": "Connexion en cours…"
   },
-  "hudLabel": {
-    "message": "ibl.ai travaille sur cette page"
-  },
-  "hudWorking": {
-    "message": "Travail en cours sur cette page"
-  },
-  "hudStop": {
-    "message": "Arrêter"
-  },
-  "hudStopping": {
-    "message": "Arrêt en cours…"
-  },
-  "hudClick": {
-    "message": "Clic sur"
-  },
-  "hudDoubleClick": {
-    "message": "Double-clic sur"
-  },
-  "hudType": {
-    "message": "Saisie dans"
-  },
-  "hudSelect": {
-    "message": "Sélection dans"
-  },
-  "hudScroll": {
-    "message": "Défilement"
-  },
-  "hudNavigate": {
-    "message": "Ouverture de"
-  },
-  "hudBack": {
-    "message": "Retour en arrière"
-  },
-  "hudReadPage": {
-    "message": "Lecture de cette page"
-  },
-  "hudWait": {
-    "message": "Attente"
-  },
-  "errorModelNoKey": {
-    "message": "Aucun des modèles que cette organisation peut utiliser n'a de clé configurée. Demandez à la personne qui gère l'organisation d'en ajouter une."
-  },
-  "orgsTitle": {
-    "message": "Organisations"
-  },
-  "orgsLoading": {
-    "message": "Chargement de vos organisations…"
-  },
-  "orgsEmpty": {
-    "message": "Aucune organisation trouvée."
-  },
-  "orgsCurrent": {
-    "message": "Actuelle"
-  },
-  "orgsMakeDefault": {
-    "message": "Ouvrir celle-ci par défaut"
-  },
-  "orgsFailed": {
-    "message": "Impossible de charger les organisations."
-  },
-  "defaultOrgFailed": {
-    "message": "Impossible de définir l'organisation par défaut. Réessayez."
-  },
-  "orgsClose": {
-    "message": "Fermer"
-  },
-  "orgsDefault": {
-    "message": "Par défaut"
-  },
-  "orgsSignedOut": {
-    "message": "Votre session est terminée. Fermez puis réouvrez le panneau pour vous reconnecter."
-  },
-  "orgsSwitching": {
-    "message": "Changement d'organisation…"
-  },
-  "orgsSwitchFailed": {
-    "message": "Cela n'a pas abouti. Choisissez une organisation pour réessayer."
-  },
-  "orgsLandedElsewhere": {
-    "message": "Vous êtes maintenant dans $ORG$. Choisissez de nouveau pour réessayer celle que vous voulez.",
-    "placeholders": {
-      "org": {
-        "content": "$1"
-      }
-    }
-  },
-  "orgsRetry": {
-    "message": "Réessayer"
-  },
-  "orgsSubtitle": {
-    "message": "Sélectionnez l'organisation à laquelle vous voulez vous connecter"
-  },
-  "orgsCountOne": {
-    "message": "1 org"
-  },
-  "orgsCountMany": {
-    "message": "$COUNT$ orgs",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "orgsSetDefault": {
-    "message": "Définir par défaut"
-  },
-  "orgsSettingDefault": {
-    "message": "Définition…"
-  },
-  "orgsAdmin": {
-    "message": "Admin"
-  },
-  "orgsCopyKey": {
-    "message": "Copier la clé de plateforme"
-  },
-  "orgsSignInTo": {
-    "message": "Se connecter à $ORG$",
-    "placeholders": {
-      "org": {
-        "content": "$1"
-      }
-    }
-  },
-  "orgsSetDefaultFor": {
-    "message": "Définir $ORG$ comme organisation par défaut",
-    "placeholders": {
-      "org": {
-        "content": "$1"
-      }
-    }
-  },
-  "orgsSearch": {
-    "message": "Rechercher des organisations"
-  },
-  "orgsSearchPlaceholder": {
-    "message": "Rechercher des organisations…"
-  },
-  "orgsNoMatch": {
-    "message": "Aucune organisation ne correspond à votre recherche."
-  },
-  "orgsCopyKeyFor": {
-    "message": "Copier la clé de plateforme $KEY$",
-    "placeholders": {
-      "key": {
-        "content": "$1"
-      }
-    }
+  "timeLimit": {
+    "message": "Je me suis arrêté ici : c’est le temps maximal pendant lequel je travaille d’un coup. Envoyez « continuer » et je reprendrai là où j’en étais, tant que ce panneau reste ouvert."
   }
 }

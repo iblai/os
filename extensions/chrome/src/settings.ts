@@ -1,27 +1,43 @@
-import { DEFAULT_MENTOR_URL } from './mentor-origin';
+import { type ResolvedBrand, resolveBrand } from './brand';
 
 /**
- * The platform base domain every DM host is derived from. Paired with `AUTH_URL`
- * in auth.ts (`https://login.iblai.app`) — both name the same deployment, and
- * both are constants rather than settings because there is one right answer per
- * build.
- */
-export const PLATFORM_DOMAIN = 'iblai.app';
-
-/**
- * The web app the panel iframes. `https://os.ibl.ai` is the official one; point
- * `VITE_MENTOR_URL` at your own deployment — or at `http://localhost:3000` for
- * `pnpm dev` — in `extensions/chrome/.env.local`, which Vite loads from this
- * directory at build time (see .env.example).
+ * The deployment profile the build resolved, injected by the vite configs'
+ * `define`. The identifier does not exist under vitest, and a build run without
+ * a profile is the ibl.ai build — both land on the same fallback, which is why
+ * every default below is still the value this extension has always shipped.
  *
- * A build with no env file is therefore the production build, which is what the
+ * Read from here rather than re-resolved per module: the panel and the service
+ * worker are separate bundles, and a second resolution is a second place for
+ * them to disagree about which deployment they are talking to.
+ */
+declare const __IBL_BRAND__: ResolvedBrand | undefined;
+
+export const BRAND: ResolvedBrand =
+  typeof __IBL_BRAND__ === 'undefined'
+    ? resolveBrand(null, { VITE_MENTOR_URL: import.meta.env.VITE_MENTOR_URL })
+    : __IBL_BRAND__;
+
+/**
+ * The platform base domain the DM hosts derive from, unless the profile named
+ * them outright. Kept as an export because it is how the panel identifies its
+ * deployment in a log line; the hosts themselves come from `BRAND`.
+ */
+export const PLATFORM_DOMAIN = BRAND.platformDomain;
+
+/**
+ * The web app the panel iframes. `https://os.ibl.ai` is the official one. Point
+ * a client build at theirs with `mentorUrl` in `brands/<key>.json`, or this
+ * machine's build at `pnpm dev` with `VITE_MENTOR_URL` in `.env.local` — see
+ * `brands/README.md` and `.env.example`.
+ *
+ * A build with neither is therefore the production build, which is what the
  * release workflow runs: shipping a panel pointed at localhost is no longer
  * something anyone has to remember not to do.
  *
  * The same value reaches the manifest's `frame-src` through the build (see
- * `mentor-origin.ts`), so this host is framed rather than blocked by CSP.
+ * `brand.ts`), so this host is framed rather than blocked by CSP.
  */
-export const MENTOR_URL = import.meta.env.VITE_MENTOR_URL || DEFAULT_MENTOR_URL;
+export const MENTOR_URL = BRAND.mentorUrl;
 
 export interface Settings {
   /**
@@ -69,7 +85,7 @@ export async function saveSettings(
 
 /** Completions stream from the ASGI host; the WSGI hosts cannot stream. */
 export function completionsBase(): string {
-  return `https://asgi.data.${PLATFORM_DOMAIN}`;
+  return BRAND.completionsBase;
 }
 
 /**
@@ -79,13 +95,13 @@ export function completionsBase(): string {
  * only the completions proxy uses `asgi.data`, so asking a single host strands
  * the panel on a 403. Mirrors `fetch_tenant_models` in
  * `src-tauri/src/remote_code.rs`, which exists for exactly this reason.
+ *
+ * A self-hosted platform often answers on one host instead of three, which is
+ * what a profile's `apiBases` is for; copied so a caller's default argument
+ * cannot mutate the resolved brand.
  */
 export function apiBases(): string[] {
-  return [
-    `https://base.manager.${PLATFORM_DOMAIN}`,
-    `https://api.${PLATFORM_DOMAIN}/dm`,
-    `https://asgi.data.${PLATFORM_DOMAIN}`,
-  ];
+  return [...BRAND.apiBases];
 }
 
 /**

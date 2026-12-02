@@ -372,7 +372,7 @@ describe('listModels', () => {
   // knowable up front.
   it('moves on to the next host when one refuses', async () => {
     const fetchMock = vi.fn(async (url: string) =>
-      url.startsWith('https://base.manager.example')
+      new URL(url).origin === 'https://base.manager.example'
         ? new Response('', { status: 403 })
         : models(['anthropic/claude-opus-5']),
     );
@@ -391,7 +391,7 @@ describe('listModels', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.startsWith('https://base.manager.example'))
+        if (new URL(url).origin === 'https://base.manager.example')
           throw new TypeError('Failed to fetch');
         return new Response('', { status: 403 });
       }),
@@ -475,7 +475,7 @@ describe('listModels', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) =>
-        url.startsWith('https://base.manager.example')
+        new URL(url).origin === 'https://base.manager.example'
           ? new Response('not json', { status: 200 })
           : models(['openai/gpt-5']),
       ),

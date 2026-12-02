@@ -8,6 +8,9 @@
   "actionDoubleClick": {
     "message": "双击"
   },
+  "actionFailed": {
+    "message": "没有成功。"
+  },
   "actionNavigate": {
     "message": "打开"
   },
@@ -32,11 +35,18 @@
   "appDescription": {
     "message": "在 Chrome 侧边栏中与你的 ibl.ai 智能体对话，适用于任何页面，并让它替你浏览网页。"
   },
+  "appDescriptionShort": {
+    "message": "在 Chrome 侧边栏中与你的 ibl.ai 智能体对话。",
+    "description": "Used in place of appDescription when a brand's name would push it past Chrome's 132-character limit."
+  },
   "appName": {
     "message": "ibl.ai"
   },
   "declined": {
     "message": "已拒绝。"
+  },
+  "defaultOrgFailed": {
+    "message": "无法设置默认组织。请重试。"
   },
   "errorAccess": {
     "message": "你的会话已失效，请重新登录。"
@@ -52,6 +62,15 @@
       }
     }
   },
+  "errorModelNoKey": {
+    "message": "该组织可用的模型都没有配置密钥。请让管理该组织的人添加一个。"
+  },
+  "errorRealClicksBusy": {
+    "message": "此标签页打开了开发者工具，真实点击无法开始。请关闭它，然后重试。"
+  },
+  "errorRealClicksOff": {
+    "message": "真实点击已从标签页的提示栏或开发者工具处停止，本次运行已结束。请重试。"
+  },
   "errorRunInProgress": {
     "message": "已有一个任务正在运行。"
   },
@@ -66,6 +85,45 @@
       }
     }
   },
+  "hudBack": {
+    "message": "正在返回"
+  },
+  "hudClick": {
+    "message": "正在点击"
+  },
+  "hudDoubleClick": {
+    "message": "正在双击"
+  },
+  "hudLabel": {
+    "message": "ibl.ai 正在处理此页面"
+  },
+  "hudNavigate": {
+    "message": "正在打开"
+  },
+  "hudReadPage": {
+    "message": "正在读取此页面"
+  },
+  "hudScroll": {
+    "message": "正在滚动"
+  },
+  "hudSelect": {
+    "message": "正在选择"
+  },
+  "hudStop": {
+    "message": "停止"
+  },
+  "hudStopping": {
+    "message": "正在停止…"
+  },
+  "hudType": {
+    "message": "正在输入到"
+  },
+  "hudWait": {
+    "message": "正在等待"
+  },
+  "hudWorking": {
+    "message": "正在处理此页面"
+  },
   "noActiveTab": {
     "message": "无法操作 $URL$——只能操作 http 和 https 页面。请切换到你希望它处理的页面。",
     "placeholders": {
@@ -76,6 +134,112 @@
   },
   "noModels": {
     "message": "此平台上没有可用的模型。"
+  },
+  "noScriptablePage": {
+    "message": "我无法读取此页面——浏览器不允许。请打开你希望我处理的页面后重试。"
+  },
+  "orgsAdmin": {
+    "message": "管理员"
+  },
+  "orgsClose": {
+    "message": "关闭"
+  },
+  "orgsCopyKey": {
+    "message": "复制平台密钥"
+  },
+  "orgsCopyKeyFor": {
+    "message": "复制平台密钥 $KEY$",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "orgsCountMany": {
+    "message": "$COUNT$ 个组织",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "orgsCountOne": {
+    "message": "1 个组织"
+  },
+  "orgsCurrent": {
+    "message": "当前"
+  },
+  "orgsDefault": {
+    "message": "默认"
+  },
+  "orgsEmpty": {
+    "message": "未找到组织。"
+  },
+  "orgsFailed": {
+    "message": "无法加载组织。"
+  },
+  "orgsLandedElsewhere": {
+    "message": "你现在位于 $ORG$。请重新选择以尝试你想要的组织。",
+    "placeholders": {
+      "org": {
+        "content": "$1"
+      }
+    }
+  },
+  "orgsLoading": {
+    "message": "正在加载你的组织…"
+  },
+  "orgsMakeDefault": {
+    "message": "默认打开此组织"
+  },
+  "orgsNoMatch": {
+    "message": "没有符合搜索条件的组织。"
+  },
+  "orgsRetry": {
+    "message": "重试"
+  },
+  "orgsSearch": {
+    "message": "搜索组织"
+  },
+  "orgsSearchPlaceholder": {
+    "message": "搜索组织…"
+  },
+  "orgsSetDefault": {
+    "message": "设为默认"
+  },
+  "orgsSetDefaultFor": {
+    "message": "将 $ORG$ 设为默认组织",
+    "placeholders": {
+      "org": {
+        "content": "$1"
+      }
+    }
+  },
+  "orgsSettingDefault": {
+    "message": "正在设置…"
+  },
+  "orgsSignInTo": {
+    "message": "登录到 $ORG$",
+    "placeholders": {
+      "org": {
+        "content": "$1"
+      }
+    }
+  },
+  "orgsSignedOut": {
+    "message": "你的会话已结束。请关闭并重新打开面板以重新登录。"
+  },
+  "orgsSubtitle": {
+    "message": "选择你要登录的组织"
+  },
+  "orgsSwitchFailed": {
+    "message": "未能完成。请选择一个组织重试。"
+  },
+  "orgsSwitching": {
+    "message": "正在切换组织…"
+  },
+  "orgsTitle": {
+    "message": "组织"
   },
   "refused": {
     "message": "已拒绝：$REASON$",
@@ -97,170 +261,10 @@
   "signOut": {
     "message": "退出登录"
   },
-  "timeLimit": {
-    "message": "我在这里停下了：这是我一次能连续工作的最长时间。发送“继续”，只要此面板保持打开，我就会从停下的地方接着做。"
-  },
-  "noScriptablePage": {
-    "message": "我无法读取此页面——浏览器不允许。请打开你希望我处理的页面后重试。"
-  },
-  "actionFailed": {
-    "message": "没有成功。"
-  },
-  "errorRealClicksBusy": {
-    "message": "此标签页打开了开发者工具，真实点击无法开始。请关闭它，然后重试。"
-  },
-  "errorRealClicksOff": {
-    "message": "真实点击已从标签页的提示栏或开发者工具处停止，本次运行已结束。请重试。"
-  },
   "signingIn": {
     "message": "正在登录…"
   },
-  "hudLabel": {
-    "message": "ibl.ai 正在处理此页面"
-  },
-  "hudWorking": {
-    "message": "正在处理此页面"
-  },
-  "hudStop": {
-    "message": "停止"
-  },
-  "hudStopping": {
-    "message": "正在停止…"
-  },
-  "hudClick": {
-    "message": "正在点击"
-  },
-  "hudDoubleClick": {
-    "message": "正在双击"
-  },
-  "hudType": {
-    "message": "正在输入到"
-  },
-  "hudSelect": {
-    "message": "正在选择"
-  },
-  "hudScroll": {
-    "message": "正在滚动"
-  },
-  "hudNavigate": {
-    "message": "正在打开"
-  },
-  "hudBack": {
-    "message": "正在返回"
-  },
-  "hudReadPage": {
-    "message": "正在读取此页面"
-  },
-  "hudWait": {
-    "message": "正在等待"
-  },
-  "errorModelNoKey": {
-    "message": "该组织可用的模型都没有配置密钥。请让管理该组织的人添加一个。"
-  },
-  "orgsTitle": {
-    "message": "组织"
-  },
-  "orgsLoading": {
-    "message": "正在加载你的组织…"
-  },
-  "orgsEmpty": {
-    "message": "未找到组织。"
-  },
-  "orgsCurrent": {
-    "message": "当前"
-  },
-  "orgsMakeDefault": {
-    "message": "默认打开此组织"
-  },
-  "orgsFailed": {
-    "message": "无法加载组织。"
-  },
-  "defaultOrgFailed": {
-    "message": "无法设置默认组织。请重试。"
-  },
-  "orgsClose": {
-    "message": "关闭"
-  },
-  "orgsDefault": {
-    "message": "默认"
-  },
-  "orgsSignedOut": {
-    "message": "你的会话已结束。请关闭并重新打开面板以重新登录。"
-  },
-  "orgsSwitching": {
-    "message": "正在切换组织…"
-  },
-  "orgsSwitchFailed": {
-    "message": "未能完成。请选择一个组织重试。"
-  },
-  "orgsLandedElsewhere": {
-    "message": "你现在位于 $ORG$。请重新选择以尝试你想要的组织。",
-    "placeholders": {
-      "org": {
-        "content": "$1"
-      }
-    }
-  },
-  "orgsRetry": {
-    "message": "重试"
-  },
-  "orgsSubtitle": {
-    "message": "选择你要登录的组织"
-  },
-  "orgsCountOne": {
-    "message": "1 个组织"
-  },
-  "orgsCountMany": {
-    "message": "$COUNT$ 个组织",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "orgsSetDefault": {
-    "message": "设为默认"
-  },
-  "orgsSettingDefault": {
-    "message": "正在设置…"
-  },
-  "orgsAdmin": {
-    "message": "管理员"
-  },
-  "orgsCopyKey": {
-    "message": "复制平台密钥"
-  },
-  "orgsSignInTo": {
-    "message": "登录到 $ORG$",
-    "placeholders": {
-      "org": {
-        "content": "$1"
-      }
-    }
-  },
-  "orgsSetDefaultFor": {
-    "message": "将 $ORG$ 设为默认组织",
-    "placeholders": {
-      "org": {
-        "content": "$1"
-      }
-    }
-  },
-  "orgsSearch": {
-    "message": "搜索组织"
-  },
-  "orgsSearchPlaceholder": {
-    "message": "搜索组织…"
-  },
-  "orgsNoMatch": {
-    "message": "没有符合搜索条件的组织。"
-  },
-  "orgsCopyKeyFor": {
-    "message": "复制平台密钥 $KEY$",
-    "placeholders": {
-      "key": {
-        "content": "$1"
-      }
-    }
+  "timeLimit": {
+    "message": "我在这里停下了：这是我一次能连续工作的最长时间。发送“继续”，只要此面板保持打开，我就会从停下的地方接着做。"
   }
 }

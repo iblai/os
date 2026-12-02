@@ -6,7 +6,20 @@
 // partitioning). The tokens come from chrome.identity.launchWebAuthFlow, and
 // the Browse tab reuses the same `dm_token` for the platform's API.
 
-export const AUTH_URL = 'https://login.iblai.app';
+import { BRAND } from './settings';
+
+/**
+ * The sign-in host. A client who owns the whole platform names it in their
+ * profile's `authUrl`; it is never derived from the platform domain, because a
+ * guessed `login.<domain>` that does not exist breaks sign-in with a blank
+ * window rather than an error anyone can read.
+ *
+ * Note for a branded build: `chrome.identity.getRedirectURL()` is
+ * `https://<extension-id>.chromiumapp.org/`, and every branded extension has
+ * its own id — so this host has to allow-list that redirect URI before the
+ * build can sign anybody in.
+ */
+export const AUTH_URL = BRAND.authUrl;
 
 const SESSION_KEYS = [
   'axd_token',
