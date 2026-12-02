@@ -679,3 +679,67 @@ describe('Stop while calls are still being relayed', () => {
     );
   });
 });
+
+// One timer per call, left running for the rest of its budget, is invisible
+// until the panel has been open a while — or until a test's leftovers fire
+// inside the next one.
+describe('the give-up timer', () => {
+  it('is gone once the tab lookup has answered', async () => {
+    vi.useFakeTimers();
+    try {
+      const { element, contentWindow } = host();
+      startBrowseBridge(element);
+
+      post(
+        {
+          type: 'MENTOR:TOOL_RUN',
+          callId: 'call_1',
+          generationId: 'gen_1',
+          name: 'browser_click',
+          arguments: {},
+          auto: true,
+        },
+        contentWindow,
+      );
+
+      await vi.waitFor(() =>
+        expect(
+          port.sent.filter((m) => (m as { type: string }).type === 'tool:run'),
+        ).toHaveLength(1),
+      );
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+// The run path is not reached by the current app, which sends no goal of its
+// own any more — but an older one pairs with this extension, and a run started
+// after Stop drives the page with nothing left to abort it: the worker's `stop`
+// arrived first and found no controller, or no port at all.
+describe('Stop while a run is being started', () => {
+  it('does not start the run', async () => {
+    let answerLookup: (() => void) | undefined;
+    chromeStub.stub.tabs.query.mockImplementation(
+      async () =>
+        new Promise((resolve) => {
+          answerLookup = () =>
+            resolve([{ id: 7, url: 'https://app.acme.com/', active: true }]);
+        }),
+    );
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post({ type: 'MENTOR:BROWSE_RUN', goal: 'go' }, contentWindow);
+    await vi.waitFor(() => expect(answerLookup).toBeDefined());
+
+    post({ type: 'MENTOR:BROWSE_STOP' }, contentWindow);
+    answerLookup!();
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(
+      port.sent.filter((m) => (m as { type: string }).type === 'run'),
+    ).toEqual([]);
+  });
+});

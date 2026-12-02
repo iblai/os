@@ -102,7 +102,21 @@ export function startBrowseBridge(host: Element): () => void {
     return tab;
   };
 
+  /**
+   * Calls are numbered as they arrive here, and Stop records the last one it
+   * saw. Everything up to that number is still somewhere in the chain above —
+   * each call waits on the tab lookups ahead of it — and belongs to the turn
+   * being stopped, so it is answered here instead of being sent on. A call the
+   * user's next message produces is numbered higher and relays normally.
+   *
+   * The worker cannot do this for us: by the time one of these reaches it, it
+   * is simply the newest call it has seen.
+   */
+  let nextCall = 0;
+  let stoppedThrough = -1;
+
   const startRun = async (goal: string, auto: boolean) => {
+    const seq = nextCall++;
     const creds = credentials();
     if (!creds) {
       toApp({ type: 'error', message: t('errorAccess') });
@@ -113,6 +127,10 @@ export function startBrowseBridge(host: Element): () => void {
       toApp({ type: 'error', message: t('noActiveTab', tab?.url ?? '') });
       return;
     }
+    // Stop can arrive while the lookup above is out, and a `stop` that reaches
+    // the worker before the run it was meant to end finds nothing to abort —
+    // or no port at all. The run simply does not start.
+    if (seq <= stoppedThrough) return;
     // Credentials go DOWN to the worker only; they are never posted back into
     // the iframe.
     connect().postMessage({ type: 'run', goal, creds, tabId: tab.id, auto });
@@ -132,19 +150,6 @@ export function startBrowseBridge(host: Element): () => void {
   const inArrivalOrder = (fn: () => Promise<void>) => {
     relayed = relayed.then(fn, fn).catch(() => undefined);
   };
-
-  /**
-   * Calls are numbered as they arrive here, and Stop records the last one it
-   * saw. Everything up to that number is still somewhere in the chain above —
-   * each call waits on the tab lookups ahead of it — and belongs to the turn
-   * being stopped, so it is answered here instead of being sent on. A call the
-   * user's next message produces is numbered higher and relays normally.
-   *
-   * The worker cannot do this for us: by the time one of these reaches it, it
-   * is simply the newest call it has seen.
-   */
-  let nextCall = 0;
-  let stoppedThrough = -1;
 
   /**
    * One tool the platform agent asked for. The call's own id comes back with

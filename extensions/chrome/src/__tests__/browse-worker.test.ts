@@ -738,7 +738,12 @@ describe('the overlay on the driven tab', () => {
     // their page is still being driven when it is not. Awaited, because the
     // `done` frame goes out before `finally` gets to `hud.stop()`.
     await vi.waitFor(() => expect(overlay()).toBeNull(), { timeout: 5_000 });
-    expect(chromeStub.grouped.has(7)).toBe(false);
+    // Awaited too: ungrouping runs after the overlay goes, and in one path
+    // without being waited on — so a bare `false` can pass before the tab was
+    // ever grouped.
+    await vi.waitFor(() => expect(chromeStub.grouped.has(7)).toBe(false), {
+      timeout: 5_000,
+    });
   });
 
   it('comes down when the run fails too', async () => {
@@ -747,7 +752,12 @@ describe('the overlay on the driven tab', () => {
     port.emit({ type: 'run', tabId: 7, goal: 'go', creds });
     await vi.waitFor(() => expect(frames(port, 'error')).toHaveLength(1));
     await vi.waitFor(() => expect(overlay()).toBeNull(), { timeout: 5_000 });
-    expect(chromeStub.grouped.has(7)).toBe(false);
+    // Awaited too: ungrouping runs after the overlay goes, and in one path
+    // without being waited on — so a bare `false` can pass before the tab was
+    // ever grouped.
+    await vi.waitFor(() => expect(chromeStub.grouped.has(7)).toBe(false), {
+      timeout: 5_000,
+    });
   });
 
   it('comes down when the panel closes mid-run', async () => {
@@ -757,7 +767,12 @@ describe('the overlay on the driven tab', () => {
     await vi.waitFor(() => expect(signalOf()).not.toBeNull());
     port.close();
     await vi.waitFor(() => expect(overlay()).toBeNull(), { timeout: 5_000 });
-    expect(chromeStub.grouped.has(7)).toBe(false);
+    // Awaited too: ungrouping runs after the overlay goes, and in one path
+    // without being waited on — so a bare `false` can pass before the tab was
+    // ever grouped.
+    await vi.waitFor(() => expect(chromeStub.grouped.has(7)).toBe(false), {
+      timeout: 5_000,
+    });
   });
 
   it('ends the run when Stop is pressed on the page', async () => {
