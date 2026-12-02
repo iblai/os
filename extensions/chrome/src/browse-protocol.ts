@@ -33,6 +33,8 @@ export type InboundMessage =
       callId: string;
       /** The turn the agent made this call in; '' from an app that omits it. */
       generationId: string;
+      /** Seconds the agent will wait for it; 0 from an app that omits it. */
+      timeoutSeconds: number;
       name: string;
       arguments: Record<string, unknown>;
       tabId: number;

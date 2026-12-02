@@ -28,6 +28,7 @@ type FromApp =
       type: 'MENTOR:TOOL_RUN';
       callId: unknown;
       generationId?: unknown;
+      timeoutSeconds?: unknown;
       name: unknown;
       arguments: unknown;
       auto?: unknown;
@@ -181,6 +182,7 @@ export function startBrowseBridge(host: Element): () => void {
   const runTool = (
     callId: string,
     generationId: string,
+    timeoutSeconds: number,
     name: string,
     args: Record<string, unknown>,
     auto: boolean,
@@ -213,6 +215,7 @@ export function startBrowseBridge(host: Element): () => void {
           type: 'tool:run',
           callId,
           generationId,
+          timeoutSeconds,
           name,
           arguments: args,
           tabId: tab.id,
@@ -290,7 +293,22 @@ export function startBrowseBridge(host: Element): () => void {
         // the next turn's. Absent from an app older than this field.
         const generationId =
           typeof data.generationId === 'string' ? data.generationId : '';
-        runTool(callId, generationId, name, args, data.auto === true);
+        // Checked like every other field from the iframe: a budget is a
+        // positive number or it is nothing, and the worker falls back.
+        const timeoutSeconds =
+          typeof data.timeoutSeconds === 'number' &&
+          Number.isFinite(data.timeoutSeconds) &&
+          data.timeoutSeconds > 0
+            ? data.timeoutSeconds
+            : 0;
+        runTool(
+          callId,
+          generationId,
+          timeoutSeconds,
+          name,
+          args,
+          data.auto === true,
+        );
         break;
       }
       case 'MENTOR:RECORD_START':

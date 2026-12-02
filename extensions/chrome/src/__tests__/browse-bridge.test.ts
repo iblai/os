@@ -251,6 +251,7 @@ describe('relaying the agent’s client tools', () => {
         type: 'MENTOR:TOOL_RUN',
         callId: 'call_1',
         generationId: 'gen_1',
+        timeoutSeconds: 120,
         name: 'browser_click',
         arguments: { element: 2 },
         auto: true,
@@ -263,6 +264,8 @@ describe('relaying the agent’s client tools', () => {
       type: 'tool:run',
       callId: 'call_1',
       generationId: 'gen_1',
+      // The agent's own budget rides with the call.
+      timeoutSeconds: 120,
       name: 'browser_click',
       arguments: { element: 2 },
       tabId: 7,
@@ -816,5 +819,36 @@ describe('Stop while a run is being started', () => {
       type: 'MENTOR:BROWSE_EVENT',
       payload: expect.objectContaining({ type: 'error' }),
     });
+  });
+});
+
+// The budget comes from the iframe, so it is checked here like every other
+// field: a positive number or nothing, and the worker falls back.
+describe('the call budget', () => {
+  it.each([
+    ['a figure', 90, 90],
+    ['no figure', undefined, 0],
+    ['a string', '90', 0],
+    ['zero', 0, 0],
+    ['a negative', -5, 0],
+  ])('relays %s as %s', async (_label, sent, expected) => {
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post(
+      {
+        type: 'MENTOR:TOOL_RUN',
+        callId: 'c',
+        generationId: 'gen_1',
+        ...(sent === undefined ? {} : { timeoutSeconds: sent }),
+        name: 'browser_click',
+        arguments: {},
+        auto: true,
+      },
+      contentWindow,
+    );
+
+    await vi.waitFor(() => expect(port.sent).toHaveLength(1));
+    expect(port.sent[0]).toMatchObject({ timeoutSeconds: expected });
   });
 });

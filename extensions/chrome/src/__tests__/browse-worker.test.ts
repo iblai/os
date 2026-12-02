@@ -1567,3 +1567,78 @@ describe('giving up by call number', () => {
     }
   });
 });
+
+// The agent sends how long it will wait. Using a constant instead only
+// happened to match, and would hold the page past the point anyone cares.
+describe('the deadline the agent gave', () => {
+  const hang = (ran: number[]) =>
+    vi.mocked(createBrowserTools).mockImplementation(
+      () =>
+        ({
+          tools: {
+            click: {
+              execute: async (args: { element: number }) => {
+                ran.push(args.element);
+                await new Promise<never>(() => {});
+              },
+            },
+          },
+          snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+          picture: () => null,
+        }) as unknown as ReturnType<typeof createBrowserTools>,
+    );
+
+  const call = (port: ReturnType<typeof openPort>, timeoutSeconds: number) =>
+    port.emit({
+      type: 'tool:run',
+      callId: 'c',
+      generationId: 'gen_1',
+      timeoutSeconds,
+      name: 'browser_click',
+      arguments: { element: 1 },
+      tabId: 7,
+      auto: false,
+    });
+
+  it('gives up when the agent does, not 300s later', async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: number[] = [];
+      hang(ran);
+      const port = openPort();
+
+      call(port, 30);
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(frames(port, 'tool:result')).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(frames(port, 'tool:result')).toContainEqual(
+        expect.objectContaining({ callId: 'c', ok: false }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('falls back to its own when the app sends none', async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: number[] = [];
+      hang(ran);
+      const port = openPort();
+
+      call(port, 0);
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+
+      await vi.advanceTimersByTimeAsync(299_000);
+      expect(frames(port, 'tool:result')).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(frames(port, 'tool:result')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

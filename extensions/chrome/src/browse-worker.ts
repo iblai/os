@@ -52,12 +52,12 @@ export function enablePanelOnActionClick(): void {
 }
 
 /**
- * How long one client-tool call is worth. The agent stops waiting after this
- * (`CALL_TIMEOUT_MS` in the SDK's `use-extension-client-tools.ts`), so a call
- * that has not run by then is answered without touching the page, and one that
- * overruns is abandoned so the queue behind it moves on.
+ * How long one client-tool call is worth when the app does not say. The agent
+ * sends its own figure with the call; either way a call that has not run by
+ * then is answered without touching the page, and one that overruns is
+ * abandoned so the queue behind it moves on.
  */
-const CALL_DEADLINE_MS = 300_000;
+const DEFAULT_CALL_DEADLINE_MS = 300_000;
 
 const message = (err: unknown) =>
   translate('errorGeneric', err instanceof Error ? err.message : String(err));
@@ -519,6 +519,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
   const runOneTool = (
     callId: string,
     generationId: string,
+    timeoutSeconds: number,
     name: string,
     args: Record<string, unknown>,
     tabId: number,
@@ -526,7 +527,9 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
   ) => {
     // From arrival, not from reaching the front of the queue: the agent's own
     // clock started when it made the call.
-    const deadline = Date.now() + CALL_DEADLINE_MS;
+    const deadline =
+      Date.now() +
+      (timeoutSeconds > 0 ? timeoutSeconds * 1000 : DEFAULT_CALL_DEADLINE_MS);
     let answered = false;
     const answer = (ok: boolean, output: string) => {
       if (answered) return;
@@ -626,6 +629,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         void runOneTool(
           inbound.callId,
           inbound.generationId,
+          inbound.timeoutSeconds,
           inbound.name,
           inbound.arguments,
           inbound.tabId,
