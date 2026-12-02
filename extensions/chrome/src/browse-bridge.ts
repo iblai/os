@@ -27,6 +27,7 @@ type FromApp =
   | {
       type: 'MENTOR:TOOL_RUN';
       callId: unknown;
+      generationId?: unknown;
       name: unknown;
       arguments: unknown;
       auto?: unknown;
@@ -129,19 +130,7 @@ export function startBrowseBridge(host: Element): () => void {
    */
   let relayed: Promise<unknown> = Promise.resolve();
   const inArrivalOrder = (fn: () => Promise<void>) => {
-    relayed = relayed
-      .then(
-        () =>
-          new Promise<void>((resolve) => {
-            const timer = setTimeout(resolve, RELAY_TIMEOUT_MS);
-            const done = () => {
-              clearTimeout(timer);
-              resolve();
-            };
-            void fn().then(done, done);
-          }),
-      )
-      .catch(() => undefined);
+    relayed = relayed.then(fn, fn).catch(() => undefined);
   };
 
   /**
@@ -150,16 +139,41 @@ export function startBrowseBridge(host: Element): () => void {
    *
    * A tab we cannot resolve is answered, not dropped: the agent waits on every
    * call it makes, and an unanswered one stalls the turn until it times out.
+   *
+   * Its own budget starts when the queue reaches it, not when it arrived: a
+   * shared budget would report the last of several calls failed before its
+   * turn to be relayed had even come. Giving up is final — a lookup that
+   * answers afterwards must not post, or the worker would take it for a fresh
+   * call, stamp a new deadline on it, and drive the page for a turn that is
+   * over.
    */
   const runTool = (
     callId: string,
+    generationId: string,
     name: string,
     args: Record<string, unknown>,
     auto: boolean,
-  ) => {
-    let relayedIt = false;
+  ) =>
     inArrivalOrder(async () => {
-      const tab = await activeTab();
+      let gaveUp = false;
+      const tab = await Promise.race([
+        activeTab(),
+        new Promise<undefined>((resolve) =>
+          setTimeout(() => {
+            gaveUp = true;
+            resolve(undefined);
+          }, RELAY_TIMEOUT_MS),
+        ),
+      ]);
+      if (gaveUp) {
+        toApp({
+          type: 'tool:result',
+          callId,
+          ok: false,
+          output: t('errorToolNoAnswer'),
+        });
+        return;
+      }
       if (!tab?.id) {
         toApp({
           type: 'tool:result',
@@ -167,30 +181,18 @@ export function startBrowseBridge(host: Element): () => void {
           ok: false,
           output: t('noActiveTab', tab?.url ?? ''),
         });
-        relayedIt = true;
         return;
       }
       connect().postMessage({
         type: 'tool:run',
         callId,
+        generationId,
         name,
         arguments: args,
         tabId: tab.id,
         auto,
       });
-      relayedIt = true;
     });
-    // Nothing reached the worker, so nothing there will answer for it.
-    setTimeout(() => {
-      if (relayedIt) return;
-      toApp({
-        type: 'tool:result',
-        callId,
-        ok: false,
-        output: t('errorToolNoAnswer'),
-      });
-    }, RELAY_TIMEOUT_MS * 2);
-  };
 
   /** Silent when there is no tab: the app simply offers the agent no tools. */
   const listTools = async () => {
@@ -246,7 +248,11 @@ export function startBrowseBridge(host: Element): () => void {
           data.arguments && typeof data.arguments === 'object'
             ? (data.arguments as Record<string, unknown>)
             : {};
-        runTool(callId, name, args, data.auto === true);
+        // The turn it belongs to, so the worker can tell one step's calls from
+        // the next turn's. Absent from an app older than this field.
+        const generationId =
+          typeof data.generationId === 'string' ? data.generationId : '';
+        runTool(callId, generationId, name, args, data.auto === true);
         break;
       }
       case 'MENTOR:RECORD_START':

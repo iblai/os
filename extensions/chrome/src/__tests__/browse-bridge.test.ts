@@ -250,6 +250,7 @@ describe('relaying the agent’s client tools', () => {
       {
         type: 'MENTOR:TOOL_RUN',
         callId: 'call_1',
+        generationId: 'gen_1',
         name: 'browser_click',
         arguments: { element: 2 },
         auto: true,
@@ -261,6 +262,7 @@ describe('relaying the agent’s client tools', () => {
     expect(port.sent[0]).toEqual({
       type: 'tool:run',
       callId: 'call_1',
+      generationId: 'gen_1',
       name: 'browser_click',
       arguments: { element: 2 },
       tabId: 7,
@@ -395,5 +397,121 @@ describe('the worker dying', () => {
         },
       },
     ]);
+  });
+});
+
+/**
+ * The panel's half of the ordering and the giving-up. The worker runs calls in
+ * the order they reach it, so this side has to send them in that order; and a
+ * call it gives up on must never reach the worker afterwards, which would read
+ * it as a fresh call and drive the page for a turn that is over.
+ */
+describe('relaying several calls', () => {
+  const callFrame = (callId: string, element: number) => ({
+    type: 'MENTOR:TOOL_RUN',
+    callId,
+    generationId: 'gen_1',
+    name: 'browser_click',
+    arguments: { element },
+    auto: true,
+  });
+
+  it('sends them in the order they arrived, not the order the tab lookups answered', async () => {
+    // The first lookup is the slow one, so an unordered relay would send the
+    // second call first.
+    const delays = [30, 0, 0];
+    chromeStub.stub.tabs.query.mockImplementation(
+      async () =>
+        new Promise((resolve) =>
+          setTimeout(
+            () =>
+              resolve([{ id: 7, url: 'https://app.acme.com/', active: true }]),
+            delays.shift() ?? 0,
+          ),
+        ),
+    );
+    const { element, contentWindow } = host();
+    startBrowseBridge(element);
+
+    post(callFrame('first', 1), contentWindow);
+    post(callFrame('second', 2), contentWindow);
+    post(callFrame('third', 3), contentWindow);
+
+    await vi.waitFor(() => expect(port.sent).toHaveLength(3));
+    expect(port.sent.map((m) => (m as { callId: string }).callId)).toEqual([
+      'first',
+      'second',
+      'third',
+    ]);
+  });
+
+  it('answers a call whose tab lookup never comes back, and never relays it later', async () => {
+    vi.useFakeTimers();
+    try {
+      let answerLookup: (() => void) | undefined;
+      chromeStub.stub.tabs.query.mockImplementation(
+        async () =>
+          new Promise((resolve) => {
+            answerLookup = () =>
+              resolve([{ id: 7, url: 'https://app.acme.com/', active: true }]);
+          }),
+      );
+      const { element, contentWindow } = host();
+      startBrowseBridge(element);
+
+      post(callFrame('stuck', 1), contentWindow);
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      // The agent is told, because nothing downstream can tell it.
+      expect(posted(contentWindow)).toContainEqual({
+        type: 'MENTOR:BROWSE_EVENT',
+        payload: expect.objectContaining({
+          type: 'tool:result',
+          callId: 'stuck',
+          ok: false,
+        }),
+      });
+
+      // The lookup answers far too late; the worker must not see the call.
+      answerLookup?.();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(port.sent).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Its own budget, not one shared with the calls ahead of it: a shared one
+  // reports the last call failed before its turn to be relayed has come.
+  it('does not give up on a call before its turn to be relayed', async () => {
+    vi.useFakeTimers();
+    try {
+      chromeStub.stub.tabs.query.mockImplementation(
+        async () =>
+          new Promise((resolve) =>
+            setTimeout(
+              () =>
+                resolve([
+                  { id: 7, url: 'https://app.acme.com/', active: true },
+                ]),
+              9_000,
+            ),
+          ),
+      );
+      const { element, contentWindow } = host();
+      startBrowseBridge(element);
+
+      for (const [i, id] of ['a', 'b', 'c'].entries())
+        post(callFrame(id, i), contentWindow);
+
+      // Three merely-slow lookups, one after another: 27s in total, each one
+      // inside its own 10s budget.
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      expect(port.sent).toHaveLength(3);
+      expect(posted(contentWindow)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

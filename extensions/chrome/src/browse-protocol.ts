@@ -31,6 +31,8 @@ export type InboundMessage =
   | {
       type: 'tool:run';
       callId: string;
+      /** The turn the agent made this call in; '' from an app that omits it. */
+      generationId: string;
       name: string;
       arguments: Record<string, unknown>;
       tabId: number;

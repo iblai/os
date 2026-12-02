@@ -461,11 +461,22 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
   /** The panel closed. Whatever is still queued must not touch the page. */
   let closed = false;
   /**
-   * Everything that arrived at or before this was part of a step the agent has
-   * stopped waiting on. Set when a call is abandoned, which is the moment that
-   * step's deadline passed — its siblings share it, to the millisecond or not.
+   * Turns the agent has stopped waiting on: a call abandoned at its deadline,
+   * or a Stop. Its siblings are still queued, and running them would drive the
+   * page for a turn that is over — but a LATER turn's calls, queued behind the
+   * same held slot, still have their deadline and must run. Only the turn they
+   * belong to separates the two.
    */
-  let abandonedUpTo = 0;
+  const abandonedTurns = new Set<string>();
+  /**
+   * An app that sends no turn gives every call the same empty one, so treating
+   * that as a turn would let one abandonment refuse the rest of the session.
+   * Those calls fall back to their own deadline alone.
+   */
+  const abandoned = (turn: string) => !!turn && abandonedTurns.has(turn);
+  const abandon = (turn: string) => {
+    if (turn) abandonedTurns.add(turn);
+  };
 
   const inOrder = (
     fn: () => Promise<void>,
@@ -495,6 +506,8 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
    * this port with "a run is already going".
    */
   const liveCalls = new Map<string, AbortController>();
+  /** Turns with a call running or queued, so Stop knows what it is ending. */
+  const liveTurns = new Set<string>();
 
   /**
    * One tool the platform agent called, run against the page.
@@ -506,6 +519,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
    */
   const runOneTool = (
     callId: string,
+    generationId: string,
     name: string,
     args: Record<string, unknown>,
     tabId: number,
@@ -521,13 +535,12 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
       send({ type: 'tool:result', callId, ok, output });
     };
 
-    const arrivedAt = Date.now();
+    liveTurns.add(generationId);
     return inOrder(async () => {
-      // Acting now would drive the page during a later turn, for an answer
-      // nobody is waiting for any more. `abandonedUpTo` rather than the
-      // deadline alone: a sibling that arrived a millisecond later shares the
-      // step the agent gave up on, and a bare clock comparison lets it past.
-      if (closed || arrivedAt <= abandonedUpTo || Date.now() >= deadline) {
+      // Acting now would drive the page for a turn that is over. The turn, not
+      // the clock: a sibling that arrived a millisecond later has a deadline a
+      // millisecond later too, so a bare comparison lets it past.
+      if (closed || abandoned(generationId) || Date.now() >= deadline) {
         answer(false, translate('errorToolTooLate'));
         return;
       }
@@ -550,7 +563,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
       try {
         const output = await runClientTool(
           tools,
-          { id: callId, name, arguments: args, generation_id: '' },
+          { id: callId, name, arguments: args, generation_id: generationId },
           // Without this the tools hand `undefined` to `confirm`, whose only
           // other way out is an answer from the panel.
           { abortSignal: abort.signal },
@@ -568,14 +581,9 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
     }, deadline).then(() => {
       if (answered) return;
       // The queue gave up on it. The call may still be running, but the agent
-      // is owed an answer either way — and anything still queued was made
-      // before this moment, so it belongs to the step this hang outlived.
-      //
-      // `Date.now()`, not the hung call's own arrival: its siblings arrived
-      // after it. The cost is that a call made in this very instant is refused
-      // too, which answers the agent and leaves the page alone — the safe way
-      // round of the two.
-      abandonedUpTo = Date.now();
+      // is owed an answer either way — and so is the rest of its turn, which
+      // this hang has outlived.
+      abandon(generationId);
       answer(false, translate('errorToolNoAnswer'));
     });
   };
@@ -587,7 +595,9 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         break;
       case 'stop':
         controller?.abort();
-        abandonedUpTo = Date.now();
+        // Whatever is queued for a turn now running is no longer wanted; a
+        // later turn's calls are untouched.
+        for (const turn of liveTurns) abandon(turn);
         for (const abort of liveCalls.values()) abort.abort();
         break;
       case 'confirm':
@@ -599,6 +609,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
       case 'tool:run':
         void runOneTool(
           inbound.callId,
+          inbound.generationId,
           inbound.name,
           inbound.arguments,
           inbound.tabId,

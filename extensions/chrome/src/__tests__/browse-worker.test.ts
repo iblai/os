@@ -1087,10 +1087,12 @@ describe('a call that cannot settle', () => {
     port: ReturnType<typeof openPort>,
     callId: string,
     element: number,
+    turn = 'gen_1',
   ) =>
     port.emit({
       type: 'tool:run',
       callId,
+      generationId: turn,
       name: 'browser_click',
       arguments: { element },
       tabId: 7,
@@ -1112,8 +1114,9 @@ describe('a call that cannot settle', () => {
         expect.objectContaining({ callId: 'stuck', ok: false }),
       );
 
-      // And the queue is free: a call from a later turn runs.
-      call(port, 'after', 2);
+      // And the queue is free: a call from a LATER turn runs. Its own turn is
+      // what distinguishes it from a sibling of the one that was given up on.
+      call(port, 'after', 2, 'gen_2');
       await vi.waitFor(() => expect(ran).toEqual([1, 2]));
     } finally {
       vi.useRealTimers();
@@ -1202,10 +1205,12 @@ describe('a sibling of a call that hung', () => {
     port: ReturnType<typeof openPort>,
     callId: string,
     element: number,
+    turn = 'gen_1',
   ) =>
     port.emit({
       type: 'tool:run',
       callId,
+      generationId: turn,
       name: 'browser_click',
       arguments: { element },
       tabId: 7,
@@ -1289,6 +1294,102 @@ describe('a sibling of a call that hung', () => {
       expect(frames(port, 'tool:result')).toContainEqual(
         expect.objectContaining({ callId: 'queued', ok: false }),
       );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+// A later turn's calls can be queued behind a call that is still holding the
+// page. Giving up on the held one must not take them with it.
+describe('a later turn queued behind a hung call', () => {
+  it('still runs once the queue frees', async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: number[] = [];
+      vi.mocked(createBrowserTools).mockImplementation(
+        () =>
+          ({
+            tools: {
+              click: {
+                execute: async (args: { element: number }) => {
+                  ran.push(args.element);
+                  if (args.element === 1) await new Promise<never>(() => {});
+                  return 'clicked';
+                },
+              },
+            },
+            snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+            picture: () => null,
+          }) as unknown as ReturnType<typeof createBrowserTools>,
+      );
+      const port = openPort();
+      const call = (callId: string, element: number, turn: string) =>
+        port.emit({
+          type: 'tool:run',
+          callId,
+          generationId: turn,
+          name: 'browser_click',
+          arguments: { element },
+          tabId: 7,
+          auto: false,
+        });
+
+      call('hangs', 1, 'gen_1');
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+      call('sibling', 8, 'gen_1');
+      call('next-turn', 9, 'gen_2');
+
+      await vi.advanceTimersByTimeAsync(300_000);
+
+      // The sibling went with the turn it belonged to; the next turn did not.
+      expect(ran).not.toContain(8);
+      await vi.waitFor(() => expect(ran).toContain(9));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // An app that sends no turn gives every call the same empty one, so treating
+  // that as a turn would refuse the rest of the session after one hang.
+  it('is not refused when the app sends no turn at all', async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: number[] = [];
+      vi.mocked(createBrowserTools).mockImplementation(
+        () =>
+          ({
+            tools: {
+              click: {
+                execute: async (args: { element: number }) => {
+                  ran.push(args.element);
+                  if (args.element === 1) await new Promise<never>(() => {});
+                  return 'clicked';
+                },
+              },
+            },
+            snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+            picture: () => null,
+          }) as unknown as ReturnType<typeof createBrowserTools>,
+      );
+      const port = openPort();
+      const call = (callId: string, element: number) =>
+        port.emit({
+          type: 'tool:run',
+          callId,
+          generationId: '',
+          name: 'browser_click',
+          arguments: { element },
+          tabId: 7,
+          auto: false,
+        });
+
+      call('hangs', 1);
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+      await vi.advanceTimersByTimeAsync(300_000);
+
+      call('later', 9);
+      await vi.waitFor(() => expect(ran).toContain(9));
     } finally {
       vi.useRealTimers();
     }
