@@ -458,14 +458,25 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
    * than the one stranded call it replaced.
    */
   let pageQueue: Promise<unknown> = Promise.resolve();
+  /** The panel closed. Whatever is still queued must not touch the page. */
+  let closed = false;
+  /**
+   * Everything that arrived at or before this was part of a step the agent has
+   * stopped waiting on. Set when a call is abandoned, which is the moment that
+   * step's deadline passed — its siblings share it, to the millisecond or not.
+   */
+  let abandonedUpTo = 0;
+
   const inOrder = (
     fn: () => Promise<void>,
-    giveUpAfter: number,
+    deadline: number,
   ): Promise<void> => {
     const run = pageQueue.then(
       () =>
         new Promise<void>((resolve) => {
-          const timer = setTimeout(resolve, Math.max(0, giveUpAfter));
+          // Sized here, not at arrival: waiting its whole deadline again at
+          // the front would hold the session for twice as long as the agent.
+          const timer = setTimeout(resolve, Math.max(0, deadline - Date.now()));
           const done = () => {
             clearTimeout(timer);
             resolve();
@@ -510,11 +521,14 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
       send({ type: 'tool:result', callId, ok, output });
     };
 
+    const arrivedAt = Date.now();
     return inOrder(async () => {
-      if (Date.now() >= deadline) {
-        // Acting now would drive the page during a later turn, for an answer
-        // nobody is waiting for any more.
-        answer(false, 'The browser did not get to this in time.');
+      // Acting now would drive the page during a later turn, for an answer
+      // nobody is waiting for any more. `abandonedUpTo` rather than the
+      // deadline alone: a sibling that arrived a millisecond later shares the
+      // step the agent gave up on, and a bare clock comparison lets it past.
+      if (closed || arrivedAt <= abandonedUpTo || Date.now() >= deadline) {
+        answer(false, translate('errorToolTooLate'));
         return;
       }
       autoApprove = auto;
@@ -551,11 +565,19 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         clearTimeout(expiry);
         liveCalls.delete(callId);
       }
-    }, deadline - Date.now()).then(() =>
+    }, deadline).then(() => {
+      if (answered) return;
       // The queue gave up on it. The call may still be running, but the agent
-      // is owed an answer either way.
-      answer(false, 'The browser did not answer in time.'),
-    );
+      // is owed an answer either way — and anything still queued was made
+      // before this moment, so it belongs to the step this hang outlived.
+      //
+      // `Date.now()`, not the hung call's own arrival: its siblings arrived
+      // after it. The cost is that a call made in this very instant is refused
+      // too, which answers the agent and leaves the page alone — the safe way
+      // round of the two.
+      abandonedUpTo = Date.now();
+      answer(false, translate('errorToolNoAnswer'));
+    });
   };
 
   port.onMessage.addListener((inbound: InboundMessage) => {
@@ -565,6 +587,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         break;
       case 'stop':
         controller?.abort();
+        abandonedUpTo = Date.now();
         for (const abort of liveCalls.values()) abort.abort();
         break;
       case 'confirm':
@@ -594,6 +617,9 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
   // Closing the panel drops the port, which both ends the run and lets the
   // worker be torn down; leaving the abort out would strand the loop.
   port.onDisconnect.addListener(() => {
+    // Nothing still queued has a controller yet, and the panel is gone — a
+    // call that started now would click and type on a page nobody is watching.
+    closed = true;
     for (const abort of liveCalls.values()) abort.abort();
     chrome.runtime.onMessage.removeListener(onStopFromPage);
     chrome.runtime.onMessage.removeListener(onRecorderStep);

@@ -58,6 +58,12 @@
   "errorWorkerGone": {
     "message": "La extensión dejó de responder, así que la ejecución terminó. Vuelve a intentarlo."
   },
+  "errorToolTooLate": {
+    "message": "No se llegó a esto a tiempo, así que la página no se modificó."
+  },
+  "errorToolNoAnswer": {
+    "message": "El navegador no respondió a tiempo."
+  },
   "hostBlocked": {
     "message": "$HOST$ no es una página http o https, así que no se puede controlar.",
     "placeholders": {

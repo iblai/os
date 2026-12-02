@@ -58,6 +58,12 @@
   "errorWorkerGone": {
     "message": "The extension stopped responding, so the run ended. Try again."
   },
+  "errorToolTooLate": {
+    "message": "This was not reached in time, so the page was left alone."
+  },
+  "errorToolNoAnswer": {
+    "message": "The browser did not answer in time."
+  },
   "hostBlocked": {
     "message": "$HOST$ is not an http or https page, so it cannot be driven.",
     "placeholders": {

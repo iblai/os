@@ -58,6 +58,12 @@
   "errorWorkerGone": {
     "message": "L’extension a cessé de répondre, l’exécution s’est donc arrêtée. Réessayez."
   },
+  "errorToolTooLate": {
+    "message": "Ceci n’a pas été traité à temps, la page n’a donc pas été modifiée."
+  },
+  "errorToolNoAnswer": {
+    "message": "Le navigateur n’a pas répondu à temps."
+  },
   "hostBlocked": {
     "message": "$HOST$ n’est pas une page http ou https, elle ne peut donc pas être pilotée.",
     "placeholders": {

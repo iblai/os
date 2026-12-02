@@ -58,6 +58,12 @@
   "errorWorkerGone": {
     "message": "扩展停止响应，任务已结束。请重试。"
   },
+  "errorToolTooLate": {
+    "message": "未能及时处理，因此未对页面进行任何操作。"
+  },
+  "errorToolNoAnswer": {
+    "message": "浏览器未能及时响应。"
+  },
   "hostBlocked": {
     "message": "$HOST$ 不是 http 或 https 页面，因此无法操作。",
     "placeholders": {

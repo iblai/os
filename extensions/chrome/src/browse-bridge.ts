@@ -10,6 +10,12 @@ import { mentorIframe } from './mentor-frame';
 export const READY = 'MENTOR:BROWSE_READY';
 export const EVENT = 'MENTOR:BROWSE_EVENT';
 
+/**
+ * How long one relay may hold the queue. Only the tab lookup happens here, so
+ * this is a guard against a chrome call that never answers, not a work budget.
+ */
+const RELAY_TIMEOUT_MS = 10_000;
+
 type FromApp =
   | { type: 'MENTOR:BROWSE_HELLO' }
   | { type: 'MENTOR:RECORD_START' }
@@ -116,10 +122,26 @@ export function startBrowseBridge(host: Element): () => void {
    * Relayed in arrival order. The worker runs the calls one at a time in the
    * order they reach it, so resolving each one's tab first — two chrome round
    * trips — would decide that order by which lookup happened to answer first.
+   *
+   * Bounded, because the chain is now shared: a lookup that never answers
+   * would otherwise strand every later call here, where the worker cannot even
+   * answer them.
    */
   let relayed: Promise<unknown> = Promise.resolve();
   const inArrivalOrder = (fn: () => Promise<void>) => {
-    relayed = relayed.then(fn, fn).catch(() => undefined);
+    relayed = relayed
+      .then(
+        () =>
+          new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, RELAY_TIMEOUT_MS);
+            const done = () => {
+              clearTimeout(timer);
+              resolve();
+            };
+            void fn().then(done, done);
+          }),
+      )
+      .catch(() => undefined);
   };
 
   /**
@@ -134,7 +156,8 @@ export function startBrowseBridge(host: Element): () => void {
     name: string,
     args: Record<string, unknown>,
     auto: boolean,
-  ) =>
+  ) => {
+    let relayedIt = false;
     inArrivalOrder(async () => {
       const tab = await activeTab();
       if (!tab?.id) {
@@ -144,6 +167,7 @@ export function startBrowseBridge(host: Element): () => void {
           ok: false,
           output: t('noActiveTab', tab?.url ?? ''),
         });
+        relayedIt = true;
         return;
       }
       connect().postMessage({
@@ -154,7 +178,19 @@ export function startBrowseBridge(host: Element): () => void {
         tabId: tab.id,
         auto,
       });
+      relayedIt = true;
     });
+    // Nothing reached the worker, so nothing there will answer for it.
+    setTimeout(() => {
+      if (relayedIt) return;
+      toApp({
+        type: 'tool:result',
+        callId,
+        ok: false,
+        output: t('errorToolNoAnswer'),
+      });
+    }, RELAY_TIMEOUT_MS * 2);
+  };
 
   /** Silent when there is no tab: the app simply offers the agent no tools. */
   const listTools = async () => {

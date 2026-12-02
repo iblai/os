@@ -1173,3 +1173,124 @@ describe('a call that cannot settle', () => {
     await vi.waitFor(() => expect(frames(port, 'error')).toHaveLength(0));
   });
 });
+
+/**
+ * What a bare clock comparison lets through. A sibling that arrived a moment
+ * after the call that hung has a deadline a moment later too, so when the
+ * queue frees at the first one's deadline the second is not yet expired by the
+ * clock — and would drive the page for a step the agent has given up on.
+ */
+describe('a sibling of a call that hung', () => {
+  const hangingTools = (ran: number[]) =>
+    vi.mocked(createBrowserTools).mockImplementation(
+      () =>
+        ({
+          tools: {
+            click: {
+              execute: async (args: { element: number }) => {
+                ran.push(args.element);
+                await new Promise<never>(() => {});
+              },
+            },
+          },
+          snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+          picture: () => null,
+        }) as unknown as ReturnType<typeof createBrowserTools>,
+    );
+
+  const call = (
+    port: ReturnType<typeof openPort>,
+    callId: string,
+    element: number,
+  ) =>
+    port.emit({
+      type: 'tool:run',
+      callId,
+      name: 'browser_click',
+      arguments: { element },
+      tabId: 7,
+      auto: false,
+    });
+
+  it('is left alone even though its own deadline has not quite passed', async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: number[] = [];
+      hangingTools(ran);
+      const port = openPort();
+
+      call(port, 'hangs', 1);
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+      // Arrives later, so its deadline is later: the clock alone would admit it.
+      await vi.advanceTimersByTimeAsync(5_000);
+      call(port, 'sibling', 9);
+
+      await vi.advanceTimersByTimeAsync(300_000);
+
+      expect(ran).not.toContain(9);
+      expect(frames(port, 'tool:result')).toContainEqual(
+        expect.objectContaining({ callId: 'sibling', ok: false }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // The panel is gone, so nobody is watching the page it would act on. The
+  // blocker is released after the close so the queue really does reach the one
+  // behind it — a test that leaves it stuck would pass without the check.
+  it('is left alone when the panel closes while it waits', async () => {
+    const ran: number[] = [];
+    const release: Array<() => void> = [];
+    vi.mocked(createBrowserTools).mockImplementation(
+      () =>
+        ({
+          tools: {
+            click: {
+              execute: async (args: { element: number }) => {
+                ran.push(args.element);
+                await new Promise<void>((resolve) => release.push(resolve));
+                return 'clicked';
+              },
+            },
+          },
+          snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+          picture: () => null,
+        }) as unknown as ReturnType<typeof createBrowserTools>,
+    );
+    const port = openPort();
+
+    call(port, 'first', 1);
+    await vi.waitFor(() => expect(ran).toEqual([1]));
+    call(port, 'queued', 9);
+
+    port.close();
+    release.forEach((resolve) => resolve());
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(ran).not.toContain(9);
+  });
+
+  it('is left alone after Stop', async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: number[] = [];
+      hangingTools(ran);
+      const port = openPort();
+
+      call(port, 'hangs', 1);
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+      call(port, 'queued', 9);
+
+      port.emit({ type: 'stop' });
+      await vi.advanceTimersByTimeAsync(300_000);
+
+      expect(ran).not.toContain(9);
+      expect(frames(port, 'tool:result')).toContainEqual(
+        expect.objectContaining({ callId: 'queued', ok: false }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
