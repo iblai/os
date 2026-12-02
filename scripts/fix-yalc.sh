@@ -20,6 +20,15 @@ case "$CURRENT" in
     echo "fix-yalc: $PACKAGE is using a local/yalc reference:"
     echo "  $CURRENT"
     echo ""
+    # --check refuses the commit instead of rewriting: a pre-commit hook that
+    # edits package.json, installs and commits behind you is worse than being
+    # told to fix it.
+    if [ "$1" = "--check" ]; then
+      echo "Commit it as \"$EXPECTED_VERSION\" instead, or run: pnpm fix:yalc"
+      echo ""
+      exit 1
+    fi
+
     echo "Replacing with registry version $EXPECTED_VERSION..."
 
     # Replace in package.json using sed
