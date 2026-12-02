@@ -503,9 +503,10 @@ test.describe('Journey 52: Tool Call Indicator and Reasoning Section', () => {
     await editMentorPage.settings.setVerboseReasoning(true);
 
     // The ibl.ai models emit no reasoning tokens on a web-search turn, so no
-    // "Thought" row renders; gpt-5 reasons before the tool call.
+    // "Thought" row renders. gpt-5 stopped streaming reasoning on DM 5.0.0+;
+    // gpt-6-luna-pro runs in pro reasoning mode and reasons before the tool call.
     await editMentorPage.navigateToTab('LLM');
-    await editMentorPage.llm.selectProviderAndModel('OpenAI', 'gpt-5');
+    await editMentorPage.llm.selectProviderAndModel('OpenAI', 'gpt-6-luna-pro');
 
     // Enable Web Search
     await editMentorPage.capabilities.openAndSet('web-search', true);

@@ -1805,6 +1805,8 @@
     "enablePromptCachingLabel": "Activar almacenamiento en caché de prompts",
     "enablePromptCachingInfoAriaLabel": "Más información sobre activar el almacenamiento en caché de prompts",
     "enablePromptCachingTooltip": "Almacena en caché prompts de sistema grandes o largos para reutilizarlos entre solicitudes, reduciendo el costo y la latencia del LLM. Está desactivado de forma predeterminada. Este ajuste tiene un unico valor, por lo que se aplica tanto al chat en la aplicacion como al widget incrustado.",
+    "enableClientToolsLabel": "Activar Cowork",
+    "enableClientToolsTooltip": "Permite que este agente trabaje junto a las personas en su navegador o en su escritorio, leyendo la página en la que están y actuando en ella con su permiso. Desactivado significa que Cowork no se puede activar para este agente. Este ajuste tiene un único valor, por lo que se aplica tanto al chat en la aplicación como al widget incrustado.",
     "inAppChatSurfaceLabel": "Chat en la aplicación",
     "embedWidgetSurfaceLabel": "Widget incrustado",
     "embedShowAttachmentLabel": "Habilitar adjuntos de archivos (widget incrustado)",
