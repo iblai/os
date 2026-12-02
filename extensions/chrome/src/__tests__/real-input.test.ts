@@ -6,6 +6,9 @@ let chromeStub: ChromeStub;
 
 beforeEach(() => {
   chromeStub = installChromeStub();
+  // These drive the debugger directly, which Chrome only allows on a tab that
+  // has been attached — the stub refuses the rest, as it does.
+  chromeStub.attachedTabs.add(7);
 });
 
 const commands = () =>

@@ -1,4 +1,4 @@
-import type { ModelMessage } from 'ai';
+import type { ModelMessage, ToolSet } from 'ai';
 import {
   buildModel,
   isMissingCredential,
@@ -111,20 +111,29 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
   };
   chrome.runtime.onMessage.addListener(onStopFromPage);
 
-  const confirm = (description: string, signal?: AbortSignal) =>
-    autoApprove
-      ? Promise.resolve(true)
-      : new Promise<boolean>((resolve) => {
-          const id = nextConfirm++;
-          const settle = (ok: boolean) => {
-            if (pending.delete(id)) resolve(ok);
-          };
-          pending.set(id, settle);
-          signal?.addEventListener('abort', () => settle(false), {
-            once: true,
-          });
-          send({ type: 'confirm', id, description });
-        });
+  /**
+   * The call being run right now. Calls are serialised, so this is accurate
+   * while one runs — and `confirm` has to read ITS Approvals setting, not
+   * whatever the port was last told: a call abandoned while stuck and resumed
+   * after an Automatic one would otherwise approve itself.
+   */
+  let runningCall: { auto: boolean } | null = null;
+
+  const confirm = (description: string, signal?: AbortSignal) => {
+    if (runningCall ? runningCall.auto : autoApprove)
+      return Promise.resolve(true);
+    // Already abandoned: a listener added after the abort never fires.
+    if (signal?.aborted) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      const id = nextConfirm++;
+      const settle = (ok: boolean) => {
+        if (pending.delete(id)) resolve(ok);
+      };
+      pending.set(id, settle);
+      signal?.addEventListener('abort', () => settle(false), { once: true });
+      send({ type: 'confirm', id, description });
+    });
+  };
 
   const run = async (
     goal: string,
@@ -509,6 +518,83 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
   const liveCalls = new Map<string, AbortController>();
 
   /**
+   * One tool set for a turn, not one per call.
+   *
+   * A fresh set starts with no snapshot, and the numbering a `read_page` left
+   * behind is what a later click resolves against — and what decides whether
+   * it needs confirming at all: `needsConfirm('click', undefined)` is false,
+   * so every risky click went through unasked. It is also why elements inside
+   * iframes could not be reached.
+   *
+   * The debugger is attached for the set's life, because the real clicks and
+   * all typing go through it, and its session is what keeps this worker alive
+   * while a confirmation waits.
+   */
+  let session: {
+    turn: string;
+    tabId: number;
+    tools: ToolSet;
+    abort: AbortController;
+    hud: Hud;
+    stopWatching: () => void;
+  } | null = null;
+
+  /**
+   * How long a turn's tool set is kept once its calls stop arriving. Long
+   * enough for the next call of the same turn — the agent is thinking, or
+   * waiting on a confirmation — and short enough that the tab does not keep
+   * Chrome's debug bar and the overlay for a turn that is over.
+   */
+  const SESSION_IDLE_MS = 90_000;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const idleRelease = () => {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => void endSession(), SESSION_IDLE_MS);
+  };
+
+  const endSession = async () => {
+    clearTimeout(idleTimer);
+    if (!session) return;
+    const ending = session;
+    session = null;
+    ending.abort.abort();
+    ending.stopWatching();
+    await ending.hud.stop();
+    await detach(ending.tabId);
+    drivenTab = null;
+  };
+
+  /** The set for this turn and tab, reusing it while both hold. */
+  const sessionFor = async (turn: string, tabId: number) => {
+    clearTimeout(idleTimer);
+    if (session && session.turn === turn && session.tabId === tabId)
+      return session;
+    await endSession();
+    await attach(tabId);
+    const abort = new AbortController();
+    const stopWatching = onDetach(tabId, () => {
+      // The user closed Chrome's bar or opened DevTools: the calls cannot act
+      // any more, and must not wait out their deadlines pretending otherwise.
+      abort.abort();
+      for (const live of liveCalls.values()) live.abort();
+    });
+    const hud = startHud(tabId);
+    drivenTab = tabId;
+    const { tools } = createBrowserTools({
+      tabId,
+      confirm,
+      log: (entry) => send({ type: 'log', text: logLine(entry), ok: entry.ok }),
+      withPicture: false,
+      real: realInput(tabId),
+      signal: abort.signal,
+      hud,
+    });
+    session = { turn, tabId, tools, abort, hud, stopWatching };
+    return session;
+  };
+
+  /**
    * One tool the platform agent called, run against the page.
    *
    * Same `createBrowserTools` context as a local run, so confirmations, the
@@ -550,21 +636,23 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         answer(false, translate('errorToolTooLate'));
         return;
       }
-      autoApprove = auto;
-      drivenTab = tabId;
       const abort = new AbortController();
       liveCalls.set(callId, abort);
       const expiry = setTimeout(() => abort.abort(), deadline - Date.now());
-      const { tools } = createBrowserTools({
-        tabId,
-        confirm,
-        log: (entry) =>
-          send({ type: 'log', text: logLine(entry), ok: entry.ok }),
-        withPicture: false,
-        real: realInput(tabId),
-        signal: abort.signal,
-        hud: undefined,
-      });
+      runningCall = { auto };
+
+      let tools: ToolSet;
+      try {
+        ({ tools } = await sessionFor(generationId, tabId));
+      } catch {
+        // Chrome refuses a second debugger on the tab, or it is gone. Without
+        // it the real clicks and all typing cannot run at all.
+        clearTimeout(expiry);
+        liveCalls.delete(callId);
+        runningCall = null;
+        answer(false, translate('errorRealClicksBusy'));
+        return;
+      }
 
       try {
         const output = await runClientTool(
@@ -583,6 +671,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
       } finally {
         clearTimeout(expiry);
         liveCalls.delete(callId);
+        runningCall = null;
       }
     }, deadline)
       .then(() => {
@@ -601,9 +690,14 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         answer(false, translate('errorToolNoAnswer'));
       })
       .finally(() => {
+        if ((queueDepth -= 1) > 0) return;
         // Nothing is queued, so nothing can still match: the only thing these
         // hold is a decision about calls that have all been answered.
-        if ((queueDepth -= 1) === 0) abandonedThrough.clear();
+        abandonedThrough.clear();
+        // The session stays: the next call of this turn resolves its element
+        // numbers against the snapshot this one left behind. A turn has no end
+        // signal, so an idle stretch is what releases the tab.
+        idleRelease();
       });
   };
 
@@ -614,13 +708,14 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
         break;
       case 'stop':
         controller?.abort();
+        void endSession();
         // Everything queued right now, whatever turn it claims — an app that
         // sends none would otherwise keep driving the page after Stop.
         stoppedThrough = nextSeq - 1;
         for (const abort of liveCalls.values()) abort.abort();
         break;
       case 'confirm':
-        pending.get(inbound.id)?.(inbound.ok);
+        pending.get(inbound.id)?.(inbound.ok === true);
         break;
       case 'tools:list':
         listTools(inbound.tabId);
@@ -652,6 +747,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
     // call that started now would click and type on a page nobody is watching.
     closed = true;
     for (const abort of liveCalls.values()) abort.abort();
+    void endSession();
     chrome.runtime.onMessage.removeListener(onStopFromPage);
     chrome.runtime.onMessage.removeListener(onRecorderStep);
     stopWatchingTabs?.();

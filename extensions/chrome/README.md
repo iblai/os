@@ -234,9 +234,9 @@ risky action, and `use-extension-client-tools.ts` raises that as the same
 in-thread approve/deny card the rest of the chat uses
 (`components/chat/code-permission-card.tsx`), answering back over the bridge.
 
-Switching Cowork **off** withdraws the tools rather than intercepting the turn:
-the agent is simply not offered them, which is the only thing that stops it
-reaching the page.
+Switching Cowork **off** withdraws the tools AND tells the extension to drop
+what it already holds: a turn's tools are fixed when it is sent, so withdrawing
+alone would only govern the next one.
 
 The worker's own agent loop (`agent.ts`, `prompt.ts`, and the `run` port
 message) is no longer reached from the panel. It is still there, and the

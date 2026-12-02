@@ -22,7 +22,7 @@ type FromApp =
   | { type: 'MENTOR:RECORD_STOP' }
   | { type: 'MENTOR:BROWSE_RUN'; goal: string; auto?: unknown }
   | { type: 'MENTOR:BROWSE_STOP' }
-  | { type: 'MENTOR:BROWSE_CONFIRM'; id: number; ok: boolean }
+  | { type: 'MENTOR:BROWSE_CONFIRM'; id: unknown; ok: unknown }
   | { type: 'MENTOR:TOOL_LIST' }
   | {
       type: 'MENTOR:TOOL_RUN';
@@ -275,7 +275,14 @@ export function startBrowseBridge(host: Element): () => void {
         port?.postMessage({ type: 'stop' });
         break;
       case 'MENTOR:BROWSE_CONFIRM':
-        port?.postMessage({ type: 'confirm', id: data.id, ok: data.ok });
+        // Checked, not relayed: this decides whether an action the user was
+        // asked about goes ahead, and it arrives from the iframe.
+        if (typeof data.id !== 'number') break;
+        port?.postMessage({
+          type: 'confirm',
+          id: data.id,
+          ok: data.ok === true,
+        });
         break;
       case 'MENTOR:TOOL_LIST':
         void listTools();
