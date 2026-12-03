@@ -537,12 +537,12 @@ describe('MentorCategories', () => {
       const categoryButton = screen.getByRole('button', { name: /Category/i });
       await user.click(categoryButton);
 
-      await waitFor(async () => {
-        const educationOption = screen.getByRole('menuitem', {
-          name: /Education/i,
-        });
-        await user.click(educationOption);
+      // Found first, clicked after: `waitFor` retries its callback, and a
+      // click inside it can land twice — which on a toggle deselects again.
+      const educationOption = await screen.findByRole('menuitem', {
+        name: /Education/i,
       });
+      await user.click(educationOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -563,12 +563,10 @@ describe('MentorCategories', () => {
       const subjectButton = screen.getByRole('button', { name: /Subject/i });
       await user.click(subjectButton);
 
-      await waitFor(async () => {
-        const mathOption = screen.getByRole('menuitem', {
-          name: /Mathematics/i,
-        });
-        await user.click(mathOption);
+      const mathOption = await screen.findByRole('menuitem', {
+        name: /Mathematics/i,
       });
+      await user.click(mathOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -615,10 +613,10 @@ describe('MentorCategories', () => {
       const typeButton = screen.getByRole('button', { name: /Type/i });
       await user.click(typeButton);
 
-      await waitFor(async () => {
-        const tutorOption = screen.getByRole('menuitem', { name: /Tutor/i });
-        await user.click(tutorOption);
+      const tutorOption = await screen.findByRole('menuitem', {
+        name: /Tutor/i,
       });
+      await user.click(tutorOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -643,12 +641,10 @@ describe('MentorCategories', () => {
       });
       await user.click(createdByButton);
 
-      await waitFor(async () => {
-        const communityOption = screen.getByRole('menuitem', {
-          name: /Community/i,
-        });
-        await user.click(communityOption);
+      const communityOption = await screen.findByRole('menuitem', {
+        name: /Community/i,
       });
+      await user.click(communityOption);
 
       expect(mockOnCreatedByChange).toHaveBeenCalledWith('community');
     });
@@ -668,12 +664,10 @@ describe('MentorCategories', () => {
       const categoryButton = screen.getByRole('button', { name: /Category/i });
       await user.click(categoryButton);
 
-      await waitFor(async () => {
-        const educationOption = screen.getByRole('menuitem', {
-          name: /Education/i,
-        });
-        await user.click(educationOption);
+      const educationOption = await screen.findByRole('menuitem', {
+        name: /Education/i,
       });
+      await user.click(educationOption);
 
       // First call should have the category
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
@@ -714,12 +708,10 @@ describe('MentorCategories', () => {
       const categoryButton = screen.getByRole('button', { name: /Category/i });
       await user.click(categoryButton);
 
-      await waitFor(async () => {
-        const educationOption = screen.getByRole('menuitem', {
-          name: /Education/i,
-        });
-        await user.click(educationOption);
+      const educationOption = await screen.findByRole('menuitem', {
+        name: /Education/i,
       });
+      await user.click(educationOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -743,12 +735,10 @@ describe('MentorCategories', () => {
       const subjectButton = screen.getByRole('button', { name: /Subject/i });
       await user.click(subjectButton);
 
-      await waitFor(async () => {
-        const mathOption = screen.getByRole('menuitem', {
-          name: /Mathematics/i,
-        });
-        await user.click(mathOption);
+      const mathOption = await screen.findByRole('menuitem', {
+        name: /Mathematics/i,
       });
+      await user.click(mathOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -847,12 +837,10 @@ describe('MentorCategories', () => {
       const categoryButton = screen.getByRole('button', { name: /Category/i });
       await user.click(categoryButton);
 
-      await waitFor(async () => {
-        const educationOption = screen.getByRole('menuitem', {
-          name: /Education/i,
-        });
-        await user.click(educationOption);
+      const educationOption = await screen.findByRole('menuitem', {
+        name: /Education/i,
       });
+      await user.click(educationOption);
 
       // Verify that the filter change callback was called with the selected category
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
@@ -927,12 +915,10 @@ describe('MentorCategories', () => {
       const categoryButton = screen.getByRole('button', { name: /Category/i });
       await user.click(categoryButton);
 
-      await waitFor(async () => {
-        const educationOption = screen.getByRole('menuitem', {
-          name: /Education/i,
-        });
-        await user.click(educationOption);
+      const educationOption = await screen.findByRole('menuitem', {
+        name: /Education/i,
       });
+      await user.click(educationOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -953,12 +939,10 @@ describe('MentorCategories', () => {
       const subjectButton = screen.getByRole('button', { name: /Subject/i });
       await user.click(subjectButton);
 
-      await waitFor(async () => {
-        const mathOption = screen.getByRole('menuitem', {
-          name: /Mathematics/i,
-        });
-        await user.click(mathOption);
+      const mathOption = await screen.findByRole('menuitem', {
+        name: /Mathematics/i,
       });
+      await user.click(mathOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -979,10 +963,10 @@ describe('MentorCategories', () => {
       const typeButton = screen.getByRole('button', { name: /Type/i });
       await user.click(typeButton);
 
-      await waitFor(async () => {
-        const tutorOption = screen.getByRole('menuitem', { name: /Tutor/i });
-        await user.click(tutorOption);
+      const tutorOption = await screen.findByRole('menuitem', {
+        name: /Tutor/i,
       });
+      await user.click(tutorOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1097,12 +1081,10 @@ describe('MentorCategories', () => {
       });
       await user.click(createdByButton);
 
-      await waitFor(async () => {
-        const orgOption = screen.getByRole('menuitem', {
-          name: /My Organization/i,
-        });
-        await user.click(orgOption);
+      const orgOption = await screen.findByRole('menuitem', {
+        name: /My Organization/i,
       });
+      await user.click(orgOption);
 
       expect(mockOnCreatedByChange).toHaveBeenCalledWith('my-organization');
     });
