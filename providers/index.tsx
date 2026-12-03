@@ -1,5 +1,7 @@
 'use client';
 
+// First, for its side effect: it must run before this file's listeners exist.
+import '@/lib/html-preview-frame';
 import {
   useParams,
   usePathname,
