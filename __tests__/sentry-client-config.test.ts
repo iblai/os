@@ -53,4 +53,121 @@ describe('sentry.client.config', () => {
       mutationBreadcrumbLimit: 500,
     });
   });
+
+  // A shared file's link opens the file for anyone who holds it
+  // (iblai/iblai-platform#3000), so its signature must never reach Sentry.
+  describe('signed file links', () => {
+    const STORAGE_LINK =
+      'https://media-bucket.s3.amazonaws.com/artifacts/binary/report.pdf' +
+      '?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA%2Fs3&X-Amz-Signature=abc123';
+    const STORAGE_FILE =
+      'https://media-bucket.s3.amazonaws.com/artifacts/binary/report.pdf';
+    const DM_LINK =
+      'https://api.example.com/media/artifacts/binary/report.pdf?sig=1795000000%3AaBcD';
+    const DM_FILE = 'https://api.example.com/media/artifacts/binary/report.pdf';
+    const API_URL =
+      'https://api.example.com/api/ai-mentor/orgs/acme/sessions/?page=2';
+
+    const loadConfig = async () => {
+      await import('../sentry.client.config');
+      return init.mock.calls[0][0];
+    };
+
+    it('drops the signature from the address of a request breadcrumb', async () => {
+      const { beforeBreadcrumb } = await loadConfig();
+      const fetchData = { method: 'GET', url: DM_LINK };
+
+      const breadcrumb = beforeBreadcrumb({
+        category: 'fetch',
+        type: 'http',
+        data: fetchData,
+      });
+
+      expect(breadcrumb).toEqual({
+        category: 'fetch',
+        type: 'http',
+        data: { method: 'GET', url: DM_FILE },
+      });
+      // Sentry hands the same object to its other handlers.
+      expect(fetchData.url).toBe(DM_LINK);
+      expect(
+        beforeBreadcrumb({ category: 'xhr', data: { url: STORAGE_LINK } }).data
+          .url,
+      ).toBe(STORAGE_FILE);
+    });
+
+    it('leaves every other breadcrumb as it is', async () => {
+      const { beforeBreadcrumb } = await loadConfig();
+      const request = { category: 'fetch', data: { url: API_URL } };
+      const click = { category: 'ui.click', message: 'button' };
+
+      expect(beforeBreadcrumb(request)).toEqual(request);
+      expect(beforeBreadcrumb(click)).toBe(click);
+    });
+
+    it('drops the signature from the request and resource spans of a trace', async () => {
+      const { beforeSendSpan } = await loadConfig();
+
+      const resource = beforeSendSpan({
+        op: 'resource.iframe',
+        description: STORAGE_LINK,
+        data: { 'url.full': STORAGE_LINK, 'server.address': 'media-bucket' },
+      });
+      expect(resource).toEqual({
+        op: 'resource.iframe',
+        description: STORAGE_FILE,
+        data: { 'url.full': STORAGE_FILE, 'server.address': 'media-bucket' },
+      });
+
+      const request = beforeSendSpan({
+        op: 'http.client',
+        description: `GET ${DM_FILE}`,
+        data: {
+          'http.url': DM_LINK,
+          'url.full': DM_LINK,
+          'http.query': '?sig=1795000000%3AaBcD',
+        },
+      });
+      expect(request.data).toEqual({
+        'http.url': DM_FILE,
+        'url.full': DM_FILE,
+        'http.query': '',
+      });
+
+      const other = {
+        op: 'http.client',
+        description: `GET ${API_URL}`,
+        data: { 'http.url': API_URL, 'http.query': '?page=2' },
+      };
+      expect(beforeSendSpan(other)).toEqual(other);
+    });
+
+    it("drops the signature from the replay's list of what the page loaded", async () => {
+      await loadConfig();
+      const { beforeAddRecordingEvent } = replayIntegration.mock
+        .calls[0][0] as {
+        beforeAddRecordingEvent: (event: unknown) => unknown;
+      };
+      const loaded = (description: string) => ({
+        type: 5,
+        timestamp: 1,
+        data: {
+          tag: 'performanceSpan',
+          payload: { op: 'resource.iframe', description, data: { size: 9 } },
+        },
+      });
+
+      expect(beforeAddRecordingEvent(loaded(STORAGE_LINK))).toEqual(
+        loaded(STORAGE_FILE),
+      );
+      expect(beforeAddRecordingEvent(loaded(API_URL))).toEqual(loaded(API_URL));
+
+      const breadcrumb = {
+        type: 5,
+        timestamp: 1,
+        data: { tag: 'breadcrumb', payload: { category: 'ui.click' } },
+      };
+      expect(beforeAddRecordingEvent(breadcrumb)).toBe(breadcrumb);
+    });
+  });
 });
