@@ -116,4 +116,4 @@ public/markdown-gallery.html
 .claude/worktrees/
 
 # Scratch files some tools drop in the repo root; a `git add -A` picks them up.
-_tmp_*
+/_tmp_*

@@ -19,6 +19,9 @@ describe('outDirRefusal', () => {
     ['a subdirectory', '/work/app/dist', '/work/app'],
     ['a sibling', '/work/other', '/work/app'],
     ['an unrelated tree', '/tmp/build', '/work/app'],
+    // Separate roots: path.relative returns an absolute path, which read as
+    // "contains you" and refused a perfectly good directory.
+    ['another root', 'D:\\builds\\acme', 'C:\\work\\panel'],
   ])('allows %s', (_what, outDir, cwd) => {
     expect(outDirRefusal(outDir, cwd)).toBeNull();
   });

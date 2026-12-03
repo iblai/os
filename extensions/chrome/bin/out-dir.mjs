@@ -1,4 +1,4 @@
-import { relative, sep } from 'node:path';
+import { isAbsolute, relative, sep } from 'node:path';
 
 /**
  * Why `--out <dir>` cannot be used, or null when it can.
@@ -17,8 +17,11 @@ import { relative, sep } from 'node:path';
 export function outDirRefusal(outDir, cwd) {
   const toHere = relative(outDir, cwd);
   // By segment, not by prefix: a cwd inside a directory named `..staging`
-  // starts with ".." without being outside anything.
-  const outside = toHere === '..' || toHere.startsWith(`..${sep}`);
+  // starts with ".." without being outside anything. An absolute result means
+  // separate roots (another Windows drive, a UNC share), which is as outside
+  // as it gets — the `.`, `..` and `/` cases this guards always stay relative.
+  const outside =
+    toHere === '..' || toHere.startsWith(`..${sep}`) || isAbsolute(toHere);
   if (outside) return null;
   return (
     `resolves to ${outDir}, which contains the directory you are in. ` +
