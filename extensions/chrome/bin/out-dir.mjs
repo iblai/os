@@ -39,3 +39,19 @@ export function outDirRefusal(outDir, cwd, path = nodePath) {
     'Give it a subdirectory of its own.'
   );
 }
+
+/**
+ * Why `--zip <file>` cannot be used, or null when it can.
+ *
+ * A zip target is replaced, so a directory there must be refused rather than
+ * removed: deleting it turns a loud EISDIR into a silent erase of whatever
+ * the caller named, which is the same mistake `--out` made.
+ *
+ * @param {string} target resolved zip path
+ * @param {boolean} isDirectory whether something is already there, as a directory
+ * @returns {string | null}
+ */
+export function zipRefusal(target, isDirectory) {
+  if (!isDirectory) return null;
+  return `resolves to ${target}, which is a directory. Name a file to write.`;
+}

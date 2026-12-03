@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { outDirRefusal } from '../out-dir.mjs';
+import { outDirRefusal, zipRefusal } from '../out-dir.mjs';
 
 // Tested as a function, never by running the CLI: `--clean` deletes the
 // directory, so a test that drove the real build would delete the caller's
@@ -59,5 +59,18 @@ describe('outDirRefusal, on win32', () => {
     expect(
       outDirRefusal('C:\\work', 'C:\\work\\panel', path.win32),
     ).not.toBeNull();
+  });
+});
+
+// A zip target is replaced, so a directory there is refused rather than
+// removed: deleting it turns a loud EISDIR into a silent erase of whatever the
+// caller named — the mistake `--out` made, reintroduced by "fixing" the crash.
+describe('zipRefusal', () => {
+  it('refuses a directory', () => {
+    expect(zipRefusal('/work/builds', true)).toContain('is a directory');
+  });
+
+  it('allows a file, or a path with nothing there', () => {
+    expect(zipRefusal('/work/acme.zip', false)).toBeNull();
   });
 });

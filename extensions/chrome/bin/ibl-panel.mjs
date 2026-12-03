@@ -14,10 +14,10 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, rmSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { outDirRefusal } from './out-dir.mjs';
+import { outDirRefusal, zipRefusal } from './out-dir.mjs';
 
 const PANEL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -112,9 +112,17 @@ async function viteBuild(config) {
  */
 function zip(outDir, zipFile) {
   const target = resolve(process.cwd(), zipFile);
-  // recursive, because `--zip ./builds` onto an existing directory would
-  // otherwise throw EISDIR as a stack, after a build that succeeded.
-  rmSync(target, { force: true, recursive: true });
+  const refusal = zipRefusal(
+    target,
+    statSync(target, {
+      throwIfNoEntry: false,
+    })?.isDirectory() === true,
+  );
+  if (refusal) {
+    console.error(`--zip ${JSON.stringify(zipFile)} ${refusal}`);
+    process.exit(2);
+  }
+  rmSync(target, { force: true });
   const { status, error } = spawnSync('zip', ['-r', target, '.'], {
     cwd: outDir,
     stdio: 'inherit',
