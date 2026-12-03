@@ -155,6 +155,10 @@ test.describe('Journey 63: Mentor Evaluation Tab', () => {
     'E2E eval duplicate-name question',
   );
   const QA_ANSWER = 'E2E expected answer.';
+  const EDITED_QA_QUESTION = EvaluationTab.uniqueName(
+    'E2E eval edited question',
+  );
+  const EDITED_QA_ANSWER = 'E2E edited answer.';
 
   test.beforeAll(async ({ browser }, testInfo) => {
     // Mentor creation waits out its own category-list load (with a
@@ -531,6 +535,55 @@ test.describe('Journey 63: Mentor Evaluation Tab', () => {
     await evaluation.searchBenchmarks(BENCHMARK_NAME);
     await evaluation.expectBenchmarkListed(BENCHMARK_NAME);
 
+    await evaluation.closeManageBenchmarksDialog();
+    await editMentorPage.close();
+  });
+
+  // EVAL-25: The pencil before a Q&A pair's bin opens Edit Q&A on that pair;
+  // admin changes its question and answer, Save, and the table shows the new
+  // text in place of the old with the count unchanged. It edits the pair
+  // EVAL-04 added, which no later checkpoint reads.
+  test('admin edits a Q&A pair from its pencil and the Q&A dialog shows the new question and answer', async ({
+    editMentorPage,
+  }) => {
+    test.skip(!benchmarkReady, 'Benchmark was not created in EVAL-03');
+    const { evaluation } = editMentorPage;
+
+    await evaluation.openManageBenchmarksDialog();
+    await evaluation.searchBenchmarks(BENCHMARK_NAME);
+    const items = await evaluation.openBenchmarkItems(BENCHMARK_NAME);
+    await evaluation.expectQaItemListed(ADDED_QA_QUESTION);
+
+    const edit = await evaluation.openEditQaItemDialog(ADDED_QA_QUESTION);
+    const labels = EvaluationTab.LABELS.editItemDialog;
+    await expect(
+      edit.getByLabel(labels.questionLabel, { exact: true }),
+    ).toHaveValue(ADDED_QA_QUESTION);
+    await expect(
+      edit.getByLabel(labels.answerLabel, { exact: true }),
+    ).toHaveValue(QA_ANSWER);
+    await expect(
+      edit.getByRole('button', { name: labels.save, exact: true }),
+    ).toBeDisabled();
+    await edit
+      .getByRole('button', { name: labels.cancel, exact: true })
+      .click();
+    await expect(edit).toBeHidden();
+
+    await evaluation.editQaItem(ADDED_QA_QUESTION, {
+      question: EDITED_QA_QUESTION,
+      answer: EDITED_QA_ANSWER,
+    });
+    await evaluation.expectQaItemListed(EDITED_QA_QUESTION);
+    await expect(
+      items.getByRole('row').filter({ hasText: EDITED_QA_QUESTION }),
+    ).toContainText(EDITED_QA_ANSWER);
+    await expect(
+      items.getByText(ADDED_QA_QUESTION, { exact: true }),
+    ).toHaveCount(0);
+    await expect(items.getByText('2 Q&A pairs', { exact: true })).toBeVisible();
+
+    await evaluation.closeBenchmarkItemsDialog();
     await evaluation.closeManageBenchmarksDialog();
     await editMentorPage.close();
   });
