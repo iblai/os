@@ -18,7 +18,7 @@ export const BROWSE_READY = 'MENTOR:BROWSE_READY';
  * the first render — which the SDK's Cowork pill needs: it reads this once, when
  * it mounts. An extension from before that flag still gets the handshake: it
  * answers `MENTOR:BROWSE_HELLO` with `MENTOR:BROWSE_READY`
- * (`extensions/chrome/src/browse-bridge.ts`), after mount. Either way a true
+ * (@iblai/chrome-panel's `src/browse-bridge.ts`), after mount. Either way a true
  * means the Browse pill has somewhere to send a goal, not merely that we are in
  * some iframe.
  */

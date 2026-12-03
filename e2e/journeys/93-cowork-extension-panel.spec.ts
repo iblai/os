@@ -13,11 +13,11 @@ import { openLauncher } from '../utils/embed-harness-client';
  * `postMessage`, so the harness's `/agent-ai` page (second origin, journey 89)
  * stands in for it: opened with that attribute, with an init script that
  * records every frame it is sent and can post worker frames back into the
- * iframe exactly as `extensions/chrome/src/browse-bridge.ts` does. It still
+ * iframe exactly as @iblai/chrome-panel's `src/browse-bridge.ts` does. It still
  * answers a `MENTOR:BROWSE_HELLO` — the handshake an extension older than the
  * flag uses — and cw-01 checks that a flagged app never sends one. The
  * worker's own behaviour (snapshots, real clicks, the picture, the cap) is
- * unit-tested under `extensions/chrome/src/__tests__`.
+ * unit-tested in @iblai/chrome-panel, in iblai-web-frontend.
  *
  * A panel turn is an ordinary mentor turn (iblai-platform#2986): the worker's
  * tools are published to the platform agent as that turn's `client_tools` and

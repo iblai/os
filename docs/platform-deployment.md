@@ -155,7 +155,7 @@ Self-hoster checklist:
 
 ## 8. Chrome extension (side panel)
 
-Point the panel at your web app with `VITE_MENTOR_URL` in `extensions/chrome/.env.local` (copy `extensions/chrome/.env.example`; unset it and the build uses `https://os.ibl.ai`). The build writes that host's origin into the manifest's `frame-src`/`child-src` for you. If your platform's streaming host is not under `*.iblai.app` / `*.ibl.ai`, add it to the manifest's `connect-src` by hand. The panel is built with `pnpm ext:build` into `extensions/chrome/dist` (load that directory unpacked). Bump `extensions/chrome/public/manifest.json`'s `version` and the `release-chrome-extension.yml` workflow installs, builds, zips `dist/` and publishes to the Chrome Web Store (needs the `CHROME_*` repo secrets configured — see the workflow header).
+The panel ships as `@iblai/chrome-panel`, pinned in `package.json`; its source lives in iblai-web-frontend, not here. `pnpm ext:build` builds the ibl.ai panel into `panel-dist/` (load that directory unpacked), pointed at `https://os.ibl.ai`. To point one at your own deployment, write a profile JSON — `mentorUrl`, and `platformDomain`, `authUrl`, `lmsUrl`, `name` as needed — and build with it: `pnpm exec ibl-panel build --profile ./my-app.json --out panel-dist`. The build writes that profile's hosts into the manifest's CSP and `host_permissions`, so your streaming host does not need adding by hand. The profile's fields are documented in the package's `brands/README.md`, and `docs/client-chrome-extension.md` says what a client has to supply. Bump the `@iblai/chrome-panel` devDependency and the `release-chrome-extension.yml` workflow installs, builds, zips `panel-dist/` and publishes to the Chrome Web Store (needs the `CHROME_*` repo secrets configured — see the workflow header).
 
 ---
 
@@ -169,6 +169,6 @@ Point the panel at your web app with `VITE_MENTOR_URL` in `extensions/chrome/.en
 | **Linux**      | `TAURI_DEV_URL`                                  | `cargo tauri build`               | ⚠️ Build from source only         |
 | **iOS**        | `TAURI_DEV_URL` + Team ID                        | `make tauri-ios-build`            | ⚠️ Manual Xcode → App Store       |
 | **Android**    | `TAURI_DEV_URL` + keystore                       | `make tauri-android-build[-aab]`  | ⚠️ Manual → Play Console          |
-| **Chrome ext** | `VITE_MENTOR_URL` (build-time `.env.local`)      | `pnpm ext:build` + manifest bump  | ⚠️ CI (needs `CHROME_*` secrets)  |
+| **Chrome ext** | profile JSON (none = ibl.ai)                     | `pnpm ext:build` + pin bump       | ⚠️ CI (needs `CHROME_*` secrets)  |
 
 **One-line rule:** deploy the web app at your domain, then rebuild each native shell with `TAURI_DEV_URL=https://your-domain` and your own signing credentials.

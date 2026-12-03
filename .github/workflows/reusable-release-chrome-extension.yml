@@ -1,15 +1,16 @@
 name: Reusable — Release Chrome Extension
 
-# Builds one deployment of the side-panel extension (extensions/chrome/) and
-# publishes it to the Chrome Web Store.
+# Builds one deployment of the side-panel extension and publishes it to the
+# Chrome Web Store. The panel comes from @iblai/chrome-panel, pinned in this
+# repo's package.json.
 #
 # One workflow for every deployment, parameterized by `brand`: ibl.ai's own
-# release calls it with no brand, a client's with their profile key
-# (extensions/chrome/brands/<key>.json). A second copy of these steps per client
-# would be a second build to keep in step, and the one that is not exercised
-# daily is the one that breaks — so adding a client is a caller job, never a
-# fork of this file. See extensions/chrome/brands/README.md for the profile and
-# docs/client-chrome-extension.md for what a client has to supply.
+# release calls it with no brand, a client's with the path to their profile
+# JSON. A second copy of these steps per client would be a second build to keep
+# in step, and the one that is not exercised daily is the one that breaks — so
+# adding a client is a caller job, never a fork of this file. The profile's
+# fields are documented in the package (brands/README.md) and
+# docs/client-chrome-extension.md says what a client has to supply.
 #
 # The caller passes the four Chrome Web Store credentials for the account that
 # owns THAT listing. They are per-deployment: a client's listing lives in their
@@ -25,7 +26,7 @@ on:
   workflow_call:
     inputs:
       brand:
-        description: 'Deployment profile key (extensions/chrome/brands/<key>.json). Empty for the ibl.ai build.'
+        description: 'Path to the deployment profile JSON. Empty for the ibl.ai build.'
         type: string
         default: ''
       publish:
@@ -33,7 +34,7 @@ on:
         type: boolean
         default: true
       require_version_bump:
-        description: 'Only publish when extensions/chrome/public/manifest.json version changed in this push. Chrome rejects re-uploading an existing version.'
+        description: 'Only publish when the pinned @iblai/chrome-panel version changed in this push. Chrome rejects re-uploading an existing version.'
         type: boolean
         default: true
       artifact_name:
@@ -82,43 +83,43 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # Every deployment ships the same manifest version: the template is shared
-      # and a brand only replaces hosts, strings and icons. A listing's own
-      # version still has to increase, which a repo-wide bump satisfies for all
-      # of them at once.
+      # Every deployment ships the same version: the panel is one package and a
+      # brand only replaces hosts, strings and icons. A listing's own version
+      # still has to increase, which bumping the pin satisfies for all of them
+      # at once.
       - name: Resolve version and whether it changed
         id: version
         run: |
-          VERSION=$(node -p "require('./extensions/chrome/public/manifest.json').version")
+          VERSION=$(node -p "require('./package.json').devDependencies['@iblai/chrome-panel']")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if [ "${{ inputs.require_version_bump }}" != "true" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "Building v$VERSION (version bump not required)."
             exit 0
           fi
-          PREV=$(git show HEAD~1:extensions/chrome/public/manifest.json 2>/dev/null \
-            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{process.stdout.write(String(JSON.parse(s).version))}catch{process.stdout.write('')}})")
+          PREV=$(git show HEAD~1:package.json 2>/dev/null \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{process.stdout.write(String(JSON.parse(s).devDependencies['@iblai/chrome-panel'] ?? ''))}catch{process.stdout.write('')}})")
           if [ "$VERSION" != "$PREV" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "Version bumped ${PREV:-<none>} -> $VERSION — will publish."
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::manifest version unchanged ($VERSION) — nothing to publish. Bump extensions/chrome/public/manifest.json/version to release."
+            echo "::notice::pinned panel version unchanged ($VERSION) — nothing to publish. Bump the @iblai/chrome-panel devDependency to release."
           fi
 
       - name: Install dependencies
         if: steps.version.outputs.changed == 'true'
         run: pnpm install --frozen-lockfile
 
-      # The same command a client runs on their own machine. A profile build
-      # ignores .env.local, so there is nothing about a dev setup to leak; CI
-      # has none either way.
+      # The same command a client runs on their own machine, from the same
+      # published package. A profile build is determined only by its file, so
+      # there is nothing about a dev setup to leak; CI has none either way.
       - name: Build and package
         if: steps.version.outputs.changed == 'true'
         run: |
-          node extensions/chrome/bin/ibl-panel.mjs build \
+          pnpm exec ibl-panel build \
             --profile "${{ inputs.brand }}" \
-            --out "extensions/chrome/dist-release" \
+            --out "panel-dist-release" \
             --zip "$GITHUB_WORKSPACE/${{ inputs.artifact_name }}.zip" \
             --clean
           echo "Packaged contents:" && unzip -l "$GITHUB_WORKSPACE/${{ inputs.artifact_name }}.zip"

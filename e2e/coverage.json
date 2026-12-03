@@ -6826,8 +6826,7 @@
       "name": "agent-ai Launcher Chat Download",
       "spec": "89-agent-ai-launcher-chat-download.spec.ts",
       "sourceFiles": [
-        "extensions/chrome/public/vendor/agent-ai.umd.js",
-        "extensions/chrome/public/manifest.json",
+        "e2e/fixtures/agent-ai.umd.js",
         "e2e/utils/embed-harness-server.mjs",
         "e2e/utils/embed-harness-client.ts"
       ],

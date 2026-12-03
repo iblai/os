@@ -9,6 +9,7 @@ out/
 
 # build outputs
 dist/
+panel-dist*/
 build/
 *.tsbuildinfo
 
