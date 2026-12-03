@@ -17,7 +17,6 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'vite';
 import { outDirRefusal } from './out-dir.mjs';
 
 const PANEL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -94,6 +93,9 @@ function parse(argv) {
  */
 /** @param {string} config */
 async function viteBuild(config) {
+  // Imported here, not at the top: vite's graph costs seconds to load, and
+  // `--help` or a bad argument should not pay for a build that never runs.
+  const { build } = await import('vite');
   try {
     await build({ configFile: resolve(PANEL_DIR, config) });
   } catch (err) {
