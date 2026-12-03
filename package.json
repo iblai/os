@@ -16,7 +16,7 @@
     "lint": "next lint --fix && pnpm typecheck",
     "lint:check": "next lint && pnpm typecheck",
     "typecheck": "tsc --noEmit && tsc -p extensions/chrome/tsconfig.json",
-    "ext:build": "node extensions/chrome/bin/ibl-panel.mjs build --out extensions/chrome/dist",
+    "ext:build": "vite build --config extensions/chrome/vite.config.ts && vite build --config extensions/chrome/vite.worker.config.ts",
     "ext:watch": "vite build --watch --config extensions/chrome/vite.config.ts",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
