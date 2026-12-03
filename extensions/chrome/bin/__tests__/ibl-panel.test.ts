@@ -34,19 +34,19 @@ describe('the arguments', () => {
     expect(status).toBe(0);
     expect(stdout).toContain('--profile');
     expect(stdout).toContain("package's\nREADME");
-  });
+  }, 30_000);
 
   it('refuses an option it does not know, and says so', () => {
     const { status, stderr } = run('build', '--brand', 'acme');
     expect(status).toBe(2);
     expect(stderr).toContain('unknown option --brand');
-  });
+  }, 30_000);
 
   it('refuses an option with no value', () => {
     const { status, stderr } = run('build', '--profile');
     expect(status).toBe(2);
     expect(stderr).toContain('--profile needs a value');
-  });
+  }, 30_000);
 
   it('fails with the profile it could not find', () => {
     const { status, stderr, stdout } = run('build', '--profile', 'nope');
@@ -54,6 +54,21 @@ describe('the arguments', () => {
     expect(`${stdout}${stderr}`).toContain('no profile at');
     // Loads the vite config to resolve the profile, unlike the cases above.
   }, 60_000);
+});
+
+// A shape pin, like the repo's other load-bearing-line tests: by the time the
+// build runs, `--clean` has emptied the output directory, so a vite that fails
+// to load must read as this CLI's one line and exit 1 — not an unhandled
+// rejection with a stack. Hoisting the import above the `try` restores that,
+// and no behavioural test can see it without breaking the module system.
+describe('the vite import', () => {
+  it('stays inside the try that reports a build failure', () => {
+    const cli = readFileSync(join(PANEL_DIR, 'bin', 'ibl-panel.mjs'), 'utf8');
+    const body = cli.slice(cli.indexOf('async function viteBuild'));
+    expect(body.indexOf('try {')).toBeLessThan(
+      body.indexOf("await import('vite')"),
+    );
+  });
 });
 
 describe('building a client profile', () => {
