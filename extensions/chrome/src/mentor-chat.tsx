@@ -109,6 +109,7 @@ export function MentorChat({ onSignOut, who }: MentorChatProps) {
         authrelyonhost=""
         hostownschooser=""
         showuserprofile=""
+        allowmentorselection=""
         extraparams="client=chrome-extension"
         enablecowork=""
       />
