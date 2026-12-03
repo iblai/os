@@ -1,28 +1,60 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { outDirRefusal } from '../out-dir.mjs';
 
 // Tested as a function, never by running the CLI: `--clean` deletes the
 // directory, so a test that drove the real build would delete the caller's
 // tree the moment the guard regressed instead of reporting it.
-describe('outDirRefusal', () => {
+describe('outDirRefusal, on posix', () => {
   it.each([
     ['the caller itself', '/work/app', '/work/app'],
     ['a parent', '/work', '/work/app'],
     ['the filesystem root', '/', '/work/app'],
   ])('refuses %s', (_what, outDir, cwd) => {
-    expect(outDirRefusal(outDir, cwd)).toContain(
-      'contains the directory you are in',
-    );
+    expect(outDirRefusal(outDir, cwd, path.posix)).not.toBeNull();
   });
 
   it.each([
     ['a subdirectory', '/work/app/dist', '/work/app'],
     ['a sibling', '/work/other', '/work/app'],
     ['an unrelated tree', '/tmp/build', '/work/app'],
-    // Separate roots: path.relative returns an absolute path, which read as
-    // "contains you" and refused a perfectly good directory.
-    ['another root', 'D:\\builds\\acme', 'C:\\work\\panel'],
+    // ".." by prefix, not by segment — this directory is not outside anything.
+    ['a directory named ..staging', '/work/..staging/out', '/work/..staging'],
   ])('allows %s', (_what, outDir, cwd) => {
-    expect(outDirRefusal(outDir, cwd)).toBeNull();
+    expect(outDirRefusal(outDir, cwd, path.posix)).toBeNull();
+  });
+});
+
+// The win32 flavour explicitly: a POSIX runner would otherwise treat these as
+// plain relative filenames and never exercise the rules they exist for.
+describe('outDirRefusal, on win32', () => {
+  it('refuses another drive’s root, which relative() calls outside', () => {
+    expect(path.win32.relative('D:\\', 'C:\\work\\panel')).toBe(
+      'C:\\work\\panel',
+    );
+    expect(outDirRefusal('D:\\', 'C:\\work\\panel', path.win32)).toContain(
+      'filesystem root',
+    );
+  });
+
+  it('refuses a UNC share root', () => {
+    expect(
+      outDirRefusal('\\\\server\\share\\', 'C:\\work', path.win32),
+    ).not.toBeNull();
+  });
+
+  it('allows a real directory on another drive', () => {
+    expect(
+      outDirRefusal('D:\\builds\\acme', 'C:\\work\\panel', path.win32),
+    ).toBeNull();
+  });
+
+  it('still refuses the caller and its parent', () => {
+    expect(
+      outDirRefusal('C:\\work\\panel', 'C:\\work\\panel', path.win32),
+    ).not.toBeNull();
+    expect(
+      outDirRefusal('C:\\work', 'C:\\work\\panel', path.win32),
+    ).not.toBeNull();
   });
 });
