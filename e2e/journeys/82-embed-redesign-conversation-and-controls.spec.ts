@@ -670,7 +670,21 @@ test.describe('Journey 82: Embed Mode Redesign — Conversation & Controls', () 
       // Mid-conversation the SDK asks first; on an empty chat it starts an
       // Incognito chat straight away. Cancel a confirm to keep state.
       const confirmDialog = iframe.getByTestId('chat-privacy-confirm-dialog');
-      if (await confirmDialog.isVisible().catch(() => false)) {
+      let outcome: 'pending' | 'confirm' | 'started' = 'pending';
+      await expect
+        .poll(
+          async () => {
+            if (await confirmDialog.isVisible()) outcome = 'confirm';
+            else if (
+              (await incognitoItem.getAttribute('aria-checked')) === 'true'
+            )
+              outcome = 'started';
+            return outcome;
+          },
+          { timeout: 10_000 },
+        )
+        .not.toBe('pending');
+      if (outcome === 'confirm') {
         await iframe.getByTestId('chat-privacy-confirm-cancel').click();
       } else {
         await expect(incognitoItem).toHaveAttribute('aria-checked', 'true', {
