@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/iblai/os/compare/v1.1.2...v1.2.0) (2026-12-03)
+
+### Features
+
+* **canvas:** open shared files from their link, run html pages safely and show code files as files ([a4cb63f](https://github.com/iblai/os/commit/a4cb63f7102895b4082b84bde5e6102fb12a10b5)), closes [iblai/iblai-platform#3000](https://github.com/iblai/iblai-platform/issues/3000)
+
+### Tests
+
+* **e2e:** make the virtual machine file journey reliable and number it 111 ([a33fd1b](https://github.com/iblai/os/commit/a33fd1bf7a27821b00016e6d61f2d8b7886d0d76))
+
+### CI
+
+* approving a pull request in GitHub sends the Duo push ([15b510d](https://github.com/iblai/os/commit/15b510dc427d51e9ccb54e066a215f0bc6959221))
+
 ## [1.1.2](https://github.com/iblai/os/compare/v1.1.1...v1.1.2) (2026-12-02)
 
 ### Chores
