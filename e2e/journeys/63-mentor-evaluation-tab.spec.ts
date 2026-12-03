@@ -119,11 +119,11 @@ async function navigateToMentorAppWithRetry(
  * says so where it happens.
  *
  * ── SDK release ────────────────────────────────────────────────────────
- * The whole journey, not only the pending checkpoints, needs the
- * `@iblai/iblai-js` release that carries the evals changes (the first after
- * 2.73.1): the page object imports helpers and labels that release adds.
- * This file, the page object and the coverage docs land in the same commit
- * as that version bump, never before it.
+ * The whole journey, not only the pending checkpoints, needs
+ * `@iblai/iblai-js` 3.9.0 or later: the page object imports helpers and
+ * labels up to that release (Edit Q&A's are the newest). A helper the journey
+ * starts using lands in the same change as the version bump that adds it,
+ * never before it.
  */
 
 test.describe.configure({ mode: 'serial' });

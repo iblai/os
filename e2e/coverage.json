@@ -4730,7 +4730,7 @@
         },
         {
           "id": "eval-25",
-          "description": "The pencil before a Q&A pair's bin (Manage Benchmarks -> View Q&A) opens Edit Q&A on that pair with its question and answer filled in and Save disabled; Cancel closes it; admin then changes both and saves, and the table shows the new question with its new answer in place of the old one, still \"2 Q&A pairs\"",
+          "description": "The pencil on a Q&A pair's row (Manage Benchmarks -> View Q&A) opens Edit Q&A on that pair with its question and answer filled in and Save disabled; Cancel closes it; admin then changes both and saves, and the table shows the new question with its new answer in place of the old one, still \"2 Q&A pairs\"",
           "status": "pending",
           "note": "In @iblai/iblai-js 3.9.0, which the app now uses; flip to covered once journey 63 runs green."
         }
