@@ -233,6 +233,43 @@ describe('ProductTour', () => {
     );
   });
 
+  it('waits for the chat box so the tour opens on it', async () => {
+    steps.filter.mockReturnValueOnce([steps.all[1]]);
+    render(<ProductTour />);
+
+    await advance(TOUR_START_DELAY_MS);
+    expect(steps.build).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('tour-runner')).not.toBeInTheDocument();
+
+    await advance(TOUR_START_RETRY_MS);
+    expect(steps.build).toHaveBeenCalledTimes(2);
+
+    vi.useRealTimers();
+    expect(await screen.findByTestId('tour-runner')).toHaveAttribute(
+      'data-steps',
+      'prompt-input,profile',
+    );
+  });
+
+  it('starts with the steps on the page when the chat box never mounts', async () => {
+    steps.filter.mockReturnValue([steps.all[1]]);
+    render(<ProductTour />);
+
+    await advance(TOUR_START_DELAY_MS);
+    await advance(TOUR_START_RETRY_MS * (TOUR_START_MAX_ATTEMPTS - 2));
+    expect(steps.build).toHaveBeenCalledTimes(TOUR_START_MAX_ATTEMPTS - 1);
+    expect(screen.queryByTestId('tour-runner')).not.toBeInTheDocument();
+
+    await advance(TOUR_START_RETRY_MS);
+    expect(steps.build).toHaveBeenCalledTimes(TOUR_START_MAX_ATTEMPTS);
+
+    vi.useRealTimers();
+    expect(await screen.findByTestId('tour-runner')).toHaveAttribute(
+      'data-steps',
+      'profile',
+    );
+  });
+
   it('gives up after the retry budget when nothing mounts', async () => {
     steps.filter.mockReturnValue([]);
     render(<ProductTour />);
