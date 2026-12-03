@@ -194,6 +194,21 @@ describe('a client who owns the whole platform', () => {
     ]);
   });
 
+  // Chrome refuses to load an extension whose host permission carries a port,
+  // and a port is exactly what a CSP source may need.
+  it('drops a port from the host permissions it derives', () => {
+    const brand = resolveBrand({
+      ...OWN_PLATFORM,
+      connectSrc: ['https://*.acme.com:8443', 'https://*.acme.com'],
+    });
+    expect(hostPermissionsFor(brand)).toEqual([
+      'https://*.acme.com/*',
+      'http://*/*',
+      'https://*/*',
+    ]);
+    expect(cspFor(brand)).toContain('https://*.acme.com:8443');
+  });
+
   it('takes an explicit connectSrc over the derived one', () => {
     const brand = resolveBrand({
       ...OWN_PLATFORM,

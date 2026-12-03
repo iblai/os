@@ -15,7 +15,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
-import { dirname, resolve, sep } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
@@ -125,9 +125,11 @@ if (options.help) {
 // Relative to the caller, never to this package: installed from npm it lives
 // under node_modules, which is no place to write a build.
 const outDir = resolve(process.cwd(), options.out);
-// --clean deletes this directory, so it must be one the build owns: `--out .`
-// or `--out ..` would take the caller's own tree with it.
-if (outDir === process.cwd() || process.cwd().startsWith(`${outDir}${sep}`)) {
+// --clean deletes this directory, so it must be one the build owns. Asking
+// whether the caller sits inside it catches `.`, `..` and `/` alike — a string
+// prefix test does not, because nothing starts with "//".
+const toHere = relative(outDir, process.cwd());
+if (toHere === '' || !toHere.startsWith('..')) {
   console.error(
     `--out ${JSON.stringify(options.out)} resolves to ${outDir}, which contains the ` +
       'directory you are in. Give it a subdirectory of its own.',

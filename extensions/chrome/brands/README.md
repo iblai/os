@@ -33,8 +33,8 @@ Their app, ibl.ai's platform. Sign-in, the agent and the chat socket stay on
 
 ## A client who owns the whole platform
 
-Add the hosts. `authUrl` is **required** as soon as `platformDomain` is set and
-is never derived from it: a guessed `login.<domain>` that does not exist breaks
+Add the hosts. `authUrl` and `lmsUrl` are **required** as soon as `platformDomain` is set,
+and neither is derived from it: a guessed `login.<domain>` that does not exist breaks
 sign-in with a blank window rather than an error anyone can read.
 
 ```json
@@ -43,6 +43,7 @@ sign-in with a blank window rather than an error anyone can read.
   "name": "Acme Assistant",
   "platformDomain": "acme.com",
   "authUrl": "https://login.acme.com",
+  "lmsUrl": "https://learn.acme.com",
   "apiBases": ["https://platform.acme.com/dm"],
   "completionsBase": "https://platform.acme.com"
 }
@@ -63,7 +64,7 @@ usually answers on one host, and three derived ones would strand the panel on
 | `description`     | the shipped sentence      | A string for all locales, or `{ "en": …, "fr": … }`.                       |
 | `platformDomain`  | `iblai.app`               | Bare domain. Requires `authUrl`.                                           |
 | `authUrl`         | `https://login.iblai.app` | Sign-in host.                                                              |
-| `lmsUrl`          | `https://learn.iblai.app` | Derived as `learn.<platformDomain>` when a domain is set.                  |
+| `lmsUrl`          | —                         | Your learning site. Required with `platformDomain`, never derived from it. |
 | `apiBases`        | derived                   | REST bases, tried in order.                                                |
 | `completionsBase` | derived                   | The streaming host; only ASGI can stream.                                  |
 | `connectSrc`      | derived                   | CSP sources for the platform's hosts, replacing `https://*.<domain>`.      |

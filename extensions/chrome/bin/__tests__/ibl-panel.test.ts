@@ -68,7 +68,6 @@ describe('building a client profile', () => {
         platformDomain: 'acme.com',
         authUrl: 'https://login.acme.com',
         lmsUrl: 'https://learn.acme.com',
-        lmsUrl: 'https://learn.acme.com',
         apiBases: ['https://platform.acme.com/dm'],
         completionsBase: 'https://platform.acme.com',
       }),

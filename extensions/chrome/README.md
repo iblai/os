@@ -66,8 +66,8 @@ IBL_BRAND=acme pnpm ext:build    # brands/acme.json
 ```
 
 A client who owns only the frontend writes one key (`mentorUrl`) and inherits
-every ibl.ai host; a client who owns the whole platform adds `platformDomain`
-and `authUrl`. The full field list, both examples, and the one step no profile
+every ibl.ai host; a client who owns the whole platform adds `platformDomain`,
+`authUrl` and `lmsUrl`. The full field list, both examples, and the one step no profile
 can remove — allow-listing a branded extension's `chromiumapp.org` redirect URI
 on the `authUrl` host — are in [brands/README.md](brands/README.md).
 

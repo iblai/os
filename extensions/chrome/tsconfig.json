@@ -17,6 +17,7 @@
   },
   "include": [
     "src",
+    "bin",
     "vite.config.ts",
     "vite.worker.config.ts",
     "brand-build.ts"

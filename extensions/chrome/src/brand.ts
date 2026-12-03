@@ -140,6 +140,9 @@ export function coveredBy(origin: string, sources: readonly string[]): boolean {
 
 const unique = (values: string[]): string[] => [...new Set(values)];
 
+/** `https://*.acme.com:8443` → `https://*.acme.com`. */
+const withoutPort = (source: string): string => source.replace(/:\d+$/, '');
+
 /**
  * Fill a profile out into every value the panel and the manifest need.
  *
@@ -224,7 +227,10 @@ export function cspFor(brand: ResolvedBrand): string {
  */
 export function hostPermissionsFor(brand: ResolvedBrand): string[] {
   return [
-    ...brand.platformSrc.map((source) => `${source}/*`),
+    // A match pattern takes no port — Chrome refuses to load an extension
+    // whose host permission carries one, so a port a CSP source needs is
+    // dropped here rather than passed through.
+    ...unique(brand.platformSrc.map((source) => `${withoutPort(source)}/*`)),
     'http://*/*',
     'https://*/*',
   ];

@@ -92,9 +92,8 @@ export function loadBrand(
 }
 
 /**
- * What the panel and the worker compile against. `JSON.stringify` twice over is
- * not a mistake: `define` substitutes source text, so the value has to be a
- * JavaScript expression rather than an object.
+ * What the panel and the worker compile against. `define` substitutes source
+ * text, so the value is the brand's JSON — an expression, not an object.
  */
 export function brandDefine(resolved: ResolvedBrand): Record<string, string> {
   return { __IBL_BRAND__: JSON.stringify(resolved) };

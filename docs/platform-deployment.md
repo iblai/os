@@ -155,7 +155,7 @@ Self-hoster checklist:
 
 ## 8. Chrome extension (side panel)
 
-Point the panel at your web app with `VITE_MENTOR_URL` in `extensions/chrome/.env.local` (copy `extensions/chrome/.env.example`; unset it and the build uses `https://os.ibl.ai`). The build writes that host's origin into the manifest's `frame-src`/`child-src` for you. If your platform's streaming host is not under `*.iblai.app` / `*.ibl.ai`, add it to the manifest's `connect-src` by hand. The panel is built with `pnpm ext:build` into `extensions/chrome/dist` (load that directory unpacked). Bump `extensions/chrome/public/manifest.json`'s `version` and the `release-chrome-extension.yml` workflow installs, builds, zips `dist/` and publishes to the Chrome Web Store (needs the `CHROME_*` repo secrets configured — see the workflow header).
+Point the panel at your web app with `VITE_MENTOR_URL` in `extensions/chrome/.env.local` (copy `extensions/chrome/.env.example`; unset it and the build uses `https://os.ibl.ai`). The build writes that host's origin into the manifest's `frame-src`/`child-src` for you. If your platform is not under `*.iblai.app` / `*.ibl.ai`, give the build a deployment profile (`IBL_BRAND=<key> pnpm ext:build`, see `extensions/chrome/brands/README.md`) naming your hosts — it writes `connect-src` and the host permissions for you, and a hand-edit of the manifest would be overwritten by the generated policy. The panel is built with `pnpm ext:build` into `extensions/chrome/dist` (load that directory unpacked). Bump `extensions/chrome/public/manifest.json`'s `version` and the `release-chrome-extension.yml` workflow installs, builds, zips `dist/` and publishes to the Chrome Web Store (needs the `CHROME_*` repo secrets configured — see the workflow header).
 
 ---
 
