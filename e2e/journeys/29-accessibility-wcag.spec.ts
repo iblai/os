@@ -76,23 +76,14 @@ test.describe('Journey 29: Accessibility — WCAG 2.1 AA — Admin', () => {
 
   test('admin goes to Create Mentor modal and it meets accessibility guidelines', async ({
     page,
-    sidebarPage,
+    createMentorPage,
   }) => {
     const isAdmin = await checkAdminStatus(page);
     test.skip(!isAdmin, 'Requires admin access');
-    // "New Agent" lives inside the collapsible "Agents" section in the
-    // new sidebar — expand the section first so the inner item resolves.
-    await sidebarPage.expandSection('Agents');
-    const newMentorBtn = page.getByRole('button', {
-      name: 'New Agent',
-      exact: true,
-    });
-    if (await newMentorBtn.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      await newMentorBtn.click();
-      await page.waitForTimeout(1_000);
-      await expectNoViolations(page, '[role="dialog"]');
-      await page.keyboard.press('Escape');
-    }
+    await createMentorPage.open();
+    await createMentorPage.waitUntilEditable();
+    await expectNoViolations(page, '[role="dialog"]');
+    await createMentorPage.close();
   });
 
   test('admin goes to Invites and the Invites tab of the settings dialog meets accessibility guidelines', async ({
