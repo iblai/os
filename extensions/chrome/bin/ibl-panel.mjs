@@ -15,9 +15,10 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
+import { outDirRefusal } from './out-dir.mjs';
 
 const PANEL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -125,15 +126,9 @@ if (options.help) {
 // Relative to the caller, never to this package: installed from npm it lives
 // under node_modules, which is no place to write a build.
 const outDir = resolve(process.cwd(), options.out);
-// --clean deletes this directory, so it must be one the build owns. Asking
-// whether the caller sits inside it catches `.`, `..` and `/` alike — a string
-// prefix test does not, because nothing starts with "//".
-const toHere = relative(outDir, process.cwd());
-if (toHere === '' || !toHere.startsWith('..')) {
-  console.error(
-    `--out ${JSON.stringify(options.out)} resolves to ${outDir}, which contains the ` +
-      'directory you are in. Give it a subdirectory of its own.',
-  );
+const refusal = outDirRefusal(outDir, process.cwd());
+if (refusal) {
+  console.error(`--out ${JSON.stringify(options.out)} ${refusal}`);
   process.exit(2);
 }
 if (options.clean && existsSync(outDir)) {

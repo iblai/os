@@ -13,7 +13,8 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "esModuleInterop": true,
-    "types": ["chrome", "node", "vite/client", "vitest/globals"]
+    "types": ["chrome", "node", "vite/client", "vitest/globals"],
+    "allowJs": true
   },
   "include": [
     "src",

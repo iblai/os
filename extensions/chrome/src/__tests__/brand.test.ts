@@ -97,6 +97,11 @@ describe('the ibl.ai build', () => {
 describe('a client who owns only the frontend', () => {
   const brand = resolveBrand(FRONTEND_ONLY);
 
+  // The only way to reach the fallback: a profile that keeps ibl.ai's platform.
+  it("keeps ibl.ai's lms host when the profile names no platform", () => {
+    expect(resolveBrand(FRONTEND_ONLY).lmsUrl).toBe('https://learn.iblai.app');
+  });
+
   it('frames its own app and keeps every ibl.ai host', () => {
     expect(brand.mentorUrl).toBe('https://os.acme.com');
     expect(brand.authUrl).toBe('https://login.iblai.app');
@@ -138,8 +143,8 @@ describe('a client who owns the whole platform', () => {
     expect(JSON.stringify(brand)).not.toContain('ibl.ai');
   });
 
-  // The LMS host follows the platform domain; the sign-in host never does.
-  it('derives the lms host from the domain', () => {
+  // Neither the LMS host nor the sign-in host is derived from the domain.
+  it('uses the lms host the profile names', () => {
     expect(brand.lmsUrl).toBe('https://learn.acme.com');
   });
 

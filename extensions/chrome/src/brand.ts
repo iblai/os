@@ -171,11 +171,10 @@ export function resolveBrand(
       ? { '*': profile.description }
       : profile?.description || {};
 
-  const lmsUrl =
-    profile?.lmsUrl ||
-    (ownPlatform
-      ? `https://learn.${platformDomain}`
-      : `https://learn.${IBLAI_PLATFORM_DOMAIN}`);
+  // Never derived from the platform domain — `parseProfile` requires it
+  // alongside one, so the fallback is only ever reached by a profile that
+  // keeps ibl.ai's platform.
+  const lmsUrl = profile?.lmsUrl || `https://learn.${IBLAI_PLATFORM_DOMAIN}`;
 
   return {
     mentorUrl: profile?.mentorUrl || env.VITE_MENTOR_URL || DEFAULT_MENTOR_URL,

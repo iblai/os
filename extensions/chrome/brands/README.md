@@ -64,7 +64,7 @@ usually answers on one host, and three derived ones would strand the panel on
 | `description`     | the shipped sentence      | A string for all locales, or `{ "en": …, "fr": … }`.                       |
 | `platformDomain`  | `iblai.app`               | Bare domain. Requires `authUrl`.                                           |
 | `authUrl`         | `https://login.iblai.app` | Sign-in host.                                                              |
-| `lmsUrl`          | —                         | Your learning site. Required with `platformDomain`, never derived from it. |
+| `lmsUrl`          | `https://learn.iblai.app` | Your learning site. Required with `platformDomain`, never derived from it. |
 | `apiBases`        | derived                   | REST bases, tried in order.                                                |
 | `completionsBase` | derived                   | The streaming host; only ASGI can stream.                                  |
 | `connectSrc`      | derived                   | CSP sources for the platform's hosts, replacing `https://*.<domain>`.      |
