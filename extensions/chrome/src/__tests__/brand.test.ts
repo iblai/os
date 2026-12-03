@@ -27,6 +27,7 @@ const OWN_PLATFORM: BrandProfile = {
   name: 'Acme Assistant',
   platformDomain: 'acme.com',
   authUrl: 'https://login.acme.com',
+  lmsUrl: 'https://learn.acme.com',
   apiBases: ['https://platform.acme.com/dm'],
   completionsBase: 'https://platform.acme.com',
 };
@@ -150,6 +151,7 @@ describe('a client who owns the whole platform', () => {
       mentorUrl: 'https://assistant.acme.com',
       platformDomain: 'acme.com',
       authUrl: 'https://login.acme.com',
+      lmsUrl: 'https://learn.acme.com',
     });
     expect(derived.apiBases).toEqual(derivedApiBases('acme.com'));
     expect(derived.completionsBase).toBe('https://asgi.data.acme.com');
@@ -217,6 +219,17 @@ describe('coveredBy', () => {
     );
   });
 
+  // A source with no port covers the scheme's default port only, so a host on
+  // another port has to reach connect-src by itself.
+  it('does not match an explicit port the source does not name', () => {
+    expect(coveredBy('https://dm.acme.com:8443', ['https://*.acme.com'])).toBe(
+      false,
+    );
+    expect(
+      coveredBy('https://dm.acme.com:8443', ['https://*.acme.com:8443']),
+    ).toBe(true);
+  });
+
   // A CSP host wildcard matches one or more leading labels, never the bare
   // domain, and never across schemes.
   it('does not match the bare domain or another scheme', () => {
@@ -245,6 +258,13 @@ describe('the brand name in every locale', () => {
     expect(next.actionTitle.message).toBe(actionTitle);
     expect(next.appDescription.message).toContain('Acme Assistant');
     expect(next.appDescription.message).not.toContain('ibl.ai');
+  });
+
+  // Painted on every driven tab, so it is the most visible name of all.
+  it('replaces ibl.ai in the on-page label too', () => {
+    const next = messagesFor(enMessages, resolveBrand(OWN_PLATFORM), 'en');
+    expect(next.hudLabel.message).toContain('Acme Assistant');
+    expect(next.hudLabel.message).not.toContain('ibl.ai');
   });
 
   it('leaves every other message untouched', () => {
@@ -403,12 +423,42 @@ describe('parseProfile', () => {
     ).toThrow(/authUrl is required when platformDomain is set/);
   });
 
+  // Guessing learn.<domain> hands <agent-ai> a host that does not resolve —
+  // the same silent failure authUrl is refused for.
+  it('requires lmsUrl alongside platformDomain too', () => {
+    expect(() =>
+      read({
+        mentorUrl: 'https://os.acme.com',
+        platformDomain: 'acme.com',
+        authUrl: 'https://login.acme.com',
+      }),
+    ).toThrow(/lmsUrl is required when platformDomain is set/);
+  });
+
+  // A locale the extension does not ship is dropped and ibl.ai's sentence goes
+  // out in its place.
+  it('refuses a description keyed by a locale that does not ship', () => {
+    expect(() =>
+      read({
+        mentorUrl: 'https://os.acme.com',
+        description: { 'en-US': 'Hello.' },
+      }),
+    ).toThrow(/description has no locale "en-US"/);
+    expect(() =>
+      read({
+        mentorUrl: 'https://os.acme.com',
+        description: { en: 'Hello.', '*': 'Fallback.' },
+      }),
+    ).not.toThrow();
+  });
+
   it('refuses a platformDomain that is a URL', () => {
     expect(() =>
       read({
         mentorUrl: 'https://os.acme.com',
         platformDomain: 'https://acme.com',
         authUrl: 'https://login.acme.com',
+        lmsUrl: 'https://learn.acme.com',
       }),
     ).toThrow(/must be a bare domain/);
     expect(() =>
@@ -416,6 +466,7 @@ describe('parseProfile', () => {
         mentorUrl: 'https://os.acme.com',
         platformDomain: 'acme',
         authUrl: 'https://login.acme.com',
+        lmsUrl: 'https://learn.acme.com',
       }),
     ).toThrow(/must be a bare domain/);
   });
@@ -486,6 +537,7 @@ describe('parseProfile', () => {
           mentorUrl: 'https://os.acme.com',
           platformDomain: domain,
           authUrl: 'https://login.acme.com',
+          lmsUrl: 'https://learn.acme.com',
         }),
       ).toThrow(/must be a bare domain/);
     }
@@ -498,10 +550,12 @@ describe('parseProfile', () => {
       mentorUrl: 'https://os.acme.com/',
       platformDomain: 'acme.com',
       authUrl: 'https://login.acme.com//',
+      lmsUrl: 'https://learn.acme.com/',
       apiBases: ['https://platform.acme.com/dm/'],
     });
     expect(profile.mentorUrl).toBe('https://os.acme.com');
     expect(profile.authUrl).toBe('https://login.acme.com');
+    expect(profile.lmsUrl).toBe('https://learn.acme.com');
     expect(profile.apiBases).toEqual(['https://platform.acme.com/dm']);
   });
 

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { brandAssets, brandDefine, loadBrand } from './brand-build';
 
@@ -13,30 +13,40 @@ import { brandAssets, brandDefine, loadBrand } from './brand-build';
 // owns those.
 
 const PANEL_DIR = fileURLToPath(new URL('.', import.meta.url));
-const brand = loadBrand(PANEL_DIR, process.env);
 // `IBL_OUT_DIR` lets a brand build beside the ibl.ai one instead of over it.
 const OUT_DIR = process.env.IBL_OUT_DIR || 'dist';
 
-export default defineConfig({
-  root: PANEL_DIR,
-  base: './',
-  // public/ is already copied by the panel build; doing it again would just
-  // rewrite the same files.
-  publicDir: false,
-  define: brandDefine(brand.resolved),
-  plugins: [brandAssets(brand, PANEL_DIR, { assets: false, outDir: OUT_DIR })],
-  build: {
-    outDir: OUT_DIR,
-    // The panel build runs first and owns emptying dist/.
-    emptyOutDir: false,
-    target: 'es2022',
-    minify: false,
-    rolldownOptions: {
-      input: 'src/background.ts',
-      output: {
-        entryFileNames: 'background.js',
-        inlineDynamicImports: true,
+// `loadEnv` rather than `process.env`: vite puts .env/.env.local on the
+// resolved config, never on the process, so reading the process alone silently
+// ignored the VITE_MENTOR_URL dev loop that .env.example documents.
+export default defineConfig(({ mode }) => {
+  const brand = loadBrand(PANEL_DIR, {
+    ...process.env,
+    ...loadEnv(mode, PANEL_DIR, 'VITE_'),
+  });
+  return {
+    root: PANEL_DIR,
+    base: './',
+    // public/ is already copied by the panel build; doing it again would just
+    // rewrite the same files.
+    publicDir: false,
+    define: brandDefine(brand.resolved),
+    plugins: [
+      brandAssets(brand, PANEL_DIR, { assets: false, outDir: OUT_DIR }),
+    ],
+    build: {
+      outDir: OUT_DIR,
+      // The panel build runs first and owns emptying dist/.
+      emptyOutDir: false,
+      target: 'es2022',
+      minify: false,
+      rolldownOptions: {
+        input: 'src/background.ts',
+        output: {
+          entryFileNames: 'background.js',
+          inlineDynamicImports: true,
+        },
       },
     },
-  },
+  };
 });

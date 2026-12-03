@@ -85,6 +85,9 @@ export const SSO_SRC = [
 /** The official app, and what a build with neither a profile nor `.env.local` points at. */
 export const DEFAULT_MENTOR_URL = 'https://os.ibl.ai';
 
+/** The locales under `public/_locales`, which a `description` map may key by. */
+export const LOCALES: readonly string[] = ['en', 'es', 'fr', 'zh_CN'];
+
 /** Chrome's own manifest limits; a longer value is rejected at upload, not at build. */
 const NAME_LIMIT = 75;
 const DESCRIPTION_LIMIT = 132;
@@ -119,13 +122,16 @@ function originOf(url: string): string {
  * of them — would stop matching the one this extension ships today.
  */
 export function coveredBy(origin: string, sources: readonly string[]): boolean {
-  const { protocol, hostname } = new URL(origin);
+  const { protocol, hostname, port } = new URL(origin);
   return sources.some((source) => {
     if (source === origin) return true;
-    const wildcard = /^([a-z]+:)\/\/\*\.(.+)$/.exec(source);
+    const wildcard = /^([a-z]+:)\/\/\*\.([^:]+)(?::(\d+))?$/.exec(source);
     if (!wildcard) return false;
-    const [, scheme, domain] = wildcard;
+    const [, scheme, domain, sourcePort] = wildcard;
     if (scheme !== protocol) return false;
+    // A source with no port covers the scheme's default port only, so an
+    // explicit one has to be matched or the host never reaches connect-src.
+    if ((sourcePort ?? '') !== port) return false;
     // A CSP host wildcard matches one or more leading labels, never the bare
     // domain: `https://*.ibl.ai` does not allow `https://ibl.ai`.
     return hostname.endsWith(`.${domain}`);
@@ -230,6 +236,9 @@ export const BRANDED_MESSAGES = [
   'appDescription',
   'appDescriptionShort',
   'actionTitle',
+  // Painted on the page of every tab a run drives, so a client build that
+  // missed it would put ibl.ai's name in front of their users.
+  'hudLabel',
 ] as const;
 
 type Messages = Record<string, { message: string; description?: string }>;
@@ -427,6 +436,16 @@ export function parseProfile(raw: unknown, source: string): BrandProfile {
     ) {
       const map: Record<string, string> = {};
       for (const [locale, value] of Object.entries(input.description)) {
+        // A locale the extension does not ship is dropped by `messagesFor`,
+        // and the ibl.ai sentence goes out in its place — the silent typo the
+        // unknown-key check exists to prevent.
+        if (locale !== '*' && !LOCALES.includes(locale)) {
+          throw new ProfileError(
+            source,
+            `description has no locale ${JSON.stringify(locale)} — ` +
+              `the extension ships ${LOCALES.join(', ')}`,
+          );
+        }
         map[locale] = text(
           source,
           `description.${locale}`,
@@ -501,15 +520,17 @@ export function parseProfile(raw: unknown, source: string): BrandProfile {
     profile.markSvg = path;
   }
 
-  // The auth host is its own setting everywhere in this workspace and is never
-  // derived from the platform domain: a guessed `login.<domain>` that does not
-  // exist breaks sign-in with a blank window, which is worse than a build that
-  // refuses to run.
-  if (profile.platformDomain && !profile.authUrl) {
-    throw new ProfileError(
-      source,
-      'authUrl is required when platformDomain is set — the sign-in host is never derived from it',
-    );
+  // Neither host is derived from the platform domain: a guessed
+  // `login.<domain>` breaks sign-in with a blank window, and a guessed
+  // `learn.<domain>` hands <agent-ai> a host that does not resolve. Both fail
+  // silently, which is worse than a build that refuses to run.
+  for (const field of ['authUrl', 'lmsUrl'] as const) {
+    if (profile.platformDomain && !profile[field]) {
+      throw new ProfileError(
+        source,
+        `${field} is required when platformDomain is set — it is never derived from it`,
+      );
+    }
   }
 
   return profile;

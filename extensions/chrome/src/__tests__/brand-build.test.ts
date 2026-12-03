@@ -217,6 +217,7 @@ describe('brandAssets, for a client build', () => {
     name: 'Acme Assistant',
     platformDomain: 'acme.com',
     authUrl: 'https://login.acme.com',
+    lmsUrl: 'https://learn.acme.com',
     iconsDir: 'acme/icons',
     markSvg: 'acme/mark.svg',
   };
