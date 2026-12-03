@@ -447,6 +447,7 @@ import { toast } from 'sonner';
 
 function resetState() {
   mockParams = { tenantKey: 'tenant123', mentorId: 'mentor456' };
+  mockInExtensionPanel = false;
   mockPathname = '/';
   mockSearchParams = new URLSearchParams();
   mockRouter = { push: mockPush, replace: mockReplace };
@@ -1132,12 +1133,27 @@ describe('Providers', () => {
     // Any agent, any organization: the panel no longer resolves one of its
     // own, so it opens what it was asked for like every other surface.
     it('in the side panel, opens the agent it was asked for', () => {
+      mockInExtensionPanel = true;
       renderProviders();
 
       const fn = capturedMentorProviderProps.redirectToMentor as Function;
       fn('t1', 'm1');
 
       expect(mockPush).toHaveBeenCalledWith('/platform/t1/m1');
+    });
+
+    // The error page hides its home button in an embed, so without this a
+    // deleted agent is a dead end with no way to pick another.
+    it('in the side panel, a dead agent lands on the picker, not the 404', async () => {
+      mockInExtensionPanel = true;
+      renderProviders();
+
+      await (capturedMentorProviderProps.handleMentorNotFound as Function)();
+
+      expect(mockPush).toHaveBeenCalledWith('/platform/tenant123');
+      expect(mockPush).not.toHaveBeenCalledWith(
+        expect.stringContaining('/error/404'),
+      );
     });
 
     it('on a workflow page, marks mentor permissions loaded for a signed-in user', () => {

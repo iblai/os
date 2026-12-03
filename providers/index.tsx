@@ -72,6 +72,7 @@ import {
 import { Spinner } from '@/components/spinner';
 import { useIsPreviewMode } from '@/hooks/use-is-preview-mode';
 import { ANONYMOUS_USERNAME, MENTOR_VISIBILITY_VALUES } from '@/lib/constants';
+import { useInChromeExtension } from '@/hooks/use-in-chrome-extension';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import {
   embedContextQuery,
@@ -271,6 +272,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   };
 
   const embed = useEmbedMode();
+  const inExtensionPanel = useInChromeExtension();
 
   useEffect(() => {
     if (typeof window.__ENV__ !== 'undefined') {
@@ -434,15 +436,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     router.push(`/platform/${tenantKey}/${mentorId}${embedContextQuery()}`);
   }
 
-  /**
-   * The panel's agent was deleted. Its id is still in the organization's
-   * metadata, so without this every member gets the 404 page on every open,
-   * with no switcher and no picker to leave by.
-   *
-   * Forgetting it first is what stops the loop: the next resolve would
-   * otherwise read the same dead id straight back out of metadata.
-   */
-
   function onLoadMentorsPermissions(
     rbacPermissions: Record<string, unknown> | undefined,
   ) {
@@ -455,6 +448,13 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   }
 
   async function handleMentorNotFound() {
+    // The error page hides its home button in an embed, so in the panel a
+    // deleted or revoked agent would be a dead end. The platform root is the
+    // picker, which the panel can now use.
+    if (inExtensionPanel) {
+      const tKey = tenantKeyParams || tenantKey;
+      if (tKey) return router.push(`/platform/${tKey}${embedContextQuery()}`);
+    }
     const existingParams = searchParams.toString();
     const errorUrl = `/error/404?errorType=${customErrorMessages.mentorNotFound.key}`;
     const finalUrl = existingParams
