@@ -14,7 +14,8 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "types": ["chrome", "node", "vite/client", "vitest/globals"],
-    "allowJs": true
+    "allowJs": true,
+    "checkJs": true
   },
   "include": [
     "src",

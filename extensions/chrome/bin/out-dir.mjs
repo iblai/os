@@ -1,4 +1,4 @@
-import { relative } from 'node:path';
+import { relative, sep } from 'node:path';
 
 /**
  * Why `--out <dir>` cannot be used, or null when it can.
@@ -9,10 +9,17 @@ import { relative } from 'node:path';
  * caller's tree rather than fail. The check that matters is whether the caller
  * sits inside the target, which catches `.`, `..` and `/` alike; a string
  * prefix test does not, because nothing starts with "//".
+ *
+ * @param {string} outDir resolved output directory
+ * @param {string} cwd the directory the caller ran in
+ * @returns {string | null}
  */
 export function outDirRefusal(outDir, cwd) {
   const toHere = relative(outDir, cwd);
-  if (toHere !== '' && toHere.startsWith('..')) return null;
+  // By segment, not by prefix: a cwd inside a directory named `..staging`
+  // starts with ".." without being outside anything.
+  const outside = toHere === '..' || toHere.startsWith(`..${sep}`);
+  if (outside) return null;
   return (
     `resolves to ${outDir}, which contains the directory you are in. ` +
     'Give it a subdirectory of its own.'

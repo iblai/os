@@ -40,8 +40,15 @@ logo the profile names. A profile build ignores any .env.local: it is
 determined only by its file. The profile's fields are in this package's
 README.`;
 
+/** @param {string[]} argv */
 function parse(argv) {
-  const options = { profile: '', out: 'dist', zip: '', clean: false };
+  const options = {
+    profile: '',
+    out: 'dist',
+    zip: '',
+    clean: false,
+    help: false,
+  };
   const rest = [...argv];
   // `build` is the only verb; accepting it keeps room for others without
   // changing how anyone already invokes this.
@@ -85,15 +92,20 @@ function parse(argv) {
  * read `IBL_BRAND` and `IBL_OUT_DIR` from the environment when vite loads them,
  * which is per call, so setting them on `process.env` first is enough.
  */
+/** @param {string} config */
 async function viteBuild(config) {
   try {
     await build({ configFile: resolve(PANEL_DIR, config) });
   } catch (err) {
-    console.error(err instanceof Error ? err.message : err);
+    console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
   }
 }
 
+/**
+ * @param {string} outDir
+ * @param {string} zipFile
+ */
 function zip(outDir, zipFile) {
   const target = resolve(process.cwd(), zipFile);
   rmSync(target, { force: true });
@@ -114,7 +126,7 @@ let options;
 try {
   options = parse(process.argv.slice(2));
 } catch (err) {
-  console.error(err.message);
+  console.error(err instanceof Error ? err.message : String(err));
   process.exit(2);
 }
 

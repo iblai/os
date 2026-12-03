@@ -158,6 +158,17 @@ export function resolveBrand(
   const platformDomain = profile?.platformDomain || IBLAI_PLATFORM_DOMAIN;
   const ownPlatform = platformDomain !== IBLAI_PLATFORM_DOMAIN;
 
+  // `parseProfile` requires both alongside a platform domain; enforced here too
+  // because the fallback is ibl.ai's own host, which is the one thing a client
+  // build must never quietly use.
+  for (const field of ['authUrl', 'lmsUrl'] as const) {
+    if (ownPlatform && !profile?.[field]) {
+      throw new Error(
+        `${field} is required when platformDomain is set — it is never derived from it`,
+      );
+    }
+  }
+
   const authUrl = profile?.authUrl || `https://login.${IBLAI_PLATFORM_DOMAIN}`;
   const apiBases = profile?.apiBases || derivedApiBases(platformDomain);
   const completionsBase =

@@ -114,3 +114,6 @@ public/markdown-gallery.html
 
 # Claude Code review worktrees (local scratch, never committed)
 .claude/worktrees/
+
+# Scratch files some tools drop in the repo root; a `git add -A` picks them up.
+_tmp_*
