@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/mentor-test';
 import type { FrameLocator, Page } from '@playwright/test';
 import { navigateToMentorApp } from '../utils/auth';
-import type { ChatPage } from '../page-objects/chat.page';
+import { generateMentorName } from '../fixtures/test-data';
 import { openLauncher } from '../utils/embed-harness-client';
 
 /**
@@ -15,17 +15,16 @@ import { openLauncher } from '../utils/embed-harness-client';
  * which does not use agent-ai, so this is its own journey: it loads the
  * VENDORED bundle (e2e/fixtures copy) through the harness's `/agent-ai` page (second origin).
  *
- * Uses the tenant's default agent with a mocked chat WebSocket, so nothing
- * is created and nothing needs cleaning up.
+ * Chats with a real agent created per test (pinned to the cheap suite model,
+ * reaped by the resource tracker). A faked WebSocket turn is never persisted,
+ * so the history reload after the first send 404s and the chat resets to the
+ * welcome screen before the reply can be checked.
  */
 
 // The sandbox string agent-ai shipped before the fix.
 const OLD_SANDBOX =
   'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox';
-const USER_MESSAGE = 'Please export this launcher chat as a transcript.';
-const AI_REPLY = 'Scripted launcher reply for the export test';
-
-type ChatSocket = Awaited<ReturnType<ChatPage['mockChatWebSocket']>>;
+const USER_MESSAGE = 'Say hello in one short plain sentence.';
 
 function launcherFrame(page: Page): FrameLocator {
   return page.frameLocator('agent-ai iframe');
@@ -33,22 +32,22 @@ function launcherFrame(page: Page): FrameLocator {
 
 async function chatAndOpenDownloadDialog(
   page: Page,
-  ws: ChatSocket,
-): Promise<FrameLocator> {
+): Promise<{ frame: FrameLocator; reply: string }> {
   const frame = launcherFrame(page);
   const input = frame.locator('#chat-input-textarea');
   await expect(input).toBeVisible({ timeout: 60_000 });
   await input.fill(USER_MESSAGE);
   await frame.getByRole('button', { name: 'Send message' }).click();
 
-  const clientFrame = await ws.waitForClientMessage();
-  const sessionId = clientFrame.session_id;
-  ws.send({ generation_id: `e2e-aa-${Date.now()}`, session_id: sessionId });
-  ws.send({ data: AI_REPLY, session_id: sessionId });
-  ws.send({ eos: true, session_id: sessionId });
-  await expect(
-    frame.locator('.chat-ai-message-response').filter({ hasText: AI_REPLY }),
-  ).toBeVisible({ timeout: 15_000 });
+  const replyBody = frame
+    .locator('.chat-ai-message-response')
+    .first()
+    .getByTestId('ai-message-body');
+  await expect(replyBody).toContainText(/\S/, { timeout: 90_000 });
+  await expect(frame.locator('.chat-stop-streaming-button')).toBeHidden({
+    timeout: 90_000,
+  });
+  const reply = (await replyBody.innerText()).trim();
 
   await frame
     .getByRole('button', { name: 'Download this chat' })
@@ -59,12 +58,16 @@ async function chatAndOpenDownloadDialog(
   ).toBeVisible({
     timeout: 10_000,
   });
-  return frame;
+  return { frame, reply };
 }
 
 test.describe('Journey 89: agent-ai launcher chat download', () => {
-  test.beforeEach(async ({ page }) => {
+  // Creating an agent plus a real model reply outlasts the 120s default.
+  test.describe.configure({ timeout: 240_000 });
+
+  test.beforeEach(async ({ page, createMentorPage }) => {
     await navigateToMentorApp(page);
+    await createMentorPage.openAndCreate(generateMentorName());
   });
 
   // aa-01: the launcher's chat iframe is sandboxed WITH allow-downloads, and
@@ -73,7 +76,6 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
     page,
     chatPage,
   }) => {
-    const ws = await chatPage.mockChatWebSocket();
     await openLauncher(page);
 
     const sandbox = await page
@@ -81,7 +83,7 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
       .getAttribute('sandbox');
     expect(sandbox).toContain('allow-downloads');
 
-    const frame = await chatAndOpenDownloadDialog(page, ws);
+    const { frame, reply } = await chatAndOpenDownloadDialog(page);
     const downloadPromise = page.waitForEvent('download', { timeout: 15_000 });
     await frame
       .getByRole('dialog', { name: 'Download Chat' })
@@ -92,16 +94,14 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
     expect(download.suggestedFilename()).toMatch(/^chat-.*\.txt$/);
     const content = await chatPage.readDownloadText(download);
     expect(content).toContain(USER_MESSAGE);
-    expect(content).toContain(AI_REPLY);
+    expect(content).toContain(reply.slice(0, 20));
   });
 
   // aa-02: negative control — the pre-fix sandbox string makes Chrome drop
   // the download silently; proves aa-01 would catch a regression.
   test('negative control: the pre-fix sandbox without allow-downloads yields no download', async ({
     page,
-    chatPage,
   }) => {
-    const ws = await chatPage.mockChatWebSocket();
     await openLauncher(page);
 
     // sandbox only applies on navigation, so reload the frame under the old value.
@@ -114,7 +114,7 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
       OLD_SANDBOX,
     );
 
-    const frame = await chatAndOpenDownloadDialog(page, ws);
+    const { frame } = await chatAndOpenDownloadDialog(page);
     const downloads: unknown[] = [];
     page.on('download', (d) => downloads.push(d));
     await frame
