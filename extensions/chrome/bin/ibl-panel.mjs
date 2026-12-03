@@ -107,21 +107,22 @@ async function viteBuild(config) {
 }
 
 /**
- * @param {string} outDir
- * @param {string} zipFile
+ * True only for a directory; any error (ENOTDIR, EACCES, ENOENT) is not one.
+ * @param {string} path
  */
-function zip(outDir, zipFile) {
-  const target = resolve(process.cwd(), zipFile);
-  const refusal = zipRefusal(
-    target,
-    statSync(target, {
-      throwIfNoEntry: false,
-    })?.isDirectory() === true,
-  );
-  if (refusal) {
-    console.error(`--zip ${JSON.stringify(zipFile)} ${refusal}`);
-    process.exit(2);
+function isDirectory(path) {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
   }
+}
+
+/**
+ * @param {string} outDir
+ * @param {string} target
+ */
+function zip(outDir, target) {
   rmSync(target, { force: true });
   const { status, error } = spawnSync('zip', ['-r', target, '.'], {
     cwd: outDir,
@@ -157,6 +158,18 @@ if (refusal) {
   console.error(`--out ${JSON.stringify(options.out)} ${refusal}`);
   process.exit(2);
 }
+
+// Decided here, not in zip(): it is knowable before anything is built, and
+// --clean below would otherwise empty the output directory first and leave no
+// archive to show for it.
+const zipTarget = options.zip ? resolve(process.cwd(), options.zip) : '';
+if (zipTarget) {
+  const zipWhy = zipRefusal(zipTarget, isDirectory(zipTarget));
+  if (zipWhy) {
+    console.error(`--zip ${JSON.stringify(options.zip)} ${zipWhy}`);
+    process.exit(2);
+  }
+}
 if (options.clean && existsSync(outDir)) {
   rmSync(outDir, { recursive: true, force: true });
 }
@@ -173,4 +186,4 @@ console.log(`building ${profile || 'the ibl.ai panel'} into ${outDir}`);
 await viteBuild('vite.config.ts');
 await viteBuild('vite.worker.config.ts');
 
-if (options.zip) zip(outDir, options.zip);
+if (zipTarget) zip(outDir, zipTarget);

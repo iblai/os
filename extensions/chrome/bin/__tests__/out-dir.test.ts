@@ -62,9 +62,6 @@ describe('outDirRefusal, on win32', () => {
   });
 });
 
-// A zip target is replaced, so a directory there is refused rather than
-// removed: deleting it turns a loud EISDIR into a silent erase of whatever the
-// caller named — the mistake `--out` made, reintroduced by "fixing" the crash.
 describe('zipRefusal', () => {
   it('refuses a directory', () => {
     expect(zipRefusal('/work/builds', true)).toContain('is a directory');

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -69,6 +70,37 @@ describe('the vite import', () => {
       body.indexOf("await import('vite')"),
     );
   });
+});
+
+// Driven through the real CLI, unlike the --out cases: a regression here
+// deletes this temp directory rather than the caller's tree, and the decision
+// lives in the .mjs where a unit test on the message string cannot see it.
+describe('--zip onto a directory', () => {
+  it('refuses before anything is built, leaving both trees alone', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'ibl-zip-'));
+    const target = join(tmp, 'builds');
+    mkdirSync(join(target, 'keepme'), { recursive: true });
+    writeFileSync(join(target, 'keepme', 'file.txt'), 'hi');
+    const out = join(tmp, 'out');
+    mkdirSync(out);
+    writeFileSync(join(out, 'stale.txt'), 'present');
+
+    const { status, stderr } = run(
+      'build',
+      '--out',
+      out,
+      '--zip',
+      target,
+      '--clean',
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toContain('is a directory');
+    expect(existsSync(join(target, 'keepme', 'file.txt'))).toBe(true);
+    // --clean did not run: the refusal is decided before anything is removed.
+    expect(existsSync(join(out, 'stale.txt'))).toBe(true);
+    rmSync(tmp, { recursive: true, force: true });
+  }, 30_000);
 });
 
 describe('building a client profile', () => {
