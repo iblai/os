@@ -93,10 +93,12 @@ function parse(argv) {
  */
 /** @param {string} config */
 async function viteBuild(config) {
-  // Imported here, not at the top: vite's graph costs seconds to load, and
-  // `--help` or a bad argument should not pay for a build that never runs.
-  const { build } = await import('vite');
   try {
+    // Imported here, not at the top: vite's graph costs seconds to load, and
+    // `--help` or a bad argument should not pay for a build that never runs.
+    // Inside the try, because by now --clean has emptied the output directory
+    // and a load failure should read as this CLI's one line, not a stack.
+    const { build } = await import('vite');
     await build({ configFile: resolve(PANEL_DIR, config) });
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err));

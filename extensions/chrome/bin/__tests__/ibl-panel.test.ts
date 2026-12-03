@@ -8,16 +8,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 // The CLI is the one front door for both kinds of build, so it is tested by
 // running it — the thing a client runs, not a stand-in for it. The unit tests
 // for what it decides are in src/__tests__/brand-build.test.ts.
-// Every test here spawns a node process, and two of them run real vite
-// builds. The repo's 15s default is a budget for rendering a component; under
-// the contention of the full suite these timed out on the spawn alone.
-vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
-
 const PANEL_DIR = resolve(__dirname, '..', '..');
 const CLI = join(PANEL_DIR, 'bin', 'ibl-panel.mjs');
 const OUT = 'dist-cli-test';
@@ -57,7 +52,8 @@ describe('the arguments', () => {
     const { status, stderr, stdout } = run('build', '--profile', 'nope');
     expect(status).toBe(1);
     expect(`${stdout}${stderr}`).toContain('no profile at');
-  });
+    // Loads the vite config to resolve the profile, unlike the cases above.
+  }, 60_000);
 });
 
 describe('building a client profile', () => {

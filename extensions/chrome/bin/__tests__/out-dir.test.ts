@@ -10,6 +10,11 @@ describe('outDirRefusal, on posix', () => {
     ['the caller itself', '/work/app', '/work/app'],
     ['a parent', '/work', '/work/app'],
     ['the filesystem root', '/', '/work/app'],
+    // relative() is "..staging" here: outside by a prefix test, inside by a
+    // segment one. The only case that tells the two rules apart, and the
+    // reason the guard compares segments — a prefix check would delete the
+    // directory the caller is standing in.
+    ['a parent, from a child named ..staging', '/work', '/work/..staging'],
   ])('refuses %s', (_what, outDir, cwd) => {
     expect(outDirRefusal(outDir, cwd, path.posix)).not.toBeNull();
   });
@@ -18,8 +23,6 @@ describe('outDirRefusal, on posix', () => {
     ['a subdirectory', '/work/app/dist', '/work/app'],
     ['a sibling', '/work/other', '/work/app'],
     ['an unrelated tree', '/tmp/build', '/work/app'],
-    // ".." by prefix, not by segment — this directory is not outside anything.
-    ['a directory named ..staging', '/work/..staging/out', '/work/..staging'],
   ])('allows %s', (_what, outDir, cwd) => {
     expect(outDirRefusal(outDir, cwd, path.posix)).toBeNull();
   });
