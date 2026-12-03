@@ -170,7 +170,7 @@
     "@commitlint/cli": "20.5.0",
     "@commitlint/config-conventional": "20.5.0",
     "@eslint/eslintrc": "3.3.5",
-    "@iblai/chrome-panel": "1.2.0",
+    "@iblai/chrome-panel": "1.2.1",
     "@next/bundle-analyzer": "15.5.4",
     "@playwright/test": "1.64.1",
     "@release-it/conventional-changelog": "10.0.6",
