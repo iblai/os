@@ -606,16 +606,19 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
     callId: string,
     generationId: string,
     timeoutSeconds: number,
+    postedAt: number,
     name: string,
     args: Record<string, unknown>,
     tabId: number,
     auto: boolean,
   ) => {
-    // From arrival, not from reaching the front of the queue: the agent's own
-    // clock started when it made the call.
-    const deadline =
-      Date.now() +
-      (timeoutSeconds > 0 ? timeoutSeconds * 1000 : DEFAULT_CALL_DEADLINE_MS);
+    // From when the app posted it, not from when it arrived: the relay can
+    // hold a call for seconds, and starting the clock here would hand it a
+    // whole budget the agent has already waited through. Same browser, so the
+    // same clock; an app that sends none falls back to arrival.
+    const budget =
+      timeoutSeconds > 0 ? timeoutSeconds * 1000 : DEFAULT_CALL_DEADLINE_MS;
+    const deadline = (postedAt > 0 ? postedAt : Date.now()) + budget;
     let answered = false;
     const answer = (ok: boolean, output: string) => {
       if (answered) return;
@@ -727,6 +730,7 @@ export function handleBrowsePort(port: chrome.runtime.Port): void {
           inbound.callId,
           inbound.generationId,
           inbound.timeoutSeconds,
+          inbound.postedAt,
           inbound.name,
           inbound.arguments,
           inbound.tabId,

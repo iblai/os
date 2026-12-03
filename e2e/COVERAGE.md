@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-02 | 1252 checkpoints (1169 covered, 38 pending/fixme, 16 not-reproducible in default env, 29 deprecated) | 119 journeys (117 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-03 | 1254 checkpoints (1171 covered, 38 pending/fixme, 16 not-reproducible in default env, 29 deprecated) | 119 journeys (117 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2485,6 +2485,8 @@ The app half of the Chrome extension's Cowork mode, without loading the extensio
 - [x] cw-02: A panel turn carries the worker's own tools to the platform agent: the app asks the panel what it can run and the turn's socket payload declares exactly that in `client_tools`, alongside the rich-UI tools that ride along on every surface
 - [x] cw-03: One `client_tool_call` frame, end to end on the app's side: relayed to the panel as a `MENTOR:TOOL_RUN` carrying the call's own id and arguments, and the worker's answer POSTed to `/v1/chat/tool-results` with that generation and call id rather than sent back over the socket
 - [x] cw-04: An agent with Enable Cowork switched off (patched onto the real public-settings response) leaves the Cowork switch locked with the reason, and the pill reading off but still opening its popover — Approvals and Record a skill are behind it and need nothing Cowork needs; in the panel Cowork is the turn's client tools, so that one setting is what it reports
+- [x] cw-07: Stop reaches the extension: with a `client_tool_call` relayed to the panel, pressing Stop in the chat posts `MENTOR:BROWSE_STOP`, because the calls are in the extension and settling the chat's own promises tells the agent and nothing else
+- [x] cw-08: A confirmation the worker raises (Approvals = Ask Me) is shown as the chat's own in-thread permission card, and Allow posts `MENTOR:BROWSE_CONFIRM` with that confirmation's id and `ok: true`
 - [ ] cw-05: An agent with client tools on can draw in the chat: ui_chart renders a chart under that turn's message, ui_table a scrollable table, ui_metrics a tile row, and ui_form a form whose submission is sent back to the agent and which then reads read-only
 - [ ] cw-06: A ui_form left unanswered when the user starts a new chat is settled rather than stranded: the panels clear and the agent is told it was dismissed
 

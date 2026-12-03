@@ -6981,6 +6981,16 @@
           "status": "covered"
         },
         {
+          "id": "cw-07",
+          "description": "Stop reaches the extension: with a client_tool_call relayed to the panel, pressing Stop in the chat posts MENTOR:BROWSE_STOP, because the calls are in the extension and settling the chat's own promises tells the agent and nothing else",
+          "status": "covered"
+        },
+        {
+          "id": "cw-08",
+          "description": "A confirmation the worker raises (Approvals = Ask Me) is shown as the chat's own in-thread permission card, and Allow posts MENTOR:BROWSE_CONFIRM with that confirmation's id and ok: true — an unanswered one holds the worker's queue until the call's deadline",
+          "status": "covered"
+        },
+        {
           "id": "cw-05",
           "description": "An agent with client tools on can draw in the chat: ui_chart renders a chart under that turn's message, ui_table a scrollable table, ui_metrics a tile row, and ui_form a form whose submission is sent back to the agent and which then reads read-only",
           "status": "pending"

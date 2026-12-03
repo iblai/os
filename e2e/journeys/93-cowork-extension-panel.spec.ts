@@ -33,6 +33,8 @@ interface FakePanelWindow extends Window {
   __browseHellos?: unknown[];
   __toolRuns?: unknown[];
   __toolLists?: unknown[];
+  __stops?: unknown[];
+  __confirms?: unknown[];
   __browseEmit?: (payload: unknown) => void;
 }
 
@@ -65,10 +67,14 @@ async function installFakePanel(page: Page): Promise<void> {
       const hellos: unknown[] = [];
       const toolRuns: unknown[] = [];
       const toolLists: unknown[] = [];
+      const stops: unknown[] = [];
+      const confirms: unknown[] = [];
       let app: { win: Window; origin: string } | null = null;
       w.__browseHellos = hellos;
       w.__toolRuns = toolRuns;
       w.__toolLists = toolLists;
+      w.__stops = stops;
+      w.__confirms = confirms;
       w.__browseEmit = (payload: unknown) =>
         app?.win.postMessage(
           { type: 'MENTOR:BROWSE_EVENT', payload },
@@ -95,6 +101,10 @@ async function installFakePanel(page: Page): Promise<void> {
           toolLists.push(event.data);
         }
         if (type === 'MENTOR:TOOL_RUN') toolRuns.push(event.data);
+        // What the worker needs to hear to stop driving the page, and the
+        // answer to a confirmation it raised.
+        if (type === 'MENTOR:BROWSE_STOP') stops.push(event.data);
+        if (type === 'MENTOR:BROWSE_CONFIRM') confirms.push(event.data);
       });
     },
     { harness: EMBED_HARNESS_URL, tools: WORKER_TOOLS },
@@ -106,6 +116,12 @@ const recordedToolRuns = (page: Page) =>
 
 const recordedToolLists = (page: Page) =>
   page.evaluate(() => (window as FakePanelWindow).__toolLists ?? []);
+
+const recordedStops = (page: Page) =>
+  page.evaluate(() => (window as FakePanelWindow).__stops ?? []);
+
+const recordedConfirms = (page: Page) =>
+  page.evaluate(() => (window as FakePanelWindow).__confirms ?? []);
 
 const recordedHellos = (page: Page) =>
   page.evaluate(() => (window as FakePanelWindow).__browseHellos ?? []);
@@ -295,6 +311,110 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
       tool_call_id: 'call_1',
       output: 'Clicked [2] button "Pay"',
       is_error: false,
+    });
+  });
+
+  // cw-07: Stop has to reach the extension. The calls are there — one is
+  // running against the page and the rest are queued behind it — so settling
+  // the chat's own promises tells the agent and nothing else.
+  test('Stop tells the panel to drop what it is holding', async ({
+    page,
+    chatPage,
+  }) => {
+    await mockPublicToolSettings(page, {
+      can_use_tools: true,
+      enable_client_tools: true,
+    });
+    const socket = await chatPage.mockChatWebSocket();
+    const frame = await openPanelChat(page);
+    await expect
+      .poll(async () => (await recordedToolLists(page)).length, {
+        timeout: 15_000,
+      })
+      .toBeGreaterThan(0);
+
+    await sendGoal(frame);
+    await socket.waitForClientMessage(30_000);
+    socket.send({ generation_id: 'gen-1' });
+    socket.send({
+      type: 'client_tool_call',
+      value: {
+        id: 'call_1',
+        name: 'browser_click',
+        arguments: { element: 2 },
+        generation_id: 'gen-1',
+      },
+    });
+    await expect
+      .poll(async () => (await recordedToolRuns(page)).length, {
+        timeout: 30_000,
+      })
+      .toBe(1);
+
+    await frame.locator('.chat-stop-streaming-button').click();
+
+    await expect
+      .poll(async () => (await recordedStops(page)).length, { timeout: 15_000 })
+      .toBeGreaterThan(0);
+  });
+
+  // cw-08: with Approvals = Ask Me the worker asks before a risky action, and
+  // that question is the same in-thread card the rest of the chat uses. An
+  // unanswered one holds the worker's queue until the call's deadline.
+  test('a confirmation the worker raises is answered from the chat', async ({
+    page,
+    chatPage,
+  }) => {
+    await mockPublicToolSettings(page, {
+      can_use_tools: true,
+      enable_client_tools: true,
+    });
+    const socket = await chatPage.mockChatWebSocket();
+    const frame = await openPanelChat(page);
+    await expect
+      .poll(async () => (await recordedToolLists(page)).length, {
+        timeout: 15_000,
+      })
+      .toBeGreaterThan(0);
+
+    await sendGoal(frame);
+    await socket.waitForClientMessage(30_000);
+    socket.send({ generation_id: 'gen-1' });
+    socket.send({
+      type: 'client_tool_call',
+      value: {
+        id: 'call_1',
+        name: 'browser_click',
+        arguments: { element: 2 },
+        generation_id: 'gen-1',
+      },
+    });
+    await expect
+      .poll(async () => (await recordedToolRuns(page)).length, {
+        timeout: 30_000,
+      })
+      .toBe(1);
+
+    // The worker asking, as it does when Approvals is Ask Me.
+    await emit(page, {
+      type: 'confirm',
+      id: 4,
+      description: 'Click [2] button "Pay now"',
+    });
+
+    const card = frame.getByTestId('code-permission-cards');
+    await expect(card).toContainText('Pay now', { timeout: 15_000 });
+    await frame.getByRole('button', { name: 'Allow' }).click();
+
+    await expect
+      .poll(async () => (await recordedConfirms(page)).length, {
+        timeout: 15_000,
+      })
+      .toBe(1);
+    expect((await recordedConfirms(page))[0]).toMatchObject({
+      type: 'MENTOR:BROWSE_CONFIRM',
+      id: 4,
+      ok: true,
     });
   });
 

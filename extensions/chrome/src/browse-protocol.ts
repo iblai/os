@@ -35,6 +35,8 @@ export type InboundMessage =
       generationId: string;
       /** Seconds the agent will wait for it; 0 from an app that omits it. */
       timeoutSeconds: number;
+      /** When that wait started, by this browser's clock; 0 if not sent. */
+      postedAt: number;
       name: string;
       arguments: Record<string, unknown>;
       tabId: number;

@@ -252,6 +252,7 @@ describe('relaying the agent’s client tools', () => {
         callId: 'call_1',
         generationId: 'gen_1',
         timeoutSeconds: 120,
+        postedAt: Date.now(),
         name: 'browser_click',
         arguments: { element: 2 },
         auto: true,
@@ -260,17 +261,18 @@ describe('relaying the agent’s client tools', () => {
     );
 
     await vi.waitFor(() => expect(port.sent).toHaveLength(1));
-    expect(port.sent[0]).toEqual({
+    expect(port.sent[0]).toMatchObject({
       type: 'tool:run',
       callId: 'call_1',
       generationId: 'gen_1',
-      // The agent's own budget rides with the call.
+      // The agent's own budget rides with the call, and when it started.
       timeoutSeconds: 120,
       name: 'browser_click',
       arguments: { element: 2 },
       tabId: 7,
       auto: true,
     });
+    expect((port.sent[0] as { postedAt: number }).postedAt).toBeGreaterThan(0);
   });
 
   // Approvals decides whether the user is asked before an action, so it is

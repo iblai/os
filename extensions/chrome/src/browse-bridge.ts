@@ -29,6 +29,7 @@ type FromApp =
       callId: unknown;
       generationId?: unknown;
       timeoutSeconds?: unknown;
+      postedAt?: unknown;
       name: unknown;
       arguments: unknown;
       auto?: unknown;
@@ -183,6 +184,7 @@ export function startBrowseBridge(host: Element): () => void {
     callId: string,
     generationId: string,
     timeoutSeconds: number,
+    postedAt: number,
     name: string,
     args: Record<string, unknown>,
     auto: boolean,
@@ -216,6 +218,7 @@ export function startBrowseBridge(host: Element): () => void {
           callId,
           generationId,
           timeoutSeconds,
+          postedAt,
           name,
           arguments: args,
           tabId: tab.id,
@@ -308,10 +311,17 @@ export function startBrowseBridge(host: Element): () => void {
           data.timeoutSeconds > 0
             ? data.timeoutSeconds
             : 0;
+        const postedAt =
+          typeof data.postedAt === 'number' &&
+          Number.isFinite(data.postedAt) &&
+          data.postedAt > 0
+            ? data.postedAt
+            : 0;
         runTool(
           callId,
           generationId,
           timeoutSeconds,
+          postedAt,
           name,
           args,
           data.auto === true,

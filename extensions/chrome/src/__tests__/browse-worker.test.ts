@@ -1743,3 +1743,49 @@ describe('the turn’s debugger session', () => {
     }
   });
 });
+
+// The relay can hold a call for seconds. Starting its clock on arrival would
+// hand it a whole budget the agent has already waited through.
+describe('a call delayed on its way here', () => {
+  it('gets what is left of its budget, not a fresh one', async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: number[] = [];
+      vi.mocked(createBrowserTools).mockReturnValue({
+        tools: {
+          click: {
+            execute: async (args: { element: number }) => {
+              ran.push(args.element);
+              await new Promise<never>(() => {});
+            },
+          },
+        },
+        snapshot: async () => ({ url: '', title: '', items: [], text: '' }),
+        picture: () => null,
+      } as unknown as ReturnType<typeof createBrowserTools>);
+      const port = openPort();
+
+      // Posted 50s ago with a 60s budget: ten left, not sixty.
+      port.emit({
+        type: 'tool:run',
+        callId: 'late',
+        generationId: 'gen_1',
+        timeoutSeconds: 60,
+        postedAt: Date.now() - 50_000,
+        name: 'browser_click',
+        arguments: { element: 1 },
+        tabId: 7,
+        auto: true,
+      });
+      await vi.waitFor(() => expect(ran).toEqual([1]));
+
+      await vi.advanceTimersByTimeAsync(11_000);
+
+      expect(frames(port, 'tool:result')).toContainEqual(
+        expect.objectContaining({ callId: 'late', ok: false }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
