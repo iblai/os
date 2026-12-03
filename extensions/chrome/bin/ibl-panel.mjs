@@ -112,7 +112,9 @@ async function viteBuild(config) {
  */
 function zip(outDir, zipFile) {
   const target = resolve(process.cwd(), zipFile);
-  rmSync(target, { force: true });
+  // recursive, because `--zip ./builds` onto an existing directory would
+  // otherwise throw EISDIR as a stack, after a build that succeeded.
+  rmSync(target, { force: true, recursive: true });
   const { status, error } = spawnSync('zip', ['-r', target, '.'], {
     cwd: outDir,
     stdio: 'inherit',

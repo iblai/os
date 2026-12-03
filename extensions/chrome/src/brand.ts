@@ -171,6 +171,16 @@ export function resolveBrand(
 
   const authUrl = profile?.authUrl || `https://login.${IBLAI_PLATFORM_DOMAIN}`;
   const apiBases = profile?.apiBases || derivedApiBases(platformDomain);
+  // Naming `apiBases` is the signal that ibl.ai's host spelling does not hold
+  // here, so guessing the streaming host from the domain would be the same
+  // silent miss `authUrl` and `lmsUrl` are refused for — Cowork would fail at
+  // the first agent step, with the wildcard hiding the host from connect-src.
+  if (profile?.apiBases && !profile.completionsBase) {
+    throw new Error(
+      'completionsBase is required when apiBases is set — naming your own ' +
+        'REST hosts means the streaming host cannot be derived either',
+    );
+  }
   const completionsBase =
     profile?.completionsBase || derivedCompletionsBase(platformDomain);
   const platformSrc =
@@ -355,9 +365,10 @@ function url(source: string, field: string, value: unknown): string {
       `${field} must be https outside localhost: ${value}`,
     );
   }
-  // Every host here is joined to a path somewhere (`${MENTOR_URL}/?embed=…`),
-  // so a trailing slash becomes a double one.
-  return value.replace(/\/+$/, '');
+  // Trimmed as well as slash-stripped: the checks above run on `value.trim()`,
+  // so a trailing space passed them and then survived into the iframe src as
+  // `https://os.acme.com /?embed=1`, which frames nothing and errors nowhere.
+  return value.trim().replace(/\/+$/, '');
 }
 
 function text(
@@ -369,13 +380,13 @@ function text(
   if (typeof value !== 'string' || !value.trim()) {
     throw new ProfileError(source, `${field} must be a non-empty string`);
   }
-  if (value.length > limit) {
+  if (value.trim().length > limit) {
     throw new ProfileError(
       source,
-      `${field} is ${value.length} characters; Chrome allows ${limit}`,
+      `${field} is ${value.trim().length} characters; Chrome allows ${limit}`,
     );
   }
-  return value;
+  return value.trim();
 }
 
 function urlList(source: string, field: string, value: unknown): string[] {

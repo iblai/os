@@ -153,6 +153,21 @@ describe('a client who owns the whole platform', () => {
     }
   });
 
+  // Naming apiBases says the ibl.ai spelling does not hold, so the streaming
+  // host cannot be guessed from the domain either — Cowork would fail at the
+  // first agent step, with the wildcard hiding the host from connect-src.
+  it('requires completionsBase once apiBases is named', () => {
+    expect(() =>
+      resolveBrand({
+        mentorUrl: 'https://os.acme.com',
+        platformDomain: 'acme.com',
+        authUrl: 'https://login.acme.com',
+        lmsUrl: 'https://learn.acme.com',
+        apiBases: ['https://platform.acme.com/dm'],
+      }),
+    ).toThrow(/completionsBase is required when apiBases is set/);
+  });
+
   // The three-host spelling is an ibl.ai naming convention, not a platform
   // guarantee: a self-hosted deployment is often one host, and deriving three
   // would strand it on 404s.
@@ -582,6 +597,17 @@ describe('parseProfile', () => {
     expect(profile.authUrl).toBe('https://login.acme.com');
     expect(profile.lmsUrl).toBe('https://learn.acme.com');
     expect(profile.apiBases).toEqual(['https://platform.acme.com/dm']);
+  });
+
+  // The checks run on the trimmed value; returning the untrimmed one put the
+  // space into the iframe src, which frames nothing and errors nowhere.
+  it('returns values trimmed, not just validates them trimmed', () => {
+    const profile = read({
+      mentorUrl: ' https://os.acme.com ',
+      name: ' Acme Assistant ',
+    });
+    expect(profile.mentorUrl).toBe('https://os.acme.com');
+    expect(profile.name).toBe('Acme Assistant');
   });
 
   it('refuses an absolute asset path', () => {
