@@ -338,8 +338,16 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
       .toBeGreaterThan(0);
 
     await sendGoal(frame);
-    await socket.waitForClientMessage(30_000);
-    socket.send({ generation_id: 'gen-1' });
+    // The session the app opened, carried back on every frame: without it the
+    // turn never becomes a streaming assistant message, so the card — which
+    // mounts inside that message and is filtered by its id — has nowhere to
+    // appear. Journey 68 streams the same way.
+    const clientMessage = await socket.waitForClientMessage(30_000);
+    const sid =
+      typeof clientMessage.session_id === 'string'
+        ? clientMessage.session_id
+        : '';
+    socket.send({ generation_id: 'gen-1', session_id: sid });
     socket.send({
       type: 'client_tool_call',
       value: {
@@ -348,6 +356,7 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
         arguments: { element: 2 },
         generation_id: 'gen-1',
       },
+      session_id: sid,
     });
     await expect
       .poll(async () => (await recordedToolRuns(page)).length, {
