@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/mentor-test';
-import type { FrameLocator, Page } from '@playwright/test';
+import type { Frame, FrameLocator, Page } from '@playwright/test';
 import { navigateToMentorApp } from '../utils/auth';
 import type { ChatPage } from '../page-objects/chat.page';
 import { openLauncher } from '../utils/embed-harness-client';
@@ -29,6 +29,14 @@ type ChatSocket = Awaited<ReturnType<ChatPage['mockChatWebSocket']>>;
 
 function launcherFrame(page: Page): FrameLocator {
   return page.frameLocator('agent-ai iframe');
+}
+
+type MarkedWindow = Window & { __iblOutgoingDocument?: true };
+
+/** The document currently inside the launcher's chat iframe, if it has one. */
+async function launcherDocument(page: Page): Promise<Frame | null> {
+  const handle = await page.locator('agent-ai iframe').elementHandle();
+  return handle ? handle.contentFrame() : null;
 }
 
 async function chatAndOpenDownloadDialog(
@@ -104,6 +112,14 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
     const ws = await chatPage.mockChatWebSocket();
     await openLauncher(page);
 
+    await expect(
+      launcherFrame(page).locator('#chat-input-textarea'),
+    ).toBeVisible({ timeout: 60_000 });
+    const outgoing = await launcherDocument(page);
+    await outgoing?.evaluate(() => {
+      (window as MarkedWindow).__iblOutgoingDocument = true;
+    });
+
     // sandbox only applies on navigation, so reload the frame under the old value.
     await page.locator('agent-ai iframe').evaluate((el, oldSandbox) => {
       const iframe = el as HTMLIFrameElement;
@@ -113,6 +129,23 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
     expect(await page.locator('agent-ai iframe').getAttribute('sandbox')).toBe(
       OLD_SANDBOX,
     );
+
+    // Reassigning src commits asynchronously, and the outgoing document still
+    // answers locators meanwhile: without this the chat below is typed into it
+    // and wiped when the reload lands. The mark cannot survive a new document,
+    // and does survive the app's own client-side route push.
+    await expect
+      .poll(
+        async () => {
+          const frame = await launcherDocument(page);
+          if (!frame) return false;
+          return frame
+            .evaluate(() => !(window as MarkedWindow).__iblOutgoingDocument)
+            .catch(() => false);
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
 
     const frame = await chatAndOpenDownloadDialog(page, ws);
     const downloads: unknown[] = [];
