@@ -537,11 +537,13 @@ describe('MentorCategories', () => {
       const categoryButton = screen.getByRole('button', { name: /Category/i });
       await user.click(categoryButton);
 
-      // Found first, clicked after: `waitFor` retries its callback, and a
-      // click inside it can land twice — which on a toggle deselects again.
-      const educationOption = await screen.findByRole('menuitem', {
-        name: /Education/i,
-      });
+      // The click is outside the waiting: `waitFor` retries its callback, so a
+      // click inside it is sent again on every attempt.
+      const educationOption = await waitFor(() =>
+        screen.getByRole('menuitem', {
+          name: /Education/i,
+        }),
+      );
       await user.click(educationOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
@@ -563,9 +565,11 @@ describe('MentorCategories', () => {
       const subjectButton = screen.getByRole('button', { name: /Subject/i });
       await user.click(subjectButton);
 
-      const mathOption = await screen.findByRole('menuitem', {
-        name: /Mathematics/i,
-      });
+      const mathOption = await waitFor(() =>
+        screen.getByRole('menuitem', {
+          name: /Mathematics/i,
+        }),
+      );
       await user.click(mathOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
@@ -613,9 +617,9 @@ describe('MentorCategories', () => {
       const typeButton = screen.getByRole('button', { name: /Type/i });
       await user.click(typeButton);
 
-      const tutorOption = await screen.findByRole('menuitem', {
-        name: /Tutor/i,
-      });
+      const tutorOption = await waitFor(() =>
+        screen.getByRole('menuitem', { name: /Tutor/i }),
+      );
       await user.click(tutorOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
@@ -641,9 +645,11 @@ describe('MentorCategories', () => {
       });
       await user.click(createdByButton);
 
-      const communityOption = await screen.findByRole('menuitem', {
-        name: /Community/i,
-      });
+      const communityOption = await waitFor(() =>
+        screen.getByRole('menuitem', {
+          name: /Community/i,
+        }),
+      );
       await user.click(communityOption);
 
       expect(mockOnCreatedByChange).toHaveBeenCalledWith('community');
@@ -664,9 +670,11 @@ describe('MentorCategories', () => {
       const categoryButton = screen.getByRole('button', { name: /Category/i });
       await user.click(categoryButton);
 
-      const educationOption = await screen.findByRole('menuitem', {
-        name: /Education/i,
-      });
+      const educationOption = await waitFor(() =>
+        screen.getByRole('menuitem', {
+          name: /Education/i,
+        }),
+      );
       await user.click(educationOption);
 
       // First call should have the category
@@ -708,9 +716,11 @@ describe('MentorCategories', () => {
       const categoryButton = screen.getByRole('button', { name: /Category/i });
       await user.click(categoryButton);
 
-      const educationOption = await screen.findByRole('menuitem', {
-        name: /Education/i,
-      });
+      const educationOption = await waitFor(() =>
+        screen.getByRole('menuitem', {
+          name: /Education/i,
+        }),
+      );
       await user.click(educationOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
@@ -735,9 +745,11 @@ describe('MentorCategories', () => {
       const subjectButton = screen.getByRole('button', { name: /Subject/i });
       await user.click(subjectButton);
 
-      const mathOption = await screen.findByRole('menuitem', {
-        name: /Mathematics/i,
-      });
+      const mathOption = await waitFor(() =>
+        screen.getByRole('menuitem', {
+          name: /Mathematics/i,
+        }),
+      );
       await user.click(mathOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
@@ -809,8 +821,6 @@ describe('MentorCategories', () => {
       const llmButton = screen.getByRole('button', { name: /LLM Provider/i });
       await user.click(llmButton);
 
-      // The click is outside the waiting: `waitFor` retries its callback, so a
-      // click inside it is sent again on every attempt.
       const openaiOption = await waitFor(() =>
         screen.getByRole('menuitem', { name: /OpenAI/i }),
       );
@@ -837,9 +847,11 @@ describe('MentorCategories', () => {
       const categoryButton = screen.getByRole('button', { name: /Category/i });
       await user.click(categoryButton);
 
-      const educationOption = await screen.findByRole('menuitem', {
-        name: /Education/i,
-      });
+      const educationOption = await waitFor(() =>
+        screen.getByRole('menuitem', {
+          name: /Education/i,
+        }),
+      );
       await user.click(educationOption);
 
       // Verify that the filter change callback was called with the selected category
@@ -915,9 +927,11 @@ describe('MentorCategories', () => {
       const categoryButton = screen.getByRole('button', { name: /Category/i });
       await user.click(categoryButton);
 
-      const educationOption = await screen.findByRole('menuitem', {
-        name: /Education/i,
-      });
+      const educationOption = await waitFor(() =>
+        screen.getByRole('menuitem', {
+          name: /Education/i,
+        }),
+      );
       await user.click(educationOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
@@ -939,9 +953,11 @@ describe('MentorCategories', () => {
       const subjectButton = screen.getByRole('button', { name: /Subject/i });
       await user.click(subjectButton);
 
-      const mathOption = await screen.findByRole('menuitem', {
-        name: /Mathematics/i,
-      });
+      const mathOption = await waitFor(() =>
+        screen.getByRole('menuitem', {
+          name: /Mathematics/i,
+        }),
+      );
       await user.click(mathOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
@@ -963,9 +979,9 @@ describe('MentorCategories', () => {
       const typeButton = screen.getByRole('button', { name: /Type/i });
       await user.click(typeButton);
 
-      const tutorOption = await screen.findByRole('menuitem', {
-        name: /Tutor/i,
-      });
+      const tutorOption = await waitFor(() =>
+        screen.getByRole('menuitem', { name: /Tutor/i }),
+      );
       await user.click(tutorOption);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith(
@@ -987,8 +1003,6 @@ describe('MentorCategories', () => {
       const llmButton = screen.getByRole('button', { name: /LLM Provider/i });
       await user.click(llmButton);
 
-      // The click is outside the waiting: `waitFor` retries its callback, so a
-      // click inside it is sent again on every attempt.
       const openaiOption = await waitFor(() =>
         screen.getByRole('menuitem', { name: /OpenAI/i }),
       );
@@ -1055,8 +1069,6 @@ describe('MentorCategories', () => {
       });
       await user.click(createdByButton);
 
-      // The click is outside the waiting: `waitFor` retries its callback, so a
-      // click inside it is sent again on every attempt.
       const meOption = await waitFor(() =>
         screen.getByRole('menuitem', { name: /Me/i }),
       );
@@ -1081,9 +1093,11 @@ describe('MentorCategories', () => {
       });
       await user.click(createdByButton);
 
-      const orgOption = await screen.findByRole('menuitem', {
-        name: /My Organization/i,
-      });
+      const orgOption = await waitFor(() =>
+        screen.getByRole('menuitem', {
+          name: /My Organization/i,
+        }),
+      );
       await user.click(orgOption);
 
       expect(mockOnCreatedByChange).toHaveBeenCalledWith('my-organization');

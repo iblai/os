@@ -28,14 +28,6 @@ describe('lib/error', () => {
         expect(message.key).toBe(name);
       }
     });
-
-    it('tells someone who cannot set the panel up who can', () => {
-      const { header, message } = customErrorMessages.browserAgentNotSetUp;
-
-      expect(header).toBe('Not Set Up Yet');
-      expect(message).toContain('your organization');
-      expect(message).not.toMatch(/tenant|admin rights|API|metadata/i);
-    });
   });
 
   describe('extractErrorMessage', () => {

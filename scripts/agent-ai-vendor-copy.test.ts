@@ -68,6 +68,25 @@ describe('what the panel needs from the vendored bundle', () => {
     ).toBe(true);
   });
 
+  // `mentor-chat.tsx` sets this so the person can change agents without
+  // leaving the panel. Both halves, as with hostownschooser: the attribute a
+  // minifier emits, and the query it must put on the iframe URL — a bundle can
+  // keep the accessor and stop forwarding the parameter, which would leave the
+  // panel on whichever agent it opened with and no test the wiser.
+  it('forwards allowmentorselection, so the panel can switch agents', () => {
+    expect(
+      bundle.includes('allowmentorselection'),
+      'the vendored agent-ai has no `allowmentorselection`: the panel would ' +
+        'be stuck on the agent it opened with',
+    ).toBe(true);
+    expect(
+      bundle.includes('allow-mentor-selection=true'),
+      'the vendored agent-ai declares `allowmentorselection` but never puts ' +
+        '`allow-mentor-selection=true` on the iframe URL, so the app never ' +
+        'unlocks the picker',
+    ).toBe(true);
+  });
+
   // `mentor-chat.tsx` sets this, and the embed reads the host's session instead
   // of redirecting — the basis of the panel's auth.
   //

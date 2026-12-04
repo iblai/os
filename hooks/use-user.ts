@@ -123,7 +123,13 @@ export function useUserTenants() {
     [],
   );
 
-  return { userTenants: data, saveUserTenants: setValue };
+  // Guarded here rather than at each caller: every one of them calls `.find`
+  // or `.map` on this, so a stored value of the wrong shape throws during
+  // render and the error boundary replaces the whole app.
+  return {
+    userTenants: Array.isArray(data) ? data : [],
+    saveUserTenants: setValue,
+  };
 }
 
 export function useIsAdmin() {
