@@ -415,6 +415,16 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
       description: 'Click [2] button "Pay now"',
     });
 
+    // Which of the two failures this is, when it is one: with no call waiting
+    // the hook answers the worker itself rather than raising anything, and the
+    // panel records that answer. An empty list here means the card was never
+    // raised; an `ok: false` means it was refused.
+    await page.waitForTimeout(3_000);
+    expect(
+      await recordedConfirms(page),
+      'the worker was answered without a card being raised',
+    ).toEqual([]);
+
     const card = frame.getByTestId('code-permission-cards');
     await expect(card).toContainText('Pay now', { timeout: 15_000 });
     await frame.getByRole('button', { name: 'Allow' }).click();

@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.3.0](https://github.com/iblai/os/compare/v1.2.2...v1.3.0) (2026-12-04)
+
+### Features
+
+* **panel:** open the extension for every organization and any agent ([20da859](https://github.com/iblai/os/commit/20da859f7d5cf6a3575f89c436247e9d54e01090))
+
+### Bug Fixes
+
+* **panel:** give a dead agent a way out, and pin what the change depends on ([06519e0](https://github.com/iblai/os/commit/06519e00836ac05ddb1319b3e09586218e5b44dd))
+
+### Tests
+
+* **e2e:** give journey 89's negative control a 300s budget ([e6c1778](https://github.com/iblai/os/commit/e6c1778784d3cc9e56253f871334ccc6ab2d72cf))
+* **e2e:** make journey 89's reload guard fail closed ([e1af9a0](https://github.com/iblai/os/commit/e1af9a0f32608d3dc94e677cf259fbffc1ffb171))
+* **e2e:** mark journey 89's chat document, not its about:blank ([19596b0](https://github.com/iblai/os/commit/19596b0acd8671474a40d803c16e1d6533cb938c))
+* **e2e:** wait for journey 89's forced reload to commit ([dc5f3fd](https://github.com/iblai/os/commit/dc5f3fd2710aa137be48b2dcdce19275923b5189))
+* **explore:** take every click out of a retried waitFor ([2c801d6](https://github.com/iblai/os/commit/2c801d61e3323cdc2d39edd0d9b8def98bf5474e))
+* **latex:** give the cache test room for the work it does ([05f999f](https://github.com/iblai/os/commit/05f999f687d73c77a0bba45906fcad2633a718ae))
+
+## [1.2.2](https://github.com/iblai/os/compare/v1.2.1...v1.2.2) (2026-12-04)
+
+### Bug Fixes
+
+* **tenants:** keep a bad stored tenants list from taking the app down ([50f05d5](https://github.com/iblai/os/commit/50f05d5d040aa210f6a7f54e8372bb835d6ae6f6))
+
 ## [1.2.1](https://github.com/iblai/os/compare/v1.2.0...v1.2.1) (2026-12-03)
 
 ### Chores
