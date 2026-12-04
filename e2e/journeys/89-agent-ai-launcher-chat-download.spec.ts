@@ -111,19 +111,21 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
   }) => {
     // Unlike aa-01 this boots the chat twice — once before the reload, once
     // after — so its waits do not fit the 120s default.
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
 
     const ws = await chatPage.mockChatWebSocket();
     await openLauncher(page);
 
     // Mark the document the reload below replaces. This must not fail open:
-    // the poll waits for the mark to GO, so an unmarked document would pass it
-    // on the first iteration, the chat would run in the outgoing document, and
-    // the test would still pass — its only observable being the absence of a
-    // download.
-    await expect(page.locator('agent-ai iframe')).toBeAttached({
-      timeout: 15_000,
-    });
+    // the poll waits for the mark to GO, so a document that never got the mark
+    // would pass it on the first iteration, the chat would run in the outgoing
+    // document, and the test would still pass — its only observable being the
+    // absence of a download. Wait for the chat itself rather than the iframe
+    // element: an attached iframe can still be on about:blank, and marking
+    // that would be cleared by the component's own first commit.
+    await expect(
+      launcherFrame(page).locator('#chat-input-textarea'),
+    ).toBeVisible({ timeout: 60_000 });
     const outgoing = await launcherDocument(page);
     if (!outgoing) {
       throw new Error('the launcher never put a document in its chat iframe');
@@ -156,7 +158,7 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
             .evaluate(() => !(window as MarkedWindow).__iblOutgoingDocument)
             .catch(() => false);
         },
-        { timeout: 15_000 },
+        { timeout: 30_000 },
       )
       .toBe(true);
 
