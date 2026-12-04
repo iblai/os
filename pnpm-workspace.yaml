@@ -106,8 +106,11 @@ overrides:
   # bypass) and GHSA-mrv2-3pqr-j5jr (IN_PLACE hook removal, incomplete fix for
   # GHSA-55q2-fjhq-7xh7), then -> 3.5.0 for GHSA-hrxw-jjj6-2g2j, another
   # SAFE_FOR_TEMPLATES bypass, this one through a nested <form>. Reached
-  # through @iblai/iblai-js > @iblai/web-containers, and by jspdf and mermaid,
-  # none of which pins below it.
+  # through @iblai/iblai-js > @iblai/web-containers, which pins "3.4.17"
+  # EXACTLY — so this override is what lifts the tree, not a floor the
+  # dependency would reach on its own. Removing it drops straight back to
+  # 3.4.17 and re-opens the advisory. mermaid asks for ^3.4.17 and is fine
+  # either way.
   dompurify: '>=3.5.0'
   # GHSA-j95f-988m-3j2f - quadratic ReDoS parsing block and inline Markdown
   # attributes, affecting >=3.7.0 <3.30.5. Scoped to the web-containers subtree
