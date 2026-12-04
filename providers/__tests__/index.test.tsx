@@ -191,7 +191,6 @@ vi.mock('@/lib/config', () => ({
 vi.mock('@/lib/error', () => ({
   customErrorMessages: {
     mentorNotFound: { key: 'mentorNotFound' },
-    browserAgentNotSetUp: { key: 'browserAgentNotSetUp' },
   },
 }));
 
@@ -406,19 +405,6 @@ vi.mock('@/features/utils', () => ({
   iblFetchBaseQuery: vi.fn(),
 }));
 
-const mockResolvePanelAgent = vi.fn<(tenantKey: string) => Promise<unknown>>(
-  async () => ({ status: 'unavailable' }),
-);
-const mockPeekPanelAgent = vi.fn<() => string | null>(() => null);
-const mockForgetPanelAgent = vi.fn<(mentorId: string) => void>();
-vi.mock('@/hooks/use-chrome-extension-agent', () => ({
-  useChromeExtensionAgent: () => ({
-    peek: mockPeekPanelAgent,
-    resolve: mockResolvePanelAgent,
-    forget: mockForgetPanelAgent,
-  }),
-}));
-
 let mockInExtensionPanel = false;
 vi.mock('@/hooks/use-in-chrome-extension', () => ({
   useInChromeExtension: () => mockInExtensionPanel,
@@ -461,6 +447,7 @@ import { toast } from 'sonner';
 
 function resetState() {
   mockParams = { tenantKey: 'tenant123', mentorId: 'mentor456' };
+  mockInExtensionPanel = false;
   mockPathname = '/';
   mockSearchParams = new URLSearchParams();
   mockRouter = { push: mockPush, replace: mockReplace };
@@ -1082,54 +1069,6 @@ describe('Providers', () => {
       expect(mockPush).toHaveBeenCalledWith('/platform/t1/m1');
     });
 
-    it('in the side panel, opens the agent the organization chose', async () => {
-      mockInExtensionPanel = true;
-      mockResolvePanelAgent.mockResolvedValue({
-        status: 'ready',
-        mentorId: 'panel-agent',
-      });
-      renderProviders();
-
-      const fn = capturedMentorProviderProps.redirectToMentor as Function;
-      fn('t1', 'm1');
-      await vi.waitFor(() =>
-        expect(mockPush).toHaveBeenCalledWith('/platform/t1/panel-agent'),
-      );
-
-      mockInExtensionPanel = false;
-    });
-
-    it('in the side panel, redirects at once when the organization is known', () => {
-      mockInExtensionPanel = true;
-      mockPeekPanelAgent.mockReturnValue('panel-agent');
-      renderProviders();
-
-      const fn = capturedMentorProviderProps.redirectToMentor as Function;
-      fn('t1', 'm1');
-
-      // A settled organization must not wait on anything: the id is already in
-      // the metadata the app holds.
-      expect(mockPush).toHaveBeenCalledWith('/platform/t1/panel-agent');
-      expect(mockResolvePanelAgent).not.toHaveBeenCalled();
-
-      mockPeekPanelAgent.mockReturnValue(null);
-      mockInExtensionPanel = false;
-    });
-
-    it('in the side panel, falls back to the resolved agent when none is bound', async () => {
-      mockInExtensionPanel = true;
-      mockResolvePanelAgent.mockResolvedValue({ status: 'unavailable' });
-      renderProviders();
-
-      const fn = capturedMentorProviderProps.redirectToMentor as Function;
-      fn('t1', 'm1');
-      await vi.waitFor(() =>
-        expect(mockPush).toHaveBeenCalledWith('/platform/t1/m1'),
-      );
-
-      mockInExtensionPanel = false;
-    });
-
     it('redirectToAuthSpa calls the real function', () => {
       renderProviders();
       const fn = capturedMentorProviderProps.redirectToAuthSpa as Function;
@@ -1191,6 +1130,32 @@ describe('Providers', () => {
     // Workflow pages skip the mentor check, so MentorProvider loads no mentor's
     // permissions there; a reset left the Preview chat's input disabled with
     // "You don't have permission to chat" for the editor.
+    // Any agent, any organization: the panel no longer resolves one of its
+    // own, so it opens what it was asked for like every other surface.
+    it('in the side panel, opens the agent it was asked for', () => {
+      mockInExtensionPanel = true;
+      renderProviders();
+
+      const fn = capturedMentorProviderProps.redirectToMentor as Function;
+      fn('t1', 'm1');
+
+      expect(mockPush).toHaveBeenCalledWith('/platform/t1/m1');
+    });
+
+    // The error page hides its home button in an embed, so without this a
+    // deleted agent is a dead end with no way to pick another.
+    it('in the side panel, a dead agent lands on the picker, not the 404', async () => {
+      mockInExtensionPanel = true;
+      renderProviders();
+
+      await (capturedMentorProviderProps.handleMentorNotFound as Function)();
+
+      expect(mockPush).toHaveBeenCalledWith('/platform/tenant123');
+      expect(mockPush).not.toHaveBeenCalledWith(
+        expect.stringContaining('/error/404'),
+      );
+    });
+
     it('on a workflow page, marks mentor permissions loaded for a signed-in user', () => {
       mockUsername = 'testuser';
       mockPathname = '/platform/test-tenant/workflows/entry-agent/workflow-1';
@@ -1201,62 +1166,6 @@ describe('Providers', () => {
       expect(mockDispatch).not.toHaveBeenCalledWith({
         type: 'rbac/resetMentorLoaded',
       });
-    });
-
-    it('in the side panel, sends someone who cannot set it up to the setup page', async () => {
-      mockInExtensionPanel = true;
-      mockResolvePanelAgent.mockResolvedValue({ status: 'needs-setup' });
-      renderProviders();
-
-      const fn = capturedMentorProviderProps.redirectToMentor as Function;
-      fn('t1', 'm1');
-
-      await vi.waitFor(() =>
-        expect(mockPush).toHaveBeenCalledWith(
-          '/error/403?errorType=browserAgentNotSetUp',
-        ),
-      );
-      // The fallback agent would hide the fact that the panel is not set up.
-      expect(mockPush).not.toHaveBeenCalledWith('/platform/t1/m1');
-
-      mockInExtensionPanel = false;
-    });
-
-    it('in the side panel, a deleted agent is replaced rather than 404ing', async () => {
-      mockInExtensionPanel = true;
-      mockResolvePanelAgent.mockResolvedValue({
-        status: 'ready',
-        mentorId: 'fresh-agent',
-      });
-      renderProviders();
-
-      const fn = capturedMentorProviderProps.handleMentorNotFound as Function;
-      await fn();
-
-      expect(mockForgetPanelAgent).toHaveBeenCalledWith('mentor456');
-      expect(mockPush).toHaveBeenCalledWith('/platform/tenant123/fresh-agent');
-      expect(mockPush).not.toHaveBeenCalledWith(
-        '/error/404?errorType=mentorNotFound',
-      );
-
-      mockInExtensionPanel = false;
-    });
-
-    it('in the side panel, falls back to the app when nothing can be bound', async () => {
-      mockInExtensionPanel = true;
-      mockResolvePanelAgent.mockResolvedValue({ status: 'unavailable' });
-      renderProviders();
-
-      const fn = capturedMentorProviderProps.handleMentorNotFound as Function;
-      await fn();
-
-      // A member who may not create one still gets a working panel.
-      expect(mockPush).toHaveBeenCalledWith('/');
-      expect(mockPush).not.toHaveBeenCalledWith(
-        '/error/404?errorType=mentorNotFound',
-      );
-
-      mockInExtensionPanel = false;
     });
 
     it('handleMentorNotFound navigates to error page', async () => {
