@@ -47,6 +47,8 @@ import {
   getAddItemsDialog,
   openAddItemsDialog,
   addQaPairsManually,
+  openEditQaItemDialog,
+  editQaItem,
   deleteQaItem,
   closeBenchmarkItemsDialog,
   closeManageBenchmarksDialog,
@@ -414,6 +416,17 @@ export class EvaluationTab {
 
   expectBenchmarkItemsEmpty(): Promise<void> {
     return expectBenchmarkItemsEmpty(this.dialog);
+  }
+
+  openEditQaItemDialog(questionText: string): Promise<Locator> {
+    return openEditQaItemDialog(this.dialog, questionText);
+  }
+
+  editQaItem(
+    questionText: string,
+    change: { question?: string; answer?: string },
+  ): Promise<void> {
+    return editQaItem(this.dialog, questionText, change);
   }
 
   deleteQaItem(questionText: string): Promise<void> {

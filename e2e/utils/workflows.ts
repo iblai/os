@@ -579,6 +579,22 @@ export function canvasNode(page: Page, nodeId: string): Locator {
   return page.locator(`[data-testid="workflow-node-${nodeId}"]`);
 }
 
+/**
+ * Delete the default End from the canvas and return the save that follows, so
+ * the workflow has no End and the backend reports the missing-End error.
+ */
+export async function deleteDefaultEnd(page: Page): Promise<AutosaveResult> {
+  const endNode = canvasNode(page, 'end-1');
+  await endNode.hover();
+  const saved = await captureAutosave(
+    page,
+    () => endNode.getByRole('button', { name: /^Delete / }).click(),
+    (definition) => !nodeOfType(definition, 'end'),
+  );
+  await expect(endNode).toHaveCount(0);
+  return saved;
+}
+
 export function canvasEdge(page: Page, edgeId: string): Locator {
   return page.locator(`[data-testid="workflow-edge-${edgeId}"]`);
 }
@@ -657,36 +673,27 @@ export function validationMessages(body: string): string[] {
 }
 
 /**
- * The validation messages about one step's own settings, however they are
- * worded, leaving out the ones about its connections. Backend #3218 ties each
- * message to its step in error_details / warning_details; before it, a
- * message carried " at nodes[<index>]..." for the step's place in the saved
- * definition.
+ * The errors and warnings the backend ties to one step (error_details /
+ * warning_details, by node_id), leaving out the ones about its connections.
+ * A step no path from Start reaches is not checked, so connect it into the run
+ * before capturing the save, or this is empty for the wrong reason.
  */
 export function stepMessages(
   body: string,
   definition: SavedDefinition,
   nodeId: string,
 ): string[] {
-  const index = definition.nodes.findIndex((node) => node.id === nodeId);
-  expect(index, `${nodeId} in the saved definition`).toBeGreaterThanOrEqual(0);
+  expect(
+    nodeById(definition, nodeId),
+    `${nodeId} in the saved definition`,
+  ).toBeDefined();
   const parsed = JSON.parse(body) as {
     error_details?: IssueDetail[];
     warning_details?: IssueDetail[];
   };
-  if (parsed.error_details || parsed.warning_details) {
-    return [...(parsed.error_details ?? []), ...(parsed.warning_details ?? [])]
-      .filter(
-        (detail) =>
-          detail.node_id === nodeId &&
-          !detail.edge_id &&
-          !/connect/i.test(detail.message),
-      )
-      .map((detail) => detail.message);
-  }
-  return validationMessages(body).filter((message) =>
-    message.includes(` at nodes[${index}]`),
-  );
+  return [...(parsed.error_details ?? []), ...(parsed.warning_details ?? [])]
+    .filter((detail) => detail.node_id === nodeId && !detail.edge_id)
+    .map((detail) => detail.message);
 }
 
 interface IssueDetail {
@@ -695,19 +702,7 @@ interface IssueDetail {
   edge_id: string | null;
 }
 
-/**
- * The missing End error in either backend wording: #3163 says the workflow
- * "must have an 'end' node", #3218 says "Add an End step".
- */
-export const MISSING_END = /'end' node|an End step\b/;
-
-/**
- * A backend validation message without the " at <context> (field: <name>)"
- * the API appends, so a check matches the banner line with or without it.
- */
-export function validationMessageText(message: string): string {
-  return message.replace(/ at \S+( \(field: [^)]*\))?$/, '');
-}
+export const MISSING_END = /Add an End step\b/;
 
 const WORKFLOW_DETAIL_URL =
   /\/api\/ai-mentor\/orgs\/[^/]+\/workflows\/[^/?]+\/?(\?.*)?$/;
@@ -734,49 +729,6 @@ export async function overrideWorkflowFields(
       return;
     }
     await route.fulfill({ response, json: { ...body, ...fields() } });
-  });
-}
-
-/**
- * Give the next workflow the editor loads an End step after its Agent step.
- * The backend refuses to publish a workflow without one, and a new workflow
- * has only Start and Agent. Call it before the workflow is opened.
- */
-export async function addEndStepOnLoad(page: Page): Promise<void> {
-  let added = false;
-  await page.route(WORKFLOW_DETAIL_URL, async (route) => {
-    if (added || route.request().method() !== 'GET') {
-      await route.fallback();
-      return;
-    }
-    const response = await route.fetch();
-    const body = await response.json().catch(() => null);
-    // workflows/node-types/ matches this pattern too; only the workflow
-    // itself carries a definition.
-    if (!body?.unique_id || !Array.isArray(body.definition?.nodes)) {
-      await route.fulfill({ response });
-      return;
-    }
-    added = true;
-    body.definition.nodes = [
-      ...body.definition.nodes,
-      {
-        id: 'end-1',
-        type: 'end',
-        position: { x: 700, y: 250 },
-        data: { label: 'End' },
-      },
-    ];
-    body.definition.edges = [
-      ...(body.definition.edges ?? []),
-      {
-        id: 'e-mentor-1-right-end-1',
-        source: 'mentor-1',
-        target: 'end-1',
-        sourceHandle: 'right',
-      },
-    ];
-    await route.fulfill({ response, json: body });
   });
 }
 
@@ -976,6 +928,22 @@ export async function connectHandle(
   ).toBeAttached({ timeout: 5_000 });
 }
 
+/**
+ * Put a step on the path from Start to the default End: Start -> step, and
+ * each of `outputs` -> End. The backend skips a step no path from Start
+ * reaches, so its own settings are only checked once it is in the run.
+ */
+export async function connectIntoRun(
+  page: Page,
+  nodeId: string,
+  outputs: string[] = ['right'],
+): Promise<void> {
+  await connectHandle(page, 'start', 'right', nodeId);
+  for (const handle of outputs) {
+    await connectHandle(page, nodeId, handle, 'end-1');
+  }
+}
+
 export const REFUND_CONDITION = "'refund' in input";
 export const REFUND_REPLY = 'Refund path';
 export const GENERAL_REPLY = 'General path';
@@ -989,8 +957,8 @@ export interface RefundRouter extends AutosaveResult {
 
 /**
  * Replace the default Agent step with Start -> If / Else (REFUND_CONDITION on
- * the user's message) -> one Transform per branch -> End, and return it once
- * it is saved. Each Transform sets `output`, which the backend's End step
+ * the user's message) -> one Transform per branch -> the default End, and
+ * return it once it is saved. Each Transform sets `output`, which the backend's End step
  * sends as the reply, so a run answers REFUND_REPLY or GENERAL_REPLY exactly,
  * with no model involved.
  */
@@ -1008,7 +976,7 @@ export async function buildRefundRouter(page: Page): Promise<RefundRouter> {
   // all land on the same fallback spot, one on top of the other.
   const refundId = await addNodeFromSidebar(page, 'Transform', 'transform');
   const generalId = await addNodeFromSidebar(page, 'Transform', 'transform');
-  const endId = await addNodeFromSidebar(page, 'End', 'end');
+  const endId = 'end-1';
   const ifElseId = await addNodeFromSidebar(page, 'If / Else', 'conditional');
 
   const ifPanel = await openNodePanel(page, ifElseId);
@@ -1087,13 +1055,6 @@ export async function withFreshPhoneWorkflow(
       await expect(
         page.getByRole('button', { name: 'Add Step', exact: true }),
       ).toBeVisible({ timeout: 30_000 });
-      // The first validation adds the banner above the canvas a second or so
-      // after load and moves every step down, so a tap aimed before it lands
-      // on the wrong spot. A new workflow always has the missing End error.
-      await expect(
-        page.getByTestId('workflow-validation-list').getByText(MISSING_END),
-        'the banner from the validation on open',
-      ).toBeVisible({ timeout: 30_000 });
       // Unfitted, the Agent step starts at x 350 and runs past a 393px
       // screen; only the editor's fit-to-view puts the whole of it on screen.
       // 0.99, not 1: the fitted edge can fall a fraction of a pixel off it.
@@ -1101,10 +1062,12 @@ export async function withFreshPhoneWorkflow(
         ratio: 0.99,
         timeout: 15_000,
       });
-      await expect(canvasNode(page, 'mentor-1')).toBeInViewport({
-        ratio: 0.99,
-        timeout: 15_000,
-      });
+      for (const nodeId of ['mentor-1', 'end-1']) {
+        await expect(canvasNode(page, nodeId)).toBeInViewport({
+          ratio: 0.99,
+          timeout: 15_000,
+        });
+      }
       await body();
     } finally {
       await page.setViewportSize(desktop);

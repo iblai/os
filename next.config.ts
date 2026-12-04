@@ -138,6 +138,14 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // The page that runs an HTML file an agent shared. Its policy is all
+        // that holds the file in, so no copy of it may be kept: a stored one
+        // would outlive a fix. The rule above would otherwise win over the
+        // route's own header.
+        source: '/api/html-preview',
+        headers: [{ key: 'Cache-Control', value: 'no-store' }],
+      },
     ];
   },
   serverExternalPackages: [

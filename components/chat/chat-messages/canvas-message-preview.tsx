@@ -1,4 +1,4 @@
-import { ExternalLink, FileArchive, Loader2 } from 'lucide-react';
+import { ExternalLink, FileArchive, FileCode, Loader2 } from 'lucide-react';
 
 import { CanvasIcon } from '@/components/icons/svg-icons';
 import { Button } from '@/components/ui/button';
@@ -45,6 +45,7 @@ export const CanvasMessagePreview = ({
   onOpenCanvas,
   isStreaming = false,
   isBinary = false,
+  fileLabel,
 }: {
   title: string;
   content: string;
@@ -54,6 +55,12 @@ export const CanvasMessagePreview = ({
   isStreaming?: boolean;
   /** Binary file artifact (pdf, zip, …) — opens the read-only binary canvas. */
   isBinary?: boolean;
+  /**
+   * A file that is text (code, configuration, data), named by its kind:
+   * "Python file". The card then shows this line and no snippet, since a
+   * snippet reads the text as markdown.
+   */
+  fileLabel?: string;
 }) => {
   const handleOpenCanvas = () => {
     if (onOpenCanvas) {
@@ -68,9 +75,11 @@ export const CanvasMessagePreview = ({
   const binaryLabel = fileExtension
     ? `${fileExtension.toUpperCase()} file`
     : 'Binary file';
-  const snippet = isBinary
-    ? binaryLabel
+  const isFile = isBinary || fileLabel !== undefined;
+  const snippet = isFile
+    ? (fileLabel ?? binaryLabel)
     : buildSnippet(previewText ?? content.replace(/<[^>]+>/g, ' '));
+  const FileIcon = fileLabel !== undefined ? FileCode : FileArchive;
 
   return (
     <div
@@ -79,19 +88,33 @@ export const CanvasMessagePreview = ({
     >
       <div className="flex items-start gap-3">
         <div className="rounded-lg bg-[#D0E0FF] p-2 text-[#38A1E5]">
-          {isBinary ? (
-            <FileArchive className="h-5 w-5" />
+          {isFile ? (
+            <FileIcon className="h-5 w-5" />
           ) : (
             <CanvasIcon className="h-5 w-5" />
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <Markdown className="mb-1 truncate text-sm font-medium text-gray-900">
-            {title}
-          </Markdown>
-          <Markdown className="mb-2 line-clamp-2 text-xs text-gray-500">
-            {snippet}
-          </Markdown>
+          {isFile ? (
+            // A file's name is not markdown: "__init__.py" would lose its underscores.
+            <>
+              <div className="mb-1 truncate text-sm font-medium text-gray-900">
+                {title}
+              </div>
+              <div className="mb-2 line-clamp-2 text-xs text-gray-500">
+                {snippet}
+              </div>
+            </>
+          ) : (
+            <>
+              <Markdown className="mb-1 truncate text-sm font-medium text-gray-900">
+                {title}
+              </Markdown>
+              <Markdown className="mb-2 line-clamp-2 text-xs text-gray-500">
+                {snippet}
+              </Markdown>
+            </>
+          )}
           {isStreaming && (
             <div className="mb-2 flex items-center gap-2 text-xs text-blue-600">
               <Loader2 className="h-3 w-3 animate-spin" />

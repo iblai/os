@@ -1,5 +1,83 @@
 # Changelog
 
+## [1.3.0](https://github.com/iblai/os/compare/v1.2.2...v1.3.0) (2026-12-04)
+
+### Features
+
+* **panel:** open the extension for every organization and any agent ([20da859](https://github.com/iblai/os/commit/20da859f7d5cf6a3575f89c436247e9d54e01090))
+
+### Bug Fixes
+
+* **panel:** give a dead agent a way out, and pin what the change depends on ([06519e0](https://github.com/iblai/os/commit/06519e00836ac05ddb1319b3e09586218e5b44dd))
+
+### Tests
+
+* **e2e:** give journey 89's negative control a 300s budget ([e6c1778](https://github.com/iblai/os/commit/e6c1778784d3cc9e56253f871334ccc6ab2d72cf))
+* **e2e:** make journey 89's reload guard fail closed ([e1af9a0](https://github.com/iblai/os/commit/e1af9a0f32608d3dc94e677cf259fbffc1ffb171))
+* **e2e:** mark journey 89's chat document, not its about:blank ([19596b0](https://github.com/iblai/os/commit/19596b0acd8671474a40d803c16e1d6533cb938c))
+* **e2e:** wait for journey 89's forced reload to commit ([dc5f3fd](https://github.com/iblai/os/commit/dc5f3fd2710aa137be48b2dcdce19275923b5189))
+* **explore:** take every click out of a retried waitFor ([2c801d6](https://github.com/iblai/os/commit/2c801d61e3323cdc2d39edd0d9b8def98bf5474e))
+* **latex:** give the cache test room for the work it does ([05f999f](https://github.com/iblai/os/commit/05f999f687d73c77a0bba45906fcad2633a718ae))
+
+## [1.2.2](https://github.com/iblai/os/compare/v1.2.1...v1.2.2) (2026-12-04)
+
+### Bug Fixes
+
+* **tenants:** keep a bad stored tenants list from taking the app down ([50f05d5](https://github.com/iblai/os/commit/50f05d5d040aa210f6a7f54e8372bb835d6ae6f6))
+
+## [1.2.1](https://github.com/iblai/os/compare/v1.2.0...v1.2.1) (2026-12-03)
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.9.0 ([c361717](https://github.com/iblai/os/commit/c361717baf36e97ceb01f2749d559c1de56680e7)), closes [iblai-web-frontend#2301](https://github.com/iblai/iblai-web-frontend/issues/2301)
+
+### Tests
+
+* **e2e:** cover editing a Q&A pair from its pencil (EVAL-25) ([36f2a2b](https://github.com/iblai/os/commit/36f2a2b8ecff7a9c9fd656e1748b09c5b057330f))
+* **e2e:** state journey 63's iblai-js 3.9.0 floor in the spec header ([9a38bf6](https://github.com/iblai/os/commit/9a38bf640c7e5ed81f8bcdfa4f10b1fb0b308d7f))
+
+## [1.2.0](https://github.com/iblai/os/compare/v1.1.2...v1.2.0) (2026-12-03)
+
+### Features
+
+* **canvas:** open shared files from their link, run html pages safely and show code files as files ([a4cb63f](https://github.com/iblai/os/commit/a4cb63f7102895b4082b84bde5e6102fb12a10b5)), closes [iblai/iblai-platform#3000](https://github.com/iblai/iblai-platform/issues/3000)
+
+### Tests
+
+* **e2e:** make the virtual machine file journey reliable and number it 111 ([a33fd1b](https://github.com/iblai/os/commit/a33fd1bf7a27821b00016e6d61f2d8b7886d0d76))
+
+### CI
+
+* approving a pull request in GitHub sends the Duo push ([15b510d](https://github.com/iblai/os/commit/15b510dc427d51e9ccb54e066a215f0bc6959221))
+
+## [1.1.2](https://github.com/iblai/os/compare/v1.1.1...v1.1.2) (2026-12-02)
+
+### Chores
+
+* **sdk:** a working loop for testing an unreleased SDK locally ([92b8f05](https://github.com/iblai/os/commit/92b8f05222a3c58c5babe744fa83fe6cc58a78c4))
+
+## [1.1.1](https://github.com/iblai/os/compare/v1.1.0...v1.1.1) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** raise cross-spawn to 7.1 for GHSA-ghv9-86vm-4v8m ([46f94f8](https://github.com/iblai/os/commit/46f94f8970c52d20cf7f4b5ee816e59d6124da4c))
+* **deps:** raise minimatch to 11.0.7+ and ws to 8.23+ for the audit gate ([1af901e](https://github.com/iblai/os/commit/1af901ea61965455b59d217110af72c743c6537b))
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.6.0 ([8bb4620](https://github.com/iblai/os/commit/8bb46201010368902d15270e0e833696427f8080)), closes [#2993](https://github.com/iblai/os/issues/2993)
+
+### Tests
+
+* **e2e:** check spare unconnected steps leave the Preview run alone (wf-73) ([16a0812](https://github.com/iblai/os/commit/16a0812710d8324c4891a5f828177a8d0b001fce))
+* **e2e:** cover the quieter workflow builder in the Workflows journey ([#2993](https://github.com/iblai/os/issues/2993)) ([9b2138b](https://github.com/iblai/os/commit/9b2138bafb07573c6e9852ada420a28b66e0f104))
+* **e2e:** mark the Workflows journey covered on iblai-js 3.6.0 ([510801b](https://github.com/iblai/os/commit/510801bd01904479bf02f6a2aa60a257af478b28))
+* **e2e:** use gpt-6-luna-pro for the journey 52 reasoning + tool call test ([186008e](https://github.com/iblai/os/commit/186008ec7a86d82ed82c0643f68330a9ab22532a))
+
+### CI
+
+* request a Duo approval with /approve [skip ci] ([2ed8c0e](https://github.com/iblai/os/commit/2ed8c0ea2d5646db3486b48360d4f0bd61b61519))
+
 ## [1.1.0](https://github.com/iblai/os/compare/v1.0.1...v1.1.0) (2026-12-01)
 
 ### Features
