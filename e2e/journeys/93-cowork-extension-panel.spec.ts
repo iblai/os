@@ -348,6 +348,10 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
         ? clientMessage.session_id
         : '';
     socket.send({ generation_id: 'gen-1', session_id: sid });
+    // A word of the answer, so the turn is a streaming assistant message. The
+    // card mounts inside one and only while it streams; a turn that carries a
+    // tool call and no content never gives it anywhere to appear.
+    socket.send({ data: 'Opening the billing page.', session_id: sid });
     socket.send({
       type: 'client_tool_call',
       value: {
