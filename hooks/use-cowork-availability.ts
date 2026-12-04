@@ -25,15 +25,22 @@ interface CoworkPublicSettings {
 /**
  * Whether a turn may carry client tools.
  *
- * Only the agent's own flag, which is the one the backend checks before it
- * refuses a turn. Deliberately not the whole Cowork blocker: `can_use_tools`
- * is a separate setting the Tools and MCP tabs flip, and a signed-out caller
- * has no chat to send anyway — gating on either would withhold charts and
- * forms from an agent whose admin has switched client tools on.
+ * Both settings, because the backend refuses a turn that offers tools to an
+ * agent whose configuration cannot run them — "Client tools are not supported
+ * for this agent's configuration" — and the person is shown that instead of a
+ * reply. `enable_client_tools` alone is not enough: an agent with tools turned
+ * off entirely (`can_use_tools`) still has the flag, and journey 34's workflow
+ * agent is one. Unknown counts as off, as it does for the Cowork blocker
+ * below: offering tools a turn will be refused for is worse than a chart that
+ * arrives a moment late.
+ *
+ * A signed-out caller is not checked here — they have no chat to send.
  */
 export function useClientToolsEnabled(): boolean {
   const { settings } = usePublicToolSettings();
-  return settings?.enable_client_tools === true;
+  return (
+    settings?.can_use_tools === true && settings?.enable_client_tools === true
+  );
 }
 
 /** The agent's public settings, asked for with the mentor page's own arguments. */
