@@ -110,8 +110,9 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
     chatPage,
   }) => {
     // Unlike aa-01 this boots the chat twice — once before the reload, once
-    // after — so its waits do not fit the 120s default.
-    test.setTimeout(240_000);
+    // after — and beforeEach's sign-in shares the budget, so its waits do not
+    // fit the 120s default.
+    test.setTimeout(300_000);
 
     const ws = await chatPage.mockChatWebSocket();
     await openLauncher(page);
