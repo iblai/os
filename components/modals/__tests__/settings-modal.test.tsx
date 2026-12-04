@@ -218,6 +218,14 @@ function createTestStore(preloadedStack: ModalInfo[] = []) {
 describe('SettingsModal', () => {
   beforeEach(() => {
     cleanup();
+    // Held for the whole file, not one test. Draining in afterEach settles the
+    // state updates but not the logging: a console line still in flight when
+    // the worker closes its rpc fails the whole run — "Closing rpc while
+    // onUserConsoleLog was pending" — with every test passing. Nothing here
+    // asserts on console output except the tests that spy on it themselves,
+    // and those still do.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     pushMock.mockReset();
     mockSearchParamsRaw = '';
     mockUserIsStudent = false;
