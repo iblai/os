@@ -109,14 +109,26 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
     page,
     chatPage,
   }) => {
+    // Unlike aa-01 this boots the chat twice — once before the reload, once
+    // after — so its waits do not fit the 120s default.
+    test.setTimeout(180_000);
+
     const ws = await chatPage.mockChatWebSocket();
     await openLauncher(page);
 
-    await expect(
-      launcherFrame(page).locator('#chat-input-textarea'),
-    ).toBeVisible({ timeout: 60_000 });
+    // Mark the document the reload below replaces. This must not fail open:
+    // the poll waits for the mark to GO, so an unmarked document would pass it
+    // on the first iteration, the chat would run in the outgoing document, and
+    // the test would still pass — its only observable being the absence of a
+    // download.
+    await expect(page.locator('agent-ai iframe')).toBeAttached({
+      timeout: 15_000,
+    });
     const outgoing = await launcherDocument(page);
-    await outgoing?.evaluate(() => {
+    if (!outgoing) {
+      throw new Error('the launcher never put a document in its chat iframe');
+    }
+    await outgoing.evaluate(() => {
       (window as MarkedWindow).__iblOutgoingDocument = true;
     });
 
@@ -133,7 +145,8 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
     // Reassigning src commits asynchronously, and the outgoing document still
     // answers locators meanwhile: without this the chat below is typed into it
     // and wiped when the reload lands. The mark cannot survive a new document,
-    // and does survive the app's own client-side route push.
+    // and does survive the app's own client-side route push, so its absence
+    // means the reload landed rather than the app having navigated itself.
     await expect
       .poll(
         async () => {
@@ -143,7 +156,7 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
             .evaluate(() => !(window as MarkedWindow).__iblOutgoingDocument)
             .catch(() => false);
         },
-        { timeout: 30_000 },
+        { timeout: 15_000 },
       )
       .toBe(true);
 
