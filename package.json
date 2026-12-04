@@ -1,6 +1,6 @@
 {
   "name": "ibl-web-nextjs-mentor-spa",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": false,
   "packageManager": "pnpm@10.11.1",
   "engines": {
@@ -49,7 +49,7 @@
   "dependencies": {
     "@iblai/agent-ai": "2.15.1",
     "@iblai/iblai-api": "4.166.0-ai",
-    "@iblai/iblai-js": "3.6.0",
+    "@iblai/iblai-js": "3.9.0",
     "@iblai/iblai-web-mentor": "1.3.4",
     "@livekit/components-react": "2.8.1",
     "@livekit/components-styles": "1.1.4",
