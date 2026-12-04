@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.1](https://github.com/iblai/os/compare/v1.2.0...v1.2.1) (2026-12-03)
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.9.0 ([c361717](https://github.com/iblai/os/commit/c361717baf36e97ceb01f2749d559c1de56680e7)), closes [iblai-web-frontend#2301](https://github.com/iblai/iblai-web-frontend/issues/2301)
+
+### Tests
+
+* **e2e:** cover editing a Q&A pair from its pencil (EVAL-25) ([36f2a2b](https://github.com/iblai/os/commit/36f2a2b8ecff7a9c9fd656e1748b09c5b057330f))
+* **e2e:** state journey 63's iblai-js 3.9.0 floor in the spec header ([9a38bf6](https://github.com/iblai/os/commit/9a38bf640c7e5ed81f8bcdfa4f10b1fb0b308d7f))
+
 ## [1.2.0](https://github.com/iblai/os/compare/v1.1.2...v1.2.0) (2026-12-03)
 
 ### Features

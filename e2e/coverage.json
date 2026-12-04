@@ -1,12 +1,12 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-03",
+  "lastUpdated": "2026-12-04",
   "summary": {
-    "totalCheckpoints": 1273,
+    "totalCheckpoints": 1274,
     "coveredCheckpoints": 1171,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 59,
+    "pendingCheckpoints": 60,
     "percent": 100,
     "totalJourneys": 120,
     "activeJourneys": 118
@@ -90,12 +90,12 @@
         },
         {
           "id": "nav-08",
-          "description": "Clicking 'New Chat' once fires exactly ONE create-session POST (issue #1002 regression guard \u2014 duplicate eventBus listener caused two POSTs in the old code); verified against the SDK Chat (issue #2586)",
+          "description": "Clicking 'New Chat' once fires exactly ONE create-session POST (issue #1002 regression guard — duplicate eventBus listener caused two POSTs in the old code); verified against the SDK Chat (issue #2586)",
           "status": "covered"
         },
         {
           "id": "nav-09",
-          "description": "A freshly created mentor's session lifecycle stays at exactly ONE session through its first message and through navigating away (Explore) and back (issue #2586 SDK Chat migration) \u2014 complements nav-08 by covering the mount-time auto-create path",
+          "description": "A freshly created mentor's session lifecycle stays at exactly ONE session through its first message and through navigating away (Explore) and back (issue #2586 SDK Chat migration) — complements nav-08 by covering the mount-time auto-create path",
           "status": "covered"
         },
         {
@@ -244,12 +244,12 @@
         },
         {
           "id": "prof-15",
-          "description": "History tab on the user's OWN profile (SDK ChatHistoryTab over the user-scoped my-chat-history endpoints): non-admin switches to History and gets a loaded state (conversation rows or the 'No conversations found' empty state) \u2014 never the 403 permission notice",
+          "description": "History tab on the user's OWN profile (SDK ChatHistoryTab over the user-scoped my-chat-history endpoints): non-admin switches to History and gets a loaded state (conversation rows or the 'No conversations found' empty state) — never the 403 permission notice",
           "status": "covered"
         },
         {
           "id": "prof-16",
-          "description": "Tenant admin opens ANOTHER user's profile via the sidebar Management footer row (which opens the organization Account dialog, \"Organization settings\", with Management marked current in its rail) \u2192 Users search \u2192 'View profile for \u2026' row action: the nested 'User profile' dialog is in preview mode (no Security tab) yet offers the History tab (SDK canViewOtherUsersChatHistory: tenant admins + watchers) and loads that user's history (rows or empty state) rather than the 403 permission notice \u2014 skips when PLAYWRIGHT_NONADMIN_USERNAME is unset or the RBAC-gated Management entry is unavailable",
+          "description": "Tenant admin opens ANOTHER user's profile via the sidebar Management footer row (which opens the organization Account dialog, \"Organization settings\", with Management marked current in its rail) → Users search → 'View profile for …' row action: the nested 'User profile' dialog is in preview mode (no Security tab) yet offers the History tab (SDK canViewOtherUsersChatHistory: tenant admins + watchers) and loads that user's history (rows or empty state) rather than the 403 permission notice — skips when PLAYWRIGHT_NONADMIN_USERNAME is unset or the RBAC-gated Management entry is unavailable",
           "status": "covered"
         },
         {
@@ -261,7 +261,7 @@
     },
     {
       "id": "mentor-discovery-explore-page",
-      "name": "Mentor Discovery \u2014 Explore Page",
+      "name": "Mentor Discovery — Explore Page",
       "spec": "05-mentor-discovery-explore-page.spec.ts",
       "sourceFiles": [
         "app/platform/[tenantKey]/[mentorId]/explore/page.tsx",
@@ -361,7 +361,7 @@
     },
     {
       "id": "mentor-management-admin",
-      "name": "Mentor Management \u2014 Admin",
+      "name": "Mentor Management — Admin",
       "spec": "06-mentor-management-admin.spec.ts",
       "sourceFiles": [
         "components/modals/edit-mentor-modal/index.tsx",
@@ -427,32 +427,32 @@
         },
         {
           "id": "mgmt-11",
-          "description": "Edit Agent opened from sidebar My Agents renders a working multi-tab segment sidebar (more than the Privacy-only bug signature) and the first available tab activates; Settings+LLM additionally asserted when the picked sibling mentor grants rbacResource access \u2014 the first row is arbitrary and may carry partial rights",
+          "description": "Edit Agent opened from sidebar My Agents renders a working multi-tab segment sidebar (more than the Privacy-only bug signature) and the first available tab activates; Settings+LLM additionally asserted when the picked sibling mentor grants rbacResource access — the first row is arbitrary and may carry partial rights",
           "status": "covered"
         },
         {
           "id": "mgmt-12",
-          "description": "My Agents list is scoped to created_by=username for non-admins (useMentorsWithPagination); admin sees full list; unit-covered in settings-modal.test.tsx \u2014 not e2e-reproducible without RBAC seeding",
+          "description": "My Agents list is scoped to created_by=username for non-admins (useMentorsWithPagination); admin sees full list; unit-covered in settings-modal.test.tsx — not e2e-reproducible without RBAC seeding",
           "status": "not-reproducible"
         },
         {
           "id": "mgmt-13",
-          "description": "Student with /mentors/#create RBAC permission sees New Agent + My Agents in sidebar and can click agent row to open Edit Agent dialog (studentCanCreateMentors flag); unit-covered \u2014 requires RBAC env to reproduce in e2e",
+          "description": "Student with /mentors/#create RBAC permission sees New Agent + My Agents in sidebar and can click agent row to open Edit Agent dialog (studentCanCreateMentors flag); unit-covered — requires RBAC env to reproduce in e2e",
           "status": "not-reproducible"
         },
         {
           "id": "mgmt-14",
-          "description": "Analytics shown to student mentor-creator only for their own mentor (created_by===username) or when holding per-mentor view_analytics permission; unit-covered \u2014 requires RBAC env to reproduce in e2e",
+          "description": "Analytics shown to student mentor-creator only for their own mentor (created_by===username) or when holding per-mentor view_analytics permission; unit-covered — requires RBAC env to reproduce in e2e",
           "status": "not-reproducible"
         },
         {
           "id": "mgmt-15",
-          "description": "Issue #2318: LLM tab provider grid renders usable (canAccessProvider) providers before unusable ones, each group alphabetical by display label (data-testid=llm-provider-card, data-disabled) \u2014 asserts the ordering invariants rather than a hard-coded provider list",
+          "description": "Issue #2318: LLM tab provider grid renders usable (canAccessProvider) providers before unusable ones, each group alphabetical by display label (data-testid=llm-provider-card, data-disabled) — asserts the ordering invariants rather than a hard-coded provider list",
           "status": "covered"
         },
         {
           "id": "mgmt-16",
-          "description": "Issue #2318: ibl.ai provider card (data-provider=iblai) shows the ibl.ai label from the backend registry display_name instead of falling through to a generic default (the original bug \u2014 a missing frontend map entry; logos are backend data and may be null per environment); skips gracefully if the tenant's LLM list omits ibl.ai",
+          "description": "Issue #2318: ibl.ai provider card (data-provider=iblai) shows the ibl.ai label from the backend registry display_name instead of falling through to a generic default (the original bug — a missing frontend map entry; logos are backend data and may be null per environment); skips gracefully if the tenant's LLM list omits ibl.ai",
           "status": "covered"
         },
         {
@@ -467,12 +467,12 @@
         },
         {
           "id": "mgmt-19",
-          "description": "getLLMModelDisplayName navbar rewrite: after selecting the ibl.ai provider/model (wire key \"iblai-pro\") on the LLM tab, the navbar badge renders the display name \"ibl.ai\" exactly \u2014 not the raw wire key; skips gracefully if the tenant's LLM list omits ibl.ai",
+          "description": "getLLMModelDisplayName navbar rewrite: after selecting the ibl.ai provider/model (wire key \"iblai-pro\") on the LLM tab, the navbar badge renders the display name \"ibl.ai\" exactly — not the raw wire key; skips gracefully if the tenant's LLM list omits ibl.ai",
           "status": "covered"
         },
         {
           "id": "mgmt-20",
-          "description": "Issue #2502: LLM tab provider card labels and logos are backend-owned \u2014 captures the live mentor-llms GET response and asserts every rendered card's label equals display_name ?? name, and its logo <img src> equals the backend logo URL (or the llm-provider-logo-placeholder testid renders when logo is null)",
+          "description": "Issue #2502: LLM tab provider card labels and logos are backend-owned — captures the live mentor-llms GET response and asserts every rendered card's label equals display_name ?? name, and its logo <img src> equals the backend logo URL (or the llm-provider-logo-placeholder testid renders when logo is null)",
           "status": "covered"
         },
         {
@@ -487,19 +487,19 @@
         },
         {
           "id": "mgmt-23",
-          "description": "Issue #2638: LLM model availability is decided per model from route-mocked mentor-llms (availability wins over has_credentials, legacy shape falls back to provider flags) \u2014 provider card data-disabled only when every model is unavailable; unavailable model rows are disabled with data-availability-status, the backend message as a title tooltip only (no inline text) and sort after available ones; byok_main_fallback model is selectable",
+          "description": "Issue #2638: LLM model availability is decided per model from route-mocked mentor-llms (availability wins over has_credentials, legacy shape falls back to provider flags) — provider card data-disabled only when every model is unavailable; unavailable model rows are disabled with data-availability-status, the backend message as a title tooltip only (no inline text) and sort after available ones; byok_main_fallback model is selectable",
           "status": "covered"
         },
         {
           "id": "mgmt-24",
-          "description": "Admin opens the Edit Agent modal at desktop width and its \"Agent settings categories\" tablist shows exactly four tabs in order \u2014 Setup, Policies, Integrations, Activity \u2014 all on one row, each visible with its title shown in full (scrollWidth <= clientWidth; equal quarters of the 320px sidebar cut \"Integrations\" off, so each pill takes its title's width)",
+          "description": "Admin opens the Edit Agent modal at desktop width and its \"Agent settings categories\" tablist shows exactly four tabs in order — Setup, Policies, Integrations, Activity — all on one row, each visible with its title shown in full (scrollWidth <= clientWidth; equal quarters of the 320px sidebar cut \"Integrations\" off, so each pill takes its title's width)",
           "status": "covered"
         }
       ]
     },
     {
       "id": "mentor-settings-tab-unique-id",
-      "name": "Mentor Settings Tab \u2014 Unique ID",
+      "name": "Mentor Settings Tab — Unique ID",
       "spec": "07-mentor-settings-tab-unique-id.spec.ts",
       "sourceFiles": ["components/modals/edit-mentor-modal/settings-tab.tsx"],
       "checkpoints": [
@@ -549,17 +549,17 @@
         },
         {
           "id": "uid-09",
-          "description": "When RBAC restricts write access, read-only settings fields (e.g. mentor_visibility) are gated in the UI and omitted from the settings PUT payload so the save is not rejected \u2014 unit-covered in settings-tab.test.tsx and hoc/utils/__tests__/index.test.ts; not e2e-reproducible without RBAC field-permission seeding",
+          "description": "When RBAC restricts write access, read-only settings fields (e.g. mentor_visibility) are gated in the UI and omitted from the settings PUT payload so the save is not rejected — unit-covered in settings-tab.test.tsx and hoc/utils/__tests__/index.test.ts; not e2e-reproducible without RBAC field-permission seeding",
           "status": "not-reproducible"
         },
         {
           "id": "cat-01",
-          "description": "iblai-platform#2289: clicking a Category option (real click, not forced) updates the trigger label to that category \u2014 proves the popover is hit-testable, not just visible",
+          "description": "iblai-platform#2289: clicking a Category option (real click, not forced) updates the trigger label to that category — proves the popover is hit-testable, not just visible",
           "status": "covered"
         },
         {
           "id": "cat-02",
-          "description": "iblai-platform#2289: typing a substring of a category NAME narrows the option list to matching results. The bundled SDK source still shows CommandItem value={category.id.toString()}, which would predict this fails, but it passes reliably in practice (2/2 full runs) on a plain, never-copied mentor \u2014 FIXME: known failing on @iblai/web-containers@1.16.1; cmdk scores the query against CommandItem value, which is still the numeric category id, so typing a name renders \"No Category found.\". Needs value={category.name} in the SDK.",
+          "description": "iblai-platform#2289: typing a substring of a category NAME narrows the option list to matching results. The bundled SDK source still shows CommandItem value={category.id.toString()}, which would predict this fails, but it passes reliably in practice (2/2 full runs) on a plain, never-copied mentor — FIXME: known failing on @iblai/web-containers@1.16.1; cmdk scores the query against CommandItem value, which is still the numeric category id, so typing a name renders \"No Category found.\". Needs value={category.name} in the SDK.",
           "status": "pending"
         },
         {
@@ -569,12 +569,12 @@
         },
         {
           "id": "cat-04",
-          "description": "iblai-platform#2289: keystrokes typed into the Category search box land in the input's value \u2014 the popover previously swallowed input entirely",
+          "description": "iblai-platform#2289: keystrokes typed into the Category search box land in the input's value — the popover previously swallowed input entirely",
           "status": "covered"
         },
         {
           "id": "cat-05",
-          "description": "iblai-platform#2289: a selected Category persists after Save + close/reopen \u2014 proves the numeric category id (not the name) reached the settings PUT payload and was resolved back to a name",
+          "description": "iblai-platform#2289: a selected Category persists after Save + close/reopen — proves the numeric category id (not the name) reached the settings PUT payload and was resolved back to a name",
           "status": "covered"
         },
         {
@@ -679,7 +679,7 @@
         },
         {
           "id": "vc-06",
-          "description": "Full voice call with real LiveKit (skipped \u2014 requires real infrastructure)",
+          "description": "Full voice call with real LiveKit (skipped — requires real infrastructure)",
           "status": "covered"
         },
         {
@@ -691,7 +691,7 @@
     },
     {
       "id": "canvas-ai-document-editor",
-      "name": "Canvas \u2014 AI Document Editor",
+      "name": "Canvas — AI Document Editor",
       "spec": "10-canvas-ai-document-editor.spec.ts",
       "sourceFiles": [
         "lib/canvas-markdown-engine.ts",
@@ -761,27 +761,27 @@
         },
         {
           "id": "cvs-12",
-          "description": "Chat message chip for a binary artifact (pdf, xlsx, zip, \u2026) always shows \"Open Canvas\" (data-testid=\"canvas-open-button\") with a file-type label instead of a content snippet \u2014 there is no separate \"Download\" chip variant; while the binary is still streaming the button is disabled with a 'hang tight' tooltip (wrapper data-testid=\"canvas-binary-generating\") so a half-written file can't be opened \u2014 unit-covered in canvas-message-preview.test.tsx and message-preview.test.tsx; Journey 111 reaches the chip live with real files the agent shares from its Ephemeral Virtual Machine (vmf-01..vmf-05), but not e2e-reproducible: the disabled-while-generating state and its tooltip last only as long as the file takes to write, so no journey can assert them deterministically",
+          "description": "Chat message chip for a binary artifact (pdf, xlsx, zip, …) always shows \"Open Canvas\" (data-testid=\"canvas-open-button\") with a file-type label instead of a content snippet — there is no separate \"Download\" chip variant; while the binary is still streaming the button is disabled with a 'hang tight' tooltip (wrapper data-testid=\"canvas-binary-generating\") so a half-written file can't be opened — unit-covered in canvas-message-preview.test.tsx and message-preview.test.tsx; Journey 111 reaches the chip live with real files the agent shares from its Ephemeral Virtual Machine (vmf-01..vmf-05), but not e2e-reproducible: the disabled-while-generating state and its tooltip last only as long as the file takes to write, so no journey can assert them deterministically",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-13",
-          "description": "Read-only binary canvas (components/canvas/binary-canvas-component.tsx, data-testid=\"binary-canvas\") renders view + header Export (with the versions menu only for a file with two or more versions, and Copy only under the Code tab of an html or svg file) \u2014 no formatting toolbar, highlight-to-edit, AI controls, or rename \u2014 showing a pdf drawn in the app with pdf.js whenever its bytes can be read (data-testid=\"binary-canvas-pdf-pages\", one group named \"Page N of M\" per page; cvs-30 drives it) and framed from its own link or a blob: of its bytes (iframe, data-testid=\"binary-canvas-pdf\") only as the fallback where the bytes cannot be read or the pdf reader cannot start, and never the malformed-file preview-error state (data-testid=\"binary-canvas-preview-error\") for a well-formed file \u2014 unit-covered in binary-canvas-component.test.tsx, pdf-preview.test.tsx, canvas-view.test.tsx, and binary-artifact-utils.test.ts; Journey 111 (vmf-01) reaches the pdf preview live with a real file (drawn or framed) and asserts that no preview error or no-preview message shows and that the text editor is absent; the missing formatting toolbar, AI controls and rename stay unit-only; the versions menu is cvs-24 / cvs-25 (in the text file view, which shares it)",
+          "description": "Read-only binary canvas (components/canvas/binary-canvas-component.tsx, data-testid=\"binary-canvas\") renders view + header Export (with the versions menu only for a file with two or more versions, and Copy only under the Code tab of an html or svg file) — no formatting toolbar, highlight-to-edit, AI controls, or rename — showing a pdf drawn in the app with pdf.js whenever its bytes can be read (data-testid=\"binary-canvas-pdf-pages\", one group named \"Page N of M\" per page; cvs-30 drives it) and framed from its own link or a blob: of its bytes (iframe, data-testid=\"binary-canvas-pdf\") only as the fallback where the bytes cannot be read or the pdf reader cannot start, and never the malformed-file preview-error state (data-testid=\"binary-canvas-preview-error\") for a well-formed file — unit-covered in binary-canvas-component.test.tsx, pdf-preview.test.tsx, canvas-view.test.tsx, and binary-artifact-utils.test.ts; Journey 111 (vmf-01) reaches the pdf preview live with a real file (drawn or framed) and asserts that no preview error or no-preview message shows and that the text editor is absent; the missing formatting toolbar, AI controls and rename stay unit-only; the versions menu is cvs-24 / cvs-25 (in the text file view, which shares it)",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-14",
-          "description": "Binary-artifact stream/open orchestration in the SDK chat container (packages/web-containers/src/components/chat/index.tsx, not this app): a binary artifact that arrives with a binary_url opens the binary canvas at stream start (pending as cvs-17), while one without a link never auto-opens mid-stream; at stream end, ANY NEW binary artifact \u2014 displayable (pdf/svg/image/video/audio/docx/xlsx) or not (zip/pptx/doc/\u2026) \u2014 opens the binary canvas and takes it from whatever canvas is open: the text canvas that opened mid-stream for the same artifact (a stream-start `txt` placeholder extension can hide that the artifact is a file; binary content always wins, with the extension re-resolved from the filename-style title via resolveEffectiveFileExtension) or a canvas showing a different artifact; only an UPDATE to a file that is not in the viewer leaves the open canvas alone, and a document the same reply writes afterwards does not take the viewer from the file (cvs-19); non-displayable types land on the fallback \"no preview yet\" panel rather than a separate Download-only affordance (there is no Download action anywhere in this flow \u2014 see cvs-12); opening a binary artifact does not pin it to outgoing chat messages as editable artifact context (unlike text/code canvas artifacts, the `newCanvasState.type !== 'binary'` guard, which also clears a stale pin left by a mid-stream text open of the same artifact). The orchestration is unit-tested in the SDK chat container's own tests (packages/web-containers/src/components/chat/__tests__/index.test.tsx, 'file viewer for binary artifacts'); the open/skip rule it calls, getBinaryStreamBehavior, and resolveEffectiveFileExtension are unit-tested in the SDK's components/canvas/__tests__/binary-artifact-utils.test.ts; Journey 71 (`71-vm-sandbox-txt-file-canvas.spec.ts`) exercises the TEXT-artifact stream path live (chip + text-canvas auto-open for a VM-shared .txt file), and Journey 111 the plain binary path live (a VM-shared pdf, Word, Excel or html file opens in the file viewer by itself, never in the text editor, with one card for the reply: vmf-05), but neither reaches the other branches. Left to the SDK unit tests rather than e2e: the stream-end auto-open of a file with no link, the text-canvas takeover, the no-pin behavior and the handler wiring. The window events cvs-17 and cvs-19 use could drive them, but no journey does yet",
+          "description": "Binary-artifact stream/open orchestration in the SDK chat container (packages/web-containers/src/components/chat/index.tsx, not this app): a binary artifact that arrives with a binary_url opens the binary canvas at stream start (pending as cvs-17), while one without a link never auto-opens mid-stream; at stream end, ANY NEW binary artifact — displayable (pdf/svg/image/video/audio/docx/xlsx) or not (zip/pptx/doc/…) — opens the binary canvas and takes it from whatever canvas is open: the text canvas that opened mid-stream for the same artifact (a stream-start `txt` placeholder extension can hide that the artifact is a file; binary content always wins, with the extension re-resolved from the filename-style title via resolveEffectiveFileExtension) or a canvas showing a different artifact; only an UPDATE to a file that is not in the viewer leaves the open canvas alone, and a document the same reply writes afterwards does not take the viewer from the file (cvs-19); non-displayable types land on the fallback \"no preview yet\" panel rather than a separate Download-only affordance (there is no Download action anywhere in this flow — see cvs-12); opening a binary artifact does not pin it to outgoing chat messages as editable artifact context (unlike text/code canvas artifacts, the `newCanvasState.type !== 'binary'` guard, which also clears a stale pin left by a mid-stream text open of the same artifact). The orchestration is unit-tested in the SDK chat container's own tests (packages/web-containers/src/components/chat/__tests__/index.test.tsx, 'file viewer for binary artifacts'); the open/skip rule it calls, getBinaryStreamBehavior, and resolveEffectiveFileExtension are unit-tested in the SDK's components/canvas/__tests__/binary-artifact-utils.test.ts; Journey 71 (`71-vm-sandbox-txt-file-canvas.spec.ts`) exercises the TEXT-artifact stream path live (chip + text-canvas auto-open for a VM-shared .txt file), and Journey 111 the plain binary path live (a VM-shared pdf, Word, Excel or html file opens in the file viewer by itself, never in the text editor, with one card for the reply: vmf-05), but neither reaches the other branches. Left to the SDK unit tests rather than e2e: the stream-end auto-open of a file with no link, the text-canvas takeover, the no-pin behavior and the handler wiring. The window events cvs-17 and cvs-19 use could drive them, but no journey does yet",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-15",
-          "description": "Binary canvas preview paths beyond pdf: image/svg inline preview (data-testid=\"binary-canvas-image\", an svg shown from a data: address, never a blob: one), video and audio in the browser's own player, straight from a storage link and from the file's bytes for a link on the DM (data-testid=\"binary-canvas-video\" / \"binary-canvas-audio\"), Word (.docx) and Excel (.xlsx) drawn from the file's bytes (data-testid=\"binary-canvas-docx\" / \"binary-canvas-xlsx\"), the non-previewable-type fallback message for zip/pptx/doc/xls/\u2026 and for a Word or Excel file whose bytes cannot be read from storage (data-testid=\"binary-canvas-fallback\", Export enabled), a pdf framed instead of drawn (data-testid=\"binary-canvas-pdf\") where its bytes cannot be read (a bucket without CORS, any storage link in the desktop app) or the pdf reader cannot start, and in a drawn pdf a link to another page scrolling to that page, links of any other kind (Launch, JavaScript, named actions, tel:, \u2026) and the file's own scripts doing nothing, and a web link going to the system browser in the desktop app, the file's code with Copy (data-testid=\"binary-canvas-code\", no Preview / Code tabs) in place of that message for an html file whose page is not run here \u2014 in the desktop or mobile app, in a chat framed inside them (the Assistant column), in a chat embedded in another site, offline, or with no preview page set up \u2014 and for an svg that cannot be drawn, the Retry panel under the Preview tab for an html file the preview page has not taken within 20 s (data-testid=\"binary-canvas-page-error\", its Retry data-testid=\"binary-canvas-retry\" loading the page again, Export enabled), the preview-error state for a malformed file (data-testid=\"binary-canvas-preview-error\", invalid SVG XML / non-PDF bytes / image decode failure / a video or audio file that will not play / a Word or Excel file that cannot be drawn, with its own sentence for one that is too large to draw / a pdf that cannot be drawn, damaged or locked with a password), the stopped line without a page under it where the host's preview page is older and cannot show a page with its scripts off, and the loading/error/retry states \u2014 unit-covered in binary-canvas-component.test.tsx, code-view.test.tsx, html-preview.test.tsx, html-preview-messages.test.ts, html-preview-page-prelude.test.ts, pdf-preview.test.tsx, docx-preview.test.tsx, xlsx-preview.test.tsx, office-file-limits.test.ts, canvas-view.test.tsx, and binary-artifact-utils.test.ts; not e2e-reproducible because there is no deterministic way to make a live agent produce these specific shapes (Journey 111 reaches only well-formed Word, Excel and html files live: vmf-02..vmf-04); an html page that runs is cvs-20, one whose preview page has the wrong policy cvs-26, WebRTC in a page cvs-27, the cover and a page that takes the keyboard cvs-28, a page that floods the app cvs-29, and a drawn pdf with a web link cvs-30",
+          "description": "Binary canvas preview paths beyond pdf: image/svg inline preview (data-testid=\"binary-canvas-image\", an svg shown from a data: address, never a blob: one), video and audio in the browser's own player, straight from a storage link and from the file's bytes for a link on the DM (data-testid=\"binary-canvas-video\" / \"binary-canvas-audio\"), Word (.docx) and Excel (.xlsx) drawn from the file's bytes (data-testid=\"binary-canvas-docx\" / \"binary-canvas-xlsx\"), the non-previewable-type fallback message for zip/pptx/doc/xls/… and for a Word or Excel file whose bytes cannot be read from storage (data-testid=\"binary-canvas-fallback\", Export enabled), a pdf framed instead of drawn (data-testid=\"binary-canvas-pdf\") where its bytes cannot be read (a bucket without CORS, any storage link in the desktop app) or the pdf reader cannot start, and in a drawn pdf a link to another page scrolling to that page, links of any other kind (Launch, JavaScript, named actions, tel:, …) and the file's own scripts doing nothing, and a web link going to the system browser in the desktop app, the file's code with Copy (data-testid=\"binary-canvas-code\", no Preview / Code tabs) in place of that message for an html file whose page is not run here — in the desktop or mobile app, in a chat framed inside them (the Assistant column), in a chat embedded in another site, offline, or with no preview page set up — and for an svg that cannot be drawn, the Retry panel under the Preview tab for an html file the preview page has not taken within 20 s (data-testid=\"binary-canvas-page-error\", its Retry data-testid=\"binary-canvas-retry\" loading the page again, Export enabled), the preview-error state for a malformed file (data-testid=\"binary-canvas-preview-error\", invalid SVG XML / non-PDF bytes / image decode failure / a video or audio file that will not play / a Word or Excel file that cannot be drawn, with its own sentence for one that is too large to draw / a pdf that cannot be drawn, damaged or locked with a password), the stopped line without a page under it where the host's preview page is older and cannot show a page with its scripts off, and the loading/error/retry states — unit-covered in binary-canvas-component.test.tsx, code-view.test.tsx, html-preview.test.tsx, html-preview-messages.test.ts, html-preview-page-prelude.test.ts, pdf-preview.test.tsx, docx-preview.test.tsx, xlsx-preview.test.tsx, office-file-limits.test.ts, canvas-view.test.tsx, and binary-artifact-utils.test.ts; not e2e-reproducible because there is no deterministic way to make a live agent produce these specific shapes (Journey 111 reaches only well-formed Word, Excel and html files live: vmf-02..vmf-04); an html page that runs is cvs-20, one whose preview page has the wrong policy cvs-26, WebRTC in a page cvs-27, the cover and a page that takes the keyboard cvs-28, a page that floods the app cvs-29, and a drawn pdf with a web link cvs-30",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-16",
-          "description": "Opening the canvas for an agent artifact never sends a session update (PUT sessions/{id}/) without `tools` \u2014 the canvas panel used to re-send `{ enable_artifacts: true }` alone, which wiped the session's active tools (mcp, grading, \u2026); the canvas is opened deterministically via the `artifact-stream-start` window event, no live LLM turn needed",
+          "description": "Opening the canvas for an agent artifact never sends a session update (PUT sessions/{id}/) without `tools` — the canvas panel used to re-send `{ enable_artifacts: true }` alone, which wiped the session's active tools (mcp, grading, …); the canvas is opened deterministically via the `artifact-stream-start` window event, no live LLM turn needed",
           "status": "covered"
         },
         {
@@ -872,7 +872,7 @@
     },
     {
       "id": "canvas-embed",
-      "name": "Canvas \u2014 Embed",
+      "name": "Canvas — Embed",
       "spec": "11-canvas-embed.spec.ts",
       "sourceFiles": ["components/modals/edit-mentor-modal/tabs/embed-tab.tsx"],
       "checkpoints": [
@@ -970,7 +970,7 @@
         },
         {
           "id": "emb-02",
-          "description": "Authenticated embed chat sends a message and receives a response \u2014 runs against a real EMBED_URL when configured, otherwise (default) against the local second-origin embed harness (issue #2586) with the chat WebSocket mocked",
+          "description": "Authenticated embed chat sends a message and receives a response — runs against a real EMBED_URL when configured, otherwise (default) against the local second-origin embed harness (issue #2586) with the chat WebSocket mocked",
           "status": "covered"
         },
         {
@@ -1005,7 +1005,7 @@
         },
         {
           "id": "emb-09",
-          "description": "Embed mode renders a minimal sidebar: New Chat present (and Chats section when the user is logged in); Agents (New Agent), Workflows, Analytics, Projects sections and the Support/docs footer link absent \u2014 holds for both expanded and rail-collapsed layouts regardless of user role",
+          "description": "Embed mode renders a minimal sidebar: New Chat present (and Chats section when the user is logged in); Agents (New Agent), Workflows, Analytics, Projects sections and the Support/docs footer link absent — holds for both expanded and rail-collapsed layouts regardless of user role",
           "status": "covered"
         },
         {
@@ -1050,7 +1050,7 @@
         },
         {
           "id": "emb-18",
-          "description": "Issue #2476 regression guard: saving the Embed tab's own form does not overwrite mentor_visibility set via Settings -> Discovery \u2014 the two tabs used to write the same backend field from independent forms, so an Embed save could silently revert a Settings change",
+          "description": "Issue #2476 regression guard: saving the Embed tab's own form does not overwrite mentor_visibility set via Settings -> Discovery — the two tabs used to write the same backend field from independent forms, so an Embed save could silently revert a Settings change",
           "status": "covered"
         },
         {
@@ -1246,7 +1246,7 @@
         },
         {
           "id": "notif-07",
-          "description": "Navbar drops the chat-only chrome (LLM Model Selector, on-device model badge, privacy chip) on the notifications inbox \u2014 tenant-scoped, per-agent and single-notification routes alike; an inbox is not a chat surface",
+          "description": "Navbar drops the chat-only chrome (LLM Model Selector, on-device model badge, privacy chip) on the notifications inbox — tenant-scoped, per-agent and single-notification routes alike; an inbox is not a chat surface",
           "status": "covered"
         }
       ]
@@ -1547,12 +1547,12 @@
         },
         {
           "id": "ds-28",
-          "description": "Untraining a trained dataset fires the underlying PUT (train:false) immediately, before the auto-opened delete confirmation \u2014 verified via the network request (self-seeded)",
+          "description": "Untraining a trained dataset fires the underlying PUT (train:false) immediately, before the auto-opened delete confirmation — verified via the network request (self-seeded)",
           "status": "covered"
         },
         {
           "id": "ds-29",
-          "description": "Retrain schedule interval is set via Weekly, persists across closing and reopening the modal, and can be cleared back to no schedule (self-seeded crawlable URL dataset \u2014 retrain scheduling is disabled for every uploaded-file type)",
+          "description": "Retrain schedule interval is set via Weekly, persists across closing and reopening the modal, and can be cleared back to no schedule (self-seeded crawlable URL dataset — retrain scheduling is disabled for every uploaded-file type)",
           "status": "covered"
         },
         {
@@ -1687,7 +1687,7 @@
         },
         {
           "id": "bill-23",
-          "description": "Billing tab Credits card actions and sentence match the state: Upgrade + \"You're on a free trial\u2026\" on the trial; Change Plan (when the plan is known) + Add Credits + \"You're on the <plan> plan\u2026\" on a plan",
+          "description": "Billing tab Credits card actions and sentence match the state: Upgrade + \"You're on a free trial…\" on the trial; Change Plan (when the plan is known) + Add Credits + \"You're on the <plan> plan…\" on a plan",
           "status": "covered"
         },
         {
@@ -1843,17 +1843,17 @@
         },
         {
           "id": "hist-06",
-          "description": "Every conversation row labels its owner via the shared identity rule (a real full name first, else email \u2192 username \u2192 'Anonymous'); an owner with a platform profile is a 'View profile for \u2026' link that opens the shared Profile viewer (same modal as Management \u2192 Users) without selecting the row, and closes on Escape",
+          "description": "Every conversation row labels its owner via the shared identity rule (a real full name first, else email → username → 'Anonymous'); an owner with a platform profile is a 'View profile for …' link that opens the shared Profile viewer (same modal as Management → Users) without selecting the row, and closes on Escape",
           "status": "covered"
         },
         {
           "id": "hist-07",
-          "description": "Rows whose turns carry retrieved documents / tool calls show 'Documents \u00b7 N' / 'Tools \u00b7 N' chips with N > 0 (never an empty chip container); a Documents chip opens the chat's 'Retrieved Documents' dialog listing what the conversation retrieved (closes on Escape); the transcript offers a 'Show Details' per-turn panel (retrieved documents / tool calls / metadata / request context) only for turns with extended data, and no panel at all otherwise",
+          "description": "Rows whose turns carry retrieved documents / tool calls show 'Documents · N' / 'Tools · N' chips with N > 0 (never an empty chip container); a Documents chip opens the chat's 'Retrieved Documents' dialog listing what the conversation retrieved (closes on Escape); the transcript offers a 'Show Details' per-turn panel (retrieved documents / tool calls / metadata / request context) only for turns with extended data, and no panel at all otherwise",
           "status": "covered"
         },
         {
           "id": "hist-08",
-          "description": "A conversation that produced a canvas shows the chat's own 'Open Canvas' card in the preview (none otherwise); the card opens the chat's canvas read-only in a dialog \u2014 title and Export only, no formatting toolbar, rename, version switch or editable content \u2014 which closes on Escape",
+          "description": "A conversation that produced a canvas shows the chat's own 'Open Canvas' card in the preview (none otherwise); the card opens the chat's canvas read-only in a dialog — title and Export only, no formatting toolbar, rename, version switch or editable content — which closes on Escape",
           "status": "covered"
         },
         {
@@ -1882,7 +1882,7 @@
         },
         {
           "id": "mem-02",
-          "description": "\"Remember past conversations\" in-tab capability toggle (feat/2040 \u2014 moved off Settings \u2192 Capabilities into the Memory tab's own CapabilityGate) can be enabled and disabled; auto-saves via useEditMentorMutation (optimistic, no footer Save button)",
+          "description": "\"Remember past conversations\" in-tab capability toggle (feat/2040 — moved off Settings → Capabilities into the Memory tab's own CapabilityGate) can be enabled and disabled; auto-saves via useEditMentorMutation (optimistic, no footer Save button)",
           "status": "covered"
         },
         {
@@ -1902,7 +1902,7 @@
         },
         {
           "id": "mem-06",
-          "description": "Memory capability toggle (enable_memory_component) is disabled when the user only has read access to the field (RBAC) \u2014 unit-covered in memory-tab.test.tsx; not e2e-reproducible without RBAC field-permission seeding",
+          "description": "Memory capability toggle (enable_memory_component) is disabled when the user only has read access to the field (RBAC) — unit-covered in memory-tab.test.tsx; not e2e-reproducible without RBAC field-permission seeding",
           "status": "not-reproducible"
         }
       ]
@@ -2167,22 +2167,22 @@
         },
         {
           "id": "ov-11",
-          "description": "Admin: nav does not overflow on mobile (Pixel 5); with credit balance LLM name span shrinks to \u2264100px",
+          "description": "Admin: nav does not overflow on mobile (Pixel 5); with credit balance LLM name span shrinks to ≤100px",
           "status": "covered"
         },
         {
           "id": "ov-12",
-          "description": "Admin: nav does not overflow on mobile when credit balance is hidden; LLM name span stays \u2264150px",
+          "description": "Admin: nav does not overflow on mobile when credit balance is hidden; LLM name span stays ≤150px",
           "status": "covered"
         },
         {
           "id": "ov-13",
-          "description": "Admin opens the navbar LLM selector modal (navbarPage.openLlmProviderModal, dialog name \"LLM Providers\") and the \"LLM Configuration\" heading/description are absent \u2014 proves the OS wrapper's showConfigurationHeader={false} prop reaches the SDK AgentLLMTab component",
+          "description": "Admin opens the navbar LLM selector modal (navbarPage.openLlmProviderModal, dialog name \"LLM Providers\") and the \"LLM Configuration\" heading/description are absent — proves the OS wrapper's showConfigurationHeader={false} prop reaches the SDK AgentLLMTab component",
           "status": "covered"
         },
         {
           "id": "ov-14",
-          "description": "Admin sidebar footer mirrors the SDK tenant-settings rail: a \"Memory\" entry sits with Secrets, API and Advanced (admin-only, no dedicated RBAC permission) and clicking it opens the SDK's whole organization Account dialog (\"Organization settings\", the PlatformAccountSheet the LMS sidebar opens) landed on its Memory tab \u2014 the Memory heading (\"Manage user global memories and agent memories.\") above the SDK MemoryAdminTab (Global / Agent sub-tabs, or the memsearch-disabled notice; the Agent sub-tab renders the agents section) with the tab rail beside it, Memory marked current and Management, API, Secrets and Advanced one click away; Escape closes it",
+          "description": "Admin sidebar footer mirrors the SDK tenant-settings rail: a \"Memory\" entry sits with Secrets, API and Advanced (admin-only, no dedicated RBAC permission) and clicking it opens the SDK's whole organization Account dialog (\"Organization settings\", the PlatformAccountSheet the LMS sidebar opens) landed on its Memory tab — the Memory heading (\"Manage user global memories and agent memories.\") above the SDK MemoryAdminTab (Global / Agent sub-tabs, or the memsearch-disabled notice; the Agent sub-tab renders the agents section) with the tab rail beside it, Memory marked current and Management, API, Secrets and Advanced one click away; Escape closes it",
           "status": "covered"
         },
         {
@@ -2194,7 +2194,7 @@
     },
     {
       "id": "accessibility-wcag",
-      "name": "Accessibility \u2014 WCAG 2.1 AA",
+      "name": "Accessibility — WCAG 2.1 AA",
       "spec": "29-accessibility-wcag.spec.ts",
       "sourceFiles": [
         "components/accessibility/accessibility-toolbar.tsx",
@@ -2317,12 +2317,12 @@
         },
         {
           "id": "a11y-25",
-          "description": "Press Enter to send \u2014 textarea retains focus during streaming; stop button is NOT focused (issue #1904)",
+          "description": "Press Enter to send — textarea retains focus during streaming; stop button is NOT focused (issue #1904)",
           "status": "covered"
         },
         {
           "id": "a11y-26",
-          "description": "Click Send button \u2014 textarea retains focus; onMouseDown preventDefault prevents focus theft (issue #1904)",
+          "description": "Click Send button — textarea retains focus; onMouseDown preventDefault prevents focus theft (issue #1904)",
           "status": "covered"
         },
         {
@@ -2337,21 +2337,21 @@
         },
         {
           "id": "a11y-21",
-          "description": "Chat composer stays visible at 640 px viewport width when canvas is open \u2014 WCAG 1.4.10 Reflow (issue #1596)",
+          "description": "Chat composer stays visible at 640 px viewport width when canvas is open — WCAG 1.4.10 Reflow (issue #1596)",
           "status": "deprecated",
           "deprecatedIn": "scope-revert/1596",
           "deprecatedReason": "Reflow refactor reverted as out-of-scope; only WCAG 4.1.2 (button aria-labels) is in scope for #1596. Track WCAG 1.4.10 separately."
         },
         {
           "id": "a11y-22",
-          "description": "Exactly one #chat-input-textarea exists in the DOM when canvas is open at 640 px \u2014 no duplicate mobile composer (issue #1596)",
+          "description": "Exactly one #chat-input-textarea exists in the DOM when canvas is open at 640 px — no duplicate mobile composer (issue #1596)",
           "status": "deprecated",
           "deprecatedIn": "scope-revert/1596",
           "deprecatedReason": "Duplicate-composer removal reverted with the reflow refactor; out of scope for #1596."
         },
         {
           "id": "a11y-23",
-          "description": "Skip-link keyboard journey: Tab makes \"Skip to chat input\" link visible, Enter moves focus to #chat-input-textarea \u2014 WCAG 2.4.1 (issue #1596)",
+          "description": "Skip-link keyboard journey: Tab makes \"Skip to chat input\" link visible, Enter moves focus to #chat-input-textarea — WCAG 2.4.1 (issue #1596)",
           "status": "deprecated",
           "deprecatedIn": "scope-revert/1596",
           "deprecatedReason": "Skip-link added by the reflow refactor reverted as out-of-scope; track WCAG 2.4.1 separately."
@@ -2698,17 +2698,17 @@
         },
         {
           "id": "wf-25",
-          "description": "Set State: connected into the run, an expression is saved as data.assignments [{variable, expression}] with no setStateAssignments, and the validate response has no message about the step's own settings (the step is first connected Start \u2192 step \u2192 End, since the backend only checks a step a path from Start reaches)",
+          "description": "Set State: connected into the run, an expression is saved as data.assignments [{variable, expression}] with no setStateAssignments, and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
           "status": "covered"
         },
         {
           "id": "wf-26",
-          "description": "Transform: connected into the run, Key and Value are saved as data.expressions [{target, expression}] with no transformExpressions/transformMode, and the validate response has no message about the step's own settings (the step is first connected Start \u2192 step \u2192 End, since the backend only checks a step a path from Start reaches)",
+          "description": "Transform: connected into the run, Key and Value are saved as data.expressions [{target, expression}] with no transformExpressions/transformMode, and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
           "status": "covered"
         },
         {
           "id": "wf-27",
-          "description": "While: an invalid Max Iterations (0) shows \"Enter a whole number of 1 or more.\"; connected into the run (Loop and Done to End), a valid Condition and Max Iterations are saved as data.condition and data.maxIterations (a number), and the validate response has no message about the step's own settings (the step is first connected Start \u2192 step \u2192 End, since the backend only checks a step a path from Start reaches)",
+          "description": "While: an invalid Max Iterations (0) shows \"Enter a whole number of 1 or more.\"; connected into the run (Loop and Done to End), a valid Condition and Max Iterations are saved as data.condition and data.maxIterations (a number), and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
           "status": "covered"
         },
         {
@@ -2718,7 +2718,7 @@
         },
         {
           "id": "wf-29",
-          "description": "If / Else: connected into the run (condition and Else to End), the condition is saved in data.conditions[0].expression and the validate response has no message about the step's own settings (the step is first connected Start \u2192 step \u2192 End, since the backend only checks a step a path from Start reaches)",
+          "description": "If / Else: connected into the run (condition and Else to End), the condition is saved in data.conditions[0].expression and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
           "status": "covered"
         },
         {
@@ -2863,7 +2863,7 @@
         },
         {
           "id": "wf-58",
-          "description": "Canvas toolbar tooltips show the keyboard shortcut in brackets: once a step is added, hovering Undo shows Undo (\u2318Z) on a Mac and Undo (Ctrl+Z) elsewhere (the test decides Mac with the editor's own check of the browser's reported platform, so WebKit, whose Desktop Safari user agent claims a Mac, expects \u2318Z), while the button's accessible name stays Undo and it carries aria-keyshortcuts",
+          "description": "Canvas toolbar tooltips show the keyboard shortcut in brackets: once a step is added, hovering Undo shows Undo (⌘Z) on a Mac and Undo (Ctrl+Z) elsewhere (the test decides Mac with the editor's own check of the browser's reported platform, so WebKit, whose Desktop Safari user agent claims a Mac, expects ⌘Z), while the button's accessible name stays Undo and it carries aria-keyshortcuts",
           "status": "covered"
         },
         {
@@ -2898,7 +2898,7 @@
         },
         {
           "id": "wf-65",
-          "description": "Running a workflow in Preview: built in the editor as Start \u2192 If / Else (condition 'refund' in input) \u2192 a Transform on each branch setting output to 'Refund path' or 'General path' \u2192 the default End, with the Agent step deleted, the saved workflow has no validation errors; in Preview, 'I want a refund' gets exactly Refund path and then 'hello' gets exactly General path (no model involved: End replies with the Transform's output)",
+          "description": "Running a workflow in Preview: built in the editor as Start → If / Else (condition 'refund' in input) → a Transform on each branch setting output to 'Refund path' or 'General path' → the default End, with the Agent step deleted, the saved workflow has no validation errors; in Preview, 'I want a refund' gets exactly Refund path and then 'hello' gets exactly General path (no model involved: End replies with the Transform's output)",
           "status": "covered"
         },
         {
@@ -3058,7 +3058,7 @@
         },
         {
           "id": "cpm-11",
-          "description": "Allow Copies toggle (forkable) is disabled and omitted from the settings PUT payload when the user only has read access to the field (RBAC) \u2014 unit-covered in settings-tab.test.tsx; not e2e-reproducible without RBAC field-permission seeding",
+          "description": "Allow Copies toggle (forkable) is disabled and omitted from the settings PUT payload when the user only has read access to the field (RBAC) — unit-covered in settings-tab.test.tsx; not e2e-reproducible without RBAC field-permission seeding",
           "status": "not-reproducible"
         }
       ]
@@ -3240,7 +3240,7 @@
         },
         {
           "id": "ac-03",
-          "description": "Access tab shows roles table or empty state \u2014 never a blank crash screen",
+          "description": "Access tab shows roles table or empty state — never a blank crash screen",
           "status": "covered"
         },
         {
@@ -3421,7 +3421,7 @@
       "checkpoints": [
         {
           "id": "claw-01",
-          "description": "Admin opens the Sandbox tab and the three sandbox-kind switches (Calculator / Ephemeral Virtual Machine / Permanent Virtual Machine) are visible \u2014 the app-level CapabilityGate around SandboxConfig is gone; the SDK component (@iblai/iblai-js/web-containers) owns kind selection directly",
+          "description": "Admin opens the Sandbox tab and the three sandbox-kind switches (Calculator / Ephemeral Virtual Machine / Permanent Virtual Machine) are visible — the app-level CapabilityGate around SandboxConfig is gone; the SDK component (@iblai/iblai-js/web-containers) owns kind selection directly",
           "status": "covered"
         },
         {
@@ -3431,12 +3431,12 @@
         },
         {
           "id": "claw-03",
-          "description": "Selecting a sandbox kind auto-saves instantly (optimistic local state, no footer Save button); the three kinds are MUTUALLY EXCLUSIVE and AT LEAST ONE IS ALWAYS ACTIVE \u2014 \"only one can be on at a time\" \u2014 so selecting one kind turns off whichever kind was previously active (there is no \"disable\" operation), and selection never affects Sandbox tab visibility (unconditionally mounted for admins)",
+          "description": "Selecting a sandbox kind auto-saves instantly (optimistic local state, no footer Save button); the three kinds are MUTUALLY EXCLUSIVE and AT LEAST ONE IS ALWAYS ACTIVE — \"only one can be on at a time\" — so selecting one kind turns off whichever kind was previously active (there is no \"disable\" operation), and selection never affects Sandbox tab visibility (unconditionally mounted for admins)",
           "status": "covered"
         },
         {
           "id": "claw-04",
-          "description": "Selecting claw turns off whichever kind (computational-runtime or virtual-machine) was previously active in the same PATCH (mutual exclusivity); no kind switch ever gets a persistent disabled state \u2014 each is only briefly disabled while its own save is in flight; Sandbox follows MCP",
+          "description": "Selecting claw turns off whichever kind (computational-runtime or virtual-machine) was previously active in the same PATCH (mutual exclusivity); no kind switch ever gets a persistent disabled state — each is only briefly disabled while its own save is in flight; Sandbox follows MCP",
           "status": "covered"
         },
         {
@@ -3446,12 +3446,12 @@
         },
         {
           "id": "claw-07",
-          "description": "Switching to computational-runtime while claw is active deactivates claw atomically (mutual exclusivity) and hides its instance section, leaving computational-runtime as the sole active kind \u2014 at least one kind is always active, so this never asserts an all-off state; all three switches remain interactable and the Sandbox tab stays visible",
+          "description": "Switching to computational-runtime while claw is active deactivates claw atomically (mutual exclusivity) and hides its instance section, leaving computational-runtime as the sole active kind — at least one kind is always active, so this never asserts an all-off state; all three switches remain interactable and the Sandbox tab stays visible",
           "status": "covered"
         },
         {
           "id": "claw-08",
-          "description": "Admin navigates to Sandbox tab: the sandbox-kind card always renders; the claw connected/not-connected instance sections render ONLY while claw is enabled \u2014 the SDK unmounts them entirely when claw is off rather than merely graying them out",
+          "description": "Admin navigates to Sandbox tab: the sandbox-kind card always renders; the claw connected/not-connected instance sections render ONLY while claw is enabled — the SDK unmounts them entirely when claw is off rather than merely graying them out",
           "status": "covered"
         },
         {
@@ -3461,7 +3461,7 @@
         },
         {
           "id": "claw-10",
-          "description": "Admin adds a new sandbox instance via the Add Instance dialog (claw kind enabled first \u2014 the instance sections only render while claw is on) and the new row appears in the instance table",
+          "description": "Admin adds a new sandbox instance via the Add Instance dialog (claw kind enabled first — the instance sections only render while claw is on) and the new row appears in the instance table",
           "status": "covered"
         },
         {
@@ -3471,7 +3471,7 @@
         },
         {
           "id": "claw-12",
-          "description": "Admin connects a sandbox instance via the dedicated per-row Connect button (data-testid=\"connect-instance-<id>\" \u2014 Connect is no longer a dropdown menu item, it sits next to the separate \"Actions\" three-dot menu) and the Connected Instance heading appears",
+          "description": "Admin connects a sandbox instance via the dedicated per-row Connect button (data-testid=\"connect-instance-<id>\" — Connect is no longer a dropdown menu item, it sits next to the separate \"Actions\" three-dot menu) and the Connected Instance heading appears",
           "status": "covered"
         },
         {
@@ -3481,12 +3481,12 @@
         },
         {
           "id": "claw-16",
-          "description": "Claw kind switch (enable_claw) is disabled when the user only has read access to the field (RBAC) \u2014 unit-covered in sandbox-tab.test.tsx; not e2e-reproducible without RBAC field-permission seeding",
+          "description": "Claw kind switch (enable_claw) is disabled when the user only has read access to the field (RBAC) — unit-covered in sandbox-tab.test.tsx; not e2e-reproducible without RBAC field-permission seeding",
           "status": "not-reproducible"
         },
         {
           "id": "claw-17",
-          "description": "Issue #2502: on a Claw-connected mentor, opening the agent's \"Select Provider\" picker and choosing a provider opens the \"LLM Selection\" model picker ON TOP while the provider picker stays MOUNTED underneath (the PR description's stated fix \u2014 previously it unmounted). The provider dialog is marked aria-hidden by Radix while the model picker is on top, so the assertion uses a `getByRole('dialog', { includeHidden: true })` locator and `toBeAttached()` to prove it is still mounted rather than a plain `toBeVisible()` (which would incorrectly resolve to 0 elements). Escape on the model picker reveals the still-mounted provider picker again (now visible, no longer aria-hidden); a second Escape closes it. Skips gracefully if no connectable OpenClaw instance or no LLM providers are available.",
+          "description": "Issue #2502: on a Claw-connected mentor, opening the agent's \"Select Provider\" picker and choosing a provider opens the \"LLM Selection\" model picker ON TOP while the provider picker stays MOUNTED underneath (the PR description's stated fix — previously it unmounted). The provider dialog is marked aria-hidden by Radix while the model picker is on top, so the assertion uses a `getByRole('dialog', { includeHidden: true })` locator and `toBeAttached()` to prove it is still mounted rather than a plain `toBeVisible()` (which would incorrectly resolve to 0 elements). Escape on the model picker reveals the still-mounted provider picker again (now visible, no longer aria-hidden); a second Escape closes it. Skips gracefully if no connectable OpenClaw instance or no LLM providers are available.",
           "status": "covered"
         }
       ]
@@ -3587,7 +3587,7 @@
     },
     {
       "id": "chat-upload-camera-and-image-display",
-      "name": "Chat Upload \u2014 Camera Option & Image Display",
+      "name": "Chat Upload — Camera Option & Image Display",
       "spec": "46-chat-upload-camera-and-image-display.spec.ts",
       "sourceFiles": [
         "components/chat-input-form/upload-menu.tsx",
@@ -3777,7 +3777,7 @@
       "checkpoints": [
         {
           "id": "ss-01",
-          "description": "Screen tab stays visible (always mounted \u2014 no longer gated on call_configuration.enable_video) and its content grays (capability-gate-content data-enabled=\"false\") when the in-tab \"Enable screen sharing\" capability toggle is off",
+          "description": "Screen tab stays visible (always mounted — no longer gated on call_configuration.enable_video) and its content grays (capability-gate-content data-enabled=\"false\") when the in-tab \"Enable screen sharing\" capability toggle is off",
           "status": "covered"
         },
         {
@@ -3836,7 +3836,7 @@
         },
         {
           "id": "ta-07",
-          "description": "Searching the task list \u2014 a matching query keeps the task visible, and clearing the search leaves it visible",
+          "description": "Searching the task list — a matching query keeps the task visible, and clearing the search leaves it visible",
           "status": "covered"
         },
         {
@@ -3943,12 +3943,12 @@
         },
         {
           "id": "cp-header-07",
-          "description": "Turning Incognito off mid-conversation on a chat switched on via the dialog: one click, no dialog, POST disable-chathistory {disable_chathistory:false} answers 200; the toggle settles to data-state=off with data-source no longer session and the cached session id is unchanged \u2014 history resumes on the same conversation (iblai-dm-pro #3093)",
+          "description": "Turning Incognito off mid-conversation on a chat switched on via the dialog: one click, no dialog, POST disable-chathistory {disable_chathistory:false} answers 200; the toggle settles to data-state=off with data-source no longer session and the cached session id is unchanged — history resumes on the same conversation (iblai-dm-pro #3093)",
           "status": "covered"
         },
         {
           "id": "cp-header-08",
-          "description": "A chat started in Incognito stays locked on (data-state=on, aria-disabled) after a message is sent \u2014 the backend creates it without an owner, so it can never resume history",
+          "description": "A chat started in Incognito stays locked on (data-state=on, aria-disabled) after a message is sent — the backend creates it without an owner, so it can never resume history",
           "status": "covered"
         },
         {
@@ -4002,13 +4002,13 @@
           "id": "cp-chat-06",
           "description": "Multi-turn context retained within a single private session: (a) cached session id is stable across both sends (front-end contract, passes today); (b) AI echoes back the code word from turn 1, proving backend retains in-session context for private sessions",
           "status": "pending",
-          "note": "Skipped (test.skip) as flaky pending backend fix \u2014 tracked by iblai/iblai-platform#2186. Assertion (a) stable session id passes today. Assertion (b) AI context recall is a live gate awaiting backend fix: backend must retain ephemeral in-session context for disable_chathistory:true sessions"
+          "note": "Skipped (test.skip) as flaky pending backend fix — tracked by iblai/iblai-platform#2186. Assertion (a) stable session id passes today. Assertion (b) AI context recall is a live gate awaiting backend fix: backend must retain ephemeral in-session context for disable_chathistory:true sessions"
         },
         {
           "id": "cp-chat-07",
           "description": "File attachment (drag-drop) works in incognito: attachment chip appears, message sends with attachment, and assistant replies; pins that selectSessionId follows the private session id through the upload path",
           "status": "pending",
-          "note": "Expected to pass today (analysis: upload path reads selectSessionId which startPrivateChat updates via chatActions.updateSessionIds \u2014 byte-identical to normal mode). Included as regression gate."
+          "note": "Expected to pass today (analysis: upload path reads selectSessionId which startPrivateChat updates via chatActions.updateSessionIds — byte-identical to normal mode). Included as regression gate."
         },
         {
           "id": "cp-chat-08",
@@ -4040,17 +4040,17 @@
       "checkpoints": [
         {
           "id": "pc-01",
-          "description": "Fresh mentor: Settings \u2192 Capabilities \u2014 \"Enable Prompt Caching\" switch is visible with aria-checked=false (default off) and tooltip trigger is present",
+          "description": "Fresh mentor: Settings → Capabilities — \"Enable Prompt Caching\" switch is visible with aria-checked=false (default off) and tooltip trigger is present",
           "status": "covered"
         },
         {
           "id": "pc-02",
-          "description": "Toggle ON \u2192 Save: switch reflects ON, \"Agent updated successfully\" toast appears, and switch stays ON in the same open dialog after save. Persistence across close/reopen is not asserted (enable_prompt_caching not yet in SDK type).",
+          "description": "Toggle ON → Save: switch reflects ON, \"Agent updated successfully\" toast appears, and switch stays ON in the same open dialog after save. Persistence across close/reopen is not asserted (enable_prompt_caching not yet in SDK type).",
           "status": "covered"
         },
         {
           "id": "pc-03",
-          "description": "Toggle ON \u2192 click OFF \u2192 aria-checked=false immediately in UI \u2192 Save \u2192 success toast (verifies toggle interaction and API round-trip; persistence of false via multipart is a pre-existing backend limitation shared with enable_multi_query_rag)",
+          "description": "Toggle ON → click OFF → aria-checked=false immediately in UI → Save → success toast (verifies toggle interaction and API round-trip; persistence of false via multipart is a pre-existing backend limitation shared with enable_multi_query_rag)",
           "status": "covered"
         }
       ]
@@ -4105,7 +4105,7 @@
         },
         {
           "id": "tcr-08",
-          "description": "Tool call indicator and reasoning section are gated by the Enable Verbose Reasoning setting \u2014 hidden when the toggle is off, shown when on",
+          "description": "Tool call indicator and reasoning section are gated by the Enable Verbose Reasoning setting — hidden when the toggle is off, shown when on",
           "status": "covered"
         }
       ]
@@ -4121,7 +4121,7 @@
       "checkpoints": [
         {
           "id": "rcr-01",
-          "description": "New chat appears in the sidebar Recent list immediately after the first AI response finishes streaming \u2014 no page reload (regression guard for issue #1982: refetchRecent() was orphaned in an unrendered component on main)",
+          "description": "New chat appears in the sidebar Recent list immediately after the first AI response finishes streaming — no page reload (regression guard for issue #1982: refetchRecent() was orphaned in an unrendered component on main)",
           "status": "covered"
         },
         {
@@ -4164,7 +4164,7 @@
         },
         {
           "id": "pta-04",
-          "description": "Pasting an oversized file triggers a sonner validation error toast AND a rejected attachment chip (data-status=\"too-large\") \u2014 updated for issue #2586's file-card redesign, which added the too-large chip state alongside the toast (see journey 79's cr-06)",
+          "description": "Pasting an oversized file triggers a sonner validation error toast AND a rejected attachment chip (data-status=\"too-large\") — updated for issue #2586's file-card redesign, which added the too-large chip state alongside the toast (see journey 79's cr-06)",
           "status": "covered"
         }
       ]
@@ -4223,12 +4223,12 @@
         },
         {
           "id": "nmv-02",
-          "description": "Toggling the navbar User/Admin switch to User mode and re-opening the dropdown collapses the list to exactly New Chat \u2014 Settings, LLM, Prompts, Tools, and the Modify/fork footer action are all hidden (issue #2048)",
+          "description": "Toggling the navbar User/Admin switch to User mode and re-opening the dropdown collapses the list to exactly New Chat — Settings, LLM, Prompts, Tools, and the Modify/fork footer action are all hidden (issue #2048)",
           "status": "covered"
         },
         {
           "id": "nmv-03",
-          "description": "Regression guard: toggling back to Admin mode and re-opening the dropdown restores the full admin segment list \u2014 proves the segment list recomputes on every toggle instead of staying stale (fix: `userType` added to the `filterContext` useMemo deps in hooks/use-mentor-segments.ts)",
+          "description": "Regression guard: toggling back to Admin mode and re-opening the dropdown restores the full admin segment list — proves the segment list recomputes on every toggle instead of staying stale (fix: `userType` added to the `filterContext` useMemo deps in hooks/use-mentor-segments.ts)",
           "status": "covered"
         },
         {
@@ -4268,7 +4268,7 @@
         },
         {
           "id": "chexp-05",
-          "description": "With the setting OFF, a non-student (admin/instructor mode) still sees Export in a chat row's three-dot menu \u2014 role wins over the tenant setting",
+          "description": "With the setting OFF, a non-student (admin/instructor mode) still sees Export in a chat row's three-dot menu — role wins over the tenant setting",
           "status": "covered"
         }
       ]
@@ -4294,12 +4294,12 @@
         },
         {
           "id": "embchat-03",
-          "description": "REGRESSION GUARD (issue #2067 / LAIA-684): after selecting a chat from history in embed mode, the URL still carries embed=true and never gains a ?session= param \u2014 on the pre-fix code the row click pushed /platform/<tenant>/<mentor>?session=<id>, stripping embed=true and flipping the app out of embed mode",
+          "description": "REGRESSION GUARD (issue #2067 / LAIA-684): after selecting a chat from history in embed mode, the URL still carries embed=true and never gains a ?session= param — on the pre-fix code the row click pushed /platform/<tenant>/<mentor>?session=<id>, stripping embed=true and flipping the app out of embed mode",
           "status": "covered"
         },
         {
           "id": "embchat-04",
-          "description": "REGRESSION GUARD: after selecting a chat from history in embed mode, Agents, Workflows, Projects, Analytics, Management, Notifications, and the Support footer link remain absent from the sidebar \u2014 the full admin sidebar must not leak in",
+          "description": "REGRESSION GUARD: after selecting a chat from history in embed mode, Agents, Workflows, Projects, Analytics, Management, Notifications, and the Support footer link remain absent from the sidebar — the full admin sidebar must not leak in",
           "status": "covered"
         }
       ]
@@ -4384,7 +4384,7 @@
         },
         {
           "id": "ecu-14",
-          "description": "\"Downgrade to Pro\" from the change-plan picker is scheduled for the end of the period (toast \"Your current plan ends\u2026\") and the badge stays Max",
+          "description": "\"Downgrade to Pro\" from the change-plan picker is scheduled for the end of the period (toast \"Your current plan ends…\") and the badge stays Max",
           "status": "covered"
         },
         {
@@ -4415,12 +4415,12 @@
       "checkpoints": [
         {
           "id": "lti-01",
-          "description": "Admin sees the LTI tab visible by default on a fresh mentor without enabling the 'Enable LTI launches' toggle (is_lti_accessible=false) \u2014 gate removed in feat/1853",
+          "description": "Admin sees the LTI tab visible by default on a fresh mentor without enabling the 'Enable LTI launches' toggle (is_lti_accessible=false) — gate removed in feat/1853",
           "status": "covered"
         },
         {
           "id": "lti-03",
-          "description": "Admin disables \"Enable LTI launches\" via the LTI tab's own in-tab capability toggle (feat/2040 \u2014 moved off Settings \u2192 Capabilities into the LTI tab's own CapabilityGate) and capability-gate-content's data-enabled flips to \"false\" (the tab itself is unconditionally mounted for admins, so tab visibility is no longer asserted)",
+          "description": "Admin disables \"Enable LTI launches\" via the LTI tab's own in-tab capability toggle (feat/2040 — moved off Settings → Capabilities into the LTI tab's own CapabilityGate) and capability-gate-content's data-enabled flips to \"false\" (the tab itself is unconditionally mounted for admins, so tab visibility is no longer asserted)",
           "status": "covered"
         },
         {
@@ -4468,7 +4468,7 @@
           "id": "lti-13",
           "description": "Admin opens the LTI Tools sub-tab and the platform-wide tools surface renders: the create button plus either the empty state or the existing tools list",
           "status": "covered",
-          "note": "LTI tools are tenant-scoped (platform-wide), not mentor-scoped: a fresh mentor still lists every tool on the tenant, lti-14 residue persists (no delete-tool helper), and parallel workers can create tools at any moment \u2014 a guaranteed-empty state is unreachable"
+          "note": "LTI tools are tenant-scoped (platform-wide), not mentor-scoped: a fresh mentor still lists every tool on the tenant, lti-14 residue persists (no delete-tool helper), and parallel workers can create tools at any moment — a guaranteed-empty state is unreachable"
         },
         {
           "id": "lti-14",
@@ -4493,7 +4493,7 @@
         },
         {
           "id": "lti-sdk-01",
-          "description": "PENDING (SDK dependency): When an admin creates the first LTI link, is_lti_accessible is auto-enabled via the API \u2014 not yet implemented; AgentLtiTab exposes no post-create callback hook",
+          "description": "PENDING (SDK dependency): When an admin creates the first LTI link, is_lti_accessible is auto-enabled via the API — not yet implemented; AgentLtiTab exposes no post-create callback hook",
           "status": "pending"
         }
       ]
@@ -4727,6 +4727,12 @@
           "id": "eval-24",
           "description": "Phone view (375x812, touch) of the benchmark surfaces: with a benchmark without Q&A selected the tab says why with an Add Q&A button and New Evaluation is disabled; a benchmark's Q&A dialog (Manage Benchmarks -> View Q&A) shows each answer under its question with the ANSWER column hidden; and the page never scrolls sideways",
           "status": "covered"
+        },
+        {
+          "id": "eval-25",
+          "description": "The pencil on a Q&A pair's row (Manage Benchmarks -> View Q&A) opens Edit Q&A on that pair with its question and answer filled in and Save disabled; Cancel closes it; admin then changes both and saves, and the table shows the new question with its new answer in place of the old one, still \"2 Q&A pairs\"",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.9.0, which the app now uses; flip to covered once journey 63 runs green."
         }
       ]
     },
@@ -4801,17 +4807,17 @@
       "checkpoints": [
         {
           "id": "shl-01",
-          "description": "Non-admin user denied RBAC #chat permission on an Administrators-only, Authenticated-Users-chat mentor opens the chat with a VALID shareable-link token \u2014 the textarea is enabled (no RBAC denial placeholder), and the user can send a message and receive a response (issue #2155)",
+          "description": "Non-admin user denied RBAC #chat permission on an Administrators-only, Authenticated-Users-chat mentor opens the chat with a VALID shareable-link token — the textarea is enabled (no RBAC denial placeholder), and the user can send a message and receive a response (issue #2155)",
           "status": "covered"
         },
         {
           "id": "shl-02",
-          "description": "Safety-boundary guard: the same non-admin user opens the same mentor chat with an INVALID/never-issued shareable-link token \u2014 the backend never creates a session, so the textarea stays disabled exactly as with no token at all (token presence alone must not unlock chat)",
+          "description": "Safety-boundary guard: the same non-admin user opens the same mentor chat with an INVALID/never-issued shareable-link token — the backend never creates a session, so the textarea stays disabled exactly as with no token at all (token presence alone must not unlock chat)",
           "status": "covered"
         },
         {
           "id": "shl-03",
-          "description": "Regression guard: the same non-admin user opens the same mentor chat with NO token \u2014 the textarea stays disabled and the RBAC denial placeholder (\"Sorry about that! You don't have permission to chat.\") is shown",
+          "description": "Regression guard: the same non-admin user opens the same mentor chat with NO token — the textarea stays disabled and the RBAC denial placeholder (\"Sorry about that! You don't have permission to chat.\") is shown",
           "status": "covered"
         }
       ]
@@ -4836,7 +4842,7 @@
         },
         {
           "id": "anp-03",
-          "description": "REGRESSION GUARD: clicking New Chat from the analytics navbar dropdown routes back to the bare chat route (no /analytics suffix) and starts a fresh, empty session \u2014 previously a silent no-op since RemoteEvents.newChat has no listener off the chat route",
+          "description": "REGRESSION GUARD: clicking New Chat from the analytics navbar dropdown routes back to the bare chat route (no /analytics suffix) and starts a fresh, empty session — previously a silent no-op since RemoteEvents.newChat has no listener off the chat route",
           "status": "covered"
         },
         {
@@ -4851,7 +4857,7 @@
         },
         {
           "id": "anp-06",
-          "description": "/prompt-gallery regression guard could not be built E2E: no page.tsx exists for that route anywhere in the app and no code path (Link/router.push) ever navigates there \u2014 it is a client-state modal, not a URL. Direct browser navigation to .../prompt-gallery renders the app's root not-found.tsx with the <nav> element absent entirely, so isPromptGalleryPage never runs against real DOM. Unit-covered instead in nav-bar/__tests__/index.test.tsx.",
+          "description": "/prompt-gallery regression guard could not be built E2E: no page.tsx exists for that route anywhere in the app and no code path (Link/router.push) ever navigates there — it is a client-state modal, not a URL. Direct browser navigation to .../prompt-gallery renders the app's root not-found.tsx with the <nav> element absent entirely, so isPromptGalleryPage never runs against real DOM. Unit-covered instead in nav-bar/__tests__/index.test.tsx.",
           "status": "not-reproducible"
         }
       ]
@@ -4880,12 +4886,12 @@
         },
         {
           "id": "grd-03",
-          "description": "Grading Setup and Rubric sub-tabs stay usable while Grading is off \u2014 both consistently visible for the e2e admin \u2014 and switching between them renders the matching section (grader-setup-section / grader-criteria-section); the Results pill is checked separately in grd-04 since it's RBAC-gated (view_grade_results) and not granted to the e2e admin on the real tenant",
+          "description": "Grading Setup and Rubric sub-tabs stay usable while Grading is off — both consistently visible for the e2e admin — and switching between them renders the matching section (grader-setup-section / grader-criteria-section); the Results pill is checked separately in grd-04 since it's RBAC-gated (view_grade_results) and not granted to the e2e admin on the real tenant",
           "status": "covered"
         },
         {
           "id": "grd-04",
-          "description": "The Results sub-tab renders its own grade-results table and shows the zero-filters empty state (\"No grades yet\u2026\") on a mentor with no graded submissions yet; independent of a saved config or rubric. Gracefully skips when the Results pill isn't granted \u2014 confirmed live that the e2e admin lacks view_grade_results on the real tenant",
+          "description": "The Results sub-tab renders its own grade-results table and shows the zero-filters empty state (\"No grades yet…\") on a mentor with no graded submissions yet; independent of a saved config or rubric. Gracefully skips when the Results pill isn't granted — confirmed live that the e2e admin lacks view_grade_results on the real tenant",
           "status": "covered"
         },
         {
@@ -4905,7 +4911,7 @@
         },
         {
           "id": "grd-08",
-          "description": "Admin adds a rubric criterion via the Add-criterion modal (name, criteria, points) \u2014 it appears in the criteria list, the running total reflects its points, and the Grading switch can then be turned on with no warning",
+          "description": "Admin adds a rubric criterion via the Add-criterion modal (name, criteria, points) — it appears in the criteria list, the running total reflects its points, and the Grading switch can then be turned on with no warning",
           "status": "covered"
         },
         {
@@ -4920,12 +4926,12 @@
         },
         {
           "id": "grd-11",
-          "description": "Deleting the last remaining criterion is refused \u2014 the row menu's Delete item is aria-disabled with an explanatory hint shown, rather than allowing the request to fail",
+          "description": "Deleting the last remaining criterion is refused — the row menu's Delete item is aria-disabled with an explanatory hint shown, rather than allowing the request to fail",
           "status": "covered"
         },
         {
           "id": "grd-12",
-          "description": "Disabling then re-enabling the Grading capability preserves the saved config and rubric (no delete endpoint for either \u2014 detaching the tool only grays the content)",
+          "description": "Disabling then re-enabling the Grading capability preserves the saved config and rubric (no delete endpoint for either — detaching the tool only grays the content)",
           "status": "covered"
         },
         {
@@ -4935,12 +4941,12 @@
         },
         {
           "id": "grd-14",
-          "description": "The grader tab's fine-grained RBAC gating is real (flat actions on the mentor resource: read_grader_config, write_grader_config, create_grader_config, view_grader_criteria, create_grader_criteria, write_grader_criteria, delete_grader_criteria, view_grade_results, override_grade_results, checked via /mentors/{id}/#<action> with a graceful fallback) \u2014 denied read_grader_config hides the tab and shows its denied state; denied write/create/delete/override actions omit the matching affordance. grd-04 already exercises ONE denied path live (view_grade_results, confirmed denied for the e2e admin). The remaining denied paths (read_grader_config denial, write/create/delete/override denial) are not e2e-reproducible without seeding a restricted RBAC permission object for the e2e admin account, which this environment has no fixture for",
+          "description": "The grader tab's fine-grained RBAC gating is real (flat actions on the mentor resource: read_grader_config, write_grader_config, create_grader_config, view_grader_criteria, create_grader_criteria, write_grader_criteria, delete_grader_criteria, view_grade_results, override_grade_results, checked via /mentors/{id}/#<action> with a graceful fallback) — denied read_grader_config hides the tab and shows its denied state; denied write/create/delete/override actions omit the matching affordance. grd-04 already exercises ONE denied path live (view_grade_results, confirmed denied for the e2e admin). The remaining denied paths (read_grader_config denial, write/create/delete/override denial) are not e2e-reproducible without seeding a restricted RBAC permission object for the e2e admin account, which this environment has no fixture for",
           "status": "not-reproducible"
         },
         {
           "id": "grd-15",
-          "description": "The Results sub-tab's grade-override flow (override/clear a learner's grade, which PATCHes back to the LMS) requires a real graded submission produced by a live LMS-connected grading run \u2014 not reproducible in this e2e environment, which has no fixture to produce one on demand (grd-04 covers the reachable empty-table state)",
+          "description": "The Results sub-tab's grade-override flow (override/clear a learner's grade, which PATCHes back to the LMS) requires a real graded submission produced by a live LMS-connected grading run — not reproducible in this e2e environment, which has no fixture to produce one on demand (grd-04 covers the reachable empty-table state)",
           "status": "not-reproducible"
         }
       ]
@@ -4958,32 +4964,32 @@
       "checkpoints": [
         {
           "id": "ags-01",
-          "description": "Admin sees the Skills tab on a freshly-created (Base Agent) mentor, with its \"Skills\" heading and the \"type /\" hint (copy wording intentionally not pinned \u2014 differs between OS host and SDK wrapper); Skills sits right after Prompts in the Setup category (ordering moved here from journey 44) \u2014 full RBAC grant set forced via SkillsTab.grantAllSkillAssignmentPerms so the both-sub-tabs assert is rollout-independent",
+          "description": "Admin sees the Skills tab on a freshly-created (Base Agent) mentor, with its \"Skills\" heading and the \"type /\" hint (copy wording intentionally not pinned — differs between OS host and SDK wrapper); Skills sits right after Prompts in the Setup category (ordering moved here from journey 44) — full RBAC grant set forced via SkillsTab.grantAllSkillAssignmentPerms so the both-sub-tabs assert is rollout-independent",
           "status": "covered"
         },
         {
           "id": "ags-02",
-          "description": "Skills tab is hidden when the mentor resolves to a non-base-agent type (mentor_slug is not one of base-agent/ai-mentor/ai-agent and template_mentor does not resolve to one either) \u2014 hooks/use-mentor-segments.ts resolveIsBaseAgentMentor",
+          "description": "Skills tab is hidden when the mentor resolves to a non-base-agent type (mentor_slug is not one of base-agent/ai-mentor/ai-agent and template_mentor does not resolve to one either) — hooks/use-mentor-segments.ts resolveIsBaseAgentMentor",
           "status": "covered"
         },
         {
           "id": "ags-03",
-          "description": "Skills tab stays visible when the mentor type cannot be determined (template_mentor is a numeric PK the frontend cannot read a slug from) \u2014 the gate fails OPEN rather than hiding the tab",
+          "description": "Skills tab stays visible when the mentor type cannot be determined (template_mentor is a numeric PK the frontend cannot read a slug from) — the gate fails OPEN rather than hiding the tab",
           "status": "covered"
         },
         {
           "id": "ags-04",
-          "description": "Admin creates a platform skill, attaches it from the Available Skills sub-tab (addSkillToAgent \u2014 the assignment is created ENABLED), and its enable Switch round-trips off/on on the Agent Skills sub-tab (aria-checked, toast-verified via disableSkill/enableSkill); detach + delete on cleanup \u2014 dedicated mentor per test, serial",
+          "description": "Admin creates a platform skill, attaches it from the Available Skills sub-tab (addSkillToAgent — the assignment is created ENABLED), and its enable Switch round-trips off/on on the Agent Skills sub-tab (aria-checked, toast-verified via disableSkill/enableSkill); detach + delete on cleanup — dedicated mentor per test, serial",
           "status": "covered"
         },
         {
           "id": "ags-05",
-          "description": "Admin creates a new platform skill, locates it on the server-paged Available Skills sub-tab (paging until found \u2014 catalog ordering is not guaranteed), edits its description, and deletes it (row disappears) \u2014 all via the SDK's skills helpers (createSkill/editSkill/deleteSkill), serial (mutations touch the platform-wide catalog)",
+          "description": "Admin creates a new platform skill, locates it on the server-paged Available Skills sub-tab (paging until found — catalog ordering is not guaranteed), edits its description, and deletes it (row disappears) — all via the SDK's skills helpers (createSkill/editSkill/deleteSkill), serial (mutations touch the platform-wide catalog)",
           "status": "covered"
         },
         {
           "id": "ags-06",
-          "description": "NON-ADMIN: the Skills tab is absent from the Edit Mentor modal (the segment is ADMIN-only via userTypes in MENTOR_SEGMENTS) \u2014 moved from journey 44",
+          "description": "NON-ADMIN: the Skills tab is absent from the Edit Mentor modal (the segment is ADMIN-only via userTypes in MENTOR_SEGMENTS) — moved from journey 44",
           "status": "covered"
         },
         {
@@ -5008,12 +5014,12 @@
         },
         {
           "id": "slash-02",
-          "description": "Mentor with skills: composer textarea gets role=combobox wiring and typing \"/\" opens the slash-skill-picker listing only enabled skills (disabled filtered out) as the skill NAME ONLY (no /slug line, no \"Skills\" header) in a compact (~300px) left-aligned popover ABOVE the composer (picker bottom <= composer top, geometry-asserted) \u2014 no descriptions (assignment rows carry none; the platform-wide agent-skills catalog is never fetched from chat)",
+          "description": "Mentor with skills: composer textarea gets role=combobox wiring and typing \"/\" opens the slash-skill-picker listing only enabled skills (disabled filtered out) as the skill NAME ONLY (no /slug line, no \"Skills\" header) in a compact (~300px) left-aligned popover ABOVE the composer (picker bottom <= composer top, geometry-asserted) — no descriptions (assignment rows carry none; the platform-wide agent-skills catalog is never fetched from chat)",
           "status": "covered"
         },
         {
           "id": "slash-02b",
-          "description": "A long skill name wraps onto multiple lines inside the compact \"/\" picker (within the picker width) \u2014 never clipped or ellipsized",
+          "description": "A long skill name wraps onto multiple lines inside the compact \"/\" picker (within the picker width) — never clipped or ellipsized",
           "status": "covered"
         },
         {
@@ -5038,7 +5044,7 @@
         },
         {
           "id": "slash-05",
-          "description": "Enter completes the active option IN PLACE \u2014 \"/<slug> \" lands at the typed token's index in the textarea and the backdrop layer (skill-token-highlight) paints an active-pill background behind it; nothing is submitted",
+          "description": "Enter completes the active option IN PLACE — \"/<slug> \" lands at the typed token's index in the textarea and the backdrop layer (skill-token-highlight) paints an active-pill background behind it; nothing is submitted",
           "status": "covered"
         },
         {
@@ -5063,12 +5069,12 @@
         },
         {
           "id": "slash-10",
-          "description": "Backspace after plain text deletes characters normally \u2014 the highlighted token stays intact",
+          "description": "Backspace after plain text deletes characters normally — the highlighted token stays intact",
           "status": "covered"
         },
         {
           "id": "slash-11",
-          "description": "A mid-sentence token is removed atomically and the seam space collapses (\"say /web-research please\" \u2192 \"say please\")",
+          "description": "A mid-sentence token is removed atomically and the seam space collapses (\"say /web-research please\" → \"say please\")",
           "status": "covered"
         },
         {
@@ -5078,7 +5084,7 @@
         },
         {
           "id": "slash-13",
-          "description": "Typing \"/\" while the assignments fetch (the composer's only skill source) is still in flight shows the \"Loading skills\u2026\" popover (slash-skill-loading, role=status), which yields to the picker once the list resolves",
+          "description": "Typing \"/\" while the assignments fetch (the composer's only skill source) is still in flight shows the \"Loading skills…\" popover (slash-skill-loading, role=status), which yields to the picker once the list resolves",
           "status": "covered"
         },
         {
@@ -5088,19 +5094,19 @@
         },
         {
           "id": "slash-15",
-          "description": "NON-ADMIN: with the assignments endpoint readable (mocked granted state \u2014 the composer's only skill source; a 403 degrades to an inactive picker) the \"/\" picker offers skills; selecting completes the token and sending the invocation message receives a live AI reply \u2014 skips when the environment denies the non-admin CHAT permission entirely (composer disabled with a \"you don't have permission to chat\" placeholder): the picker rides on top of chat access",
+          "description": "NON-ADMIN: with the assignments endpoint readable (mocked granted state — the composer's only skill source; a 403 degrades to an inactive picker) the \"/\" picker offers skills; selecting completes the token and sending the invocation message receives a live AI reply — skips when the environment denies the non-admin CHAT permission entirely (composer disabled with a \"you don't have permission to chat\" placeholder): the picker rides on top of chat access",
           "status": "covered"
         },
         {
           "id": "slash-16",
-          "description": "Skills row inside the composer's \"+\" menu lists the mentor's enabled skills as name + /slug (no descriptions); selecting inserts the /slug token AT THE CARET with context-aware spacing (highlighted in the composer) \u2014 there is no separate skill chip in the #2586 redesign, so the armed state shows only as the composer token, a checked row in the Skills menu, and its count badge on the menu trigger; removing (re-selecting the armed skill, or deleting its token text) clears all three; arming another skill replaces the current one (single selection); arming via the \"/\" picker marks the same skill checked in the Skills menu \u2014 both surfaces derive from the composer text so they stay in sync",
+          "description": "Skills row inside the composer's \"+\" menu lists the mentor's enabled skills as name + /slug (no descriptions); selecting inserts the /slug token AT THE CARET with context-aware spacing (highlighted in the composer) — there is no separate skill chip in the #2586 redesign, so the armed state shows only as the composer token, a checked row in the Skills menu, and its count badge on the menu trigger; removing (re-selecting the armed skill, or deleting its token text) clears all three; arming another skill replaces the current one (single selection); arming via the \"/\" picker marks the same skill checked in the Skills menu — both surfaces derive from the composer text so they stay in sync",
           "status": "covered"
         },
         {
           "id": "slash-17",
-          "description": "On a phone-width composer (360px) the Skills button collapses into the \u2022\u2022\u2022 menu like the other tool pills; its \u2022\u2022\u2022 entry expands the skills list in place (scrolling, inside the viewport), and picking a skill arms its /slug token",
+          "description": "On a phone-width composer (360px) the Skills button collapses into the ••• menu like the other tool pills; its ••• entry expands the skills list in place (scrolling, inside the viewport), and picking a skill arms its /slug token",
           "status": "pending",
-          "note": "No route renders a Skills button that could collapse: the mentor route renders the SDK composer (SdkChat), where Skills sits inside the '+' menu at every width, and the workflow preview renders the OS composer (components/chat-input-form.tsx) in compactMode, which has no tool row (inside-buttons.tsx) and so no Skills. test.fixme until a route renders the OS composer's tool row; covered meanwhile by the inside-buttons Vitest case 'moves into the \u2022\u2022\u2022 menu when the row is too narrow, and expands its list there'"
+          "note": "No route renders a Skills button that could collapse: the mentor route renders the SDK composer (SdkChat), where Skills sits inside the '+' menu at every width, and the workflow preview renders the OS composer (components/chat-input-form.tsx) in compactMode, which has no tool row (inside-buttons.tsx) and so no Skills. test.fixme until a route renders the OS composer's tool row; covered meanwhile by the inside-buttons Vitest case 'moves into the ••• menu when the row is too narrow, and expands its list there'"
         }
       ]
     },
@@ -5116,7 +5122,7 @@
       "checkpoints": [
         {
           "id": "atl-01",
-          "description": "The task list renders as a real <ol> with one <li> per todo; status communicated via data-status + a sr-only status word + a distinct icon shape per status \u2014 no visible status text on the row itself; once the turn is over, an in_progress step reads as To do with the pending icon (data-status keeps in_progress) (issue #2216)",
+          "description": "The task list renders as a real <ol> with one <li> per todo; status communicated via data-status + a sr-only status word + a distinct icon shape per status — no visible status text on the row itself; once the turn is over, an in_progress step reads as To do with the pending icon (data-status keeps in_progress) (issue #2216)",
           "status": "covered"
         },
         {
@@ -5131,7 +5137,7 @@
         },
         {
           "id": "atl-04",
-          "description": "A second write_todos call within the same streaming turn replaces the list wholesale \u2014 rows are reordered/added/dropped, never merged or appended onto the previous call's rows",
+          "description": "A second write_todos call within the same streaming turn replaces the list wholesale — rows are reordered/added/dropped, never merged or appended onto the previous call's rows",
           "status": "covered"
         },
         {
@@ -5141,7 +5147,7 @@
         },
         {
           "id": "atl-06",
-          "description": "A turn that never emits write_todos shows no affordance at all \u2014 no panel, no header, no skeleton",
+          "description": "A turn that never emits write_todos shows no affordance at all — no panel, no header, no skeleton",
           "status": "covered"
         },
         {
@@ -5173,7 +5179,7 @@
     },
     {
       "id": "mentor-spend-caps-tab",
-      "name": "LLM Spend Limits (Billing) \u2014 Agent & Tenant Settings",
+      "name": "LLM Spend Limits (Billing) — Agent & Tenant Settings",
       "spec": "69-spend-limits.spec.ts",
       "sourceFiles": [
         "components/modals/edit-mentor-modal/tabs/spend-caps-tab.tsx",
@@ -5185,7 +5191,7 @@
       "checkpoints": [
         {
           "id": "sc-01",
-          "description": "Admin sees the \"Billing\" tab in the Policies category, positioned immediately after \"Access\", and it opens on the \"This Agent\" sub-tab with \"Per User\" also present (AgentSpendCapsTab now has exactly these two sub-tabs \u2014 the old \"Workspace\" sub-tab moved to the tenant Billing tab, covered by journey 69)",
+          "description": "Admin sees the \"Billing\" tab in the Policies category, positioned immediately after \"Access\", and it opens on the \"This Agent\" sub-tab with \"Per User\" also present (AgentSpendCapsTab now has exactly these two sub-tabs — the old \"Workspace\" sub-tab moved to the tenant Billing tab, covered by journey 69)",
           "status": "covered"
         },
         {
@@ -5225,7 +5231,7 @@
         },
         {
           "id": "sc-09",
-          "description": "Non-admin users do not see the Billing tab in the Edit Mentor modal (admin-only segment, no rbacResource \u2014 userTypes filter alone gates visibility)",
+          "description": "Non-admin users do not see the Billing tab in the Edit Mentor modal (admin-only segment, no rbacResource — userTypes filter alone gates visibility)",
           "status": "covered"
         },
         {
@@ -5240,7 +5246,7 @@
         },
         {
           "id": "tal-02",
-          "description": "Admin edits the agent spend limit \u2014 created via the Edit Agent dialog's Billing tab (no search-index dependency) \u2014 through the Agent Limits row's manage popup stacked on the tenant settings dialog (setAgentSpendLimitFromTenantBilling), and the row reflects the updated limit",
+          "description": "Admin edits the agent spend limit — created via the Edit Agent dialog's Billing tab (no search-index dependency) — through the Agent Limits row's manage popup stacked on the tenant settings dialog (setAgentSpendLimitFromTenantBilling), and the row reflects the updated limit",
           "status": "covered"
         },
         {
@@ -5260,12 +5266,12 @@
         },
         {
           "id": "tal-01",
-          "description": "Admin filters Agent Limits to an ALREADY-INDEXED mentor (broad query \"E2E Mentor\" against the search-index-backed autocomplete, sampling up to 5 results for the first capless one) \u2014 the ONE checkpoint that depends on that index, which lags mentor creation by DAYS on this backend (a known product limitation, not a test bug, reported upstream separately; a freshly-created mentor is never searchable in time, so this borrows a mentor from a past run instead of retrying its own) \u2014 sees the \"Set Spend Limit\" empty state, creates that mentor's spend limit (alert-only) from the popup, the row lists it, and the cap is removed again in an unconditional finally-block so the borrowed (shared-tenant) mentor is left exactly as found; if every sampled candidate already has a cap, verifies the filter -> row-visible path on the first one instead (annotated, never a failure)",
+          "description": "Admin filters Agent Limits to an ALREADY-INDEXED mentor (broad query \"E2E Mentor\" against the search-index-backed autocomplete, sampling up to 5 results for the first capless one) — the ONE checkpoint that depends on that index, which lags mentor creation by DAYS on this backend (a known product limitation, not a test bug, reported upstream separately; a freshly-created mentor is never searchable in time, so this borrows a mentor from a past run instead of retrying its own) — sees the \"Set Spend Limit\" empty state, creates that mentor's spend limit (alert-only) from the popup, the row lists it, and the cap is removed again in an unconditional finally-block so the borrowed (shared-tenant) mentor is left exactly as found; if every sampled candidate already has a cap, verifies the filter -> row-visible path on the first one instead (annotated, never a failure)",
           "status": "covered"
         },
         {
           "id": "tul-01",
-          "description": "The tenant Billing \"User Limits\" tab (4th tab of the \"Billing sections\" tablist, active once switched to) shows both cards: the user caps table (UserLimitsSection \u2014 email-only user autocomplete filter, User | Limit | Spent | Remaining | Status columns) and the \"Default for New Users\" card (NewUserDefaultSection) with its visible future-joins note (\"Only people who join after this is turned on get it. To limit someone already here, set their limit above.\"), its switch and its Save button",
+          "description": "The tenant Billing \"User Limits\" tab (4th tab of the \"Billing sections\" tablist, active once switched to) shows both cards: the user caps table (UserLimitsSection — email-only user autocomplete filter, User | Limit | Spent | Remaining | Status columns) and the \"Default for New Users\" card (NewUserDefaultSection) with its visible future-joins note (\"Only people who join after this is turned on get it. To limit someone already here, set their limit above.\"), its switch and its Save button",
           "status": "covered"
         },
         {
@@ -5285,7 +5291,7 @@
         },
         {
           "id": "tul-05",
-          "description": "Admin turns on the \"Default for New Users\" template with an alert-only amount (setNewUserSpendLimitDefault \u2014 enabled first, since the CapabilityGate keeps the fields inert while off; gated on the \"Default for new users saved\" toast), the switch, amount and enforcement persist after switching tabs away and back (expectNewUserSpendLimitDefault \u2014 the amount rehydrates as String(Number(max_cost_usd))), and the default is switched back OFF in an unconditional finally-block because a tenant default left on would attach a cap to every future test signup in this tenant",
+          "description": "Admin turns on the \"Default for New Users\" template with an alert-only amount (setNewUserSpendLimitDefault — enabled first, since the CapabilityGate keeps the fields inert while off; gated on the \"Default for new users saved\" toast), the switch, amount and enforcement persist after switching tabs away and back (expectNewUserSpendLimitDefault — the amount rehydrates as String(Number(max_cost_usd))), and the default is switched back OFF in an unconditional finally-block because a tenant default left on would attach a cap to every future test signup in this tenant",
           "status": "covered"
         }
       ]
@@ -5306,17 +5312,17 @@
       "checkpoints": [
         {
           "id": "epl-01",
-          "description": "Opening Edit Agent \u2192 Embed mounts the same-origin `?embed=true&internalPreview=true` preview iframe WITHOUT writing `ibl:embed-context` into the host tab's sessionStorage (guard 1: persistEmbedContextFromUrl no-ops for the internal preview)",
+          "description": "Opening Edit Agent → Embed mounts the same-origin `?embed=true&internalPreview=true` preview iframe WITHOUT writing `ibl:embed-context` into the host tab's sessionStorage (guard 1: persistEmbedContextFromUrl no-ops for the internal preview)",
           "status": "covered"
         },
         {
           "id": "epl-02",
-          "description": "After visiting the Embed tab and closing the dialog, clicking \"New Chat\" keeps the FULL admin sidebar (Agents, Workflows, Projects, Analytics, and Support at whichever visibility the tenant's own show_help metadata dictates, observed live and NOT hardcoded \u2014 #uat-9) instead of collapsing to the 3-icon embed rail, and does not append `embed=true` to the app URL",
+          "description": "After visiting the Embed tab and closing the dialog, clicking \"New Chat\" keeps the FULL admin sidebar (Agents, Workflows, Projects, Analytics, and Support at whichever visibility the tenant's own show_help metadata dictates, observed live and NOT hardcoded — #uat-9) instead of collapsing to the 3-icon embed rail, and does not append `embed=true` to the app URL",
           "status": "covered"
         },
         {
           "id": "epl-03",
-          "description": "The full app survives a reload after the Embed tab was visited \u2014 the old bug was sticky for the lifetime of the tab because sessionStorage outlived the navigation",
+          "description": "The full app survives a reload after the Embed tab was visited — the old bug was sticky for the lifetime of the tab because sessionStorage outlived the navigation",
           "status": "covered"
         },
         {
@@ -5328,7 +5334,7 @@
     },
     {
       "id": "vm-sandbox-txt-file-canvas",
-      "name": "VM Sandbox File Artifact \u2014 Canvas Preview",
+      "name": "VM Sandbox File Artifact — Canvas Preview",
       "spec": "71-vm-sandbox-txt-file-canvas.spec.ts",
       "sourceFiles": [
         "lib/canvas-markdown-engine.ts",
@@ -5340,12 +5346,12 @@
       "checkpoints": [
         {
           "id": "vmc-01",
-          "description": "Admin selects the Ephemeral Virtual Machine sandbox kind on a dedicated mentor (mutually exclusive with the other kinds, at least one always active \u2014 see Journey 44) enables the composer\u2019s Canvas tool (idempotently \u2014 the artifact pipeline is inert without it, and some envs default it off) and asks the agent, over a real live-LLM chat turn, to create and share a plain-text file (hello.txt with a known marker line \u2014 chosen over pdf/xlsx so the VM produces it reliably with shell tooling, no libraries to install); the agent's reply carries the file as an artifact and the chat chip (CanvasMessagePreview, data-testid=\"canvas-message-preview\") appears with its Open Canvas action",
+          "description": "Admin selects the Ephemeral Virtual Machine sandbox kind on a dedicated mentor (mutually exclusive with the other kinds, at least one always active — see Journey 44) enables the composer’s Canvas tool (idempotently — the artifact pipeline is inert without it, and some envs default it off) and asks the agent, over a real live-LLM chat turn, to create and share a plain-text file (hello.txt with a known marker line — chosen over pdf/xlsx so the VM produces it reliably with shell tooling, no libraries to install); the agent's reply carries the file as an artifact and the chat chip (CanvasMessagePreview, data-testid=\"canvas-message-preview\") appears with its Open Canvas action",
           "status": "covered"
         },
         {
           "id": "vmc-02",
-          "description": "The canvas shows the shared file's actual content: a .txt artifact takes the TEXT canvas path (is_binary: false, content streamed in the artifact events \u2014 tolerant of the app auto-opening the canvas at stream start vs. having to click canvas-open-button), the editable rich-text editor renders containing the file's marker line, and the read-only binary canvas (data-testid=\"binary-canvas\") is asserted absent \u2014 verifying text/binary routing picks the text path for text files",
+          "description": "The canvas shows the shared file's actual content: a .txt artifact takes the TEXT canvas path (is_binary: false, content streamed in the artifact events — tolerant of the app auto-opening the canvas at stream start vs. having to click canvas-open-button), the editable rich-text editor renders containing the file's marker line, and the read-only binary canvas (data-testid=\"binary-canvas\") is asserted absent — verifying text/binary routing picks the text path for text files",
           "status": "covered"
         }
       ]
@@ -5376,21 +5382,21 @@
           "description": "A tenant documentation_url override WITH a scheme is used verbatim as the sidebar Support link's href",
           "status": "deprecated",
           "deprecatedIn": "#uat-9",
-          "deprecatedReason": "Journey 72 redesigned to be read-only against the shared live tenant (crash/race risk to org-scoped metadata \u2014 see #uat-9 incident). This precedence branch needs no live tenant to prove and is fully covered by hooks/__tests__/use-help-center.test.ts and app-sidebar/__tests__/index.test.tsx (\"AppSidebar \u2014 Support footer link\")."
+          "deprecatedReason": "Journey 72 redesigned to be read-only against the shared live tenant (crash/race risk to org-scoped metadata — see #uat-9 incident). This precedence branch needs no live tenant to prove and is fully covered by hooks/__tests__/use-help-center.test.ts and app-sidebar/__tests__/index.test.tsx (\"AppSidebar — Support footer link\")."
         },
         {
           "id": "shc-04",
           "description": "A tenant documentation_url override WITHOUT a scheme is prefixed with https:// by addProtocolToUrl before being used as the href",
           "status": "deprecated",
           "deprecatedIn": "#uat-9",
-          "deprecatedReason": "Journey 72 redesigned to be read-only against the shared live tenant (crash/race risk to org-scoped metadata \u2014 see #uat-9 incident). This precedence branch needs no live tenant to prove and is fully covered by hooks/__tests__/use-help-center.test.ts and app-sidebar/__tests__/index.test.tsx (\"AppSidebar \u2014 Support footer link\")."
+          "deprecatedReason": "Journey 72 redesigned to be read-only against the shared live tenant (crash/race risk to org-scoped metadata — see #uat-9 incident). This precedence branch needs no live tenant to prove and is fully covered by hooks/__tests__/use-help-center.test.ts and app-sidebar/__tests__/index.test.tsx (\"AppSidebar — Support footer link\")."
         },
         {
           "id": "shc-05",
           "description": "Tenant show_help:false hides the sidebar Support link in BOTH the expanded and rail-collapsed layouts; removing the override brings the link back in both layouts",
           "status": "deprecated",
           "deprecatedIn": "#uat-9",
-          "deprecatedReason": "Journey 72 redesigned to be read-only against the shared live tenant (crash/race risk to org-scoped metadata \u2014 see #uat-9 incident). This gating logic needs no live tenant to prove and is fully covered by app-sidebar/__tests__/index.test.tsx in both expanded and rail-mode describe blocks."
+          "deprecatedReason": "Journey 72 redesigned to be read-only against the shared live tenant (crash/race risk to org-scoped metadata — see #uat-9 incident). This gating logic needs no live tenant to prove and is fully covered by app-sidebar/__tests__/index.test.tsx in both expanded and rail-mode describe blocks."
         },
         {
           "id": "shc-06",
@@ -5402,7 +5408,7 @@
           "description": "The nav-bar \"More options -> Help\" dropdown item falls back to tenant help_center_url when support_url is absent",
           "status": "deprecated",
           "deprecatedIn": "#uat-9",
-          "deprecatedReason": "Journey 72 redesigned to be read-only against the shared live tenant (crash/race risk to org-scoped metadata \u2014 see #uat-9 incident). This is the same support_url||help_center_url||default precedence chain proven by hooks/__tests__/use-help-center.test.ts; shc-06 still verifies the support_url-present path live."
+          "deprecatedReason": "Journey 72 redesigned to be read-only against the shared live tenant (crash/race risk to org-scoped metadata — see #uat-9 incident). This is the same support_url||help_center_url||default precedence chain proven by hooks/__tests__/use-help-center.test.ts; shc-06 still verifies the support_url-present path live."
         }
       ]
     },
@@ -5425,27 +5431,27 @@
       "checkpoints": [
         {
           "id": "awi-01",
-          "description": "The working indicator appears on send and survives the first answer token \u2014 the regression this feature fixes (a prior placeholder vanished for good the instant any token rendered); proven by catching a >15s stall mid-stream and watching the reassurance line reappear",
+          "description": "The working indicator appears on send and survives the first answer token — the regression this feature fixes (a prior placeholder vanished for good the instant any token rendered); proven by catching a >15s stall mid-stream and watching the reassurance line reappear",
           "status": "covered"
         },
         {
           "id": "awi-02",
-          "description": "With verbose reasoning off, no disclosure rows render at all \u2014 the shimmer alone carries the whole turn through thinking, a tool call, and into writing",
+          "description": "With verbose reasoning off, no disclosure rows render at all — the shimmer alone carries the whole turn through thinking, a tool call, and into writing",
           "status": "covered"
         },
         {
           "id": "awi-03",
-          "description": "With verbose reasoning on, the reasoning row and tool-call row take over liveness via their own bouncing dots (isActive) and the shimmer stands down for exactly the phase a visible row already states \u2014 exactly one element conveys progress at any instant, never two, never none",
+          "description": "With verbose reasoning on, the reasoning row and tool-call row take over liveness via their own bouncing dots (isActive) and the shimmer stands down for exactly the phase a visible row already states — exactly one element conveys progress at any instant, never two, never none",
           "status": "covered"
         },
         {
           "id": "awi-04",
-          "description": "The shimmer hides while answer text is visibly streaming (writing phase + non-empty content + a token within STALLED_STREAM_DELAY_MS) and returns with 'Still working \u2014 longer tasks can take a few minutes.' once the stream stalls; a fresh token immediately stands it down again",
+          "description": "The shimmer hides while answer text is visibly streaming (writing phase + non-empty content + a token within STALLED_STREAM_DELAY_MS) and returns with 'Still working — longer tasks can take a few minutes.' once the stream stalls; a fresh token immediately stands it down again",
           "status": "covered"
         },
         {
           "id": "awi-05",
-          "description": "Only one Stop control is ever on screen \u2014 the composer's; the working indicator itself renders no button",
+          "description": "Only one Stop control is ever on screen — the composer's; the working indicator itself renders no button",
           "status": "covered"
         },
         {
@@ -5455,7 +5461,7 @@
         },
         {
           "id": "awi-07",
-          "description": "An error frame with no eos clears the working indicator \u2014 real error frames are never followed by eos, the socket just closes right after; this was the original hang bug",
+          "description": "An error frame with no eos clears the working indicator — real error frames are never followed by eos, the socket just closes right after; this was the original hang bug",
           "status": "covered"
         },
         {
@@ -5475,7 +5481,7 @@
         },
         {
           "id": "awi-11",
-          "description": "Issue #2400 control: the same text chunks joined with no tool_call frame between them concatenate byte-for-byte (no inserted paragraph break) \u2014 proves the fix is scoped to tool-call boundaries only, not applied everywhere",
+          "description": "Issue #2400 control: the same text chunks joined with no tool_call frame between them concatenate byte-for-byte (no inserted paragraph break) — proves the fix is scoped to tool-call boundaries only, not applied everywhere",
           "status": "covered"
         }
       ]
@@ -5541,7 +5547,7 @@
         },
         {
           "id": "upi-05",
-          "description": "URL-encoded prompt (%20 \u2192 space): bubble renders the decoded text (e.g. 'hi there e2e'), not the percent-encoded form",
+          "description": "URL-encoded prompt (%20 → space): bubble renders the decoded text (e.g. 'hi there e2e'), not the percent-encoded form",
           "status": "covered"
         },
         {
@@ -5561,12 +5567,12 @@
         },
         {
           "id": "upi-09",
-          "description": "sanitizePromptParam() (iblai-platform#2164): an HTML/script-ish payload (<img src=x onerror=alert(1)>) is NOT escaped by sanitizePromptParam but renders as inert literal text via the render layer's existing plain-text/no-dangerouslySetInnerHTML handling \u2014 no real <img> element is inserted and no onerror/dialog ever fires",
+          "description": "sanitizePromptParam() (iblai-platform#2164): an HTML/script-ish payload (<img src=x onerror=alert(1)>) is NOT escaped by sanitizePromptParam but renders as inert literal text via the render layer's existing plain-text/no-dangerouslySetInnerHTML handling — no real <img> element is inserted and no onerror/dialog ever fires",
           "status": "covered"
         },
         {
           "id": "upi-10",
-          "description": "sanitizePromptParam() (iblai-platform#2164): oversized ?prompt= (>4000 chars) is truncated to MAX_PROMPT_PARAM_LENGTH then re-trimmed; unit-covered in lib/__tests__/sanitize-prompt-param.test.ts \u2014 not e2e-reproducible without flake risk from very long query strings (URL length limits, page.goto/typing cost)",
+          "description": "sanitizePromptParam() (iblai-platform#2164): oversized ?prompt= (>4000 chars) is truncated to MAX_PROMPT_PARAM_LENGTH then re-trimmed; unit-covered in lib/__tests__/sanitize-prompt-param.test.ts — not e2e-reproducible without flake risk from very long query strings (URL length limits, page.goto/typing cost)",
           "status": "not-reproducible"
         }
       ]
@@ -5678,12 +5684,12 @@
         },
         {
           "id": "du-15",
-          "description": "ZIP resource button's enabled/disabled state matches NEXT_PUBLIC_DISABLED_DATASETS as resolved from the running build's env files (default: disabled) \u2014 full upload flow runs only when enabled",
+          "description": "ZIP resource button's enabled/disabled state matches NEXT_PUBLIC_DISABLED_DATASETS as resolved from the running build's env files (default: disabled) — full upload flow runs only when enabled",
           "status": "covered"
         },
         {
           "id": "du-16",
-          "description": "Course resource button's enabled/disabled state matches NEXT_PUBLIC_DISABLED_DATASETS as resolved from the running build's env files (default: disabled) \u2014 full upload flow runs only when enabled",
+          "description": "Course resource button's enabled/disabled state matches NEXT_PUBLIC_DISABLED_DATASETS as resolved from the running build's env files (default: disabled) — full upload flow runs only when enabled",
           "status": "covered"
         }
       ]
@@ -5707,7 +5713,7 @@
       "checkpoints": [
         {
           "id": "tanl-01",
-          "description": "Tenant-wide analytics overview (/platform/{tenantKey}/analytics, no agent segment) renders the tab strip inside the platform shell \u2014 the sidebar proves the layout supplies the shell itself",
+          "description": "Tenant-wide analytics overview (/platform/{tenantKey}/analytics, no agent segment) renders the tab strip inside the platform shell — the sidebar proves the layout supplies the shell itself",
           "status": "covered"
         },
         {
@@ -5732,12 +5738,12 @@
         },
         {
           "id": "tanl-06",
-          "description": "Tenant-wide Audit page loads \u2014 with no agent to check `view_audit_logs` against, the API is the authority and the container renders its own no-permission card on a 403",
+          "description": "Tenant-wide Audit page loads — with no agent to check `view_audit_logs` against, the API is the authority and the container renders its own no-permission card on a 403",
           "status": "covered"
         },
         {
           "id": "tanl-07",
-          "description": "Sidebar Analytics entry opens the tenant-wide section whether or not an agent is in the URL \u2014 the per-agent section is reached from the navbar agent dropdown instead",
+          "description": "Sidebar Analytics entry opens the tenant-wide section whether or not an agent is in the URL — the per-agent section is reached from the navbar agent dropdown instead",
           "status": "covered"
         },
         {
@@ -5850,14 +5856,14 @@
         },
         {
           "id": "tools-06",
-          "description": "Read-only mentor_tools field permission (WithFormPermissions) disables every tool switch; not reproducible in this environment \u2014 NEXT_PUBLIC_ENABLE_RBAC is unset (defaults false) and no fixture seeds a permissions.field.mentor_tools write:false response",
+          "description": "Read-only mentor_tools field permission (WithFormPermissions) disables every tool switch; not reproducible in this environment — NEXT_PUBLIC_ENABLE_RBAC is unset (defaults false) and no fixture seeds a permissions.field.mentor_tools write:false response",
           "status": "deprecated",
           "deprecatedIn": "#2838",
           "deprecatedReason": "Tools tab removed in #2838"
         },
         {
           "id": "tools-07",
-          "description": "Tools tab copy renders correctly in a non-English locale (e.g. es); not reproducible \u2014 no journey in this repo has an established, reliable mechanism to switch the live app locale and assert on translated text",
+          "description": "Tools tab copy renders correctly in a non-English locale (e.g. es); not reproducible — no journey in this repo has an established, reliable mechanism to switch the live app locale and assert on translated text",
           "status": "deprecated",
           "deprecatedIn": "#2838",
           "deprecatedReason": "Tools tab removed in #2838"
@@ -5877,7 +5883,7 @@
         },
         {
           "id": "api-02",
-          "description": "Admin opens Create, opens the expiration date calendar, navigates to the next month, and picks a day \u2014 the Create dialog stays open (regression guard for the popover click-through bug fixed via pointer-events-auto in the SDK's ui/popover.tsx) and the trigger shows the picked PPP date; submitting shows the success toast + reveal dialog, and the new row's Expires cell shows that exact date",
+          "description": "Admin opens Create, opens the expiration date calendar, navigates to the next month, and picks a day — the Create dialog stays open (regression guard for the popover click-through bug fixed via pointer-events-auto in the SDK's ui/popover.tsx) and the trigger shows the picked PPP date; submitting shows the success toast + reveal dialog, and the new row's Expires cell shows that exact date",
           "status": "covered"
         },
         {
@@ -5902,7 +5908,7 @@
         },
         {
           "id": "api-07",
-          "description": "Deleting the only remaining row on a paginated page (page > 1) steps the view back a page and the pagination control disappears once everything fits on one page \u2014 exercised against a mocked (page.route) dataset, since the real tenant's true last page is always foreign, protected data (verified live: the backend ignores any client-supplied `created` timestamp and always server-stamps \"now\", so a test-created key can never sort to the tail)",
+          "description": "Deleting the only remaining row on a paginated page (page > 1) steps the view back a page and the pagination control disappears once everything fits on one page — exercised against a mocked (page.route) dataset, since the real tenant's true last page is always foreign, protected data (verified live: the backend ignores any client-supplied `created` timestamp and always server-stamps \"now\", so a test-created key can never sort to the tail)",
           "status": "covered"
         },
         {
@@ -6084,7 +6090,7 @@
     },
     {
       "id": "sdk-chat-migration-stage-1",
-      "name": "SDK Chat Migration \u2014 Stage 1",
+      "name": "SDK Chat Migration — Stage 1",
       "spec": "77-sdk-chat-migration-stage-1.spec.ts",
       "sourceFiles": [
         "components/chat/sdk-chat.tsx",
@@ -6103,7 +6109,7 @@
         },
         {
           "id": "scm-02b",
-          "description": "A single click of the redesigned Tools-submenu checkbox item fires exactly ONE session-tools PUT with the correct tools array \u2014 issue #2586 follow-up guard against the classic composer chip's nested-button double-PUT hazard, confirmed not to reproduce in the redesigned menuitemcheckbox/switch row",
+          "description": "A single click of the redesigned Tools-submenu checkbox item fires exactly ONE session-tools PUT with the correct tools array — issue #2586 follow-up guard against the classic composer chip's nested-button double-PUT hazard, confirmed not to reproduce in the redesigned menuitemcheckbox/switch row",
           "status": "covered"
         },
         {
@@ -6133,7 +6139,7 @@
         },
         {
           "id": "scm-08",
-          "description": "Regression (issue #2586 fix): toggling a tool immediately after New Chat, before that chat's create-session POST resolves, queues the toggle (chip renders optimistically, zero PUTs) and PUTs it exactly once to the NEW session id once the session exists \u2014 never to the previous session, never lost",
+          "description": "Regression (issue #2586 fix): toggling a tool immediately after New Chat, before that chat's create-session POST resolves, queues the toggle (chip renders optimistically, zero PUTs) and PUTs it exactly once to the NEW session id once the session exists — never to the previous session, never lost",
           "status": "covered"
         }
       ]
@@ -6192,7 +6198,7 @@
         },
         {
           "id": "cr-06",
-          "description": "The composer's file card renders every upload state \u2014 uploading, done, failed (with Retry) and too-large \u2014 via mocked upload responses",
+          "description": "The composer's file card renders every upload state — uploading, done, failed (with Retry) and too-large — via mocked upload responses",
           "status": "covered"
         },
         {
@@ -6325,7 +6331,7 @@
         },
         {
           "id": "emb-prof-04",
-          "description": "The embed hands the organization chooser to the host \u2014 `{ tenantSwitch: true, chooserUrl }`, with no tenant since nobody has picked one \u2014 instead of redirecting the frame, which stays on the chat",
+          "description": "The embed hands the organization chooser to the host — `{ tenantSwitch: true, chooserUrl }`, with no tenant since nobody has picked one — instead of redirecting the frame, which stays on the chat",
           "status": "covered"
         },
         {
@@ -6378,7 +6384,7 @@
     },
     {
       "id": "embed-redesign-conversation-and-controls",
-      "name": "Embed Mode Redesign \u2014 Conversation & Controls",
+      "name": "Embed Mode Redesign — Conversation & Controls",
       "spec": "82-embed-redesign-conversation-and-controls.spec.ts",
       "sourceFiles": [
         "components/modals/edit-mentor-modal/hooks/useEmbedTab.ts",
@@ -6411,12 +6417,12 @@
         },
         {
           "id": "er-05",
-          "description": "The embed composer's \"/\" skill picker opens ABOVE the composer (data-placement=\"above\") and, in the redesign variant, shows only the skill name \u2014 never the /slug line",
+          "description": "The embed composer's \"/\" skill picker opens ABOVE the composer (data-placement=\"above\") and, in the redesign variant, shows only the skill name — never the /slug line",
           "status": "covered"
         },
         {
           "id": "er-06",
-          "description": "Mocked file-card states inside the embed \u2014 uploading, done, failed (with Retry) and too-large \u2014 render the same as the main chat (journey 79 cr-06), scoped to the cross-origin iframe",
+          "description": "Mocked file-card states inside the embed — uploading, done, failed (with Retry) and too-large — render the same as the main chat (journey 79 cr-06), scoped to the cross-origin iframe",
           "status": "covered"
         },
         {
@@ -6446,7 +6452,7 @@
         },
         {
           "id": "er-12",
-          "description": "An LTI embed (?embed=true&lti=true) keeps the Close button absent and Escape a no-op after New chat and after opening a prior chat from history \u2014 the lti flag persists across in-app navigation via the embed-context localStorage cache",
+          "description": "An LTI embed (?embed=true&lti=true) keeps the Close button absent and Escape a no-op after New chat and after opening a prior chat from history — the lti flag persists across in-app navigation via the embed-context localStorage cache",
           "status": "covered"
         },
         {
@@ -6857,7 +6863,7 @@
       "checkpoints": [
         {
           "id": "rlc-01",
-          "description": "Admin turns on \"Reopen last conversation\" under Settings \u203a Capabilities on a new agent; Save sends show_last_conversation=true, the save succeeds and the toggle is still on after reopening the dialog",
+          "description": "Admin turns on \"Reopen last conversation\" under Settings › Capabilities on a new agent; Save sends show_last_conversation=true, the save succeeds and the toggle is still on after reopening the dialog",
           "status": "covered"
         },
         {
@@ -6919,7 +6925,7 @@
       "checkpoints": [
         {
           "id": "rav-01",
-          "description": "Admin switches the agent's voice source from Browser to each other source in Settings \u2192 Voice and saves it (\"Voice saved\")",
+          "description": "Admin switches the agent's voice source from Browser to each other source in Settings → Voice and saves it (\"Voice saved\")",
           "status": "covered"
         },
         {
@@ -7064,7 +7070,7 @@
         },
         {
           "id": "cw-04",
-          "description": "An agent with Enable Cowork switched off (patched onto the real public-settings response) leaves the Cowork switch locked with the reason, and the pill reading off but still opening its popover \u2014 Approvals and Record a skill are behind it and need nothing Cowork needs; in the panel Cowork is the turn's client tools, so that one setting is what it reports",
+          "description": "An agent with Enable Cowork switched off (patched onto the real public-settings response) leaves the Cowork switch locked with the reason, and the pill reading off but still opening its popover — Approvals and Record a skill are behind it and need nothing Cowork needs; in the panel Cowork is the turn's client tools, so that one setting is what it reports",
           "status": "covered"
         },
         {
@@ -7074,7 +7080,7 @@
         },
         {
           "id": "cw-08",
-          "description": "A confirmation the worker raises (Approvals = Ask Me) is shown as the chat's own in-thread permission card, and Allow posts MENTOR:BROWSE_CONFIRM with that confirmation's id and ok: true \u2014 an unanswered one holds the worker's queue until the call's deadline",
+          "description": "A confirmation the worker raises (Approvals = Ask Me) is shown as the chat's own in-thread permission card, and Allow posts MENTOR:BROWSE_CONFIRM with that confirmation's id and ok: true — an unanswered one holds the worker's queue until the call's deadline",
           "status": "covered"
         },
         {
@@ -7120,7 +7126,7 @@
         },
         {
           "id": "dl-04",
-          "description": "While the session history request is held, the dialog footer shows \"Getting the whole chat\u2026\" with a spinner and Download is disabled; after release the status clears and Download enables",
+          "description": "While the session history request is held, the dialog footer shows \"Getting the whole chat…\" with a spinner and Download is disabled; after release the status clears and Download enables",
           "status": "covered"
         },
         {
@@ -7130,12 +7136,12 @@
         },
         {
           "id": "ex-01",
-          "description": "Sidebar row menu > Export opens \"Export Chat\" (same dialog) with only the File type dropdown (no scope radios), the \"Getting the whole chat\u2026\" status and a disabled Export button until the history arrives",
+          "description": "Sidebar row menu > Export opens \"Export Chat\" (same dialog) with only the File type dropdown (no scope radios), the \"Getting the whole chat…\" status and a disabled Export button until the history arrives",
           "status": "covered"
         },
         {
           "id": "ex-02",
-          "description": "Sidebar Export as Excel of a 3-turn chat saves chat-<agent>-<date>.xlsx (not messages.xlsx) containing EVERY message (6 rows) with From = \"You\" / agent name \u2014 regression for the first-message-only export",
+          "description": "Sidebar Export as Excel of a 3-turn chat saves chat-<agent>-<date>.xlsx (not messages.xlsx) containing EVERY message (6 rows) with From = \"You\" / agent name — regression for the first-message-only export",
           "status": "covered"
         },
         {
@@ -7782,7 +7788,7 @@
       "checkpoints": [
         {
           "id": "ya-01",
-          "description": "Trophy button sits immediately left of Incognito, 40\u00d740, 8px from it, top-aligned",
+          "description": "Trophy button sits immediately left of Incognito, 40×40, 8px from it, top-aligned",
           "status": "covered"
         },
         {
@@ -7895,7 +7901,7 @@
     },
     {
       "id": "vm-shared-file-previews",
-      "name": "Files from the Ephemeral Virtual Machine \u2014 Preview",
+      "name": "Files from the Ephemeral Virtual Machine — Preview",
       "spec": "111-vm-shared-file-previews.spec.ts",
       "sourceFiles": [
         "components/chat/sdk-chat.tsx",
@@ -7908,7 +7914,7 @@
       "checkpoints": [
         {
           "id": "vmf-01",
-          "description": "Issue iblai-platform#3000, live: on a new agent with the Ephemeral Virtual Machine selected in its Sandbox tab (read back after reopening the tab) and package registries allowed by API, and with the Canvas tool switched off, the admin asks over a real chat turn for a one-page pdf (e2e-report.pdf, reportlab \u2014 a pdf whose bytes read as UTF-8 is stored as a text artifact, so each prompt names the package that writes the file); the file viewer opens with the file's name in its header and shows the pdf: drawn in the app (data-testid=\"binary-canvas-pdf-pages\", a page named \"Page 1 of 1\") when the media bucket lets the app read the bytes, or framed (data-testid=\"binary-canvas-pdf\") from a storage link or a blob: of its bytes when it does not, with no preview error or no-preview message, and Export enabled",
+          "description": "Issue iblai-platform#3000, live: on a new agent with the Ephemeral Virtual Machine selected in its Sandbox tab (read back after reopening the tab) and package registries allowed by API, and with the Canvas tool switched off, the admin asks over a real chat turn for a one-page pdf (e2e-report.pdf, reportlab — a pdf whose bytes read as UTF-8 is stored as a text artifact, so each prompt names the package that writes the file); the file viewer opens with the file's name in its header and shows the pdf: drawn in the app (data-testid=\"binary-canvas-pdf-pages\", a page named \"Page 1 of 1\") when the media bucket lets the app read the bytes, or framed (data-testid=\"binary-canvas-pdf\") from a storage link or a blob: of its bytes when it does not, with no preview error or no-preview message, and Export enabled",
           "status": "pending",
           "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000 and a backend whose virtual machine shares files; flip to covered once journey 111 runs green."
         },
