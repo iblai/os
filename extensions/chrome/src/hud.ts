@@ -106,14 +106,32 @@ export function startHud(tabId: number, goal?: string | null): Hud {
     target: null,
   };
 
+  /** Takes the overlay off the page. */
+  const clear = async (): Promise<void> => {
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [0] },
+        func: removeHud,
+        args: [],
+      });
+    } catch {
+      // The tab is gone, or navigated somewhere we cannot inject. The
+      // page-side watchdog clears the overlay within WATCHDOG_MS either way.
+    }
+  };
+
+  /** A mount still out, so `stop` can wait for it instead of racing it. */
+  let painting: Promise<unknown> | null = null;
+
   const paint = async (): Promise<void> => {
     if (stopped) return;
     try {
-      await chrome.scripting.executeScript({
+      painting = chrome.scripting.executeScript({
         target: { tabId, frameIds: [0] },
         func: mountHud,
         args: [{ ...state }],
       });
+      await painting;
       painted = true;
     } catch (err) {
       // Mid-navigation, or a page that cannot be injected into: the next beat
@@ -197,16 +215,12 @@ export function startHud(tabId: number, goal?: string | null): Hud {
     async stop() {
       stopped = true;
       clearInterval(beat);
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId, frameIds: [0] },
-          func: removeHud,
-          args: [],
-        });
-      } catch {
-        // The tab is gone, or navigated somewhere we cannot inject. The
-        // page-side watchdog clears the overlay within WATCHDOG_MS either way.
-      }
+      // Waited on, not raced: a mount that lands after the removal leaves the
+      // user reading that their page is being driven when it is not, and a
+      // removal that lands after the next run's mount takes the marker off a
+      // page that is being driven. Neither is possible once this has settled.
+      await painting?.catch(() => undefined);
+      await clear();
       await unmarkTab(mark);
       mark = null;
     },

@@ -591,6 +591,8 @@ describe('MentorCategories', () => {
       const llmButton = screen.getByRole('button', { name: /LLM Provider/i });
       await user.click(llmButton);
 
+      // The click is outside the waiting: `waitFor` retries its callback, so a
+      // click inside it is sent again on every attempt.
       const openaiOption = await waitFor(() =>
         screen.getByRole('menuitem', { name: /OpenAI/i }),
       );

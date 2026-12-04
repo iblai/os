@@ -1,12 +1,12 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-03",
+  "lastUpdated": "2026-12-04",
   "summary": {
-    "totalCheckpoints": 1269,
-    "coveredCheckpoints": 1168,
+    "totalCheckpoints": 1274,
+    "coveredCheckpoints": 1170,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 58,
+    "pendingCheckpoints": 61,
     "percent": 100,
     "totalJourneys": 120,
     "activeJourneys": 118
@@ -7044,7 +7044,8 @@
       "spec": "93-cowork-extension-panel.spec.ts",
       "sourceFiles": [
         "hooks/use-in-extension-panel.ts",
-        "hooks/use-browse-run.ts",
+        "hooks/use-cowork-availability.ts",
+        "components/chat-input-form/inside-buttons.tsx",
         "lib/cowork-approvals.ts",
         "components/chat/sdk-chat.tsx",
         "messages/en.json",
@@ -7059,13 +7060,38 @@
         },
         {
           "id": "cw-02",
-          "description": "A goal sent in the panel becomes a MENTOR:BROWSE_RUN frame carrying auto: true; scripted worker frames (ack, three log rows — the page read, a typed field, a failed click — the reply text, done with the time-limit note) render as one assistant turn whose \"Used 3 tools\" row expands to the rows numbered and named after their actions, whose body ends with the reply then the note, and after which Send is back",
+          "description": "A panel turn carries the worker's own tools to the platform agent: the app asks the panel what it can run and the turn's socket payload declares exactly that in client_tools, alongside the rich-UI tools that ride along on every surface",
           "status": "covered"
         },
         {
           "id": "cw-03",
-          "description": "The mentor WebSocket closing mid-run (proxied to the real server and closed with the DM's idle code 4000) leaves the turn in flight — Stop stays and Send stays hidden — until the worker's done, after which Send is back",
+          "description": "One client_tool_call frame, end to end on the app's side: relayed to the panel as a MENTOR:TOOL_RUN carrying the call's own id and arguments, and the worker's answer POSTed to /v1/chat/tool-results with that generation and call id rather than sent back over the socket",
           "status": "covered"
+        },
+        {
+          "id": "cw-04",
+          "description": "An agent with Enable Cowork switched off (patched onto the real public-settings response) leaves the Cowork switch locked with the reason, and the pill reading off but still opening its popover — Approvals and Record a skill are behind it and need nothing Cowork needs; in the panel Cowork is the turn's client tools, so that one setting is what it reports",
+          "status": "covered"
+        },
+        {
+          "id": "cw-07",
+          "description": "Stop reaches the extension: with a client_tool_call relayed to the panel, pressing Stop in the chat posts MENTOR:BROWSE_STOP, because the calls are in the extension and settling the chat's own promises tells the agent and nothing else",
+          "status": "covered"
+        },
+        {
+          "id": "cw-08",
+          "description": "A confirmation the worker raises (Approvals = Ask Me) is shown as the chat's own in-thread permission card, and Allow posts MENTOR:BROWSE_CONFIRM with that confirmation's id and ok: true — an unanswered one holds the worker's queue until the call's deadline",
+          "status": "pending"
+        },
+        {
+          "id": "cw-05",
+          "description": "An agent with client tools on can draw in the chat: ui_chart renders a chart under that turn's message, ui_table a scrollable table, ui_metrics a tile row, and ui_form a form whose submission is sent back to the agent and which then reads read-only",
+          "status": "pending"
+        },
+        {
+          "id": "cw-06",
+          "description": "A ui_form left unanswered when the user starts a new chat is settled rather than stranded: the panels clear and the agent is told it was dismissed",
+          "status": "pending"
         }
       ]
     },

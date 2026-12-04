@@ -107,6 +107,15 @@ vi.mock('@tauri-apps/plugin-os', () => ({
   platform: () => mockTauriPlatform,
 }));
 
+let mockCoworkBlocker: 'flag_off' | 'no_tool_support' | 'signed_out' | null =
+  null;
+vi.mock('@/hooks/use-cowork-availability', () => ({
+  useCoworkAvailability: () => ({
+    blocker: mockCoworkBlocker,
+    isLoading: false,
+  }),
+}));
+
 let mockDriverAvailable = false;
 let mockDriverSupported = true;
 let mockUnsupportedReason: string | undefined;
@@ -237,6 +246,7 @@ describe('InsideButtons', () => {
     mockDriverSupported = true;
     mockUnsupportedReason = undefined;
     mockDriverStatus = null;
+    mockCoworkBlocker = null;
     mockCoworkOn = false;
     mockLocalLLMEnabled = false;
     mockModelSupportsCowork = false;
@@ -1295,6 +1305,32 @@ describe('InsideButtons', () => {
       expect(screen.getByText('Cowork')).toBeInTheDocument();
     });
 
+    // The agent's refusal is not about this machine, so it lands in the panel
+    // too, where every desktop driver check is skipped.
+    it.each([
+      ['flag_off', 'Cowork is turned off for this agent'],
+      ['no_tool_support', 'not set up to use tools'],
+      ['signed_out', 'Sign in to use Cowork'],
+    ] as const)(
+      'disables the pill with its reason when the agent says %s',
+      (blocker, reason) => {
+        mockCoworkBlocker = blocker;
+        render(<InsideButtons {...defaultProps} />);
+
+        const pill = screen.getByText('Cowork').closest('button')!;
+        expect(pill).toBeDisabled();
+        expect(pill.getAttribute('title')).toContain(reason);
+      },
+    );
+
+    // Disabled, never hidden: the pill is the only place that can say why.
+    it('keeps the blocked pill on screen', () => {
+      mockCoworkBlocker = 'flag_off';
+      render(<InsideButtons {...defaultProps} />);
+
+      expect(screen.getByText('Cowork')).toBeInTheDocument();
+    });
+
     it('is absent in a plain browser', () => {
       mockInExtensionPanel = false;
       render(<InsideButtons {...defaultProps} />);
@@ -1539,6 +1575,19 @@ describe('InsideButtons', () => {
       enableCowork();
       mockCoworkOn = true;
       mockDriverStatus = null;
+      localStorage.setItem('ibl_cowork_enabled', 'true');
+      render(<InsideButtons {...defaultProps} />);
+
+      expect(mockGhostInstall).not.toHaveBeenCalled();
+    });
+
+    // The driver is fetched unattended, so the agent's refusal has to reach the
+    // availability check too, not only the pill's tooltip.
+    it('does not install for an agent that cannot run these tools', () => {
+      enableCowork();
+      mockCoworkBlocker = 'no_tool_support';
+      mockCoworkOn = true;
+      mockDriverStatus = { installed: false, supported: true };
       localStorage.setItem('ibl_cowork_enabled', 'true');
       render(<InsideButtons {...defaultProps} />);
 
