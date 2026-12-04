@@ -193,6 +193,10 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
     // The action list and the rows render only for an agent that shows its
     // reasoning; the mentor settings are patched rather than edited.
     await chatPage.mockShowReasoning(true);
+    // The panel's Cowork is the agent's client tools now, so the gate in
+    // `hooks/use-cowork-availability.ts` reads this and the pill stays off
+    // without it — along with the tools, and the confirmation they raise.
+    await mockPublicToolSettings(page, { enable_client_tools: true });
     await installFakePanel(page);
   });
 
