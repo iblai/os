@@ -3,10 +3,10 @@
   "lastUpdated": "2026-12-04",
   "summary": {
     "totalCheckpoints": 1274,
-    "coveredCheckpoints": 1171,
+    "coveredCheckpoints": 1170,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 60,
+    "pendingCheckpoints": 61,
     "percent": 100,
     "totalJourneys": 120,
     "activeJourneys": 118
@@ -7081,7 +7081,7 @@
         {
           "id": "cw-08",
           "description": "A confirmation the worker raises (Approvals = Ask Me) is shown as the chat's own in-thread permission card, and Allow posts MENTOR:BROWSE_CONFIRM with that confirmation's id and ok: true — an unanswered one holds the worker's queue until the call's deadline",
-          "status": "covered"
+          "status": "pending"
         },
         {
           "id": "cw-05",
