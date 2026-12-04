@@ -102,12 +102,14 @@ describe('useClientToolsEnabled', () => {
     expect(enabled()).toBe(true);
   });
 
-  // `can_use_tools` is a separate setting the Tools and MCP tabs flip. Gating
-  // on it would withhold charts and forms from an agent whose admin switched
-  // client tools on, which is the whole point of the switch.
-  it('ignores can_use_tools, which gates Cowork rather than client tools', () => {
+  // This used to assert the opposite, on the grounds that `can_use_tools` gates
+  // Cowork rather than client tools. The backend disagrees: journey 34's
+  // workflow agent has the flag on and tools off, and a turn offering client
+  // tools comes back "Client tools are not supported for this agent's
+  // configuration" — the person gets that instead of a reply.
+  it('refuses when the agent cannot use tools at all', () => {
     settings({ can_use_tools: false, enable_client_tools: true });
-    expect(enabled()).toBe(true);
+    expect(enabled()).toBe(false);
     expect(
       renderHook(() => useCoworkAvailability()).result.current.blocker,
     ).toBe('no_tool_support');
