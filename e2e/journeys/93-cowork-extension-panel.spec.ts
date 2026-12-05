@@ -194,9 +194,14 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
     // reasoning; the mentor settings are patched rather than edited.
     await chatPage.mockShowReasoning(true);
     // The panel's Cowork is the agent's client tools now, so the gate in
-    // `hooks/use-cowork-availability.ts` reads this and the pill stays off
-    // without it — along with the tools, and the confirmation they raise.
-    await mockPublicToolSettings(page, { enable_client_tools: true });
+    // `hooks/use-cowork-availability.ts` reads both and the pill stays off
+    // without them — along with the tools, and the confirmation they raise.
+    // Both, because a turn offering tools to an agent that cannot use them is
+    // refused by the backend, so the gate asks for `can_use_tools` too.
+    await mockPublicToolSettings(page, {
+      can_use_tools: true,
+      enable_client_tools: true,
+    });
     await installFakePanel(page);
   });
 
