@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.4.1](https://github.com/iblai/os/compare/v1.4.0...v1.4.1) (2026-12-05)
+
+### Bug Fixes
+
+* **product-tour:** start on the chat box step once it has loaded ([4f6887a](https://github.com/iblai/os/commit/4f6887a91d7b0ec3684fc8a4ad78331749d2fa1e))
+
+### Tests
+
+* **e2e:** chat with a real agent in the agent-ai launcher download journey ([6f01b18](https://github.com/iblai/os/commit/6f01b1847cef10fafed7ac4479ef6318260d4fa8))
+* **e2e:** close the eval run menu with a click outside, not Escape ([48ec2db](https://github.com/iblai/os/commit/48ec2dbe67235260825a578c8f937f6ff0f4b51f))
+* **e2e:** find the journey 79 chat box whether it is a textbox or a combobox ([1197ce4](https://github.com/iblai/os/commit/1197ce475e3dbf0cda31c059d733f222712f2e00))
+* **e2e:** settle on the crawler dataset row instead of waiting for it to train ([16801b3](https://github.com/iblai/os/commit/16801b315e65a1e7f9bd305b7e8a94da5df966d6))
+* **e2e:** wait for the Create Agent dialog before the journey 29 axe scan ([b9c5a00](https://github.com/iblai/os/commit/b9c5a00a4bf55953dc322cb564ba3b0d99033691))
+* **e2e:** wait for the incognito confirm or toggle in journey 82 ([38e313d](https://github.com/iblai/os/commit/38e313d553b5315f82a2cdd31ad2e96c9521e595))
+* **e2e:** wait for the settings refetch after saving voice call settings ([e64575e](https://github.com/iblai/os/commit/e64575ea55a8fc96f3029e36f5302f7aa447d78f))
+
 ## [1.4.0](https://github.com/iblai/os/compare/v1.3.0...v1.4.0) (2026-12-04)
 
 ### Features
