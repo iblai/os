@@ -51,4 +51,40 @@ describe('useClientToolsEnabled', () => {
     settings(undefined, true);
     expect(enabled()).toBe(false);
   });
+
+  it('asks with the mentor page’s own arguments so the cache is shared', () => {
+    renderHook(() => useClientToolsEnabled());
+    expect(useGetMentorPublicSettingsQuery).toHaveBeenCalledWith(
+      { mentor: 'agent-1', org: 'acme', userId: 'alice' },
+      { skip: false },
+    );
+  });
+
+  // A `mentor: undefined` request would be sent from every non-mentor route.
+  it('skips the request until the route has both ids', () => {
+    useParams.mockReturnValue({});
+    renderHook(() => useClientToolsEnabled());
+    expect(useGetMentorPublicSettingsQuery).toHaveBeenCalledWith(
+      expect.anything(),
+      { skip: true },
+    );
+  });
+
+  it('asks as the anonymous user when nobody is signed in', () => {
+    useUsername.mockReturnValue(null);
+    renderHook(() => useClientToolsEnabled());
+    expect(useGetMentorPublicSettingsQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'anonymous' }),
+      { skip: false },
+    );
+  });
+
+  it('skips the request on a route with no params at all', () => {
+    useParams.mockReturnValue(undefined);
+    renderHook(() => useClientToolsEnabled());
+    expect(useGetMentorPublicSettingsQuery).toHaveBeenCalledWith(
+      expect.anything(),
+      { skip: true },
+    );
+  });
 });

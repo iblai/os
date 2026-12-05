@@ -40,7 +40,7 @@ export class ChatPage {
   readonly userAgreementDialog: Locator;
   readonly userAgreementAccept: Locator;
   /**
-   * The composer's "Canvas" tool chip (inside-buttons row). Artifacts are
+   * The composer's "Canvas" tool chip. Artifacts are
    * only produced for a session while this tool is active — without it the
    * agent's reply never becomes an artifact chip/canvas, so specs that
    * expect artifacts MUST call `enableCanvasTool()` before sending. The chip

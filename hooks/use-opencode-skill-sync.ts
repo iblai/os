@@ -89,7 +89,7 @@ export function useOpencodeSkillSync({
   const [sync, setSync] = useState<OpencodeSkillSync>({ state: 'idle' });
 
   // Tauri injects its globals after load — poll briefly instead of latching a
-  // render-time false (same pattern as inside-buttons).
+  // render-time false.
   const [inTauri, setInTauri] = useState(false);
   // Any Tauri build, mobile included: the mentor key the Code popover and
   // the mobile transport read to bucket desktop folders per mentor must be

@@ -39,8 +39,8 @@ phone↔desktop Code pairing (`src-tauri/src/remote_code_client.rs`): its Rust
 pairing failover (a pairing heals to an alternate advertised address when
 the primary dies), and the Vitest suites cover the pairing UI (full `urls` list
 persisted for failover) plus the phone composer ergonomics (icon-only tool
-pills below 520px, keyboard dismissed on send for coarse pointers —
-`chat-input-form.test.tsx`). Streaming-performance guards (unthrottled
+pills below 520px, keyboard dismissed on send for coarse pointers — the
+SDK composer's blur-on-send). Streaming-performance guards (unthrottled
 per-token re-renders froze/crashed phone webviews): the shared
 `TokenCoalescer` batches the local-LLM stream ON MOBILE ONLY — desktop keeps
 its original per-token cadence via the passthrough mode — both pinned in the
@@ -226,7 +226,7 @@ two vendored release workflows and are exercised by real releases.
 > real binary through the IPC bridge. The dialog itself needs macOS — the
 > Accessibility and Screen Recording grants exist nowhere else, and
 > `tauri-driver` has no macOS support — so its checkpoints are `pending` and
-> covered meanwhile by the `inside-buttons` Vitest cases named below, the Rust
+> covered meanwhile by the SDK's `cowork-pill.test.tsx`, the Rust
 > `cua_driver_mcp` tests and the SDK's `use-chat-v2` routing cases.
 
 - [x] `cowork-01` `cua_driver_support` says whether this desktop session can run Cowork, with one of the known machine-readable reasons (unsupported_os, kde_unproven, gnome_helper_missing, unknown_session, sandboxed) when it cannot

@@ -10,7 +10,7 @@
  * the commands the macOS setup checklist relies on. The dialog itself needs
  * macOS — the Accessibility and Screen Recording grants exist nowhere else and
  * tauri-driver has no macOS support — so those checkpoints are `pending` in the
- * ledger and covered meanwhile by the `inside-buttons` Vitest cases and the Rust
+ * ledger and covered meanwhile by the SDK's `cowork-pill.test.tsx` and the Rust
  * `cua_driver_mcp` tests.
  *
  * Requires locally: nothing — no driver download, no credentials.
