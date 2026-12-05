@@ -1,15 +1,18 @@
 name: Release Chrome Extension
 
-# Publishes the side-panel extension (extensions/chrome/) to the Chrome Web
-# Store whenever its manifest version is bumped on main. Also runnable manually.
+# Publishes the side-panel extension to the Chrome Web Store whenever the panel
+# version this repo pins is bumped on main. Also runnable manually.
 #
-# The panel is a Vite build: the job installs dependencies, runs `pnpm ext:build`
-# and zips extensions/chrome/dist (public/ is copied into it verbatim).
+# The panel itself lives in @iblai/chrome-panel (iblai-web-frontend), not here:
+# the job installs it and runs its builder through `pnpm ext:build`, then zips
+# panel-dist. Chrome's manifest version comes from the package, which releases
+# both numbers together, so the pin IS the version being shipped.
 #
 # Chrome rejects re-uploading an existing version, so a publish only happens when
-# extensions/chrome/public/manifest.json "version" changes vs the previous commit —
-# bump it in the same change you want shipped. A manual "Run workflow" builds the
-# current version and, with its "publish" input checked (default), also publishes.
+# the @iblai/chrome-panel devDependency changes vs the previous commit — bump it
+# (and the lockfile) in the same change you want shipped. A manual "Run workflow"
+# builds the pinned version and, with its "publish" input checked (default), also
+# publishes.
 #
 # Every build that runs also uploads the packaged .zip as the "ibl-ai-extension"
 # workflow artifact (2-day retention) so it can be downloaded, unzipped and loaded
@@ -24,15 +27,15 @@ name: Release Chrome Extension
 #   CHROME_REFRESH_TOKEN   OAuth refresh token
 # Until CHROME_EXTENSION_ID is set the job no-ops (logs a notice) instead of failing.
 #
-# The panel's MENTOR_URL comes from VITE_MENTOR_URL in extensions/chrome/.env.local,
-# which only exists on dev checkouts — this job builds without one, so it always
-# publishes a panel pointed at https://os.ibl.ai.
+# The builder points the panel at https://os.ibl.ai unless given a deployment
+# profile, and this job gives it none — so it always publishes the ibl.ai panel.
 
 on:
   push:
     branches: [main]
     paths:
-      - 'extensions/chrome/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
   workflow_dispatch:
     inputs:
       publish:
@@ -79,21 +82,21 @@ jobs:
         if: steps.creds.outputs.configured == 'true'
         id: version
         run: |
-          VERSION=$(node -p "require('./extensions/chrome/public/manifest.json').version")
+          VERSION=$(node -p "require('./package.json').devDependencies['@iblai/chrome-panel']")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "Manual dispatch — building v$VERSION (publish=${{ inputs.publish }})."
             exit 0
           fi
-          PREV=$(git show HEAD~1:extensions/chrome/public/manifest.json 2>/dev/null \
-            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{process.stdout.write(String(JSON.parse(s).version))}catch{process.stdout.write('')}})")
+          PREV=$(git show HEAD~1:package.json 2>/dev/null \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{process.stdout.write(String(JSON.parse(s).devDependencies['@iblai/chrome-panel'] ?? ''))}catch{process.stdout.write('')}})")
           if [ "$VERSION" != "$PREV" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "Version bumped ${PREV:-<none>} -> $VERSION — will publish."
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::manifest version unchanged ($VERSION) — nothing to publish. Bump extensions/chrome/public/manifest.json/version to release."
+            echo "::notice::pinned panel version unchanged ($VERSION) — nothing to publish. Bump the @iblai/chrome-panel devDependency to release."
           fi
 
       - name: Install dependencies
@@ -107,7 +110,7 @@ jobs:
       - name: Package extension
         if: steps.creds.outputs.configured == 'true' && steps.version.outputs.changed == 'true'
         run: |
-          cd extensions/chrome/dist
+          cd panel-dist
           zip -r "$GITHUB_WORKSPACE/ibl-ai-extension.zip" .
           echo "Packaged contents:" && unzip -l "$GITHUB_WORKSPACE/ibl-ai-extension.zip"
 

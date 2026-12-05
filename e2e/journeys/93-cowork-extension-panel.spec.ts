@@ -13,11 +13,11 @@ import { openLauncher } from '../utils/embed-harness-client';
  * `postMessage`, so the harness's `/agent-ai` page (second origin, journey 89)
  * stands in for it: opened with that attribute, with an init script that
  * records every frame it is sent and can post worker frames back into the
- * iframe exactly as `extensions/chrome/src/browse-bridge.ts` does. It still
+ * iframe exactly as @iblai/chrome-panel's `src/browse-bridge.ts` does. It still
  * answers a `MENTOR:BROWSE_HELLO` — the handshake an extension older than the
  * flag uses — and cw-01 checks that a flagged app never sends one. The
  * worker's own behaviour (snapshots, real clicks, the picture, the cap) is
- * unit-tested under `extensions/chrome/src/__tests__`.
+ * unit-tested in @iblai/chrome-panel, in iblai-web-frontend.
  *
  * A panel turn is an ordinary mentor turn (iblai-platform#2986): the worker's
  * tools are published to the platform agent as that turn's `client_tools` and
@@ -194,9 +194,14 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
     // reasoning; the mentor settings are patched rather than edited.
     await chatPage.mockShowReasoning(true);
     // The panel's Cowork is the agent's client tools now, so the gate in
-    // `hooks/use-cowork-availability.ts` reads this and the pill stays off
-    // without it — along with the tools, and the confirmation they raise.
-    await mockPublicToolSettings(page, { enable_client_tools: true });
+    // `hooks/use-cowork-availability.ts` reads both and the pill stays off
+    // without them — along with the tools, and the confirmation they raise.
+    // Both, because a turn offering tools to an agent that cannot use them is
+    // refused by the backend, so the gate asks for `can_use_tools` too.
+    await mockPublicToolSettings(page, {
+      can_use_tools: true,
+      enable_client_tools: true,
+    });
     await installFakePanel(page);
   });
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.4.2](https://github.com/iblai/os/compare/v1.4.1...v1.4.2) (2026-12-05)
+
+### Chores
+
+* **ext:** build the panel from @iblai/chrome-panel instead of vendoring it ([43a13dd](https://github.com/iblai/os/commit/43a13dd9552e9533b878737b8f696f2b1ca12243)), closes [iblai-web-frontend#2309](https://github.com/iblai/iblai-web-frontend/issues/2309) [#2308](https://github.com/iblai/os/issues/2308)
+* **ext:** take the panel release that answers Stop in words ([4fc8e79](https://github.com/iblai/os/commit/4fc8e79dd810d0a77b8dabe6943f913fdad5b681)), closes [iblai/iblai-web-frontend#2311](https://github.com/iblai/iblai-web-frontend/issues/2311)
+* **ext:** take the panel release that asks before a click it never read ([e087d1d](https://github.com/iblai/os/commit/e087d1d4a70de09e994d46d7db23fbbc0723472e)), closes [iblai/iblai-web-frontend#2315](https://github.com/iblai/iblai-web-frontend/issues/2315) [#2317](https://github.com/iblai/os/issues/2317)
+
+### Tests
+
+* **e2e:** mock both settings the client-tools gate now reads ([7114d09](https://github.com/iblai/os/commit/7114d09c8a9a833e697be10f33f0a2192354c172)), closes [#724](https://github.com/iblai/os/issues/724)
+* **explore:** stop clicking inside a retried waitFor ([24d30b1](https://github.com/iblai/os/commit/24d30b18b33b0e32c0b3de38ea6e91251e2abcb7))
+
 ## [1.4.1](https://github.com/iblai/os/compare/v1.4.0...v1.4.1) (2026-12-05)
 
 ### Bug Fixes
