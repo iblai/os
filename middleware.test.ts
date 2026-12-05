@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-import { middleware } from './middleware';
+import { config, middleware } from './middleware';
 
 function req(url = 'https://os.ibl.ai/platform/acme/m1') {
   return new NextRequest(url);
@@ -200,6 +200,36 @@ describe('CSP middleware', () => {
     // blob: here the enforced CSP blocks the viewer ("This content is
     // blocked") even though exporting the same blob works.
     expect(frameSrc).toContain('blob:');
+  });
+
+  it("allows 'self' in frame-src (the file viewer frames the app's own html preview page)", () => {
+    const csp = cspOf(middleware(req())) ?? '';
+    const frameSrc = csp
+      .split(';')
+      .map((d) => d.trim())
+      .find((d) => d.startsWith('frame-src '));
+    expect(frameSrc?.split(' ')).toContain("'self'");
+  });
+
+  describe('matcher', () => {
+    // Next anchors a matcher source at both ends and tests the request path
+    // against it.
+    const runsOn = (path: string) =>
+      new RegExp(`^${config.matcher[0].source}$`).test(path);
+
+    it('runs on the app pages', () => {
+      expect(runsOn('/platform/acme/m1')).toBe(true);
+    });
+
+    // The preview page answers with a policy of its own. This one beside it
+    // would be applied as well, and its nonce stops the previewed file's
+    // inline scripts.
+    it.each(['/api/html-preview', '/api/html-preview/'])(
+      'does not run on %s, so the html preview page keeps only its own policy',
+      (path) => {
+        expect(runsOn(path)).toBe(false);
+      },
+    );
   });
 
   describe('frame-src for document previews (iblai-platform#2855)', () => {

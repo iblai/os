@@ -58,6 +58,12 @@
   "errorWorkerGone": {
     "message": "L’extension a cessé de répondre, l’exécution s’est donc arrêtée. Réessayez."
   },
+  "errorToolTooLate": {
+    "message": "Ceci n’a pas été traité à temps, la page n’a donc pas été modifiée."
+  },
+  "errorToolNoAnswer": {
+    "message": "Le navigateur n’a pas répondu à temps."
+  },
   "hostBlocked": {
     "message": "$HOST$ n’est pas une page http ou https, elle ne peut donc pas être pilotée.",
     "placeholders": {
@@ -91,6 +97,12 @@
   "signInFailed": {
     "message": "La connexion a échoué. Réessayez."
   },
+  "signInWindow": {
+    "message": "Une fenêtre de connexion devrait s’être ouverte. Si vous ne la voyez pas, relancez-la."
+  },
+  "signOut": {
+    "message": "Se déconnecter"
+  },
   "timeLimit": {
     "message": "Je me suis arrêté ici : c’est le temps maximal pendant lequel je travaille d’un coup. Envoyez « continuer » et je reprendrai là où j’en étais, tant que ce panneau reste ouvert."
   },
@@ -102,6 +114,9 @@
   },
   "errorRealClicksBusy": {
     "message": "Les clics réels ne peuvent pas démarrer tant que les outils de développement sont ouverts sur cet onglet. Fermez-les, puis réessayez."
+  },
+  "errorTabUnavailable": {
+    "message": "Impossible de travailler sur cette page pour le moment. Elle a peut-être été fermée, ou les outils de développement du navigateur y sont ouverts."
   },
   "errorRealClicksOff": {
     "message": "Les clics réels ont été arrêtés depuis la barre de l’onglet ou par les outils de développement, l’exécution s’est donc terminée. Réessayez."

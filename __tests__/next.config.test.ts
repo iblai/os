@@ -222,6 +222,30 @@ describe('next.config', () => {
           },
         ],
       },
+      {
+        source: '/api/html-preview',
+        headers: [{ key: 'Cache-Control', value: 'no-store' }],
+      },
+    ]);
+  });
+
+  // Next applies the last rule that names a header, so the preview page's
+  // rule must come after the one for every path.
+  it('keeps the page that runs HTML files out of every cache', async () => {
+    vi.resetModules();
+    const config = (await import('../next.config')).default;
+
+    const headers = await config.headers!();
+    const forEveryPath = headers.findIndex(
+      ({ source }) => source === '/:path*',
+    );
+    const forThePreview = headers.findIndex(
+      ({ source }) => source === '/api/html-preview',
+    );
+
+    expect(forThePreview).toBeGreaterThan(forEveryPath);
+    expect(headers[forThePreview].headers).toEqual([
+      { key: 'Cache-Control', value: 'no-store' },
     ]);
   });
 

@@ -58,6 +58,12 @@
   "errorWorkerGone": {
     "message": "扩展停止响应，任务已结束。请重试。"
   },
+  "errorToolTooLate": {
+    "message": "未能及时处理，因此未对页面进行任何操作。"
+  },
+  "errorToolNoAnswer": {
+    "message": "浏览器未能及时响应。"
+  },
   "hostBlocked": {
     "message": "$HOST$ 不是 http 或 https 页面，因此无法操作。",
     "placeholders": {
@@ -91,6 +97,12 @@
   "signInFailed": {
     "message": "登录失败，请重试。"
   },
+  "signInWindow": {
+    "message": "登录窗口应该已经打开。如果看不到，请重新打开。"
+  },
+  "signOut": {
+    "message": "退出登录"
+  },
   "timeLimit": {
     "message": "我在这里停下了：这是我一次能连续工作的最长时间。发送“继续”，只要此面板保持打开，我就会从停下的地方接着做。"
   },
@@ -102,6 +114,9 @@
   },
   "errorRealClicksBusy": {
     "message": "此标签页打开了开发者工具，真实点击无法开始。请关闭它，然后重试。"
+  },
+  "errorTabUnavailable": {
+    "message": "目前无法在该页面上操作。它可能已关闭，或浏览器的开发者工具正在该页面上打开。"
   },
   "errorRealClicksOff": {
     "message": "真实点击已从标签页的提示栏或开发者工具处停止，本次运行已结束。请重试。"

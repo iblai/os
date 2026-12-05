@@ -10,6 +10,7 @@ import {
   seedDatasetsForMentor,
   waitForDatasetsReady,
   waitForMatchingDatasetTrained,
+  waitForMatchingDatasetSettled,
 } from '../utils/dataset-seeding';
 import { logger } from '@iblai/iblai-js/playwright';
 import path from 'path';
@@ -838,7 +839,7 @@ test.describe('Journey 20: Deterministic row actions (self-seeded mentor)', () =
 
     await editMentorPage.datasets.trainingSwitchInRow(row).click();
     const modal = page.getByRole('dialog', {
-      name: 'What would you like to do?',
+      name: 'What Would You Like to Do?',
     });
     await expect(modal).toBeVisible({ timeout: 10_000 });
 
@@ -879,7 +880,7 @@ test.describe('Journey 20: Deterministic row actions (self-seeded mentor)', () =
 
     await editMentorPage.datasets.trainingSwitchInRow(row).click();
     const modal = page.getByRole('dialog', {
-      name: 'What would you like to do?',
+      name: 'What Would You Like to Do?',
     });
     await expect(modal).toBeVisible({ timeout: 10_000 });
     await modal.getByRole('button', { name: /^Train$/i }).click();
@@ -909,7 +910,7 @@ test.describe('Journey 20: Deterministic row actions (self-seeded mentor)', () =
 
     await editMentorPage.datasets.trainingSwitchInRow(row).click();
     const chooseModal = page.getByRole('dialog', {
-      name: 'What would you like to do?',
+      name: 'What Would You Like to Do?',
     });
     await expect(chooseModal).toBeVisible({ timeout: 10_000 });
     await chooseModal.getByRole('button', { name: /^Delete$/i }).click();
@@ -1043,25 +1044,24 @@ test.describe('Journey 20: Deterministic row actions (self-seeded mentor)', () =
       });
     await editMentorPage.datasets.submitButtonIn(crawlerDialog).click();
     await editMentorPage.datasets.closeResourceDialogAndModal(crawlerDialog);
-    const crawlerRow = await (async () => {
-      await waitForMatchingDatasetTrained(
-        page,
-        mentorId,
-        (d) => (d.url ?? '').includes(crawlerUrl),
-        { timeout: 60_000 },
-      );
-      const row = editMentorPage.datasets.datasetRowByName(
-        new RegExp(escapeRegExp(crawlerUrl)),
-      );
-      await expect(row).toBeVisible({ timeout: 10_000 });
-      return row;
-    })();
+    // A crawl of a third-party URL may end trained or failed; either way the
+    // row exists and only a trained one needs untraining to reach the modal.
+    const crawlerDoc = await waitForMatchingDatasetSettled(
+      page,
+      mentorId,
+      (d) => (d.url ?? '').includes(crawlerUrl),
+      { timeout: 60_000 },
+    );
+    const crawlerRow = editMentorPage.datasets.datasetRowByName(
+      new RegExp(escapeRegExp(crawlerUrl)),
+    );
+    await expect(crawlerRow).toBeVisible({ timeout: 10_000 });
 
     // Uploaded-file row: no User-Agent field in the Train-or-Delete modal.
     await untrainRowThenCancelDelete(page, editMentorPage, fileRow);
     await editMentorPage.datasets.trainingSwitchInRow(fileRow).click();
     const fileModal = page.getByRole('dialog', {
-      name: 'What would you like to do?',
+      name: 'What Would You Like to Do?',
     });
     await expect(fileModal).toBeVisible({ timeout: 10_000 });
     await expect(fileModal.getByLabel(/User-Agent/i)).toHaveCount(0);
@@ -1069,10 +1069,12 @@ test.describe('Journey 20: Deterministic row actions (self-seeded mentor)', () =
     await expect(fileModal).not.toBeVisible({ timeout: 5_000 });
 
     // Web-crawler row: the User-Agent field IS present.
-    await untrainRowThenCancelDelete(page, editMentorPage, crawlerRow);
+    if (crawlerDoc.is_trained) {
+      await untrainRowThenCancelDelete(page, editMentorPage, crawlerRow);
+    }
     await editMentorPage.datasets.trainingSwitchInRow(crawlerRow).click();
     const crawlerModal = page.getByRole('dialog', {
-      name: 'What would you like to do?',
+      name: 'What Would You Like to Do?',
     });
     await expect(crawlerModal).toBeVisible({ timeout: 10_000 });
     const userAgentField = crawlerModal.getByLabel(/User-Agent/i);

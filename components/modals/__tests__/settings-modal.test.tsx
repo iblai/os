@@ -218,6 +218,21 @@ function createTestStore(preloadedStack: ModalInfo[] = []) {
 describe('SettingsModal', () => {
   beforeEach(() => {
     cleanup();
+    // Held for the whole file, not one test. Draining in afterEach settles the
+    // state updates but not the logging: a console line still in flight when
+    // the worker closes its rpc fails the whole run — "Closing rpc while
+    // onUserConsoleLog was pending" — with every test passing. Nothing here
+    // asserts on console output except the tests that spy on it themselves,
+    // and those still do.
+    // Cleared, not just installed: `vi.spyOn` hands back the SAME mock once a
+    // property is spied, and this file has no restoreMocks, so a test asserting
+    // on console.error would otherwise be satisfied by an earlier test's call.
+    vi.spyOn(console, 'error')
+      .mockImplementation(() => {})
+      .mockClear();
+    vi.spyOn(console, 'warn')
+      .mockImplementation(() => {})
+      .mockClear();
     pushMock.mockReset();
     mockSearchParamsRaw = '';
     mockUserIsStudent = false;
@@ -645,11 +660,12 @@ describe('SettingsModal', () => {
 
     it('shows error toast when featured toggle fails', async () => {
       const { toast } = await import('sonner');
-      // The component logs the failure AFTER the toast. Waiting only for the
-      // toast lets this test end mid-catch, and the log then lands while the
-      // environment is closing: "Closing rpc while onUserConsoleLog was
-      // pending". Spying both silences it and gives us something to wait for.
-      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      // The component logs the failure AFTER the toast, so waiting only for the
+      // toast would end this test mid-catch. This is the file-level spy, held
+      // for the whole run and cleared per test, so waiting on it waits for THIS
+      // test's log — and it is never restored, because the drain in afterEach is
+      // exactly where a late one would land.
+      const logged = vi.spyOn(console, 'error');
       mockEditMentorAndRefresh.mockReturnValue({
         unwrap: vi.fn().mockRejectedValue(new Error('Update failed')),
       });
@@ -673,7 +689,6 @@ describe('SettingsModal', () => {
         );
       });
       await waitFor(() => expect(logged).toHaveBeenCalled());
-      logged.mockRestore();
     });
   });
 

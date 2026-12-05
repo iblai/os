@@ -312,6 +312,38 @@ export async function waitForMatchingDatasetTrained(
 }
 
 /**
+ * Like `waitForMatchingDatasetTrained`, but resolves as soon as a matching
+ * document stops being `pending` — trained OR failed. For rows whose backend
+ * training can legitimately fail (e.g. a crawl of a third-party URL) when the
+ * test only needs the row to exist in a settled state.
+ */
+export async function waitForMatchingDatasetSettled(
+  page: Page,
+  mentorId: string,
+  predicate: (doc: DatasetDocument) => boolean,
+  { timeout = 120_000 }: { timeout?: number } = {},
+): Promise<DatasetDocument> {
+  const deadline = Date.now() + timeout;
+  let lastSeen: DatasetDocument | undefined;
+  while (Date.now() < deadline) {
+    const docs = await getDatasetDocuments(page, mentorId);
+    const match = docs.find(predicate);
+    if (match) {
+      lastSeen = match;
+      if (match.training_status !== 'pending') return match;
+    }
+    await page.waitForTimeout(2_000);
+  }
+  throw new Error(
+    `[dataset-seeding] Timed out waiting for a settled document matching the ` +
+      `predicate on mentor ${mentorId}` +
+      (lastSeen
+        ? ` (last seen: training_status=${lastSeen.training_status})`
+        : ' (no matching document ever appeared)'),
+  );
+}
+
+/**
  * Deletes exactly the documents this test seeded (matched by the unique
  * `stamp` embedded in `seedDatasetsForMentor`'s filenames), leaving anything
  * else on `mentorId` untouched. Use this instead of deleting the mentor

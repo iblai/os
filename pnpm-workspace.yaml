@@ -9,7 +9,8 @@ onlyBuiltDependencies:
 overrides:
   flatted: '3.4.2'
   glob: '>=14.0.2'
-  minimatch: '>=11.0.1'
+  # GHSA-cf2h-pxjq-68xw (quadratic compile time for long wildcards), <=11.0.6.
+  minimatch: '>=11.0.7'
   # ...except for eslint's own two consumers. minimatch dropped its default
   # export after the 9.x line, and both of these do `import minimatch from
   # 'minimatch'`, so the global floor above makes eslint fail to load its
@@ -103,8 +104,14 @@ overrides:
   prismjs: '>=1.30.0'
   # Floor raised 3.4.13 -> 3.4.17 for GHSA-cg2g-xh64-v4q7 (SAFE_FOR_TEMPLATES
   # bypass) and GHSA-mrv2-3pqr-j5jr (IN_PLACE hook removal, incomplete fix for
-  # GHSA-55q2-fjhq-7xh7). Reached through @iblai/iblai-js > @iblai/web-containers.
-  dompurify: '>=3.4.17'
+  # GHSA-55q2-fjhq-7xh7), then -> 3.5.0 for GHSA-hrxw-jjj6-2g2j, another
+  # SAFE_FOR_TEMPLATES bypass, this one through a nested <form>. Reached
+  # through @iblai/iblai-js > @iblai/web-containers, which pins "3.4.17"
+  # EXACTLY — so this override is what lifts the tree, not a floor the
+  # dependency would reach on its own. Removing it drops straight back to
+  # 3.4.17 and re-opens the advisory. mermaid asks for ^3.4.17 and is fine
+  # either way.
+  dompurify: '>=3.5.0'
   # GHSA-j95f-988m-3j2f - quadratic ReDoS parsing block and inline Markdown
   # attributes, affecting >=3.7.0 <3.30.5. Scoped to the web-containers subtree
   # deliberately: this app depends on @tiptap/core 2.x directly and a bare
@@ -196,7 +203,8 @@ overrides:
   # arbitrary .map files when `from` is unset. package.json declares 8.5.24 to match,
   # so Dependabot stops flagging the manifest as vulnerable.
   postcss: '>=8.5.23'
-  ws: '>=8.20.1'
+  # GHSA-37g9-w4hg-h9qr (memory exhaustion via unbounded automatic pongs), <8.23.0.
+  ws: '>=8.23.0'
   # Floor lifted to 6.16.0 for GHSA-x5fp-wj9c-mxmx + GHSA-4mjr-xmp4-gh2g
   # (parameter-parsing DoS), reached through the MCP SDK's express.
   qs: '>=6.16.1'
@@ -261,6 +269,10 @@ overrides:
   # GHSA-68fv-2mgg-jv7q (event-loop DoS via indexed source-map offsets).
   # Dev-only reach: @vitest/coverage-istanbul > magicast.
   source-map-js: '>=1.2.2 <2'
+  # GHSA-ghv9-86vm-4v8m (critical, command injection on Windows when spawning
+  # batch files), affecting >=7.0.0 <7.1.0. Reached through the MCP SDK, eslint,
+  # execa, cross-env and wdio; every consumer asks for ^7, so a minor inside 7.x.
+  cross-spawn: '>=7.1.0 <8'
 patchedDependencies:
   google-drive-picker@1.1.29: patches/google-drive-picker@1.1.29.patch
   # Three missing Pandoc/markdown-it-katex rules for dollar-delimited text math:

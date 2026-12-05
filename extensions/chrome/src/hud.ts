@@ -49,6 +49,14 @@ const DOING: Record<string, string> = {
   wait: 'hudWait',
 };
 
+/**
+ * The tools that put something down on the page, so the pointer shows a press
+ * where it lands. Typing is left out on purpose: the keyboard is not the
+ * pointer, and a tap mark on a field the agent is typing into reads as a click
+ * that never happened.
+ */
+const PRESSES = new Set(['click', 'double_click', 'select']);
+
 /** `Clicking [12] button "Continue"`, or just the fallback when the tool has no wording of its own. */
 export function doingLine(tool: string, target: string): string {
   const label = DOING[tool];
@@ -59,6 +67,14 @@ export function doingLine(tool: string, target: string): string {
 export interface Hud {
   /** The action about to run, and the element it is on. */
   say(tool: string, target: string, rect?: Rect | null): void;
+  /**
+   * The action landed: show a press where the pointer is, if that tool presses.
+   *
+   * Separate from `say` because `say` runs BEFORE the confirmation card and
+   * before the action executes — a declined, refused or failed click would
+   * otherwise leave a press animating on a page where nothing was clicked.
+   */
+  pressed(tool: string): void;
   /** Between actions, while the model decides what is next. */
   thinking(): void;
   /** Runs `fn` with the bar out of the way, but only if it covers `point`. */
@@ -69,8 +85,12 @@ export interface Hud {
   stop(): Promise<void>;
 }
 
-/** Puts the overlay up on `tabId` and keeps it there until `stop()`. */
-export function startHud(tabId: number): Hud {
+/**
+ * Puts the overlay up on `tabId` and keeps it there until `stop()`.
+ *
+ * `goal` names the tab group in the strip, so two runs are told apart there.
+ */
+export function startHud(tabId: number, goal?: string | null): Hud {
   let stopped = false;
   let mark: TabMark | null = null;
   /** Whether the overlay has ever reached the page, and whether we have said why not. */
@@ -86,14 +106,32 @@ export function startHud(tabId: number): Hud {
     target: null,
   };
 
+  /** Takes the overlay off the page. */
+  const clear = async (): Promise<void> => {
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [0] },
+        func: removeHud,
+        args: [],
+      });
+    } catch {
+      // The tab is gone, or navigated somewhere we cannot inject. The
+      // page-side watchdog clears the overlay within WATCHDOG_MS either way.
+    }
+  };
+
+  /** A mount still out, so `stop` can wait for it instead of racing it. */
+  let painting: Promise<unknown> | null = null;
+
   const paint = async (): Promise<void> => {
     if (stopped) return;
     try {
-      await chrome.scripting.executeScript({
+      painting = chrome.scripting.executeScript({
         target: { tabId, frameIds: [0] },
         func: mountHud,
         args: [{ ...state }],
       });
+      await painting;
       painted = true;
     } catch (err) {
       // Mid-navigation, or a page that cannot be injected into: the next beat
@@ -135,7 +173,7 @@ export function startHud(tabId: number): Hud {
   // makes a worker that dies mid-run leave no trace on the user's page.
   const beat = setInterval(() => void paint(), BEAT_MS);
   void paint();
-  void markTab(tabId).then((marked) => {
+  void markTab(tabId, goal).then((marked) => {
     // A run that ended while the marking was in flight must not leave the tab
     // grouped behind it.
     if (stopped) void unmarkTab(marked);
@@ -160,6 +198,13 @@ export function startHud(tabId: number): Hud {
       state.target = rect ?? null;
       void paint();
     },
+    pressed(tool) {
+      if (!state.target || !PRESSES.has(tool)) return;
+      // Counted, not flagged: the heartbeat re-paints this same state, and a
+      // standing flag would replay the press every beat.
+      state.pressId = (state.pressId ?? 0) + 1;
+      void paint();
+    },
     thinking() {
       state.status = t('hudWorking');
       state.target = null;
@@ -170,16 +215,12 @@ export function startHud(tabId: number): Hud {
     async stop() {
       stopped = true;
       clearInterval(beat);
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId, frameIds: [0] },
-          func: removeHud,
-          args: [],
-        });
-      } catch {
-        // The tab is gone, or navigated somewhere we cannot inject. The
-        // page-side watchdog clears the overlay within WATCHDOG_MS either way.
-      }
+      // Waited on, not raced: a mount that lands after the removal leaves the
+      // user reading that their page is being driven when it is not, and a
+      // removal that lands after the next run's mount takes the marker off a
+      // page that is being driven. Neither is possible once this has settled.
+      await painting?.catch(() => undefined);
+      await clear();
       await unmarkTab(mark);
       mark = null;
     },

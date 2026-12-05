@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/mentor-test';
-import type { FrameLocator, Page } from '@playwright/test';
+import type { Frame, FrameLocator, Page } from '@playwright/test';
 import { navigateToMentorApp } from '../utils/auth';
-import type { ChatPage } from '../page-objects/chat.page';
+import { generateMentorName } from '../fixtures/test-data';
 import { openLauncher } from '../utils/embed-harness-client';
 
 /**
@@ -15,40 +15,47 @@ import { openLauncher } from '../utils/embed-harness-client';
  * which does not use agent-ai, so this is its own journey: it loads the
  * VENDORED bundle (e2e/fixtures copy) through the harness's `/agent-ai` page (second origin).
  *
- * Uses the tenant's default agent with a mocked chat WebSocket, so nothing
- * is created and nothing needs cleaning up.
+ * Chats with a real agent created per test (pinned to the cheap suite model,
+ * reaped by the resource tracker). A faked WebSocket turn is never persisted,
+ * so the history reload after the first send 404s and the chat resets to the
+ * welcome screen before the reply can be checked.
  */
 
 // The sandbox string agent-ai shipped before the fix.
 const OLD_SANDBOX =
   'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox';
-const USER_MESSAGE = 'Please export this launcher chat as a transcript.';
-const AI_REPLY = 'Scripted launcher reply for the export test';
-
-type ChatSocket = Awaited<ReturnType<ChatPage['mockChatWebSocket']>>;
+const USER_MESSAGE = 'Say hello in one short plain sentence.';
 
 function launcherFrame(page: Page): FrameLocator {
   return page.frameLocator('agent-ai iframe');
 }
 
+type MarkedWindow = Window & { __iblOutgoingDocument?: true };
+
+/** The document currently inside the launcher's chat iframe, if it has one. */
+async function launcherDocument(page: Page): Promise<Frame | null> {
+  const handle = await page.locator('agent-ai iframe').elementHandle();
+  return handle ? handle.contentFrame() : null;
+}
+
 async function chatAndOpenDownloadDialog(
   page: Page,
-  ws: ChatSocket,
-): Promise<FrameLocator> {
+): Promise<{ frame: FrameLocator; reply: string }> {
   const frame = launcherFrame(page);
   const input = frame.locator('#chat-input-textarea');
   await expect(input).toBeVisible({ timeout: 60_000 });
   await input.fill(USER_MESSAGE);
   await frame.getByRole('button', { name: 'Send message' }).click();
 
-  const clientFrame = await ws.waitForClientMessage();
-  const sessionId = clientFrame.session_id;
-  ws.send({ generation_id: `e2e-aa-${Date.now()}`, session_id: sessionId });
-  ws.send({ data: AI_REPLY, session_id: sessionId });
-  ws.send({ eos: true, session_id: sessionId });
-  await expect(
-    frame.locator('.chat-ai-message-response').filter({ hasText: AI_REPLY }),
-  ).toBeVisible({ timeout: 15_000 });
+  const replyBody = frame
+    .locator('.chat-ai-message-response')
+    .first()
+    .getByTestId('ai-message-body');
+  await expect(replyBody).toContainText(/\S/, { timeout: 90_000 });
+  await expect(frame.locator('.chat-stop-streaming-button')).toBeHidden({
+    timeout: 90_000,
+  });
+  const reply = (await replyBody.innerText()).trim();
 
   await frame
     .getByRole('button', { name: 'Download this chat' })
@@ -59,12 +66,16 @@ async function chatAndOpenDownloadDialog(
   ).toBeVisible({
     timeout: 10_000,
   });
-  return frame;
+  return { frame, reply };
 }
 
 test.describe('Journey 89: agent-ai launcher chat download', () => {
-  test.beforeEach(async ({ page }) => {
+  // Creating an agent plus a real model reply outlasts the 120s default.
+  test.describe.configure({ timeout: 240_000 });
+
+  test.beforeEach(async ({ page, createMentorPage }) => {
     await navigateToMentorApp(page);
+    await createMentorPage.openAndCreate(generateMentorName());
   });
 
   // aa-01: the launcher's chat iframe is sandboxed WITH allow-downloads, and
@@ -73,7 +84,6 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
     page,
     chatPage,
   }) => {
-    const ws = await chatPage.mockChatWebSocket();
     await openLauncher(page);
 
     const sandbox = await page
@@ -81,7 +91,7 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
       .getAttribute('sandbox');
     expect(sandbox).toContain('allow-downloads');
 
-    const frame = await chatAndOpenDownloadDialog(page, ws);
+    const { frame, reply } = await chatAndOpenDownloadDialog(page);
     const downloadPromise = page.waitForEvent('download', { timeout: 15_000 });
     await frame
       .getByRole('dialog', { name: 'Download Chat' })
@@ -92,17 +102,37 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
     expect(download.suggestedFilename()).toMatch(/^chat-.*\.txt$/);
     const content = await chatPage.readDownloadText(download);
     expect(content).toContain(USER_MESSAGE);
-    expect(content).toContain(AI_REPLY);
+    expect(content).toContain(reply.slice(0, 20));
   });
 
   // aa-02: negative control — the pre-fix sandbox string makes Chrome drop
   // the download silently; proves aa-01 would catch a regression.
   test('negative control: the pre-fix sandbox without allow-downloads yields no download', async ({
     page,
-    chatPage,
   }) => {
-    const ws = await chatPage.mockChatWebSocket();
+    // Unlike aa-01 this boots the chat twice — once before the reload, once
+    // after — and beforeEach's sign-in and agent creation share the budget,
+    // so its waits do not fit the 240s describe default.
+    test.setTimeout(300_000);
     await openLauncher(page);
+
+    // Mark the document the reload below replaces. This must not fail open:
+    // the poll waits for the mark to GO, so a document that never got the mark
+    // would pass it on the first iteration, the chat would run in the outgoing
+    // document, and the test would still pass — its only observable being the
+    // absence of a download. Wait for the chat itself rather than the iframe
+    // element: an attached iframe can still be on about:blank, and marking
+    // that would be cleared by the component's own first commit.
+    await expect(
+      launcherFrame(page).locator('#chat-input-textarea'),
+    ).toBeVisible({ timeout: 60_000 });
+    const outgoing = await launcherDocument(page);
+    if (!outgoing) {
+      throw new Error('the launcher never put a document in its chat iframe');
+    }
+    await outgoing.evaluate(() => {
+      (window as MarkedWindow).__iblOutgoingDocument = true;
+    });
 
     // sandbox only applies on navigation, so reload the frame under the old value.
     await page.locator('agent-ai iframe').evaluate((el, oldSandbox) => {
@@ -114,7 +144,25 @@ test.describe('Journey 89: agent-ai launcher chat download', () => {
       OLD_SANDBOX,
     );
 
-    const frame = await chatAndOpenDownloadDialog(page, ws);
+    // Reassigning src commits asynchronously, and the outgoing document still
+    // answers locators meanwhile: without this the chat below is typed into it
+    // and wiped when the reload lands. The mark cannot survive a new document,
+    // and does survive the app's own client-side route push, so its absence
+    // means the reload landed rather than the app having navigated itself.
+    await expect
+      .poll(
+        async () => {
+          const frame = await launcherDocument(page);
+          if (!frame) return false;
+          return frame
+            .evaluate(() => !(window as MarkedWindow).__iblOutgoingDocument)
+            .catch(() => false);
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+
+    const { frame } = await chatAndOpenDownloadDialog(page);
     const downloads: unknown[] = [];
     page.on('download', (d) => downloads.push(d));
     await frame
