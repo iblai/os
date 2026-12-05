@@ -300,7 +300,7 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 
 ## Journey 14: Anonymous / Public Access (7 checkpoints; 1 deprecated) — `journeys/14-anonymous-public-access.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `components/login-required-banner.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/app-sidebar-footer.tsx`, `components/chat-input-form/inside-buttons.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `components/login-required-banner.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/app-sidebar-footer.tsx`
 
 - [x] Anonymous user sees "Log in" button on a public mentor page
 - [x] Clicking "Log in" redirects to the auth host login page
@@ -899,7 +899,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ## Journey 43: Persistent Chat Input Label — WCAG 3.3.2 (10 checkpoints) — `journeys/43-persistent-chat-input-label.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Requires `DM_URL` env var. Tests are skipped when `DM_URL` is unset.
 
@@ -1045,7 +1045,7 @@ The Support tab (Activity category) wraps the SDK's `AgentHumanSupportTab`: an a
 
 ## Journey 9b: Voice-to-Text Dictation (4 checkpoints) — `journeys/09b-voice-to-text.spec.ts`
 
-**Source files:** `hooks/use-voice-chat.ts`, `hooks/use-timer.tsx`, `components/chat-input-form/voice-chat-button.tsx`, `components/chat-input-form.tsx`
+**Source files:** `hooks/use-voice-chat.ts`, `hooks/use-timer.tsx`, `components/chat-input-form/voice-chat-button.tsx`
 
 Chromium-only. Uses `--use-fake-device-for-media-stream` plus `--use-file-for-fake-audio-capture=e2e/files/testing_folder/speech.wav` to inject real audio, then exercises the real `/audio-to-text/` backend round-trip. Regression cover for [iblai-platform#1657](https://github.com/iblai/iblai-platform/issues/1657).
 
@@ -1089,7 +1089,7 @@ Also covers the prompt sanitization added in [iblai-platform#2164](https://githu
 
 ## Journey 46: Chat Upload — Camera Option & Image Display (10 checkpoints) — `journeys/46-chat-upload-camera-and-image-display.spec.ts`
 
-**Source files:** `components/chat-input-form/upload-menu.tsx`, `components/chat-input-form/camera-capture-dialog.tsx`, `components/chat-input-form.tsx`, `components/chat/chat-messages/image-message.tsx`, `components/chat/chat-messages/user-message-bubble.tsx`, `features/image-previews/image-previews-slice.ts`, `hooks/use-show-attachment.ts`, `hooks/use-is-mobile-os.ts`
+**Source files:** `components/chat-input-form/upload-menu.tsx`, `components/chat-input-form/camera-capture-dialog.tsx`, `components/chat/chat-messages/image-message.tsx`, `components/chat/chat-messages/user-message-bubble.tsx`, `features/image-previews/image-previews-slice.ts`, `hooks/use-show-attachment.ts`, `hooks/use-is-mobile-os.ts`
 
 Covers the two user-facing features added in [iblai-platform#1902](https://github.com/iblai/iblai-platform/issues/1902): the **Camera** option in the chat composer upload menu, and uploaded images rendering as `<img>` elements (not FileCard icons) in sent message bubbles.
 
@@ -1254,7 +1254,7 @@ Regression guard for the `SidebarChatsSection` `useEffect` that calls `refetchRe
 
 ## Journey 54: Chat Paste-to-Attachment (4 checkpoints) — `journeys/54-chat-paste-to-attachment.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`, `lib/clipboard.ts`, `components/chat-input-form/file-attachments-list.tsx`
+**Source files:** `lib/clipboard.ts`, `components/chat-input-form/file-attachments-list.tsx`
 
 Covers the `handlePaste` → `extractFilesFromClipboard` → `processFiles` path added in issue #1993. When a user pastes into the chat composer, the app inspects the clipboard: file items are immediately routed through the existing upload flow; plain text over `NEXT_PUBLIC_MAXIMUM_CHARACTER_SIZE_TO_COPY` (default 2000 chars) is converted to a `pasted-<timestamp>.txt` File and uploaded the same way; text under the limit goes into the textarea as a normal paste. Validation (size limits) triggers a sonner toast and blocks the chip. Each test creates its own mentor via `createMentorPage.openAndCreate()`. Paste is simulated by dispatching a `ClipboardEvent` with a constructed `DataTransfer` on the focused `#chat-input-textarea`, which hits the exact `onPaste` → `e.clipboardData` → `extractFilesFromClipboard` path. The 2100-char over-limit string is hardcoded above the 2000-char default threshold.
 
@@ -1434,7 +1434,7 @@ Covers the `ChatSearchDialog` (issue #2053) opened from the sidebar's "Search ch
 
 ## Journey 64: Shareable Link RBAC Bypass (3 checkpoints) — `journeys/64-shareable-link-rbac-bypass.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Issue #2155 — a shareable-link `?token=` must bypass the RBAC `#chat` gate once the
 backend has accepted it and returned a session (`hasChatPermission =
@@ -1541,7 +1541,7 @@ Because the toggle mutates the mentor's attached tools — the same fields Journ
 
 ## Journey 67: Agent Skills (29 checkpoints, 1 pending) — `journeys/67-agent-skills.spec.ts`
 
-**Source files:** `hooks/use-mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/skills-tab.tsx`, `components/chat-input-form.tsx`, `components/auto-resize-text-area.tsx`
+**Source files:** `hooks/use-mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/skills-tab.tsx`, `components/auto-resize-text-area.tsx`
 
 Issue feat/2215 — ALL Agent Skills coverage lives here (Agent Skills is fully
 independent of the sandbox, so the sandbox journey carries none). Three
@@ -1583,7 +1583,7 @@ surfaces:
    duplicated here.
 3. The chat composer's `/` skill picker (`SlashSkillPicker` /
    `useSlashSkillPicker` from `@iblai/iblai-js/web-containers`, wired in
-   `components/chat-input-form.tsx` + `components/auto-resize-text-area.tsx`)
+   the SDK composer)
    opens when the composer holds a single `/`-prefixed token and the
    mentor's effective skills — resolved client-side from its ONLY skill
    source, the skill assignments (`GET .../agents/{uuid}/skills/`; the

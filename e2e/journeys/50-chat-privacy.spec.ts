@@ -1778,20 +1778,9 @@ test.describe('Journey 50: Chat Privacy', () => {
 
     // cp-chat-08: Memory button is hidden in incognito.
     //
-    // Frontend gate IMPLEMENTED (this is the confirmatory e2e for it):
-    // components/chat-input-form.tsx calls
-    // `useChatPrivacy({org: tenantKey, userId: username, mentor: mentorId})`
-    // (from @iblai/iblai-js/web-containers), derives
-    // `chatPrivacyActive = isEffectiveReady && effective?.mode === 'disabled'`,
-    // and passes `isPrivate={chatPrivacyActive}` into InsideButtons. The
-    // memory item's gate in inside-buttons.tsx is
-    // `memoryEnabled && !embedMode && !!username && !isPrivate`, so the
-    // existing `.filter((item) => item.isEnabled)` drops Memory from BOTH the
-    // inline row and the overflow ••• dropdown when incognito is active.
-    // Deterministic coverage lives in
-    // components/chat-input-form/__tests__/inside-buttons.test.tsx
-    // ("Memory button private-mode gating"); this e2e confirms the wiring
-    // end-to-end inside a real private session.
+    // The gate lives in the SDK composer (@iblai/web-containers), which reads
+    // `useChatPrivacy` and drops Memory from the "+" menu while incognito is
+    // on. This e2e is the coverage for it from this repo's side.
     //
     // Guard: this test requires the mentor to have memory enabled. If the
     // Memory button is absent even in NORMAL mode (memory off in mentor

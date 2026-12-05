@@ -12,7 +12,7 @@ import { logger } from '@iblai/iblai-js/playwright';
 /**
  * Journey 64: Shareable Link RBAC Bypass (issue #2155)
  *
- * `components/chat-input-form.tsx` disables the chat send controls while
+ * The composer disables the chat send controls while
  * `isChatDisabledByRbac || !sessionId`, and additionally disables the
  * textarea itself while `isChatDisabledByRbac`. A shareable-link `?token=`
  * only clears `isChatDisabledByRbac` once the backend has ACCEPTED the token

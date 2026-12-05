@@ -33,8 +33,7 @@
  *      so ALL skills coverage — gating, section management, composer —
  *      lives in this journey and the sandbox journey carries none.
  *
- *   3. Chat composer `/` skill picker — `components/chat-input-form.tsx` +
- *      `components/auto-resize-text-area.tsx`, backed by the SDK's
+ *   3. Chat composer `/` skill picker — the SDK composer, backed by its
  *      `SlashSkillPicker` / `useSlashSkillPicker`
  *      (`@iblai/iblai-js/web-containers`). Typing `/` as the start of a
  *      single-token message opens a filterable listbox of the mentor's

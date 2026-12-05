@@ -90,7 +90,7 @@ test.describe('Journey 80: Embed Header + LTI Redesign', () => {
     // `ChatPage.getComposerTextarea()`), not `getByPlaceholder('Ask
     // anything')`: this mentor's composer flips its accessible role from
     // `textbox` to `combobox` once its skill list resolves
-    // (`components/chat-input-form.tsx`), which doesn't affect a
+    // which doesn't affect a
     // placeholder-based visibility check but DOES make `.fill()` hang
     // waiting on a node that briefly re-renders as part of that flip.
     const chatInput = iframe.locator('#chat-input-textarea');
