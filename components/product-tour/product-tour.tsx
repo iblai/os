@@ -116,13 +116,19 @@ export function ProductTour() {
       const visibleSteps = filterVisibleTourSteps(
         buildTourSteps({ isAdmin: isLiveAdmin, t }),
       );
-      if (visibleSteps.length > 0) {
+      attempts += 1;
+      const lastAttempt = attempts >= TOUR_START_MAX_ATTEMPTS;
+      // The chat box mounts last on a slow load; starting without it would
+      // freeze the tour on a later step. The last attempt takes what's there.
+      const opensOnChatBox = visibleSteps.some(
+        (step) => step.id === 'prompt-input',
+      );
+      if (opensOnChatBox || (lastAttempt && visibleSteps.length > 0)) {
         setSteps(visibleSteps);
         setSession('running');
         return;
       }
-      attempts += 1;
-      if (attempts < TOUR_START_MAX_ATTEMPTS) {
+      if (!lastAttempt) {
         timer = window.setTimeout(tryStart, TOUR_START_RETRY_MS);
       }
     };

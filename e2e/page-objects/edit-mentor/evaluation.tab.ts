@@ -21,7 +21,6 @@ import {
   openRunActionsMenu,
   openRunResults,
   openNewReviewForRun,
-  checkRunStatus,
   exportRunCsv,
   getStartEvaluationDialog,
   openStartEvaluationDialog,
@@ -251,8 +250,39 @@ export class EvaluationTab {
     return openNewReviewForRun(this.dialog, runName);
   }
 
-  checkRunStatus(runName: string): Promise<'pending' | 'completed' | 'failed'> {
-    return checkRunStatus(this.dialog, runName);
+  /**
+   * The SDK's `checkRunStatus` closes the actions menu with Escape. Once the
+   * refetched row shows a completed run that Escape also reaches the Edit
+   * Agent dialog and closes it (journey 63 EVAL-11), so the menu is
+   * dismissed with a click outside it instead.
+   */
+  async checkRunStatus(
+    runName: string,
+  ): Promise<'pending' | 'completed' | 'failed'> {
+    const toasts = EVALS_LABELS.checkStatusToast;
+    const toast = this.page
+      .locator('[data-sonner-toast]')
+      .getByText(
+        new RegExp(
+          `^(${toasts.pending}|${toasts.completed}|${toasts.failed})$`,
+        ),
+        { exact: true },
+      );
+    await expect(toast).toHaveCount(0, { timeout: 15_000 });
+    const menu = await this.openRunActionsMenu(runName);
+    await menu
+      .getByRole('menuitem', {
+        name: EVALS_LABELS.actions.checkStatus,
+        exact: true,
+      })
+      .click();
+    await expect(toast).toBeVisible({ timeout: 15_000 });
+    const text = (await toast.innerText()).trim();
+    await this.dialog.click({ position: { x: 4, y: 4 } });
+    await expect(menu).toBeHidden({ timeout: 5_000 });
+    if (text === toasts.completed) return 'completed';
+    if (text === toasts.failed) return 'failed';
+    return 'pending';
   }
 
   exportRunCsv(runName: string): Promise<string> {

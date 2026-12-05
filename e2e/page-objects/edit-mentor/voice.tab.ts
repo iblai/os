@@ -300,10 +300,24 @@ export class VoiceTab {
       { timeout: 10_000 },
     );
     await expect(this.callConfigSaveButton).toBeEnabled({ timeout: 10_000 });
+    // The save refetches the agent settings, and the form re-syncs from that
+    // response; a toggle click before it lands is overwritten with the old value.
+    const settingsRefetched = this.page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        /\/mentors\/[^/]+\/settings\/$/.test(new URL(response.url()).pathname),
+      { timeout: 30_000 },
+    );
     await this.callConfigSaveButton.click();
     await expect(
       this.page.getByText('Voice call settings saved').first(),
     ).toBeVisible({ timeout: 30_000 });
+    await settingsRefetched;
+    await expect(this.smartDocumentRetrievalToggle).toHaveAttribute(
+      'aria-checked',
+      String(target),
+    );
+    await expect(this.callConfigSaveButton).toBeDisabled();
   }
 
   /**
