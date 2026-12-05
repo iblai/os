@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const VENDORED = 'extensions/chrome/public/vendor/agent-ai.umd.js';
+// Inside the installed panel, which is where the bytes the extension ships
+// now live — so this compares the fixture against the bundle users get.
+const VENDORED =
+  'node_modules/@iblai/chrome-panel/public/vendor/agent-ai.umd.js';
 const E2E_COPY = 'e2e/fixtures/agent-ai.umd.js';
 
 /**
@@ -142,8 +145,8 @@ describe('what the panel needs from the vendored bundle', () => {
       sha,
       `the vendored bundle is not @iblai/agent-ai@${VENDORED_VERSION}. ` +
         'If you re-vendored, update VENDORED_VERSION and VENDORED_SHA256 ' +
-        'here and in the "Updating the agent component" section of ' +
-        'extensions/chrome/README.md.',
+        'here, and re-vendor in @iblai/chrome-panel (see its EXTENSION.md, ' +
+        '"Updating the agent component").',
     ).toBe(VENDORED_SHA256);
   });
 });

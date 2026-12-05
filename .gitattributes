@@ -1,8 +1,8 @@
-# The vendored agent-ai bundle and its e2e copy are compared byte-for-byte and
-# pinned by sha256 (scripts/agent-ai-vendor-copy.test.ts). Line-ending
-# conversion on a Windows checkout would change those bytes and fail the pin
-# with a message blaming the vendorer.
-extensions/chrome/public/vendor/agent-ai.umd.js -text
+# This copy is compared byte-for-byte against the bundle inside
+# @iblai/chrome-panel and pinned by sha256
+# (scripts/agent-ai-vendor-copy.test.ts). Line-ending conversion on a Windows
+# checkout would change those bytes and fail the pin with a message blaming the
+# vendorer.
 e2e/fixtures/agent-ai.umd.js -text
 
 # `-text` governs fresh checkouts. A clone made before this line keeps CRLF in
@@ -12,7 +12,7 @@ e2e/fixtures/agent-ai.umd.js -text
 # everyone while the working tree — which the pin reads — stays wrong. Restore
 # the bytes from the commit instead:
 #
-#   git checkout HEAD -- extensions/chrome/public/vendor/agent-ai.umd.js e2e/fixtures/agent-ai.umd.js
+#   git checkout HEAD -- e2e/fixtures/agent-ai.umd.js
 #
 # `HEAD --` is the form that works in both states. A plain `git checkout --`
 # restores from the index, which is fine while the index is clean — but once

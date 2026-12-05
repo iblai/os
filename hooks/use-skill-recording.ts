@@ -9,7 +9,7 @@ export const RECORD_STOP = 'MENTOR:RECORD_STOP';
 /** The panel relays every worker frame under one envelope. */
 export const BROWSE_EVENT = 'MENTOR:BROWSE_EVENT';
 
-/** Mirror of the recorder frames in `extensions/chrome/src/browse-protocol.ts`. */
+/** Mirror of the recorder frames in @iblai/chrome-panel's `src/browse-protocol.ts`. */
 type Frame =
   | { type: 'recording'; steps: number }
   | { type: 'recorded'; steps: RecordedStep[] }
