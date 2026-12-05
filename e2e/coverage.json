@@ -6430,7 +6430,7 @@
         },
         {
           "id": "er-09",
-          "description": "A logged-out visitor on an anonymous (publicly chattable) mentor gets the embed chat and can send (mocked), but sees no \"+\" menu, Screen Sharing, Voice input (dictation) or Voice call controls (chat-input-form.tsx's visibleToLoggedInUsersOnly gate)",
+          "description": "A logged-out visitor on an anonymous (publicly chattable) mentor gets the embed chat and can send (mocked), but sees no \"+\" menu, Screen Sharing, Voice input (dictation) or Voice call controls (the composer's logged-in-only gate)",
           "status": "covered"
         },
         {

@@ -1470,11 +1470,10 @@ test.describe('Journey 67: Agent Skills — chat composer slash skill picker', (
   // row has no room for it; there its entry expands the same list in place
   // (a side submenu has no room on a phone), inside the viewport.
   //
-  // FIXME: no route renders a Skills button that could collapse. The mentor
-  // route renders the SDK's composer (`SdkChat`), where Skills sits inside the
-  // "+" menu at every width, and the workflow preview renders the OS composer
-  // in `compactMode`, which drops the tool row (`inside-buttons.tsx`) and its
-  // Skills. Re-enable once a route renders that tool row.
+  // FIXME: no route renders a Skills button that could collapse. Every route
+  // renders the SDK's composer (`SdkChat`), where Skills sits inside the "+"
+  // menu at every width. The OS composer that had a collapsing tool row no
+  // longer exists in this repo, so this belongs to the SDK.
 
   test.fixme(
     'Skills moves into the ••• menu on a phone-width composer and still arms a skill',

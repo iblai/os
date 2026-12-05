@@ -1830,7 +1830,7 @@ test.describe('Journey 50: Chat Privacy', () => {
       await chatPrivacy.clickToggleAndWaitFor('on', 'session');
 
       // The Memory row must NOT appear in the "+" menu while incognito is
-      // on (data-state='on'). The implemented gate in chat-input-form.tsx
+      // on (data-state='on'). The implemented gate in the SDK composer
       // computes chatPrivacyActive from useChatPrivacy and passes
       // isPrivate=true into ComposerPlusMenu, which drops the Memory item.
       await chatPage.openPlusMenu();

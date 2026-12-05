@@ -367,7 +367,7 @@ test.describe('Journey 82: Embed Mode Redesign — Conversation & Controls', () 
   });
 
   // er-04: the embed composer's "+" menu offers Upload/Camera/Tools/Skills
-  // but never Prompts/Memory (embedMode disables both — chat-input-form.tsx
+  // but never Prompts/Memory (embedMode disables both — the composer
   // `showPrompts`/`showMemory`); toggling a tool from the Tools submenu
   // shows an active chip with a "Turn off" ×, and turning Canvas on shows
   // the same chip-shaped "Turn off Canvas" × pill.
@@ -909,7 +909,7 @@ test.describe('Journey 82: Embed Mode Redesign — Conversation & Controls', () 
 // er-09: a logged-out visitor on an anonymous (publicly chattable) mentor
 // gets the chat (and can send, mocked) but none of the logged-in-only
 // controls — no "+" menu, no screen share, no dictation, no voice call
-// (chat-input-form.tsx's `visibleToLoggedInUsersOnly` gate).
+// (the composer's logged-in-only gate).
 //
 // This is a SIBLING top-level describe, not nested inside the main one: the
 // main describe's `beforeEach` always calls `navigateToMentorApp` (which
