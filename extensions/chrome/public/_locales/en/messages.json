@@ -58,6 +58,12 @@
   "errorWorkerGone": {
     "message": "The extension stopped responding, so the run ended. Try again."
   },
+  "errorToolTooLate": {
+    "message": "This was not reached in time, so the page was left alone."
+  },
+  "errorToolNoAnswer": {
+    "message": "The browser did not answer in time."
+  },
   "hostBlocked": {
     "message": "$HOST$ is not an http or https page, so it cannot be driven.",
     "placeholders": {
@@ -108,6 +114,9 @@
   },
   "errorRealClicksBusy": {
     "message": "Real clicks can’t start while the developer tools are open on this tab. Close them and try again."
+  },
+  "errorTabUnavailable": {
+    "message": "That page can’t be worked on right now. It may have been closed, or the browser’s developer tools are open on it."
   },
   "errorRealClicksOff": {
     "message": "Real clicks were stopped from the bar on the tab or by the developer tools, so the run ended. Try again."

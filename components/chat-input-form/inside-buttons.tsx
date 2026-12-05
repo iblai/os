@@ -80,6 +80,7 @@ import { MemoryMenu } from './memory-menu';
 import { isTauriApp, isTauriMobile } from '@/types/tauri';
 import type { OpencodeSkillSync } from '@/hooks/use-opencode-skill-sync';
 import { useInExtensionPanel } from '@/hooks/use-in-extension-panel';
+import { useCoworkAvailability } from '@/hooks/use-cowork-availability';
 import { useCodeShownHere } from '@/hooks/use-code-shown-here';
 
 /**
@@ -253,6 +254,21 @@ export const InsideButtons = ({
     }
   };
 
+  // The agent refuses the turn outright for these, whatever the machine can do.
+  const cowork = useCoworkAvailability();
+  const agentCoworkReason = () => {
+    switch (cowork.blocker) {
+      case 'flag_off':
+        return t('coworkAgentOff');
+      case 'no_tool_support':
+        return t('coworkAgentNoTools');
+      case 'signed_out':
+        return t('coworkSignedOut');
+      default:
+        return undefined;
+    }
+  };
+
   // Cowork drives THIS machine's screen — meaningful only on desktop. Tauri
   // mobile injects the same globals, so without this check the pill shows on
   // phones, where there is no computer to drive.
@@ -300,6 +316,9 @@ export const InsideButtons = ({
     hasRemoteAiConfig();
 
   const toggleCowork = () => {
+    // The pill is disabled for these, but never let a stale pref or a direct
+    // caller switch on what the agent would refuse.
+    if (cowork.blocker) return;
     if (coworkOn) {
       setCoworkOn(false);
       setCoworkEnabled(false);
@@ -658,16 +677,23 @@ export const InsideButtons = ({
     // In the panel the pill is always usable: the driver support checks below
     // describe a desktop that is not involved.
     isEnabled: inExtensionPanel || cuaDriver.isAvailable,
-    disabledReason: inExtensionPanel
-      ? undefined
-      : cuaDriver.isSupported
+    // The agent's own refusal comes first and applies on every surface: no
+    // desktop session is involved in it, and no driver can work around it.
+    disabledReason:
+      agentCoworkReason() ??
+      (inExtensionPanel
         ? undefined
-        : unsupportedCoworkReason(cuaDriver.unsupportedReason),
+        : cuaDriver.isSupported
+          ? undefined
+          : unsupportedCoworkReason(cuaDriver.unsupportedReason)),
   };
   // Deliberately NOT `coworkButton.isEnabled`: that is now true on any desktop so
   // the pill can render disabled-with-a-reason. Fetching a driver unattended
   // must still require a session the driver can actually drive.
-  const coworkAvailable = cuaDriver.isAvailable && cuaDriver.isSupported;
+  // ANDed with the agent's own capability: a driver is no use to an agent that
+  // cannot run a turn with these tools, and this fetches one unattended.
+  const coworkAvailable =
+    cuaDriver.isAvailable && cuaDriver.isSupported && !cowork.blocker;
 
   // On the desktop Cowork is deliberately opt-in (`toggleCowork`, behind the
   // consent dialog): it reads the user's windows and raises OS prompts. In the
@@ -1025,7 +1051,8 @@ export const InsideButtons = ({
                     size="sm"
                     type="button"
                     data-testid="cowork-pill"
-                    disabled={disabled}
+                    disabled={disabled || !!button.disabledReason}
+                    title={button.disabledReason}
                     aria-pressed={button.isActive}
                     className={`flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
                       button.isActive

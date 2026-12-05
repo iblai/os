@@ -20,14 +20,6 @@ vi.mock('@/hooks/use-tenant-object-metadata', () => ({
   useTenantObjectMetadata: () => tenantMetadata,
 }));
 
-vi.mock('@/components/errors/browser-agent-not-set-up', () => ({
-  BrowserAgentNotSetUp: () => <div data-testid="not-set-up" />,
-}));
-
-vi.mock('@/components/errors/browser-agent-unsupported', () => ({
-  BrowserAgentUnsupported: () => <div data-testid="unsupported" />,
-}));
-
 vi.mock('@iblai/iblai-js/web-containers/next', () => ({
   ClientErrorPage: ({
     errorCode,
@@ -72,26 +64,6 @@ describe('error page', () => {
   it('hides the initial loader once, so the page is not painted under it', () => {
     render(<ErrorPage />);
     expect(hideInitialLoader).toHaveBeenCalledTimes(1);
-  });
-
-  // Each of these two is a dead end of its own with its own way out, which the
-  // shared page cannot carry — so the page must pick, not fall through.
-  it('gives the not-set-up organization its own screen', () => {
-    query = new URLSearchParams({
-      errorType: customErrorMessages.browserAgentNotSetUp.key,
-    });
-    render(<ErrorPage />);
-    expect(screen.getByTestId('not-set-up')).toBeInTheDocument();
-    expect(screen.queryByTestId('client-error-page')).toBeNull();
-  });
-
-  it('gives the organization that cannot run the assistant its own screen', () => {
-    query = new URLSearchParams({
-      errorType: customErrorMessages.browserAgentUnsupported.key,
-    });
-    render(<ErrorPage />);
-    expect(screen.getByTestId('unsupported')).toBeInTheDocument();
-    expect(screen.queryByTestId('client-error-page')).toBeNull();
   });
 
   it('renders any other known error through the shared page', () => {

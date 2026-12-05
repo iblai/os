@@ -96,9 +96,9 @@ describe('MentorChat', () => {
     // The panel lists the organizations and mints the chosen one's session, so
     // agent-ai must not open a chooser of its own.
     expect(element.hasAttribute('hostownschooser')).toBe(true);
-    // The organization binds one agent to this surface, so the panel offers
-    // neither an agent picker nor an organization switch.
-    expect(element.hasAttribute('allowmentorselection')).toBe(false);
+    // Any agent, and the person can change which: the panel no longer opens a
+    // single agent the organization bound to it.
+    expect(element.hasAttribute('allowmentorselection')).toBe(true);
     expect(element.getAttribute('extraparams')).toBe('client=chrome-extension');
     expect(removeWidgetSpinner).toHaveBeenCalledWith(element);
     expect(watchAndInstallSession).toHaveBeenCalledWith(element);

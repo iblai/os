@@ -32,17 +32,22 @@ type TransformedArtifactVersion = {
     session_id?: string;
     current_version_number?: number;
     version_count?: number;
+    is_binary?: boolean;
+    mime_type?: string | null;
+    binary_url?: string | null;
   };
   title?: string;
   content?: string;
   session_id?: string;
   content_length?: number;
   is_current?: boolean;
+  is_partial?: boolean;
   chat_message?: string;
   version_number?: number;
   date_created?: string;
   created_by?: string;
   change_summary?: string;
+  binary_url?: string | null;
 };
 
 type SharedChatData = {
@@ -75,17 +80,22 @@ export function transformArtifactVersions(
       session_id: av.artifact?.session_id,
       current_version_number: av.artifact?.current_version_number,
       version_count: av.artifact?.version_count,
+      is_binary: av.artifact?.is_binary,
+      mime_type: av.artifact?.mime_type,
+      binary_url: av.artifact?.binary_url,
     },
     title: av.title,
     content: av.content,
     session_id: av.session_id,
     content_length: av.content_length,
     is_current: av.is_current,
+    is_partial: av.is_partial,
     chat_message: av.chat_message,
     version_number: av.version_number,
     date_created: av.date_created,
     created_by: av.created_by,
     change_summary: av.change_summary,
+    binary_url: av.binary_url,
   }));
 }
 

@@ -7,11 +7,15 @@ import {
   useSearchParams,
   usePathname,
 } from 'next/navigation';
-import { UserProfileDropdown } from '@iblai/iblai-js/web-containers/next';
+import {
+  UserProfileDropdown,
+  type UserProfileDropdownProps,
+} from '@iblai/iblai-js/web-containers/next';
 import {
   useCurrentTenant,
   useIsAdmin,
   useIsVisiting,
+  useLearnerMode,
   useUserIsStudent,
   useUsername,
   useUserTenants,
@@ -38,11 +42,22 @@ import { useModelDownload } from '@/hooks/use-model-download';
 import { useLockedTenant } from '@/hooks/use-tenant-lock';
 import { LOCAL_LLM_CHANGED_EVENT } from '@/hooks/use-selected-local-model';
 
+type AccountSheetOptions = NonNullable<
+  UserProfileDropdownProps['accountSheet']
+>;
+
 // `embed` = rendered inside the embedded mentor navbar. Embeds are a scoped,
 // host-owned surface, so the account-management affordances (logout, and the
 // instructor/learner mode switch) are hidden there.
-export function UserProfile({ embed = false }: { embed?: boolean } = {}) {
+export function UserProfile({
+  embed = false,
+  accountSheet,
+}: {
+  embed?: boolean;
+  accountSheet?: Omit<AccountSheetOptions, 'adminView'>;
+} = {}) {
   const username = useUsername();
+  const { isInstructorMode, toggleLearnerMode } = useLearnerMode();
   // Tauri builds pinned to a tenant hide the switcher entirely.
   const lockedTenant = useLockedTenant();
   const email = getUserEmail();
@@ -324,6 +339,12 @@ export function UserProfile({ embed = false }: { embed?: boolean } = {}) {
       userActiveApp={userActiveApp}
       // Custom components
       LearnerModeSwitchComponent={LearnerModeSwitch}
+      accountSheet={
+        accountSheet && {
+          ...accountSheet,
+          adminView: { on: isInstructorMode, onChange: toggleLearnerMode },
+        }
+      }
       currentSPA={config.iblPlatform() || 'mentor'}
       // Additional data
       metadata={metadata}

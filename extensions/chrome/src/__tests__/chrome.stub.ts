@@ -53,6 +53,8 @@ export function installChromeStub() {
   const messaged = new Set<Listener>();
   /** Which tab sits in which group, as `chrome.tabs.get` reports it. */
   const grouped = new Map<number, number>();
+  /** Tabs with a debugger session, so `sendCommand` can refuse the rest. */
+  const attachedTabs = new Set<number>();
   // The tab groups the stub has handed out, by id, so a test can read the
   // title and colour the overlay asked for.
   const groups = new Map<number, Record<string, unknown>>();
@@ -201,11 +203,30 @@ export function installChromeStub() {
     },
     sidePanel: { setPanelBehavior: vi.fn(async () => undefined) },
     // Real clicks: attach/detach bracket a run, sendCommand carries the input.
+    //
+    // `sendCommand` refuses a tab that was never attached, as Chrome does.
+    // Resolving regardless is why nothing noticed that client-tool calls were
+    // using the debugger without attaching: every click and every typed field
+    // would have failed with "Debugger is not attached".
     debugger: {
-      attach: vi.fn(async (_target: unknown, _version: string) => undefined),
-      detach: vi.fn(async (_target: unknown) => undefined),
+      attach: vi.fn(async (target: { tabId: number }, _version: string) => {
+        attachedTabs.add(target.tabId);
+      }),
+      detach: vi.fn(async (target: { tabId: number }) => {
+        attachedTabs.delete(target.tabId);
+      }),
       sendCommand: vi.fn(
-        async (_target: unknown, _method: string, _params?: unknown) => ({}),
+        async (
+          target: { tabId: number },
+          _method: string,
+          _params?: unknown,
+        ) => {
+          if (!attachedTabs.has(target.tabId))
+            throw new Error(
+              'Debugger is not attached to the tab with id: ' + target.tabId,
+            );
+          return {};
+        },
       ),
       onDetach: {
         addListener: vi.fn((listener: Listener) => detached.add(listener)),
@@ -229,6 +250,7 @@ export function installChromeStub() {
     detached,
     messaged,
     grouped,
+    attachedTabs,
     groups,
   };
 }

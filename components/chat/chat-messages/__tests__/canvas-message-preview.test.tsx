@@ -385,6 +385,29 @@ describe('CanvasMessagePreview', () => {
       expect(screen.getByText('ZIP file')).toBeInTheDocument();
     });
 
+    it('says "Binary file" for a file without an extension', () => {
+      render(
+        <CanvasMessagePreview
+          {...binaryProps}
+          payload={{ ...binaryPayload, fileExtension: undefined }}
+        />,
+      );
+
+      expect(screen.getByText('Binary file')).toBeInTheDocument();
+    });
+
+    it('shows the archive icon, and the name as plain text', () => {
+      const { container } = render(
+        <CanvasMessagePreview {...binaryProps} title="q3_sales_*final*.zip" />,
+      );
+
+      expect(container.querySelector('.lucide-file-archive')).not.toBeNull();
+      expect(container.querySelector('.lucide-file-code')).toBeNull();
+      expect(screen.queryByTestId('canvas-icon')).toBeNull();
+      expect(screen.queryByTestId('markdown')).toBeNull();
+      expect(screen.getByText('q3_sales_*final*.zip')).toBeInTheDocument();
+    });
+
     it('disables Open Canvas while a binary file is still generating, with a tooltip', () => {
       render(<CanvasMessagePreview {...binaryProps} isStreaming />);
 
@@ -421,6 +444,97 @@ describe('CanvasMessagePreview', () => {
       expect(
         screen.queryByTestId('canvas-binary-generating'),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  // Code, configuration and data: text that is a file. The card names its
+  // kind and shows no snippet.
+  describe('text files', () => {
+    const textFilePayload: CanvasOpenPayload = {
+      title: '__init__.py',
+      content: 'from .chart import draw\n',
+      toolType: 'code',
+      artifactId: 77,
+      fileExtension: 'py',
+      isBinary: false,
+    };
+
+    const textFileProps = {
+      title: '__init__.py',
+      content: '',
+      previewText: '',
+      fileLabel: 'Python file',
+      payload: textFilePayload,
+      onOpenCanvas: mockOnOpenCanvas,
+    };
+
+    it('shows the kind of file on the second line, with the code file icon', () => {
+      const { container } = render(<CanvasMessagePreview {...textFileProps} />);
+
+      expect(screen.getByText('Python file')).toBeInTheDocument();
+      expect(screen.getByText('Python file')).toHaveClass('line-clamp-2');
+      expect(container.querySelector('.lucide-file-code')).not.toBeNull();
+      expect(container.querySelector('.lucide-file-archive')).toBeNull();
+      expect(screen.queryByTestId('canvas-icon')).toBeNull();
+    });
+
+    // Markdown would read "__init__" as bold and drop the underscores.
+    it('shows the name as plain text, never through Markdown', () => {
+      render(<CanvasMessagePreview {...textFileProps} />);
+
+      const title = screen.getByText('__init__.py');
+      expect(title.textContent).toBe('__init__.py');
+      expect(title).toHaveClass('truncate');
+      expect(screen.queryByTestId('markdown')).toBeNull();
+    });
+
+    it('shows a whole-name label as it is, not the extension', () => {
+      render(
+        <CanvasMessagePreview
+          {...textFileProps}
+          title="Dockerfile"
+          fileLabel="Dockerfile"
+          payload={{ ...textFilePayload, fileExtension: 'txt' }}
+        />,
+      );
+
+      expect(screen.getAllByText('Dockerfile')).toHaveLength(2);
+      expect(screen.queryByText('TXT file')).toBeNull();
+    });
+
+    it('shows no snippet of the file, whatever text it is given', () => {
+      render(
+        <CanvasMessagePreview
+          {...textFileProps}
+          content="# not a heading"
+          previewText="# not a heading"
+        />,
+      );
+
+      expect(screen.queryByText(/not a heading/)).toBeNull();
+    });
+
+    it('stays open-able while the file is being written', () => {
+      render(<CanvasMessagePreview {...textFileProps} isStreaming />);
+
+      expect(screen.getByText('Generating...')).toBeInTheDocument();
+      expect(screen.getByTestId('canvas-open-button')).toBeEnabled();
+      expect(screen.queryByTestId('canvas-binary-generating')).toBeNull();
+
+      fireEvent.click(screen.getByTestId('canvas-open-button'));
+      expect(mockOnOpenCanvas).toHaveBeenCalledWith(textFilePayload);
+    });
+
+    it('keeps the canvas icon and Markdown for a document', () => {
+      const { container } = render(
+        <CanvasMessagePreview {...defaultProps} title="Quarterly Plan" />,
+      );
+
+      expect(screen.getByTestId('canvas-icon')).toBeInTheDocument();
+      expect(container.querySelector('.lucide-file-code')).toBeNull();
+      expect(screen.getAllByTestId('markdown')[0]).toHaveTextContent(
+        'Quarterly Plan',
+      );
     });
   });
 });

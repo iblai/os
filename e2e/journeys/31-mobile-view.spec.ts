@@ -100,16 +100,14 @@ test.describe('Journey 31: Mobile View', () => {
   );
 });
 
-// ── Journey 31 (admin): Profile dropdown learner-mode label (issue #2592) ──
+// ── Journey 31 (admin): Account sheet User/Admin labels (issue #2592, #2765) ──
 //
-// Below the `xl` breakpoint, the profile dropdown grows a learner-mode row
-// (label + switch) that is otherwise hidden — the equivalent desktop switch
-// lives directly in the navbar instead. Issue #2592 relabels that row's text
-// from "Instructor"/"Learner" to "Admin"/"User". Only an admin viewing a
-// non-`main` tenant gets the row at all (`showLearnerModeSwitch` in
-// `nav-bar/user-profile.tsx`), so this uses the admin `page` fixture, not
-// `nonadminPage`.
-test.describe('Journey 31: Profile Dropdown Learner Mode Label (mobile, admin)', () => {
+// Below 768px the profile picture opens the Account sheet (#2765) instead of
+// the dropdown; its "User or Admin" group replaced the learner-mode switch
+// row (issue #2592 relabelled it "Admin"/"User", never "Instructor"/"Learner").
+// Only an admin viewing a non-`main` tenant gets the group, so this uses the
+// admin `page` fixture.
+test.describe('Journey 31: Account Sheet User/Admin Labels (mobile, admin)', () => {
   test.beforeEach(async ({ page }) => {
     await navigateToMentorApp(page);
     const isAdmin = await checkAdminStatus(page);
@@ -118,74 +116,33 @@ test.describe('Journey 31: Profile Dropdown Learner Mode Label (mobile, admin)',
     }
   });
 
-  // Snapshot check for whether the dropdown row is currently rendered —
-  // used instead of `isVisible({timeout}).catch()` (that timeout is
-  // misleading: isVisible() never waits for it). `waitFor` with a short
-  // window gives the close animation a moment to settle before we decide.
-  async function rowIsOpen(
-    row: import('@playwright/test').Locator,
-    timeout = 2_000,
-  ): Promise<boolean> {
-    try {
-      await row.waitFor({ state: 'visible', timeout });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   // mob-08
-  test('admin on mobile opens the profile dropdown and sees Admin/User learner-mode labels, not Instructor/Learner', async ({
+  test('admin on mobile opens the account sheet and sees Admin/User labels, not Instructor/Learner', async ({
     page,
     navbarPage,
   }) => {
-    // Restore admin mode at the end regardless of pass/fail, so this test
-    // never leaves the shared e2e account stuck in User mode.
+    const group = page.getByTestId('account-sheet-admin-view');
+    const userBtn = group.getByRole('button', { name: 'User', exact: true });
+    const adminBtn = group.getByRole('button', { name: 'Admin', exact: true });
     try {
-      // ── 1. Default admin mode: the row reads "Admin" ────────────────────
       await navbarPage.openProfileDropdown();
-      await expect(navbarPage.mobileLearnerModeRow).toBeVisible({
-        timeout: 10_000,
-      });
-      expect(await navbarPage.getMobileLearnerModeLabel()).toBe('Admin');
+      await expect(group).toBeVisible({ timeout: 10_000 });
+      await expect(adminBtn).toHaveAttribute('aria-pressed', 'true');
 
-      // ── 2. Flip the switch; the dropdown may close as a side effect ─────
-      await navbarPage.toggleMobileLearnerMode();
-      if (!(await rowIsOpen(navbarPage.mobileLearnerModeRow))) {
-        await navbarPage.openProfileDropdown();
-      }
-      await expect(navbarPage.mobileLearnerModeRow).toBeVisible({
-        timeout: 10_000,
-      });
-      expect(await navbarPage.getMobileLearnerModeLabel()).toBe('User');
+      await userBtn.click();
+      await expect(userBtn).toHaveAttribute('aria-pressed', 'true');
 
-      // ── 3. Flip back; confirm "Admin" again ─────────────────────────────
-      await navbarPage.toggleMobileLearnerMode();
-      if (!(await rowIsOpen(navbarPage.mobileLearnerModeRow))) {
-        await navbarPage.openProfileDropdown();
-      }
-      await expect(navbarPage.mobileLearnerModeRow).toBeVisible({
-        timeout: 10_000,
-      });
-      expect(await navbarPage.getMobileLearnerModeLabel()).toBe('Admin');
+      await adminBtn.click();
+      await expect(adminBtn).toHaveAttribute('aria-pressed', 'true');
 
-      // ── 4. The old wording must never appear in this row ────────────────
-      const rowText = await navbarPage.mobileLearnerModeRow.textContent();
-      expect(rowText).not.toMatch(/Instructor/);
-      expect(rowText).not.toMatch(/Learner/);
+      const text = await group.textContent();
+      expect(text).not.toMatch(/Instructor/);
+      expect(text).not.toMatch(/Learner/);
     } finally {
-      // Leave the account in Admin mode for subsequent tests/journeys.
-      let isOpen = await rowIsOpen(navbarPage.mobileLearnerModeRow, 500);
-      if (!isOpen) {
-        await navbarPage.openProfileDropdown().catch(() => undefined);
-        isOpen = await rowIsOpen(navbarPage.mobileLearnerModeRow, 2_000);
-      }
-      if (isOpen) {
-        const label = await navbarPage
-          .getMobileLearnerModeLabel()
-          .catch(() => '');
-        if (label !== 'Admin') {
-          await navbarPage.toggleMobileLearnerMode().catch(() => undefined);
+      // Leave the shared e2e account in Admin mode.
+      if (await group.isVisible()) {
+        if ((await userBtn.getAttribute('aria-pressed')) === 'true') {
+          await adminBtn.click();
         }
       }
       await page.keyboard.press('Escape').catch(() => undefined);

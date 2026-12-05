@@ -13,9 +13,10 @@ nothing else — no tabs, no settings row, nothing above it.
   chat, editor or widget is seen too — as one numbered list of elements, decides
   what to do next — one action, or several when the page cannot change between
   them, such as the fields of one form — performs them one at a time, and repeats
-  until it answers. Model calls go through the platform's
-  OpenAI-compatible endpoint with your own session; nothing else leaves the
-  browser.
+  until it answers. The agent deciding all that is the platform agent the chat is
+  already talking to: the worker publishes what it can do as that turn's client
+  tools and runs the calls that come back, so there is no model or key
+  configured here and nothing but the tool results leaves the browser.
 - While a run is live the **tab itself says so**: a brand-coloured ring round
   the viewport, a bar naming the action as it happens with a **Stop** in it, and
   a ring on the element about to be clicked or typed into (`src/hud.ts`, painted
@@ -104,9 +105,8 @@ choices) is listed too. The list holds at most 200 elements per frame, what is
 on screen first, and says how many more are off screen, so a compose window or
 a dialog opened over a long page is never what the cap leaves out. The page
 text it reads is what is on screen too: a viewer or dialog over the page marks
-what it covers out of reach, and that part is left out. With a model
-that reads images it can also click or type at a point of the picture (below),
-for what it can see but the list does not hold. **Approvals** in the Cowork panel decides whether it checks with
+what it covers out of reach, and that part is left out. When the agent's model reads images it can also click or type at a point of the
+picture (below), for what it can see but the list does not hold. **Approvals** in the Cowork panel decides whether it checks with
 you first: _Automatic_ (the default) acts without asking, _Ask Me_ raises an
 approve/deny card before a submit, a payment, a send or a delete. Neither mode
 lets it type into a password or payment field — that is refused outright, in the
@@ -196,6 +196,9 @@ pnpm exec vitest run extensions/chrome
 pnpm typecheck
 ```
 
+To run the panel against the app on your own machine, see
+[TESTING-LOCALLY.md](TESTING-LOCALLY.md).
+
 ## How Cowork is driven here
 
 The pill lives in the SDK's composer (`SdkChat`, `components/chat/sdk-chat.tsx`
@@ -210,22 +213,35 @@ still detected over the `MENTOR:BROWSE_HELLO`/`MENTOR:BROWSE_READY` handshake.
 In the panel Cowork starts on, and its switch lives in session storage
 (`ibl_cowork_panel`, the SDK's): the iframe shares the site's localStorage with
 the user's ordinary tabs, so nothing the panel does reaches the same app in a
-plain tab — and a plain tab never routes a turn to the remote AI without a
-driver (`shouldUseRemoteAiChat`). Submitting a goal goes to
-`hooks/use-browse-run.ts` instead of the normal send:
+plain tab.
 
-    composer → postMessage → browse-bridge.ts → chrome.runtime port
-             → browse-worker.ts (the loop, chrome.scripting) → back the same way
+**A panel turn is an ordinary mentor turn.** The platform agent on the other end
+of the chat socket owns the loop, and this worker only executes: the tools it
+can run are published to the agent as that turn's `client_tools`, and the agent
+calls them one at a time (iblai-platform#2986). Nothing here talks to
+`/v1/chat/completions` any more, so there is no model to pick, no key to have,
+and no second place for the reply to come from:
 
-The run renders as one ordinary assistant turn, because `use-browse-run` drives
-the same Redux lifecycle `useRemoteChat` uses (`setCurrentStreamingMessage` →
-`ensureStreamingAssistantMessage` per delta → `appendMessageToActiveTab` on
-finish), with each action added via `addToolCall`, numbered and named after the
-action, so the "Used N tools" header (which counts distinct names) counts the
-actions and each row is that one line. The agent says nothing while it works: a step's words are held
-until the step ends and are the reply only when the step took no action; words
-before an action are dropped, and the prompt asks for none. Confirmations reuse
-the in-thread approve/deny card in `components/chat/code-permission-card.tsx`.
+    chat socket → client_tool_call frame → use-extension-client-tools.ts
+                → postMessage → browse-bridge.ts → chrome.runtime port
+                → browse-worker.ts (chrome.scripting) → back the same way,
+                  and the result is POSTed to /v1/chat/tool-results
+
+The agent reports its own calls, so the "Used N tools" rows are the socket's,
+not this worker's — the worker's `log` frames have no reader on a client-tool
+call. Confirmations do: with **Approvals** = Manual the worker asks before each
+risky action, and `use-extension-client-tools.ts` raises that as the same
+in-thread approve/deny card the rest of the chat uses
+(`components/chat/code-permission-card.tsx`), answering back over the bridge.
+
+Switching Cowork **off** withdraws the tools AND tells the extension to drop
+what it already holds: a turn's tools are fixed when it is sent, so withdrawing
+alone would only govern the next one.
+
+The worker's own agent loop (`agent.ts`, `prompt.ts`, and the `run` port
+message) is no longer reached from the panel. It is still there, and the
+recorder still uses `createBrowserTools`; removing the loop is a separate
+change.
 
 ## Release
 

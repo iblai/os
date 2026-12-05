@@ -58,6 +58,12 @@
   "errorWorkerGone": {
     "message": "La extensión dejó de responder, así que la ejecución terminó. Vuelve a intentarlo."
   },
+  "errorToolTooLate": {
+    "message": "No se llegó a esto a tiempo, así que la página no se modificó."
+  },
+  "errorToolNoAnswer": {
+    "message": "El navegador no respondió a tiempo."
+  },
   "hostBlocked": {
     "message": "$HOST$ no es una página http o https, así que no se puede controlar.",
     "placeholders": {
@@ -108,6 +114,9 @@
   },
   "errorRealClicksBusy": {
     "message": "Los clics reales no pueden empezar mientras las herramientas de desarrollo estén abiertas en esta pestaña. Ciérralas e inténtalo de nuevo."
+  },
+  "errorTabUnavailable": {
+    "message": "No se puede trabajar en esa página ahora mismo. Puede que se haya cerrado o que las herramientas de desarrollo del navegador estén abiertas en ella."
   },
   "errorRealClicksOff": {
     "message": "Los clics reales se detuvieron desde la barra de la pestaña o por las herramientas de desarrollo, así que la ejecución terminó. Inténtalo de nuevo."

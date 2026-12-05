@@ -1,5 +1,9 @@
 import * as Sentry from '@sentry/nextjs';
 import { getEnv } from './lib/config';
+import {
+  withoutSignedQueries,
+  withoutSignedQuery,
+} from './lib/sentry-signed-links';
 
 Sentry.init({
   dsn: getEnv(
@@ -28,8 +32,39 @@ Sentry.init({
       blockAllMedia: true,
       mutationLimit: 1500,
       mutationBreadcrumbLimit: 500,
+      // The replay's own list of what the page loaded (frames, images) names
+      // each by its full address. The file viewer keeps its link out of the
+      // recorded page itself with `data-sentry-block`.
+      beforeAddRecordingEvent: (event) => {
+        const { data } = event;
+        if (data.tag === 'performanceSpan') {
+          data.payload.description = withoutSignedQuery(
+            data.payload.description,
+          );
+        }
+        return event;
+      },
     }),
   ],
+  // A request is also recorded, with its full address, in the breadcrumbs
+  // attached to every later event and in the request and resource spans of a
+  // sampled trace.
+  beforeBreadcrumb: (breadcrumb) =>
+    breadcrumb.data
+      ? {
+          ...breadcrumb,
+          data: withoutSignedQueries(breadcrumb.data, ['url', 'from', 'to']),
+        }
+      : breadcrumb,
+  beforeSendSpan: (span) => ({
+    ...span,
+    description: span.description && withoutSignedQuery(span.description),
+    data: withoutSignedQueries(span.data, [
+      'http.url',
+      'url.full',
+      'http.query',
+    ]),
+  }),
   // Sample 10% of transactions (was 1.0). Full performance tracing on every
   // session is unnecessary overhead in production; 10% keeps a representative
   // sample. Raise per-route with tracesSampler if a surface needs more.

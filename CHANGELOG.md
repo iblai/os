@@ -1,5 +1,182 @@
 # Changelog
 
+## [1.4.0](https://github.com/iblai/os/compare/v1.3.0...v1.4.0) (2026-12-04)
+
+### Features
+
+* **chat:** gate Cowork on the agent, and offer the agent rich UI tools ([7353789](https://github.com/iblai/os/commit/735378954671cd9db8c9557b3307d666367f910b))
+* **cowork:** hand the panel's turns to the platform agent ([90618c6](https://github.com/iblai/os/commit/90618c649663cbfa5f25224d10dbd4316b2a8823))
+* **ext:** build the panel for any deployment from one profile file ([bc89167](https://github.com/iblai/os/commit/bc891673b9395cc028f3db52989ba6797348f0a2))
+* **ext:** give up on a call when the agent does ([b2c3c90](https://github.com/iblai/os/commit/b2c3c90e0edee991324f8983ed3ee71bf5ef4ecf))
+* **ext:** take a call's clock from when it was posted, and cover Stop ([51e689a](https://github.com/iblai/os/commit/51e689a7bb07f591cde4a930203d5763bc94892d))
+
+### Bug Fixes
+
+* **chat:** post tool results to the DM base URL ([25caa1c](https://github.com/iblai/os/commit/25caa1c3fed45501cf54e27c9af8a46d5a03f801))
+* **chat:** send client tools on the agent flag alone ([f6fe955](https://github.com/iblai/os/commit/f6fe9558f1514413036652b05a5ba215086e4fd0))
+* **chat:** supply the agent's client-tools flag to the chat ([9fee898](https://github.com/iblai/os/commit/9fee898c6ded2bd5b2b0337f911fea399aab192c))
+* **cowork:** do not offer client tools to an agent that cannot run them ([aecb1fc](https://github.com/iblai/os/commit/aecb1fcaac04a6a02627bdc6c0de0706ea6a557a))
+* **ext:** check Stop again after the tab lookup a call waits on ([74440e6](https://github.com/iblai/os/commit/74440e66c272da550810dcc5f2223899b59d14ba))
+* **ext:** clear the relay's give-up timer once the lookup has answered ([dad8c2f](https://github.com/iblai/os/commit/dad8c2f3cc389a54d8fd117e17960752df6d68d1))
+* **ext:** give a suppressed run an ending, and stop testing nothing ([3adb942](https://github.com/iblai/os/commit/3adb942fe917a9166b1ab2450e5df21d2cef48d5))
+* **ext:** hold the page for no longer than the agent waits ([cd7b892](https://github.com/iblai/os/commit/cd7b8928f76a0549845cdf187b33a27fb66fdf49))
+* **ext:** keep one tool set per turn, and attach before driving the page ([8292e34](https://github.com/iblai/os/commit/8292e341b27cb6e8316bbf6b67db62578282cc02))
+* **ext:** let Stop reach the calls still waiting in the panel ([36e4ec6](https://github.com/iblai/os/commit/36e4ec6753dedccd802e7675edfbcd5fed5fa0af))
+* **ext:** name what was given up on by the call, not by its turn ([ba336ef](https://github.com/iblai/os/commit/ba336ef9dd84dc3ee2211502b77a260fb3127325))
+* **ext:** never let one tool call hold the panel session ([9f3e6a3](https://github.com/iblai/os/commit/9f3e6a339ade14c7b2e9f902adbb00d74bf19565))
+* **ext:** re-check Stop before starting a run, and test what was untested ([5221ff3](https://github.com/iblai/os/commit/5221ff3ca94c2bba2a33fa88fbd05734574f3ad0))
+* **ext:** run the agent's tool calls against the page one at a time ([6f7f635](https://github.com/iblai/os/commit/6f7f6355ddddc32bf5ada0627949b974906e5263))
+* **ext:** say when the worker is gone, not just that something failed ([de9a0dc](https://github.com/iblai/os/commit/de9a0dc30261a4460380ca4524abc7fb8b5b7625))
+* **ext:** take the overlay down when a paint was still in flight ([87fb88c](https://github.com/iblai/os/commit/87fb88c97195b7dd3dc47d511a8cac5e2d9e599c))
+* **ext:** tell one step's calls from the next turn's ([38a5d3c](https://github.com/iblai/os/commit/38a5d3c5a90b3b0b3f5181f8e167ec671c61b014))
+* **ext:** wait for the paint, and stop a run that was already stopped ([0f41d49](https://github.com/iblai/os/commit/0f41d49a3ed72cc04f27f5047b88496f36905255))
+* **test:** clear the held console per test, and stop restoring it mid-test ([fa71640](https://github.com/iblai/os/commit/fa7164028ff437cd6764a8552a67c4ba8ac6f241))
+
+### Reverts
+
+* **ext:** take another session's brand refactor back out of this branch ([334d11f](https://github.com/iblai/os/commit/334d11fd0001b530b179aa4cf8b414bf193b8e77))
+
+### Chores
+
+* **deps:** raise the dompurify floor past the nested-form bypass ([677ce24](https://github.com/iblai/os/commit/677ce24bfae30b182847c956dc94cb0b6ed7eb42))
+* **deps:** take the iblai-js release that carries the panel's turns ([020c276](https://github.com/iblai/os/commit/020c276f59a96d95c17dedcb60f7ba0adf7b6482)), closes [iblai/iblai-web-frontend#2300](https://github.com/iblai/iblai-web-frontend/issues/2300)
+* **ext:** drop the half-landed brand files from this branch ([f4e7792](https://github.com/iblai/os/commit/f4e7792ec5bee299a7e6ec85b330458190a91a94)), closes [#726](https://github.com/iblai/os/issues/726) [#726](https://github.com/iblai/os/issues/726)
+* **ext:** ship 1.1.24, and stop the new test leaking its session ([979dae0](https://github.com/iblai/os/commit/979dae0d96d231da07ba8ba827a29d9082501777))
+* point .iblai-js-version at the version package.json pins ([3e4c225](https://github.com/iblai/os/commit/3e4c22575ba339d378ea9100736bb612f66acb53))
+
+### Documentation
+
+* **sdk:local:** warn that a package you have not rebuilt is copied stale ([8e71edc](https://github.com/iblai/os/commit/8e71edca75f0d588b9c668d3a5f512550a7215cc))
+
+### Tests
+
+* **e2e:** carry the session id through cw-08's scripted turn ([607eade](https://github.com/iblai/os/commit/607eadee597e277884a33dea94af0f289898159c))
+* **e2e:** check the Cowork pill the panel actually renders (cw-04) ([9e9a0fd](https://github.com/iblai/os/commit/9e9a0fd0d796277d511b9485581e728ca23af66f))
+* **e2e:** cover the Cowork pill a blocked agent leaves disabled (cw-04) ([b5bfa23](https://github.com/iblai/os/commit/b5bfa23fe10d5b1a003b98c2b213e3ce6f8f6279))
+* **e2e:** give cw-08's turn a word of content ([ea2a766](https://github.com/iblai/os/commit/ea2a7665aaad023dac47f54b68e4de0ccebd3f1f))
+* **e2e:** give journey 93's agent the client tools its panel needs ([b779eac](https://github.com/iblai/os/commit/b779eac7e00094c955b9106dbbccc403fb2a6de5))
+* **e2e:** park cw-08, with what is known about it ([5f9114e](https://github.com/iblai/os/commit/5f9114e4431e3157e23247a813748e69ee889a79))
+* **explore:** do not click inside a retried waitFor ([8fd37a3](https://github.com/iblai/os/commit/8fd37a3b166654f06bd72c5eff57ecdc09a384f9))
+* **ext:** cover the panel's half of the client-tools contract ([48a08c1](https://github.com/iblai/os/commit/48a08c10097b0c668b82697de01da828b159eb4f))
+* **ext:** cover what the turn's debugger session does ([95b0833](https://github.com/iblai/os/commit/95b0833bf5ff5c65aa54aa186852cf2ac9973e51))
+* **ext:** do not assert a grouping that is a race by design ([9b01237](https://github.com/iblai/os/commit/9b01237c1cbc7704cf022b8d387ff812768cf0c2))
+* **ext:** make the tab go away, and put the ungroup check back ([80c4cc8](https://github.com/iblai/os/commit/80c4cc8753695e1ea5787e5b13cf612f5635f9d1))
+* **ext:** match the mock fetch's host by origin, and stop clicking in a waitFor ([8c2e9a9](https://github.com/iblai/os/commit/8c2e9a9563b13b21469585c7fcf2525e20b6e4e4))
+* **ext:** wait for the overlay to come down rather than assume it has ([ac2f194](https://github.com/iblai/os/commit/ac2f194559187a2e831b45b42966064ed5a23ee6))
+* **latex:** give the cache test room for the work it does ([81e1377](https://github.com/iblai/os/commit/81e137738e9117ba90929b55881ba851bf84aeab))
+* **os:** expect the Cowork copy the settings tab actually renders ([ab5a386](https://github.com/iblai/os/commit/ab5a3866657a75b539d7bffdb34378c24303896b))
+* **settings-modal:** hold console for the file, not one test ([8b9406d](https://github.com/iblai/os/commit/8b9406d054a972f4148507a2c236eb681578674b))
+* **settings-tab:** follow the Cowork rename in the label assertion ([f5dbe0b](https://github.com/iblai/os/commit/f5dbe0bcf5fed0d043df0e0d693e3ab8a94b2343))
+* **sidebar:** give this suite the room its 179 renders need ([1e58be9](https://github.com/iblai/os/commit/1e58be9e7c4fd005b5c26e01e9b64157fc5090ba))
+
+### Build
+
+* **deps:** add mermaid so the agent's diagrams can draw ([6112cae](https://github.com/iblai/os/commit/6112caeb236f5f5ce659f6c593d84b76678df29d))
+
+## [1.3.0](https://github.com/iblai/os/compare/v1.2.2...v1.3.0) (2026-12-04)
+
+### Features
+
+* **panel:** open the extension for every organization and any agent ([20da859](https://github.com/iblai/os/commit/20da859f7d5cf6a3575f89c436247e9d54e01090))
+
+### Bug Fixes
+
+* **panel:** give a dead agent a way out, and pin what the change depends on ([06519e0](https://github.com/iblai/os/commit/06519e00836ac05ddb1319b3e09586218e5b44dd))
+
+### Tests
+
+* **e2e:** give journey 89's negative control a 300s budget ([e6c1778](https://github.com/iblai/os/commit/e6c1778784d3cc9e56253f871334ccc6ab2d72cf))
+* **e2e:** make journey 89's reload guard fail closed ([e1af9a0](https://github.com/iblai/os/commit/e1af9a0f32608d3dc94e677cf259fbffc1ffb171))
+* **e2e:** mark journey 89's chat document, not its about:blank ([19596b0](https://github.com/iblai/os/commit/19596b0acd8671474a40d803c16e1d6533cb938c))
+* **e2e:** wait for journey 89's forced reload to commit ([dc5f3fd](https://github.com/iblai/os/commit/dc5f3fd2710aa137be48b2dcdce19275923b5189))
+* **explore:** take every click out of a retried waitFor ([2c801d6](https://github.com/iblai/os/commit/2c801d61e3323cdc2d39edd0d9b8def98bf5474e))
+* **latex:** give the cache test room for the work it does ([05f999f](https://github.com/iblai/os/commit/05f999f687d73c77a0bba45906fcad2633a718ae))
+
+## [1.2.2](https://github.com/iblai/os/compare/v1.2.1...v1.2.2) (2026-12-04)
+
+### Bug Fixes
+
+* **tenants:** keep a bad stored tenants list from taking the app down ([50f05d5](https://github.com/iblai/os/commit/50f05d5d040aa210f6a7f54e8372bb835d6ae6f6))
+
+## [1.2.1](https://github.com/iblai/os/compare/v1.2.0...v1.2.1) (2026-12-03)
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.9.0 ([c361717](https://github.com/iblai/os/commit/c361717baf36e97ceb01f2749d559c1de56680e7)), closes [iblai-web-frontend#2301](https://github.com/iblai/iblai-web-frontend/issues/2301)
+
+### Tests
+
+* **e2e:** cover editing a Q&A pair from its pencil (EVAL-25) ([36f2a2b](https://github.com/iblai/os/commit/36f2a2b8ecff7a9c9fd656e1748b09c5b057330f))
+* **e2e:** state journey 63's iblai-js 3.9.0 floor in the spec header ([9a38bf6](https://github.com/iblai/os/commit/9a38bf640c7e5ed81f8bcdfa4f10b1fb0b308d7f))
+
+## [1.2.0](https://github.com/iblai/os/compare/v1.1.2...v1.2.0) (2026-12-03)
+
+### Features
+
+* **canvas:** open shared files from their link, run html pages safely and show code files as files ([a4cb63f](https://github.com/iblai/os/commit/a4cb63f7102895b4082b84bde5e6102fb12a10b5)), closes [iblai/iblai-platform#3000](https://github.com/iblai/iblai-platform/issues/3000)
+
+### Tests
+
+* **e2e:** make the virtual machine file journey reliable and number it 111 ([a33fd1b](https://github.com/iblai/os/commit/a33fd1bf7a27821b00016e6d61f2d8b7886d0d76))
+
+### CI
+
+* approving a pull request in GitHub sends the Duo push ([15b510d](https://github.com/iblai/os/commit/15b510dc427d51e9ccb54e066a215f0bc6959221))
+
+## [1.1.2](https://github.com/iblai/os/compare/v1.1.1...v1.1.2) (2026-12-02)
+
+### Chores
+
+* **sdk:** a working loop for testing an unreleased SDK locally ([92b8f05](https://github.com/iblai/os/commit/92b8f05222a3c58c5babe744fa83fe6cc58a78c4))
+
+## [1.1.1](https://github.com/iblai/os/compare/v1.1.0...v1.1.1) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** raise cross-spawn to 7.1 for GHSA-ghv9-86vm-4v8m ([46f94f8](https://github.com/iblai/os/commit/46f94f8970c52d20cf7f4b5ee816e59d6124da4c))
+* **deps:** raise minimatch to 11.0.7+ and ws to 8.23+ for the audit gate ([1af901e](https://github.com/iblai/os/commit/1af901ea61965455b59d217110af72c743c6537b))
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.6.0 ([8bb4620](https://github.com/iblai/os/commit/8bb46201010368902d15270e0e833696427f8080)), closes [#2993](https://github.com/iblai/os/issues/2993)
+
+### Tests
+
+* **e2e:** check spare unconnected steps leave the Preview run alone (wf-73) ([16a0812](https://github.com/iblai/os/commit/16a0812710d8324c4891a5f828177a8d0b001fce))
+* **e2e:** cover the quieter workflow builder in the Workflows journey ([#2993](https://github.com/iblai/os/issues/2993)) ([9b2138b](https://github.com/iblai/os/commit/9b2138bafb07573c6e9852ada420a28b66e0f104))
+* **e2e:** mark the Workflows journey covered on iblai-js 3.6.0 ([510801b](https://github.com/iblai/os/commit/510801bd01904479bf02f6a2aa60a257af478b28))
+* **e2e:** use gpt-6-luna-pro for the journey 52 reasoning + tool call test ([186008e](https://github.com/iblai/os/commit/186008ec7a86d82ed82c0643f68330a9ab22532a))
+
+### CI
+
+* request a Duo approval with /approve [skip ci] ([2ed8c0e](https://github.com/iblai/os/commit/2ed8c0ea2d5646db3486b48360d4f0bd61b61519))
+
+## [1.1.0](https://github.com/iblai/os/compare/v1.0.1...v1.1.0) (2026-12-01)
+
+### Features
+
+* **nav-bar:** add the Your Activity trophy and the phone Account sheet ([dcaf378](https://github.com/iblai/os/commit/dcaf378bf61332dcb36e9d2ca58a7d1593b719bd)), closes [iblai/iblai-platform#2765](https://github.com/iblai/iblai-platform/issues/2765)
+
+### Bug Fixes
+
+* **nav-bar:** keep the header buttons evenly spaced without Incognito ([bb22484](https://github.com/iblai/os/commit/bb224849fdb2730d03af70994113925c5e23e1b0))
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.3.0 ([4255c7d](https://github.com/iblai/os/commit/4255c7de75d49612ad43e05bb9e577b0a4eb1780))
+
+### Tests
+
+* **e2e:** cover the header spacing and steady three stg1 failures ([8cab8d0](https://github.com/iblai/os/commit/8cab8d02655c96b8e6585591aa1db9c43050b38e))
+* **e2e:** cover the Your Activity trophy and the phone Account sheet ([f2826f2](https://github.com/iblai/os/commit/f2826f2b0ac6c0fd88d80c050c8b1feb77700b7b)), closes [iblai/iblai-platform#2765](https://github.com/iblai/iblai-platform/issues/2765)
+
+## [1.0.1](https://github.com/iblai/os/compare/v1.0.0...v1.0.1) (2026-11-27)
+
+### CI
+
+* add a release-candidate tag and image build for a PR ([ea8fa9f](https://github.com/iblai/os/commit/ea8fa9f3fef6a374ff1624b97600b1ccbf7bd04d))
+* remove workflows unused for two months ([74efd57](https://github.com/iblai/os/commit/74efd57f31cec29330314c9ef2670a6cab4596bc))
+
 ## [1.0.0](https://github.com/iblai/os/compare/v0.211.0...v1.0.0) (2026-11-26)
 
 ### ⚠ BREAKING CHANGES

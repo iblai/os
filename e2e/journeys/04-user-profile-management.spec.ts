@@ -80,8 +80,10 @@ test.describe('Journey 4: User Profile Management', () => {
     await expect(nonadminProfilePage.emailField).toBeVisible({
       timeout: 10_000,
     });
+    await expect(nonadminProfilePage.emailField).toHaveValue(/@/, {
+      timeout: 10_000,
+    });
     const value = await nonadminProfilePage.emailField.inputValue();
-    expect(value).toContain('@');
     logger.info(`Email value: ${value}`);
   });
 

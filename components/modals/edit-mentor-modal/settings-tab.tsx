@@ -173,6 +173,10 @@ export function SettingsTab() {
         label: t('enableCopiesLabel'),
         tooltip: t('enableCopiesTooltip'),
       },
+      clientTools: {
+        label: t('enableCoworkLabel'),
+        tooltip: t('enableCoworkTooltip'),
+      },
       showReasoning: {
         label: t('enableVerboseReasoningLabel'),
         tooltip: t('enableVerboseReasoningTooltip'),

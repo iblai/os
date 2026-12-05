@@ -355,6 +355,18 @@ describe('useUserTenants', () => {
 
     expect(result.current.userTenants).toEqual([]);
   });
+
+  // Every consumer calls .find or .map on this, so a stored value of the wrong
+  // shape throws during render and the error boundary takes the whole app down.
+  it('should return empty array when storage holds something that is not one', () => {
+    mockLocalStorageValues[LOCAL_STORAGE_KEYS.USER_TENANTS] = {
+      results: [{ key: 'tenant-1' }],
+    };
+
+    const { result } = renderHook(() => useUserTenants());
+
+    expect(result.current.userTenants).toEqual([]);
+  });
 });
 
 describe('useIsAdmin', () => {
