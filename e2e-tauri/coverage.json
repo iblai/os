@@ -462,7 +462,6 @@
       "name": "Cowork (Cua Driver)",
       "spec": "04-cowork.spec.ts",
       "sourceFiles": [
-        "lib/call-tauri.ts",
         "lib/cowork-approvals.ts",
         "src-tauri/src/cua_driver_mcp.rs"
       ],
