@@ -593,11 +593,7 @@
       "id": "chat-file-upload",
       "name": "Chat File Upload",
       "spec": "08-chat-file-upload.spec.ts",
-      "sourceFiles": [
-        "components/chat-input-form/upload-menu.tsx",
-        "hooks/use-chat-file-upload.ts",
-        "hooks/use-show-attachment.ts"
-      ],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "upl-01",
@@ -650,7 +646,7 @@
       "id": "voice-chat",
       "name": "Voice Chat",
       "spec": "09-voice-chat.spec.ts",
-      "sourceFiles": ["hooks/use-voice-chat.ts"],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "vc-01",
@@ -2195,12 +2191,8 @@
       "spec": "29-accessibility-wcag.spec.ts",
       "sourceFiles": [
         "components/accessibility/accessibility-toolbar.tsx",
-        "components/chat/stop-streaming-button.tsx",
-        "components/chat/submit-message-button.tsx",
-        "components/auto-resize-text-area.tsx",
         "components/chat/ai-message-copy.tsx",
-        "components/chat-input-form/voice-chat-button.tsx",
-        "components/chat-input-form/upload-menu.tsx"
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -3064,11 +3056,7 @@
       "id": "voice-call-screen-share-canvas",
       "name": "Voice Call and Screen Share in Canvas View",
       "spec": "37-voice-call-and-screen-share-in-canvas.spec.ts",
-      "sourceFiles": [
-        "components/chat-input-form/screen-sharing-button.tsx",
-        "components/chat-input-form/voice-call-button.tsx",
-        "components/chat/sdk-chat.tsx"
-      ],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "vsc-01",
@@ -3587,13 +3575,10 @@
       "name": "Chat Upload — Camera Option & Image Display",
       "spec": "46-chat-upload-camera-and-image-display.spec.ts",
       "sourceFiles": [
-        "components/chat-input-form/upload-menu.tsx",
-        "components/chat-input-form/camera-capture-dialog.tsx",
         "components/chat/chat-messages/image-message.tsx",
         "components/chat/chat-messages/user-message-bubble.tsx",
         "features/image-previews/image-previews-slice.ts",
-        "hooks/use-show-attachment.ts",
-        "hooks/use-is-mobile-os.ts"
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -4137,10 +4122,7 @@
       "id": "chat-paste-to-attachment",
       "name": "Chat Paste-to-Attachment",
       "spec": "54-chat-paste-to-attachment.spec.ts",
-      "sourceFiles": [
-        "lib/clipboard.ts",
-        "components/chat-input-form/file-attachments-list.tsx"
-      ],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "pta-01",
@@ -4952,8 +4934,7 @@
       "spec": "67-agent-skills.spec.ts",
       "sourceFiles": [
         "hooks/use-mentor-segments.ts",
-        "components/modals/edit-mentor-modal/tabs/skills-tab.tsx",
-        "components/auto-resize-text-area.tsx"
+        "components/modals/edit-mentor-modal/tabs/skills-tab.tsx"
       ],
       "checkpoints": [
         {
@@ -5484,11 +5465,7 @@
       "id": "voice-to-text",
       "name": "Voice-to-Text Dictation",
       "spec": "09b-voice-to-text.spec.ts",
-      "sourceFiles": [
-        "hooks/use-voice-chat.ts",
-        "hooks/use-timer.tsx",
-        "components/chat-input-form/voice-chat-button.tsx"
-      ],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "vtt-01",
@@ -7251,7 +7228,6 @@
       "spec": "98-chat-mcp-servers.spec.ts",
       "sourceFiles": [
         "components/chat/sdk-chat.tsx",
-        "components/chat-input-form/use-overflow-fit.ts",
         "app/google-oauth-callback/page.tsx"
       ],
       "checkpoints": [

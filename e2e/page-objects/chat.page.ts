@@ -1717,7 +1717,7 @@ export class ChatPage {
   // and WS transport below are all owned by that package now, not by OS's
   // (now-unrendered-on-this-page) `components/chat-input-form/*`. Selectors
   // and wire shapes here were confirmed by reading the SDK's own source
-  // directly (`upload-menu.tsx`, `file-attachments-list.tsx`,
+  // directly (the SDK composer's upload menu and attachment list,
   // `web-search-button.tsx`, `use-chat-v2.ts`, `use-mentor-tools.ts` in
   // `@iblai/web-containers`/`@iblai/web-utils`), not the bundled `dist/`.
 
@@ -2178,7 +2178,7 @@ export class ChatPage {
   }
 
   /**
-   * The hidden device-upload `<input type="file">` (`upload-menu.tsx`'s
+   * The hidden device-upload `<input type="file">` (the upload menu's
    * `fileUploadInputRef`). Excludes the sibling camera input, which carries
    * `capture="environment"`.
    */
@@ -2198,7 +2198,7 @@ export class ChatPage {
 
   /**
    * Mocks the two-step upload the composer performs for every attached file
-   * (`use-chat-file-upload.ts`): a presigned-URL POST
+   * (the SDK's upload hook): a presigned-URL POST
    * (`.../chat/files/upload-url/`), then a direct PUT of the raw bytes to
    * that URL (real S3 in production — never reached in tests). Must be
    * registered before `attachFile()`.
