@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.4](https://github.com/iblai/os/compare/v1.4.3...v1.4.4) (2026-12-06)
+
+### Chores
+
+* drop the composer's dependency island ([4ffad8e](https://github.com/iblai/os/commit/4ffad8ead4f50a0eed43c7e6ca4a9bf23ec69b38))
+
 ## [1.4.3](https://github.com/iblai/os/compare/v1.4.2...v1.4.3) (2026-12-06)
 
 ### Chores
