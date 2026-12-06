@@ -7,12 +7,11 @@ import { describe, it, expect } from 'vitest';
 // and never `drive.readonly` (their whole Drive), which is a RESTRICTED scope
 // and blocks OAuth verification.
 //
-// This asserts against the bundle the app actually loads. The previous guard
-// read the app's own patched `google-drive-picker`, which nothing imported:
-// web-containers bundled its own unpatched copy, so production really did send
-// `drive.readonly drive.file` while this test was green. Reading the shipped
-// bundle is the point — a vendored copy, a new loader or a widened scope list
-// all have to pass through here.
+// Read the shipped bundle, never a copy in the app's own tree: the SDK used to
+// vendor its picker inside its published dist, where a pnpm patch could not
+// reach, so `drive.readonly` went out while a guard against the app's copy
+// stayed green. A vendored copy, a new loader or a widened scope list all have
+// to pass through here.
 const require = createRequire(import.meta.url);
 
 function sourcesOf(entry: string): string[] {
