@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.4.3](https://github.com/iblai/os/compare/v1.4.2...v1.4.3) (2026-12-06)
+
+### Chores
+
+* drop the OS composer, which nothing renders any more ([21d258e](https://github.com/iblai/os/commit/21d258e8e2ab0db856891874f378b770d9bc8cf4))
+
+### Documentation
+
+* finish the composer citations the first pass missed ([6b14d2c](https://github.com/iblai/os/commit/6b14d2c93ad91fd760be651c288dd67e18d1cf31))
+* stop the rules contradicting the skill they point at ([58e6fb1](https://github.com/iblai/os/commit/58e6fb1329e087e2827723f1025b46405a119094))
+
+### Tests
+
+* put back the query guards the hook rename dropped ([68095ef](https://github.com/iblai/os/commit/68095efdc7dcc6198d2f83ad4102407bb1497bdb))
+
 ## [1.4.2](https://github.com/iblai/os/compare/v1.4.1...v1.4.2) (2026-12-05)
 
 ### Chores
