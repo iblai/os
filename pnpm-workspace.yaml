@@ -274,7 +274,6 @@ overrides:
   # execa, cross-env and wdio; every consumer asks for ^7, so a minor inside 7.x.
   cross-spawn: '>=7.1.0 <8'
 patchedDependencies:
-  google-drive-picker@1.1.29: patches/google-drive-picker@1.1.29.patch
   # Three missing Pandoc/markdown-it-katex rules for dollar-delimited text math:
   #   1. A single `$` preceded by whitespace cannot close a span. Without it a
   #      currency `$100-$200` earlier in a block pairs with the `$` opening a

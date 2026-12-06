@@ -61,9 +61,6 @@ patchedDependencies:
   '@ziloen/remark-math@0.1.1':
     hash: 11af18226b84b08a6fbe2757bceac17237ae993681543050132f920d76145f70
     path: patches/@ziloen__remark-math@0.1.1.patch
-  google-drive-picker@1.1.29:
-    hash: 92ab8f635a9354b2f28d3bc2ee517ac82159a2747342bd5da1606ef41ad10f4a
-    path: patches/google-drive-picker@1.1.29.patch
 
 importers:
 
@@ -76,8 +73,8 @@ importers:
         specifier: 4.166.0-ai
         version: 4.166.0-ai
       '@iblai/iblai-js':
-        specifier: 3.12.0
-        version: 3.12.0(092edd2a29e0bb58cd642274bbdc21a8)
+        specifier: 4.0.0
+        version: 4.0.0(092edd2a29e0bb58cd642274bbdc21a8)
       '@iblai/iblai-web-mentor':
         specifier: 1.3.4
         version: 1.3.4(@babel/core@7.29.7)(@types/babel__core@7.20.5)(rollup@4.62.2)(typescript@5.9.3)
@@ -258,9 +255,6 @@ importers:
       file-saver:
         specifier: 2.0.5
         version: 2.0.5
-      google-drive-picker:
-        specifier: 1.1.29
-        version: 1.1.29(patch_hash=92ab8f635a9354b2f28d3bc2ee517ac82159a2747342bd5da1606ef41ad10f4a)
       html2canvas:
         specifier: 1.4.1
         version: 1.4.1
@@ -282,9 +276,6 @@ importers:
       livekit-client:
         specifier: 2.9.9
         version: 2.9.9
-      load-script:
-        specifier: 2.0.0
-        version: 2.0.0
       lucide-react:
         specifier: 0.488.0
         version: 0.488.0(react@19.1.0)
@@ -1181,8 +1172,8 @@ packages:
   '@iblai/iblai-api@4.166.0-ai':
     resolution: {integrity: sha512-dY9Jv+CkXEyTxRsOQFay5YvYe8K2LSQluJJvtssGQV2RbrxPPzONaKfnhcyarDs7Ft35Xqk1fuErjhUwNG3OIg==}
 
-  '@iblai/iblai-js@3.12.0':
-    resolution: {integrity: sha512-T+Y4j1vb0jqXMiwRWw4F5YLMxF/13YzPilMOenZhxNa5nxcrwtRpgZ/5871c/I1SDHHHw0HRdHa92gxefBqnuA==}
+  '@iblai/iblai-js@4.0.0':
+    resolution: {integrity: sha512-pB/+JRbmkQ/t3lDzk/O4l6hrYCJ1VwucOEoD34WrItOdWCnN+14+wW9ZFnftBiTGz1IpaF2fcormg2srk/U01A==}
     engines: {node: '>=20.0.0'}
     hasBin: true
     peerDependencies:
@@ -1206,13 +1197,13 @@ packages:
   '@iblai/iblai-web-mentor@1.3.4':
     resolution: {integrity: sha512-w0K22cQl/LquXDDnVi7DgiOeuS+iha85poZxuLCtJqvwyCxAMLch1DWN3LbNCxw+YGhrV7BOEENp8s7bZ+7ZGw==}
 
-  '@iblai/mcp@2.9.0':
-    resolution: {integrity: sha512-5mlST+mqOFttQlJzIso8FOmFQZuvvl1Brordw2PyNKu9wuZ95w8vinnmsFnB7jRQ3dEanhCGem15CVUO/3H1tQ==}
+  '@iblai/mcp@3.0.0':
+    resolution: {integrity: sha512-ToJYDK3NHi+0C7XCd68ot6rpjClulJlI6jueDPN3Rqt8BUezLtjMNSoTtpaZdHDq7q8kFZFjDwetw8VzJA/Duw==}
     engines: {node: '>=20.0.0'}
     hasBin: true
 
-  '@iblai/web-containers@2.12.0':
-    resolution: {integrity: sha512-bs/8UwewEQ3WDNDlahGJ6P8Bw+Rvhl7ZTBByPHg3JeM77GGdT415F+4JUSMEjQMkeoz2lQTLJCJb++vXHT5X2w==}
+  '@iblai/web-containers@3.0.0':
+    resolution: {integrity: sha512-cHz2sxUThcQqWCYBR5yosirKELhyWKXb9ousqgfn692UyoaNAh6GhtghDMXULJ0S2+8XkC9rR+4fcryoA5E/pw==}
     engines: {node: 25.3.0}
     peerDependencies:
       '@iblai/agent-ai': 2.15.3
@@ -4593,16 +4584,8 @@ packages:
   '@types/prismjs@1.26.6':
     resolution: {integrity: sha512-vqlvI7qlMvcCBbVe0AKAb4f97//Hy0EBTaiW8AalRnG/xAN5zOiWWyrNqNXeq8+KAuvRewjCVY1+IPxk4RdNYw==}
 
-  '@types/prop-types@15.7.15':
-    resolution: {integrity: sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw==}
-
   '@types/raf@3.4.3':
     resolution: {integrity: sha512-c4YAvMedbPZ5tEyxzQdMoOhhJ4RD3rngZIdwC2/qDN3d7JpEhB6fiBRKVY1lg5B7Wk+uPBjn5f39j1/2MY1oOw==}
-
-  '@types/react-dom@18.3.7':
-    resolution: {integrity: sha512-MEe3UeoENYVFXzoXEWsvcpg6ZvlrFNlOQ7EOsvhI3CfAXwzPfO8Qwuxd40nepsYKqyyVQnTdEfv68q91yLcKrQ==}
-    peerDependencies:
-      '@types/react': ^18.0.0
 
   '@types/react-dom@19.2.1':
     resolution: {integrity: sha512-/EEvYBdT3BflCWvTMO7YkYBHVE9Ci6XdqZciZANQgKpaiDRGOLIlRo91jbTNRQjgPFWVaRxcYc0luVNFitz57A==}
@@ -4614,9 +4597,6 @@ packages:
 
   '@types/react-syntax-highlighter@15.5.13':
     resolution: {integrity: sha512-uLGJ87j6Sz8UaBAooU0T6lWJ0dBmjZgN1PZTrj05TNql2/XpC6+4HhMT5syIdFUUt+FASfCeLLv4kBygNU+8qA==}
-
-  '@types/react@18.3.31':
-    resolution: {integrity: sha512-vfEqpXTvwT91yhmwdfouStN2hSKwTvyRs8qpLfADyrq/kxDw0hZM7Wk9Ug1FELj8hIby+S/+kQCSRFF32nv2Qw==}
 
   '@types/react@19.1.17':
     resolution: {integrity: sha512-Qec1E3mhALmaspIrhWt9jkQMNdw6bReVu64mjvhbhq2NFPftLPVr+l1SZgmw/66WwBNpDh7ao5AT6gF5v41PFA==}
@@ -6950,9 +6930,6 @@ packages:
   globrex@0.1.2:
     resolution: {integrity: sha512-uHJgbwAMwNFf5mLst7IWLNg14x1CkeqglJb/K3doi4dw6q2IvAAmM/Y81kevy83wP+Sst+nutFTYOGg3d1lsxg==}
 
-  google-drive-picker@1.1.29:
-    resolution: {integrity: sha512-LYJf8p6SFSif7QEcC5+k1o80uiqIpq2Y0ayosPfaRNmmgyb9j6XHF1iLPCYlrRomNBHGFjSLrfvHvWyAI89/ug==}
-
   gopd@1.2.0:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
     engines: {node: '>= 0.4'}
@@ -7847,9 +7824,6 @@ packages:
 
   livekit-client@2.9.9:
     resolution: {integrity: sha512-Mrm9Z/kPmJP5r4EMbzXPfB27gRP+tZtU7Zzen2o8u6w5N6FxaqXerRFqtXddGXaVzZouJOAg51/5A9u3saC/2A==}
-
-  load-script@2.0.0:
-    resolution: {integrity: sha512-km6cyoPW4rM22JMGb+SHUKPMZVDpUaMpMAKrv8UHWllIxc/qjgMGHD91nY+5hM+/NFs310OZ2pqQeJKs7HqWPA==}
 
   loader-runner@4.3.2:
     resolution: {integrity: sha512-DFEqQ3ihfS9blba08cLfYf1NRAIEm+dDjic073DRDc3/JspI/8wYmtDsHwd3+4hwvdxSK7PGaElfTmm0awWJ4w==}
@@ -9024,11 +8998,6 @@ packages:
     peerDependencies:
       react: '>=16.8.0'
 
-  react-dom@18.3.1:
-    resolution: {integrity: sha512-5m4nQKp+rZRb09LNH59GM4BxTh9251/ylbKIbpe7TpGxfJ+9kv6BLkLBXIjjspbgbnIBNqlI23tRnTWT0snUIw==}
-    peerDependencies:
-      react: ^18.3.1
-
   react-dom@19.1.0:
     resolution: {integrity: sha512-Xs1hdnE+DyKgeHJeJznQmYMIBG3TKIHJJT95Q58nHLSrElKlGQqDTR2HQ9fx5CN/Gk6Vh/kupBTDLU11/nDk/g==}
     peerDependencies:
@@ -9182,10 +9151,6 @@ packages:
     peerDependencies:
       react: '>=16.6.0'
       react-dom: '>=16.6.0'
-
-  react@18.3.1:
-    resolution: {integrity: sha512-wS+hAgJShR0KhEvPJArfuPVN1+Hz1t0Y6n5jLrGQbkb4urgPE/0Rve+1kMB1v/oWgHgm4WIcV+i7F2pTVj+2iQ==}
-    engines: {node: '>=0.10.0'}
 
   react@19.1.0:
     resolution: {integrity: sha512-FS+XFBNvn3GTAWq26joslQgWNoFu08F4kl0J4CgdNKADkdSGXQyTCnKteIAJy96Br6YbpEU1LSzV5dYtjMkMDg==}
@@ -9492,9 +9457,6 @@ packages:
   saxes@6.0.0:
     resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
     engines: {node: '>=v12.22.7'}
-
-  scheduler@0.23.2:
-    resolution: {integrity: sha512-UOShsPwz7NrMUqhR6t0hWjFduvOzbtv7toDH1/hIrfRNIDBnnBWd0CwJTGvTpngVlmwGCdP9/Zl/tVrDqcuYzQ==}
 
   scheduler@0.26.0:
     resolution: {integrity: sha512-NlHwttCI/l5gCPR3D1nNXtWABUmBwvZpEQiD4IXSbIDq8BzLIK/7Ir5gTFSGZDUu37K5cMNp0hFtzO38sC7gWA==}
@@ -11247,12 +11209,12 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@iblai/iblai-js@3.12.0(092edd2a29e0bb58cd642274bbdc21a8)':
+  '@iblai/iblai-js@4.0.0(092edd2a29e0bb58cd642274bbdc21a8)':
     dependencies:
       '@iblai/data-layer': 2.4.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
       '@iblai/iblai-api': 4.166.0-ai
-      '@iblai/mcp': 2.9.0
-      '@iblai/web-containers': 2.12.0(182d83713523bd09dfeac2dc07f30a57)
+      '@iblai/mcp': 3.0.0
+      '@iblai/web-containers': 3.0.0(182d83713523bd09dfeac2dc07f30a57)
       '@iblai/web-utils': 3.2.0(@iblai/data-layer@2.4.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(@iblai/iblai-api@4.166.0-ai)(@tauri-apps/api@2.11.0)(@tauri-apps/plugin-os@2.3.2)(@types/react@19.1.17)(next@15.5.28(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@20.17.48)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(redux@5.0.1)(sonner@2.0.7(react-dom@19.1.0(react@19.1.0))(react@19.1.0))
       '@radix-ui/react-dialog': 1.1.7(@types/react-dom@19.2.1(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@reduxjs/toolkit': 2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
@@ -11301,7 +11263,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@iblai/mcp@2.9.0':
+  '@iblai/mcp@3.0.0':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.1(zod@4.6.6)
       zod: 4.6.6
@@ -11309,7 +11271,7 @@ snapshots:
       - '@cfworker/json-schema'
       - supports-color
 
-  '@iblai/web-containers@2.12.0(182d83713523bd09dfeac2dc07f30a57)':
+  '@iblai/web-containers@3.0.0(182d83713523bd09dfeac2dc07f30a57)':
     dependencies:
       '@iblai/agent-ai': 2.15.1(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@iblai/data-layer': 2.4.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
@@ -14688,14 +14650,8 @@ snapshots:
 
   '@types/prismjs@1.26.6': {}
 
-  '@types/prop-types@15.7.15': {}
-
   '@types/raf@3.4.3':
     optional: true
-
-  '@types/react-dom@18.3.7(@types/react@18.3.31)':
-    dependencies:
-      '@types/react': 18.3.31
 
   '@types/react-dom@19.2.1(@types/react@19.1.17)':
     dependencies:
@@ -14708,11 +14664,6 @@ snapshots:
   '@types/react-syntax-highlighter@15.5.13':
     dependencies:
       '@types/react': 19.1.17
-
-  '@types/react@18.3.31':
-    dependencies:
-      '@types/prop-types': 15.7.15
-      csstype: 3.2.3
 
   '@types/react@19.1.17':
     dependencies:
@@ -17515,15 +17466,6 @@ snapshots:
 
   globrex@0.1.2: {}
 
-  google-drive-picker@1.1.29(patch_hash=92ab8f635a9354b2f28d3bc2ee517ac82159a2747342bd5da1606ef41ad10f4a):
-    dependencies:
-      '@types/prop-types': 15.7.15
-      '@types/react': 18.3.31
-      '@types/react-dom': 18.3.7(@types/react@18.3.31)
-      prop-types: 15.8.1
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
-
   gopd@1.2.0: {}
 
   graceful-fs@4.2.11: {}
@@ -18499,8 +18441,6 @@ snapshots:
       tslib: 2.8.1
       typed-emitter: 2.1.0
       webrtc-adapter: 9.0.6
-
-  load-script@2.0.0: {}
 
   loader-runner@4.3.2: {}
 
@@ -19883,12 +19823,6 @@ snapshots:
       date-fns-jalali: 4.1.0-0
       react: 19.1.0
 
-  react-dom@18.3.1(react@18.3.1):
-    dependencies:
-      loose-envify: 1.4.0
-      react: 18.3.1
-      scheduler: 0.23.2
-
   react-dom@19.1.0(react@19.1.0):
     dependencies:
       react: 19.1.0
@@ -20068,10 +20002,6 @@ snapshots:
       prop-types: 15.8.1
       react: 19.1.0
       react-dom: 19.1.0(react@19.1.0)
-
-  react@18.3.1:
-    dependencies:
-      loose-envify: 1.4.0
 
   react@19.1.0: {}
 
@@ -20546,10 +20476,6 @@ snapshots:
   saxes@6.0.0:
     dependencies:
       xmlchars: 2.2.0
-
-  scheduler@0.23.2:
-    dependencies:
-      loose-envify: 1.4.0
 
   scheduler@0.26.0: {}
 
