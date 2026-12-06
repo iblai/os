@@ -1752,7 +1752,7 @@ test.describe('Journey 50: Chat Privacy', () => {
 
       // EXPECTED: the attachment chip appears and shows a success state.
       // data-testid="attachment-chip" is set in
-      // components/chat-input-form/file-attachments-list.tsx:51.
+      // the SDK composer's attachment list.
       const attachmentChip = page.getByTestId('attachment-chip').first();
       await expect(attachmentChip).toBeVisible({ timeout: 30_000 });
 

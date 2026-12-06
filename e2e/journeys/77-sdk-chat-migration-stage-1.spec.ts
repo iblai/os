@@ -26,7 +26,7 @@ import { ChatPage } from '../page-objects/chat.page';
  * same technique journeys 68/70/73 already established. Frame shapes and
  * endpoints were confirmed by reading `@iblai/web-utils`'s `use-chat-v2.ts`
  * and `use-mentor-tools.ts`, and `@iblai/web-containers`'s
- * `upload-menu.tsx` / `file-attachments-list.tsx` / `web-search-button.tsx`
+ * the SDK composer's upload menu, attachment list and web-search button
  * directly (source, not the bundled `dist/`).
  *
  * Like journey 73, all tests share one mentor (created once, in the first
