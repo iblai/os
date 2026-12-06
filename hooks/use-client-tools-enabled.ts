@@ -23,8 +23,6 @@ interface ToolPublicSettings {
  * off entirely (`can_use_tools`) still has the flag, and journey 34's workflow
  * agent is one. Unknown counts as off: offering tools a turn will be refused
  * for is worse than a chart that arrives a moment late.
- *
- * A signed-out caller is not checked — they have no chat to send.
  */
 export function useClientToolsEnabled(): boolean {
   const { settings } = usePublicToolSettings();
