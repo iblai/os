@@ -40,12 +40,11 @@ export class ChatPage {
   readonly userAgreementDialog: Locator;
   readonly userAgreementAccept: Locator;
   /**
-   * The composer's "Canvas" tool chip (inside-buttons row). Artifacts are
+   * The composer's "Canvas" tool chip. Artifacts are
    * only produced for a session while this tool is active — without it the
    * agent's reply never becomes an artifact chip/canvas, so specs that
    * expect artifacts MUST call `enableCanvasTool()` before sending. The chip
-   * exposes its state as `aria-pressed` (see `renderToolButton` in
-   * components/chat-input-form/inside-buttons.tsx) — read THAT, never the
+   * exposes its state as `aria-pressed` — read THAT, never the
    * class list: the inactive pill carries `hover:bg-[#F5F8FF]`, which
    * contains the active `bg-[#F5F8FF]` token as a substring and made the
    * old class-based check report "already on" while the tool was off.
@@ -407,7 +406,7 @@ export class ChatPage {
     // `SlashSkillPicker` (SDK, web-containers) renders its listbox with this
     // fixed testid regardless of the generated `listboxId`.
     this.slashSkillPicker = page.getByTestId('slash-skill-picker');
-    // In-place invocation highlights (`components/chat-input-form.tsx`).
+    // In-place invocation highlights.
     // Selecting a picker option completes the `/<slug> ` token AT the typed
     // index; a backdrop layer behind the textarea paints a pill background
     // under each enabled `/skill` token (one element per token). Backspace
@@ -880,8 +879,8 @@ export class ChatPage {
   // catalog is deliberately never fetched from chat) — via the SDK's
   // `resolveEffectiveAgentSkills`, eagerly on mount, not lazily on the first
   // `/` keypress. The composer textarea's role flips from the implicit
-  // `textbox` to `combobox` whenever the resolved list is non-empty (see
-  // `components/chat-input-form.tsx`). Two consequences for e2e:
+  // `textbox` to `combobox` whenever the resolved list is non-empty.
+  // Two consequences for e2e:
   //   1. `mockEffectiveSkills` MUST be called before `navigateToMentorApp` /
   //      any navigation to the chat page — registering the routes after the
   //      page has already loaded misses the requests that populate the list.

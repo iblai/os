@@ -64,7 +64,8 @@ Three places must stay unblocked: `redirectToMentor(...)`, `setIsLoading(false)`
 in `mentor-page-content.tsx`.
 
 Deferring has traps that have already been hit: an empty permissions object
-means both "denied" and "not asked yet" (two consumers fail OPEN on it), and
+means both "denied" and "not asked yet" (anything that fails OPEN on it must
+say which it has), and
 `await` was silently providing ordering that fire-and-forget gives up.
 
 See `.claude/skills/startup-performance.md` before touching the load path.

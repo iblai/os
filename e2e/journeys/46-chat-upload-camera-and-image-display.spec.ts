@@ -199,7 +199,7 @@ test.describe('Journey 46: Chat Upload — Camera Option & Image Display', () =>
         await editMentorPage.close();
         await waitForPageReady(page);
 
-        // chat-input-form.tsx always renders this input (not guarded by showAttachment)
+        // The composer always renders this input (not guarded by showAttachment)
         // so it exists whenever the form is mounted.
         const cameraInput = page.locator(
           'input[type="file"][accept="image/*"][capture="environment"]',

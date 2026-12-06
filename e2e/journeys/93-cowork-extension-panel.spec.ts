@@ -134,7 +134,7 @@ const emit = (page: Page, payload: unknown) =>
 
 /**
  * Overwrites only the named fields on the agent's public-settings GET, against
- * the real response, so the Cowork gate (`hooks/use-cowork-availability.ts`)
+ * the real response, so the Cowork gate (`hooks/use-client-tools-enabled.ts`)
  * sees them and everything else about the agent stays real. Registered after
  * `mockShowReasoning`, so it is this handler Playwright runs for
  * `public-settings/`; `show_reasoning` still arrives on the admin
@@ -194,7 +194,7 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
     // reasoning; the mentor settings are patched rather than edited.
     await chatPage.mockShowReasoning(true);
     // The panel's Cowork is the agent's client tools now, so the gate in
-    // `hooks/use-cowork-availability.ts` reads both and the pill stays off
+    // `hooks/use-client-tools-enabled.ts` reads both and the pill stays off
     // without them — along with the tools, and the confirmation they raise.
     // Both, because a turn offering tools to an agent that cannot use them is
     // refused by the backend, so the gate asks for `can_use_tools` too.

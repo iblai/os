@@ -1079,10 +1079,7 @@
       "id": "anonymous-public-access",
       "name": "Anonymous / Public Access",
       "spec": "14-anonymous-public-access.spec.ts",
-      "sourceFiles": [
-        "app/platform/[tenantKey]/[mentorId]/page.tsx",
-        "components/chat-input-form/inside-buttons.tsx"
-      ],
+      "sourceFiles": ["app/platform/[tenantKey]/[mentorId]/page.tsx"],
       "checkpoints": [
         {
           "id": "anon-01",
@@ -3355,7 +3352,7 @@
       "id": "persistent-chat-input-label",
       "name": "Persistent Chat Input Label (WCAG 3.3.2)",
       "spec": "43-persistent-chat-input-label.spec.ts",
-      "sourceFiles": ["components/chat-input-form.tsx"],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "pcil-01",
@@ -3592,7 +3589,6 @@
       "sourceFiles": [
         "components/chat-input-form/upload-menu.tsx",
         "components/chat-input-form/camera-capture-dialog.tsx",
-        "components/chat-input-form.tsx",
         "components/chat/chat-messages/image-message.tsx",
         "components/chat/chat-messages/user-message-bubble.tsx",
         "features/image-previews/image-previews-slice.ts",
@@ -4012,9 +4008,9 @@
         },
         {
           "id": "cp-chat-08",
-          "description": "Memory button is hidden while incognito is on (data-state=on) and reappears when incognito is off (frontend gate: chat-input-form.tsx derives chatPrivacyActive from useChatPrivacy and passes isPrivate into InsideButtons, which drops Memory from the inline row and the overflow dropdown)",
+          "description": "Memory button is hidden while incognito is on (data-state=on) and reappears when incognito is off (frontend gate: the SDK composer derives privacy from useChatPrivacy and drops Memory from the '+' menu)",
           "status": "covered",
-          "note": "Frontend gate implemented in components/chat-input-form.tsx (useChatPrivacy -> isPrivate prop) + components/chat-input-form/inside-buttons.tsx; deterministic regression coverage in components/chat-input-form/__tests__/inside-buttons.test.tsx ('Memory button private-mode gating')"
+          "note": "Frontend gate lives in the SDK composer (@iblai/web-containers), which reads useChatPrivacy and drops Memory from the '+' menu; this e2e is the coverage for it from this repo's side."
         },
         {
           "id": "cp-chat-09",
@@ -4142,7 +4138,6 @@
       "name": "Chat Paste-to-Attachment",
       "spec": "54-chat-paste-to-attachment.spec.ts",
       "sourceFiles": [
-        "components/chat-input-form.tsx",
         "lib/clipboard.ts",
         "components/chat-input-form/file-attachments-list.tsx"
       ],
@@ -4803,7 +4798,7 @@
       "id": "shareable-link-rbac-bypass",
       "name": "Shareable Link RBAC Bypass",
       "spec": "64-shareable-link-rbac-bypass.spec.ts",
-      "sourceFiles": ["components/chat-input-form.tsx"],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "shl-01",
@@ -4958,7 +4953,6 @@
       "sourceFiles": [
         "hooks/use-mentor-segments.ts",
         "components/modals/edit-mentor-modal/tabs/skills-tab.tsx",
-        "components/chat-input-form.tsx",
         "components/auto-resize-text-area.tsx"
       ],
       "checkpoints": [
@@ -5106,7 +5100,7 @@
           "id": "slash-17",
           "description": "On a phone-width composer (360px) the Skills button collapses into the ••• menu like the other tool pills; its ••• entry expands the skills list in place (scrolling, inside the viewport), and picking a skill arms its /slug token",
           "status": "pending",
-          "note": "No route renders a Skills button that could collapse: the mentor route renders the SDK composer (SdkChat), where Skills sits inside the '+' menu at every width, and the workflow preview renders the OS composer (components/chat-input-form.tsx) in compactMode, which has no tool row (inside-buttons.tsx) and so no Skills. test.fixme until a route renders the OS composer's tool row; covered meanwhile by the inside-buttons Vitest case 'moves into the ••• menu when the row is too narrow, and expands its list there'"
+          "note": "No route renders a Skills button that could collapse: every route renders the SDK composer (SdkChat), where Skills sits inside the '+' menu at every width. The OS composer that had a collapsing tool row no longer exists in this repo, so there is nothing here to cover; the behaviour belongs to the SDK."
         }
       ]
     },
@@ -5493,8 +5487,7 @@
       "sourceFiles": [
         "hooks/use-voice-chat.ts",
         "hooks/use-timer.tsx",
-        "components/chat-input-form/voice-chat-button.tsx",
-        "components/chat-input-form.tsx"
+        "components/chat-input-form/voice-chat-button.tsx"
       ],
       "checkpoints": [
         {
@@ -6437,7 +6430,7 @@
         },
         {
           "id": "er-09",
-          "description": "A logged-out visitor on an anonymous (publicly chattable) mentor gets the embed chat and can send (mocked), but sees no \"+\" menu, Screen Sharing, Voice input (dictation) or Voice call controls (chat-input-form.tsx's visibleToLoggedInUsersOnly gate)",
+          "description": "A logged-out visitor on an anonymous (publicly chattable) mentor gets the embed chat and can send (mocked), but sees no \"+\" menu, Screen Sharing, Voice input (dictation) or Voice call controls (the composer's logged-in-only gate)",
           "status": "covered"
         },
         {
@@ -7043,8 +7036,7 @@
       "spec": "93-cowork-extension-panel.spec.ts",
       "sourceFiles": [
         "hooks/use-in-extension-panel.ts",
-        "hooks/use-cowork-availability.ts",
-        "components/chat-input-form/inside-buttons.tsx",
+        "hooks/use-client-tools-enabled.ts",
         "lib/cowork-approvals.ts",
         "components/chat/sdk-chat.tsx",
         "messages/en.json",
