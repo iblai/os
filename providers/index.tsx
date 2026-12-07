@@ -67,7 +67,7 @@ import {
   selectShowingSharedChat,
   isJSON,
 } from '@iblai/iblai-js/web-utils';
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 import { useIsPreviewMode } from '@/hooks/use-is-preview-mode';
 import { ANONYMOUS_USERNAME, MENTOR_VISIBILITY_VALUES } from '@/lib/constants';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
@@ -794,15 +794,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             // mirrors the write-side guard in saveUserObjectToLocalStorage.
             !isInIframe()
           }
-          fallback={
-            isPreviewMode ? null : (
-              <div className="flex h-dvh w-screen items-center justify-center">
-                <div className="space-y-3">
-                  <Spinner />
-                </div>
-              </div>
-            )
-          }
+          fallback={isPreviewMode ? null : <AppLoader />}
         >
           <LanguagePreferenceSync />
           <TenantLock />
@@ -831,15 +823,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             saveUserTokens={saveUserTokens}
             saveTenant={saveTenant}
             username={username}
-            fallback={
-              isPreviewMode || isTauriOffline ? null : (
-                <div className="flex h-dvh w-screen items-center justify-center">
-                  <div className="space-y-3">
-                    <Spinner />
-                  </div>
-                </div>
-              )
-            }
+            fallback={isPreviewMode || isTauriOffline ? null : <AppLoader />}
             redirectToAuthSpa={(
               redirectTo,
               platformKey,
@@ -933,13 +917,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                   })
                 }
                 fallback={
-                  isPreviewMode || isTauriOffline ? null : (
-                    <div className="flex h-dvh w-screen items-center justify-center">
-                      <div className="space-y-3">
-                        <Spinner />
-                      </div>
-                    </div>
-                  )
+                  isPreviewMode || isTauriOffline ? null : <AppLoader />
                 }
                 handleMentorNotFound={async () => {
                   // Don't show mentor not found when in Tauri offline mode

@@ -31,7 +31,6 @@ import { CodingModeButton } from '@/components/chat-input-form/coding-mode-butto
 import { useApprovalModeChoice } from '@/components/chat-input-form/use-approval-mode-choice';
 import { useServiceWorker } from '@/components/service-worker-provider';
 import { useAccessingPublicRoute } from '@/hooks/use-anonymous-mentor';
-import { useBrowseRun } from '@/hooks/use-browse-run';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import { useInExtensionPanel } from '@/hooks/use-in-extension-panel';
 import { useSkillRecordingContext } from '@/providers/skill-recording-provider';
@@ -237,7 +236,6 @@ export function SdkChat({
   const { handle402Error } = use402ErrorCheck();
   const { status: swStatus } = useServiceWorker();
   const inExtensionPanel = useInExtensionPanel();
-  const browse = useBrowseRun();
   const recording = useSkillRecordingContext();
 
   // Code mode (Tauri only): the pill, the skill sync it reports on, and the
@@ -305,9 +303,6 @@ export function SdkChat({
     eventBus,
     browse: {
       inExtensionPanel,
-      isRunning: browse.isRunning,
-      run: browse.run,
-      stop: browse.stop,
       // Only the panel can watch a page, so the row is offered only where
       // there is a worker behind it.
       recording:

@@ -2,6 +2,7 @@
 
 import React, { Suspense, useEffect } from 'react';
 import { SsoLogin as SsoLoginComponent } from '@iblai/iblai-js/web-containers/next';
+import { AppLoader } from '@/components/app-loader';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
 import { hideInitialLoader } from '@/lib/initial-loader';
 import { resolveSsoRedirectPath } from '@/lib/sso-redirect';
@@ -53,9 +54,14 @@ export default function SsoLoginComplete() {
     }
   }, []);
 
+  // The SDK component renders nothing while it stores the session and
+  // redirects, so the page would be blank: show the app loader meanwhile.
   return (
-    <Suspense fallback={null}>
-      <SsoLoginCompleteContent />
-    </Suspense>
+    <>
+      <AppLoader />
+      <Suspense fallback={null}>
+        <SsoLoginCompleteContent />
+      </Suspense>
+    </>
   );
 }

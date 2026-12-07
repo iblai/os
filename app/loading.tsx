@@ -1,13 +1,5 @@
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 
 export default function Loading() {
-  return (
-    <div
-      role="status"
-      aria-label="loading..."
-      className="flex h-dvh w-screen items-center justify-center"
-    >
-      <Spinner className="h-14 w-14" />
-    </div>
-  );
+  return <AppLoader />;
 }

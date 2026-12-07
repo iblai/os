@@ -1,9 +1,5 @@
-import { Loader } from '@/components/loader';
+import { AppLoader } from '@/components/app-loader';
 
 export default function CreateMentorLoading() {
-  return (
-    <div className="h-dvh w-screen">
-      <Loader />
-    </div>
-  );
+  return <AppLoader />;
 }

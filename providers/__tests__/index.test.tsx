@@ -422,8 +422,8 @@ vi.mock('@/hooks/use-in-chrome-extension', () => ({
   useInChromeExtension: () => mockInExtensionPanel,
 }));
 
-vi.mock('@/components/spinner', () => ({
-  Spinner: () => <div>Spinner</div>,
+vi.mock('@/components/app-loader', () => ({
+  AppLoader: () => <div role="status" aria-label="Loading your workspace…" />,
 }));
 
 vi.mock('@/components/sentry-init', () => ({
