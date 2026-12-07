@@ -3,8 +3,7 @@ name: Tauri Auto Version
 # On every src-tauri change merged to main, bump the independent macOS/Tauri app
 # version (its own `app-v<X>` line, separate from the web app's package.json),
 # record the download, and tag `app-v<X>` — which triggers Release macOS DMG to
-# build + ship the DMG. Mirrors release.yml (web app), using the same GIT_TOKEN
-# PAT to push to protected main.
+# build + ship the DMG. Mirrors release.yml (web app); both push as the release App.
 on:
   push:
     branches: [main]
@@ -30,11 +29,22 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       !startsWith(github.event.head_commit.message, 'chore(tauri):')
     runs-on: ubuntu-22.04
+    environment: release
     steps:
+      # Pushes as the release App (dm-publish): the only actor the default-branch ruleset lets push
+      # without a Duo-approved pull request. Its key is in the release environment, which only main can use.
+      - name: Token for pushing the release
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-          token: ${{ secrets.GIT_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -81,6 +91,7 @@ jobs:
             [ "$n" -ge 5 ] && { echo "push to main failed"; exit 1; }
             git fetch origin main && git rebase origin/main
           done
-          # Tag the pushed commit. The PAT-pushed tag triggers Release macOS DMG.
+          # Tag the pushed commit. A tag pushed with an App token (unlike GITHUB_TOKEN) triggers
+          # Release macOS DMG.
           git tag "$TAG"
           git push origin "refs/tags/$TAG"
