@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-04 | 1274 checkpoints (1170 covered, 61 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 120 journeys (118 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-05 | 1282 checkpoints (1178 covered, 61 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 121 journeys (119 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2791,3 +2791,20 @@ Issue iblai-platform#3000, live. Each test creates its own agent, selects the Ep
 - [ ] vmf-05 (regression, user-reported): In each reply above the file viewer opens by itself with the shared file, never the text editor (the bug showed the file as a text document until the person closed and reopened the canvas), the reply has exactly one card (`canvas-message-preview`), all with the Canvas tool switched off before the message is sent _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
 - [ ] vmf-06: A Python file (`e2e-script.py`, given content) opens by itself in the code view (`binary-canvas-code`), not the editor, showing the comment line with its `#`, the indented line and the `__main__` line, with line numbers and no preview problem; the reply's card says "Python file"; Export downloads `e2e-script.py` with the script as written _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
 - [ ] vmf-07: The html file of vmf-04 shows Preview and Code tabs: Preview is selected first and the page runs; Code shows the page's source with a Copy button; Preview again shows the same running page, its text still on after the click _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
+
+## Journey 112: Welcome Greeting Fit (8 checkpoints) — `journeys/112-welcome-greeting-fit.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`
+
+Issue iblai-platform#2884. SDK `WelcomeMessage` (test ids `welcome-message-box`, `welcome-message-toggle`) shows the whole greeting when the welcome screen fits, else cuts it to as many lines as fit (min 3, never hiding exactly one; `data-lines` while cut) plus Show More. The greeting is mocked via the agent settings GET (`greeting_method: proactive_response`) on the default agent.
+
+- [x] wgf-01: a long greeting shows whole with no Show More button and no data-lines when the welcome screen fits (1440x900); composer in viewport
+- [x] wgf-02: on a short screen (1440x560) the greeting is cut to at least 3 lines (data-lines) with a blue Show More button (aria-expanded=false, aria-controls = the box id); composer and button stay on screen
+- [x] wgf-03: the cut never hides exactly one line across screen heights 860 down to 540
+- [x] wgf-04: resizing the window re-fits the greeting: 1440x900 to 1440x560 shows the button, back to 900 removes it
+- [x] wgf-05: Show More opens the greeting taller (at most 40vh), scrolling inside its own box without moving the page, text centred (computed text-align center); Show Less returns to the same cut scrolled to the top
+- [x] wgf-06: after opening the greeting and starting a new chat, the greeting is cut again (Show More, aria-expanded=false)
+- [x] wgf-07: a short greeting shows in full with no Show More button on a short screen
+- [x] wgf-08: the agent name (welcome-heading) stays on screen at a short desktop height, cut or open
+
+---
