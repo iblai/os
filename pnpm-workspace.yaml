@@ -8,7 +8,13 @@ onlyBuiltDependencies:
   - unrs-resolver
 overrides:
   flatted: '3.4.2'
-  glob: '>=14.0.2'
+  # GHSA-c6wh-w8c3-cv3g (absolute `ignore` bypassed when the cwd contains
+  # braces) and GHSA-qxr8-q827-836c (`ignore` patterns skip braceExpandMax),
+  # both <=14.0.5.
+  glob: '>=14.0.6 <15'
+  # GHSA-6jpm-p5cq-9q44 (input sourcemap sourcesContent leaks the original
+  # source), <5.51.3. Build-time only, but the leak ships in the sourcemap.
+  terser: '>=5.51.3 <6'
   # GHSA-cf2h-pxjq-68xw (quadratic compile time for long wildcards), <=11.0.6.
   minimatch: '>=11.0.7'
   # ...except for eslint's own two consumers. minimatch dropped its default
