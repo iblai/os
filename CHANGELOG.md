@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.4.5](https://github.com/iblai/os/compare/v1.4.4...v1.4.5) (2026-12-07)
+
+### Bug Fixes
+
+* guard the Drive scope against the bundle that actually loads ([bcfdaa6](https://github.com/iblai/os/commit/bcfdaa6e24f05bd970c102a9dd499d24a6adbc58))
+
+### Chores
+
+* move to @iblai/iblai-js 4.0.2 ([e166d05](https://github.com/iblai/os/commit/e166d0590b2dca3a76756e14914db342b3766d60))
+
+### Tests
+
+* close the holes in the Drive scope guard ([025dd8f](https://github.com/iblai/os/commit/025dd8f84c6ef8d43ee68404dc51638bc8686802))
+* name the Drive guard for what it checks ([f231dcf](https://github.com/iblai/os/commit/f231dcf1c20c763830b1e040f40cb6eb1ed1711d))
+* point the Drive guard at the package that holds the loader ([fe424c2](https://github.com/iblai/os/commit/fe424c2f83fe6b87c6e77558367946fff5f2f0b3))
+
 ## [1.4.4](https://github.com/iblai/os/compare/v1.4.3...v1.4.4) (2026-12-06)
 
 ### Chores
