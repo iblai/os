@@ -10,22 +10,36 @@ import type { TenantKeyMentorIdParams } from '@/lib/types';
 /** Only the public-settings fields the gate reads; the query result is untyped. */
 interface ToolPublicSettings {
   enable_client_tools?: boolean;
+  mentor_slug?: string;
 }
+
+/**
+ * A workflow's own agent. It refuses every turn that carries client tools —
+ * `{"error": "Client tools are not supported for this agent's configuration."}`
+ * — whatever its settings say: setting `can_use_tools` on one does not help,
+ * and an ordinary agent without that flag is fine (iblai/os#739 review). Until
+ * the platform accepts them, or ignores them instead of refusing the turn, we
+ * do not offer any. Keyed on the slug the platform gives these agents, which
+ * is the only thing that distinguishes them in the public settings.
+ */
+const WORKFLOW_AGENT_SLUG = /^workflow-/;
 
 /**
  * Whether a turn may carry client tools.
  *
- * Enable Cowork alone decides. This used to require `can_use_tools` as well,
- * since the platform refuses a turn offering tools to an agent that may not
- * use them — but that flag has no switch of its own and is only set as a side
- * effect of saving the agent, so every agent configured before that save was
- * locked out of Cowork while its settings screen read on. A turn the platform
- * refuses is a better failure than a pill that contradicts the switch above
- * it. Unknown counts as off.
+ * Enable Cowork decides, for every agent the platform will accept them for.
+ * This used to require `can_use_tools` too, but that flag has no switch of its
+ * own — it is only set as a side effect of saving the agent — so every agent
+ * configured before such a save was locked out of Cowork while its settings
+ * screen read on, with nothing its admin could do about it.
+ *
+ * Unknown counts as off, and so does an agent we know refuses them: nobody
+ * should be able to send a message only to get the refusal back.
  */
 export function useClientToolsEnabled(): boolean {
   const { settings } = usePublicToolSettings();
-  return settings?.enable_client_tools === true;
+  if (settings?.enable_client_tools !== true) return false;
+  return !WORKFLOW_AGENT_SLUG.test(settings.mentor_slug ?? '');
 }
 
 /** The agent's public settings, asked for with the mentor page's own arguments. */

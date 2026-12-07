@@ -40,6 +40,18 @@ describe('useClientToolsEnabled', () => {
     expect(enabled()).toBe(true);
   });
 
+  // A workflow's own agent refuses every turn that carries client tools,
+  // whatever its settings say — so it is never offered any.
+  it('refuses a workflow’s own agent, which the platform will not accept', () => {
+    settings({ enable_client_tools: true, mentor_slug: 'workflow-1234' });
+    expect(enabled()).toBe(false);
+  });
+
+  it('allows an ordinary agent whose slug merely mentions workflows', () => {
+    settings({ enable_client_tools: true, mentor_slug: 'my-workflow-helper' });
+    expect(enabled()).toBe(true);
+  });
+
   it('refuses when the agent has the flag off', () => {
     settings({ can_use_tools: true, enable_client_tools: false });
     expect(enabled()).toBe(false);
