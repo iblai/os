@@ -28,18 +28,16 @@ describe('useClientToolsEnabled', () => {
   });
 
   it('allows a turn to carry tools when the agent flag is on', () => {
-    settings({ can_use_tools: true, enable_client_tools: true });
+    settings({ enable_client_tools: true });
     expect(enabled()).toBe(true);
   });
 
-  // This used to assert the opposite, on the grounds that `can_use_tools` gates
-  // Cowork rather than client tools. The backend disagrees: journey 34's
-  // workflow agent has the flag on and tools off, and a turn offering client
-  // tools comes back "Client tools are not supported for this agent's
-  // configuration" — the person gets that instead of a reply.
-  it('refuses when the agent cannot use tools at all', () => {
+  // `can_use_tools` has no switch of its own: it is set as a side effect of
+  // saving the agent, so requiring it locked every agent configured before
+  // that save out of Cowork while its settings screen read on.
+  it('ignores can_use_tools, which has no switch behind it', () => {
     settings({ can_use_tools: false, enable_client_tools: true });
-    expect(enabled()).toBe(false);
+    expect(enabled()).toBe(true);
   });
 
   it('refuses when the agent has the flag off', () => {

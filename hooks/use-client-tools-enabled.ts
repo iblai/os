@@ -10,25 +10,22 @@ import type { TenantKeyMentorIdParams } from '@/lib/types';
 /** Only the public-settings fields the gate reads; the query result is untyped. */
 interface ToolPublicSettings {
   enable_client_tools?: boolean;
-  can_use_tools?: boolean;
 }
 
 /**
  * Whether a turn may carry client tools.
  *
- * Both settings, because the backend refuses a turn that offers tools to an
- * agent whose configuration cannot run them — "Client tools are not supported
- * for this agent's configuration" — and the person is shown that instead of a
- * reply. `enable_client_tools` alone is not enough: an agent with tools turned
- * off entirely (`can_use_tools`) still has the flag, and journey 34's workflow
- * agent is one. Unknown counts as off: offering tools a turn will be refused
- * for is worse than a chart that arrives a moment late.
+ * Enable Cowork alone decides. This used to require `can_use_tools` as well,
+ * since the platform refuses a turn offering tools to an agent that may not
+ * use them — but that flag has no switch of its own and is only set as a side
+ * effect of saving the agent, so every agent configured before that save was
+ * locked out of Cowork while its settings screen read on. A turn the platform
+ * refuses is a better failure than a pill that contradicts the switch above
+ * it. Unknown counts as off.
  */
 export function useClientToolsEnabled(): boolean {
   const { settings } = usePublicToolSettings();
-  return (
-    settings?.can_use_tools === true && settings?.enable_client_tools === true
-  );
+  return settings?.enable_client_tools === true;
 }
 
 /** The agent's public settings, asked for with the mentor page's own arguments. */
