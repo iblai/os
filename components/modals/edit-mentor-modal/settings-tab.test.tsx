@@ -344,9 +344,10 @@ describe('SettingsTab', () => {
       expect(labels.fields.promptCaching.label).toBe(
         'enablePromptCachingLabel',
       );
+      // The field keeps its `clientTools` name; only the copy became Cowork.
       expect(labels.fields.clientTools).toEqual({
-        label: 'enableClientToolsLabel',
-        tooltip: 'enableClientToolsTooltip',
+        label: 'enableCoworkLabel',
+        tooltip: 'enableCoworkTooltip',
       });
       expect(labels.fields.chatHistoryMessages).toEqual({
         label: 'chatHistoryMessagesLabel',

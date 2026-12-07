@@ -412,7 +412,7 @@ test.describe('Journey 79: Composer Redesign', () => {
 
     // -- too large (rejected client-side, no network call at all) --
     // The model file-upload capability hook's own fallback default is 20MB
-    // (`use-model-file-upload-capabilities.ts`) when a model has no explicit
+    // when a model has no explicit
     // limit — 25MB safely exceeds that default without allocating/uploading
     // an unnecessarily huge in-memory buffer for the test.
     const hugeFile = Buffer.alloc(25 * 1024 * 1024, 1);

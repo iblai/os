@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import { Provider } from 'react-redux';
 import { testAccessibility, createTestStore } from './a11y-test-utils';
 
-import { VoiceChatButton } from '@/components/chat-input-form/voice-chat-button';
+import { CopyButtonIcon } from '@/components/copy-button-icon';
 
 // Mock Next.js navigation to prevent null searchParams
 vi.mock('next/navigation', () => ({
@@ -16,8 +16,8 @@ vi.mock('next/navigation', () => ({
 }));
 
 testAccessibility(
-  '[VoiceChatButton]: has no accessibility violations',
+  '[CopyButtonIcon]: has no accessibility violations',
   <Provider store={createTestStore()}>
-    <VoiceChatButton handleMicrophoneBtnClick={() => {}} processing recording />
+    <CopyButtonIcon text="hello" />
   </Provider>,
 );

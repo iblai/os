@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-02 | 1250 checkpoints (1171 covered, 36 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 120 journeys (118 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-07 | 1277 checkpoints (1173 covered, 61 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 121 journeys (119 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -174,7 +174,7 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 
 ## Journey 8: Chat File Upload (9 checkpoints) — `journeys/08-chat-file-upload.spec.ts`
 
-**Source files:** `components/chat-input-form/upload-menu.tsx`, `components/chat-input-form/file-attachments-list.tsx`, `hooks/use-chat-file-upload.ts`, `hooks/use-show-attachment.ts`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 - [x] Image, PDF, and text files can be uploaded via the upload button
 - [x] File input `accept` attribute correctly includes supported and excludes unsupported types
@@ -190,7 +190,7 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 
 ## Journey 9: Voice Chat (7 checkpoints) — `journeys/09-voice-chat.spec.ts`
 
-**Source files:** `components/chat-input-form/voice-call-button.tsx`, `hooks/use-voice-chat.ts`, `hooks/use-show-voice-call.ts`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 - [x] Voice call dialog opens with heading, mute button, and end-call button (Chromium)
 - [x] Voice call dialog opens correctly on Firefox and WebKit
@@ -202,11 +202,11 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 
 ---
 
-## Journey 10: Canvas — AI Document Editor (16 checkpoints; 2 not-reproducible) — `journeys/10-canvas-ai-document-editor.spec.ts`
+## Journey 10: Canvas — AI Document Editor (30 checkpoints; 4 not-reproducible; 14 pending) — `journeys/10-canvas-ai-document-editor.spec.ts`
 
-**Source files:** `lib/canvas-markdown-engine.ts` (the canvas itself — `CanvasView`, `CanvasComponent`, the rich-text editor, controls, export handlers, the binary viewer and `binary-artifact-utils` — lives in the SDK at `packages/web-containers/src/components/canvas/` and is imported from `@iblai/iblai-js/web-containers`; this app hands it the chat's markdown engine), `components/chat/chat-messages/canvas-message-preview.tsx`, `components/chat/chat-messages/message-preview.tsx`, `components/chat/chat-messages/types.ts`, `components/chat/sdk-chat.tsx`
+**Source files:** `lib/canvas-markdown-engine.ts` (the canvas itself — `CanvasView`, `CanvasComponent`, the rich-text editor, controls, export handlers, the binary viewer and `binary-artifact-utils` — lives in the SDK at `packages/web-containers/src/components/canvas/` and is imported from `@iblai/iblai-js/web-containers`; this app hands it the chat's markdown engine), `components/chat/chat-messages/canvas-message-preview.tsx`, `components/chat/chat-messages/message-preview.tsx`, `components/chat/chat-messages/types.ts`, `components/chat/sdk-chat.tsx`, `hooks/use-shared-chat-messages.ts` (passes a shared chat's file links through to the chat), `app/api/html-preview/route.ts` (the page the file viewer frames to run an html file, answered with a policy of its own), `lib/html-preview-frame.ts` (tells the SDK where that page is)
 
-Binary artifacts (pdf, xlsx, zip, …) are a read-only variant of the canvas artifact: the backend marks them with `is_binary`/`mime_type` and serves the bytes base64-encoded in `binary_content` from the artifact DETAIL endpoint only. The chat message chip always shows "Open Canvas" (disabled with a tooltip while the binary is still generating) — there is no separate "Download" chip variant; the binary canvas (the SDK's `binary-canvas-component.tsx`) is view + a single header Export — no editing, formatting toolbar, AI controls, version menu, or rename — previews pdf/images/svg inline, shows friendly no-preview / malformed-file messages for everything else, and is never pinned to outgoing chat messages the way the text/code canvas is. **Journey 71** (`71-vm-sandbox-txt-file-canvas.spec.ts`) exercises the VM-sandbox file-sharing pipeline end-to-end against a live LLM — deliberately with a **.txt** file (reliable to produce in the VM with plain shell tooling), which is a TEXT artifact: it verifies the chip + text-canvas path and that text/binary routing picks the text path. The binary-specific surfaces (binary chip gating, pdf/image preview, non-previewable fallback, malformed-file preview-error, stream-end binary auto-open/takeover, no-pin behavior) stay unit-only (the SDK's `binary-artifact-utils.test.ts`, `binary-canvas-component.test.tsx` and `canvas-view.test.tsx`; this app's `canvas-message-preview.test.tsx` and `message-preview.test.tsx`) since no journey makes a live agent produce a real binary artifact.
+Binary artifacts (pdf, xlsx, zip, …) are a read-only variant of the canvas artifact: the backend marks them with `is_binary`/`mime_type` and serves the file through a `binary_url` link (a presigned storage link or a signed `/media/` link that needs no sign-in); the inline base64 `binary_content` is a deprecated fallback. A shared-session payload carries the link too, since a viewer who is not the owner cannot read the artifact detail endpoint. The chat message chip always shows "Open Canvas" (disabled with a tooltip while the binary is still generating) — there is no separate "Download" chip variant; the binary canvas (the SDK's `binary-canvas-component.tsx`) is view + a single header Export — no editing, formatting toolbar, AI controls, version menu, or rename — previews pdf, images (svg included, shown from a `data:` address), video, audio, Word (.docx) and Excel (.xlsx) inline — a pdf whose bytes the viewer can read is drawn in the app with pdf.js (`binary-canvas-pdf-pages`, its web links opening in a new tab, no script in the file run) and framed (`binary-canvas-pdf`) only where the bytes cannot be read or pdf.js cannot start — runs an html file (a text artifact titled by its file name, such as `calculator.html`) as a page inside the app's own preview page (`/api/html-preview`), with WebRTC switched off in it and in any frame it makes, its keyboard taken back when it takes it while the person is not using it, and stopped but shown again with its scripts off (one line and Run Again above it) when it floods the app with messages or takes the keyboard twice — except in the desktop or mobile app, in a chat framed inside them (the Assistant column), in a chat embedded in another site, or offline, where it shows the no-preview message with Export, and with a Retry panel (`data-testid="binary-canvas-page-error"`) and Export when the preview page has not taken the file within 20 s — shows friendly no-preview / malformed-file messages for everything else, and is never pinned to outgoing chat messages the way the text/code canvas is. **Journey 71** (`71-vm-sandbox-txt-file-canvas.spec.ts`) exercises the VM-sandbox file-sharing pipeline end-to-end against a live LLM — deliberately with a **.txt** file (reliable to produce in the VM with plain shell tooling), which is a TEXT artifact: it verifies the chip + text-canvas path and that text/binary routing picks the text path. The binary-specific surfaces (binary chip gating, pdf/image/video/audio/Word/Excel preview, non-previewable fallback, the html page's no-preview and Retry panels, malformed-file preview-error, stream-end binary auto-open/takeover, no-pin behavior) stay unit-only apart from the pending checkpoints below (the SDK's `binary-artifact-utils.test.ts`, `binary-canvas-component.test.tsx`, `html-preview.test.tsx`, `html-preview-messages.test.ts`, `html-preview-page-prelude.test.ts`, `pdf-preview.test.tsx`, `docx-preview.test.tsx`, `xlsx-preview.test.tsx` and `canvas-view.test.tsx`; this app's `canvas-message-preview.test.tsx` and `message-preview.test.tsx`); Journey 111 (vmf-01..vmf-07) reaches the pdf, Word, Excel, html and Python-file views live, with files a real agent shares from its Ephemeral Virtual Machine. The pending checkpoints drive the viewer without an agent (window events plus a stubbed bucket for a file with a link, for a file followed by a document in one reply and for a pdf the bucket lets the app read, a mocked shared session for an earlier version, and window events alone for html files, text files, a markdown document and a file's versions, whose text comes with the end event) and need the SDK release that carries iblai/iblai-platform#3000.
 
 - [x] Canvas mode can be enabled and disabled via the toggle button
 - [x] AI can generate a business report document in the canvas
@@ -220,10 +220,24 @@ Binary artifacts (pdf, xlsx, zip, …) are a read-only variant of the canvas art
 - [x] Canvas panel can be closed; artifact card remains in chat and reopens canvas
 - [x] Follow-up chat message referencing canvas modifies the document content
 - [x] Opening the canvas for an agent artifact never sends a session update without `tools` — the canvas panel used to re-send `{ enable_artifacts: true }` alone, wiping the session's active tools (mcp, grading, …); canvas opened via the `artifact-stream-start` window event, no live LLM turn
-- [ ] _(not-reproducible)_ Chat message chip always offers "Open Canvas" for binaries (never "Download"), disabled with a 'hang tight' tooltip while generating — unit-covered in `canvas-message-preview.test.tsx` / `message-preview.test.tsx`; Journey 71 shares a .txt (text) file, so no journey produces a real binary artifact
-- [ ] _(not-reproducible)_ Read-only binary canvas renders the pdf preview with no editing affordances, and never the malformed-file preview-error state for a well-formed file — unit-covered in `binary-canvas-component.test.tsx` / `canvas-view.test.tsx` / `binary-artifact-utils.test.ts`; same live-binary dependency
-- [ ] _(not-reproducible)_ Binary-artifact stream/open orchestration in `components/chat/index.tsx`: no mid-stream auto-open, every binary type (displayable or not) auto-opens at stream end when no canvas is open — taking over a text canvas that opened mid-stream for the same artifact (binary content wins, extension re-resolved from the filename-style title) — and never pinned to outgoing messages; unit-only via `getBinaryStreamBehavior` / `resolveEffectiveFileExtension` in `binary-artifact-utils.test.ts`. Journey 71 exercises the TEXT stream path (chip + text-canvas auto-open) live
-- [ ] _(not-reproducible)_ Binary canvas preview paths beyond pdf: image/svg inline preview, the non-previewable-type fallback message, the malformed-file preview-error state, and loading/error/retry — unit-covered in `binary-canvas-component.test.tsx` / `canvas-view.test.tsx` / `binary-artifact-utils.test.ts`
+- [ ] _(not-reproducible)_ Chat message chip always offers "Open Canvas" for binaries (never "Download"), disabled with a 'hang tight' tooltip while generating — unit-covered in `canvas-message-preview.test.tsx` / `message-preview.test.tsx`; Journey 111 reaches the chip live with real files from the agent's Ephemeral Virtual Machine, but the disabled state lasts only while the file is written, so no journey can assert it deterministically
+- [ ] _(not-reproducible)_ Read-only binary canvas renders the pdf preview with no editing affordances — the pdf drawn in the app with pdf.js whenever its bytes can be read (`binary-canvas-pdf-pages`, a group named "Page N of M" per page; the pending pdf-link checkpoint below drives it), framed from its link or a `blob:` of its bytes (`binary-canvas-pdf`) only where they cannot be read or the pdf reader cannot start — and never the malformed-file preview-error state for a well-formed file — unit-covered in `binary-canvas-component.test.tsx` / `pdf-preview.test.tsx` / `canvas-view.test.tsx` / `binary-artifact-utils.test.ts`; Journey 111 reaches the pdf preview live (drawn or framed) and asserts no preview error or no-preview message and no text editor; the missing formatting toolbar, AI controls and rename stay unit-only (the versions menu, shown only for a file with two or more versions, is cvs-24 / cvs-25)
+- [ ] _(not-reproducible)_ Binary-artifact stream/open orchestration in the SDK chat container (`packages/web-containers/src/components/chat/index.tsx`): a file that arrives with a link opens at stream start (the pending link checkpoint below), one without a link never auto-opens mid-stream, every new binary type (displayable or not) opens at stream end, taking the canvas from whatever is open — a text canvas that opened mid-stream for the same artifact (binary content wins, extension re-resolved from the filename-style title) or another artifact's canvas — while an update to a file that is not open leaves the open canvas alone, a document the same reply writes afterwards does not take the viewer from the file (the pending file-then-document checkpoint below), and a file is never pinned to outgoing messages; unit-only in the SDK: the chat container's own tests (`packages/web-containers/src/components/chat/__tests__/index.test.tsx`, "file viewer for binary artifacts"), plus the open/skip rule it calls (`getBinaryStreamBehavior` / `resolveEffectiveFileExtension` in `binary-artifact-utils.test.ts`). Journey 71 exercises the TEXT stream path (chip + text-canvas auto-open) live, and Journey 111 the plain binary path live (a file from the agent's Ephemeral Virtual Machine opens in the file viewer by itself, never in the text editor, with one card for the reply: vmf-05)
+- [ ] _(not-reproducible)_ Binary canvas preview paths beyond pdf: image/svg inline preview (an svg shown from a `data:` address), video and audio players (straight from a storage link, from the file's bytes for a link on the DM), Word (.docx) and Excel (.xlsx) drawn from the file's bytes, the non-previewable-type fallback message (zip, pptx, doc, …, and a Word or Excel file whose bytes cannot be read from storage — Export stays enabled), a pdf framed instead of drawn where its bytes cannot be read (a bucket without CORS, any storage link in the desktop app) or the pdf reader cannot start, and in a drawn pdf a link to another page scrolling to it, other kinds of link (Launch, JavaScript, named actions, `tel:`, …) and the file's own scripts doing nothing, and a web link going to the system browser in the desktop app, the file's code with Copy in its place for an html file whose page is not run here (the desktop or mobile app, a chat framed inside them (the Assistant column), a chat embedded in another site, offline, or no preview page set up) and for an svg that cannot be drawn, the Retry panel under the Preview tab (`data-testid="binary-canvas-page-error"`, with Export) for an html file the preview page has not taken within 20 s, the malformed-file preview-error state (with its own sentence for a Word or Excel file too large to draw, and for a pdf that cannot be drawn, damaged or locked with a password), the stopped line without a page under it where the host's preview page is older and cannot show a page with its scripts off, and loading/error/retry — unit-covered in `binary-canvas-component.test.tsx` / `html-preview.test.tsx` / `html-preview-messages.test.ts` / `html-preview-page-prelude.test.ts` / `pdf-preview.test.tsx` / `code-view.test.tsx` / `docx-preview.test.tsx` / `xlsx-preview.test.tsx` / `office-file-limits.test.ts` / `canvas-view.test.tsx` / `binary-artifact-utils.test.ts`; Journey 111 reaches only well-formed Word, Excel and html files live; a preview page with the wrong policy is cvs-26, WebRTC in a page cvs-27, the cover and a page that takes the keyboard cvs-28, a page that floods the app cvs-29, a drawn pdf with a web link cvs-30
+- [ ] _(pending)_ A file shared with a link opens the file viewer straight away; the stubbed bucket lets no other site read the file (its read answer names another site in `Access-Control-Allow-Origin`), so the viewer cannot read the bytes and frames the pdf (`binary-canvas-pdf`) from that link, with no drawn pages (the drawn pdf is cvs-30), no request to the artifact detail endpoint and no Authorization header on any file request — needs the SDK release that carries iblai/iblai-platform#3000
+- [ ] _(pending)_ Opening an earlier version of a shared file shows the not-available message and no pdf, neither framed nor drawn — needs the SDK release that carries iblai/iblai-platform#3000
+- [ ] _(pending)_ A reply that shares a file and then writes a document in the canvas keeps the file in the file viewer; the reply's single card going to the file whichever arrived first, and a document opening again once the reply ends or the file is closed, are unit-covered in the SDK (`message-preview.test.tsx`, `chat/__tests__/index.test.tsx`) — needs the SDK release that carries iblai/iblai-platform#3000
+- [ ] _(pending)_ An html file an agent shares runs as a page in the file viewer (`artifact-stream-start` and `artifact-stream-end` window events for a text artifact titled `calculator.html`, the end event carrying the page's text): the app's preview page (`GET /api/html-preview`) answers with a policy of its own that lets the file's scripts run and has `default-src 'none'`, `connect-src 'none'` (no fetch, XHR or WebSocket), `frame-src 'none'` and `frame-ancestors 'self'`, with no nonce or `strict-dynamic`, no Report-Only policy, and `Cache-Control: no-store` (repeated in `next.config.ts`, whose app-wide cache rule would otherwise win); the viewer's frame (`data-testid="binary-canvas-html"`) loads that page at its own address (`?preview=` and 16 hex characters) and never `srcdoc`; and the file's own page, one frame further in, runs its inline script and its button's inline handler, has no origin, gets a working storage of its own and cannot fetch the app's `/api/health`; no request goes to the artifact detail endpoint, and Export is enabled — needs the SDK release that carries iblai/iblai-platform#3000
+- [ ] _(pending)_ A text file opens in the file view, not the editor (`artifact-stream-start` and `artifact-stream-end` window events for `dynamic_line_chart.py`, a py artifact with `isBinary` false): the file view shows its name as the title, the code view holds the text exactly, no rich-text editor or contenteditable is on screen, and Export downloads `dynamic_line_chart.py` with the exact text (cvs-21) — needs the SDK release that carries iblai/iblai-platform#3000
+- [ ] _(pending)_ A file named `Dockerfile` that arrives with the extension `txt` opens in the file view under its own name, with the exact text, no editor, and Export downloads a file named `Dockerfile` (cvs-22) — needs that SDK release
+- [ ] _(pending)_ A markdown document (`Meeting Notes`, `md`) still opens in the rich-text editor and not in the file view (cvs-23) — needs that SDK release
+- [ ] _(pending)_ Versions of a file: with the versions list answered with three versions, the versions menu button beside the file's name is named "Version 3 of 3"; Previous Version in the versions menu shows version 2's text and the bar "You are viewing a previous version"; Back to latest version returns to version 3's text and the bar goes (cvs-24) — needs that SDK release
+- [ ] _(pending)_ Restoring an earlier version of a file: Previous Version, then Restore this version posts version 2's id to the set-current endpoint once; the bar goes, the menu reads "Version 2 of 3" and the code view keeps version 2's text (cvs-25) — needs that SDK release
+- [ ] _(pending)_ An html file whose preview page answers with a policy that is not the page's own (stubbed `sandbox allow-scripts allow-same-origin`, as a host whose headers replaced it would serve) is never run: no viewer frame and no Preview / Code tabs, the file's code shown exactly, Export enabled (cvs-26) — needs that SDK release
+- [ ] _(pending)_ An html page cannot use WebRTC, neither itself nor in a frame it makes (`e2e-webrtc.html`): the page's own `new RTCPeerConnection` fails and it writes "WebRTC off"; a `srcdoc` frame it makes reports "WebRTC off" or, as frames inside a previewed page show without their scripts, nothing ("no script"), never "WebRTC on"; the network side and the other ways of making a frame are measured in the SDK's browser harness and unit-covered in `html-preview-page-prelude.test.ts` (cvs-27) — needs that SDK release
+- [ ] _(pending)_ A running html page keeps the keyboard only when the person put it there, with nothing shown over the page (the keyboard arriving while the person types or presses in the app, or as the page appears, is given back): clicking an honest page's field lets typing reach it, and clicking the composer gives the composer the typing without stopping the page; a page that keeps taking the keyboard is stopped as soon as the person clicks the composer — the line (`binary-canvas-html-stopped`) says "This page tried to take over your keyboard, so it was stopped. It now only shows how it looks.", the composer has the keyboard back and takes every character, the page shows again with its scripts off (`data-scripts="off"`), and Run Again (`binary-canvas-html-run-again`) runs it again; the stop part runs in Chromium-based browsers only, where it was measured (cvs-28) — needs that SDK release
+- [ ] _(pending)_ An html page that floods the app with messages (3000 to the app's window on every timer round) is stopped but kept on screen: the line says "This page was slowing down the app, so it was stopped. It now only shows how it looks." with Run Again, the frame shows again with its scripts off (`data-scripts="off"`, the page's static text and not the text its script writes), the Preview tab stays selected with no code view, and the composer still takes typing; a loop that never lets the page's thread go still freezes the tab in browsers that run the page on the app's thread (known limit) (cvs-29) — needs that SDK release
+- [ ] _(pending)_ A pdf whose bytes the viewer can read is drawn in the app and its web link opens in a new tab (stubbed bucket that sends `Access-Control-Allow-Origin`, a hand-made one-page pdf with a URI link): the drawn pages (`binary-canvas-pdf-pages`) show a page named "Page 1 of 1" and no pdf frame; the link has `target="_blank"` and `rel="noopener noreferrer"`, and clicking it opens a new tab at its address with no opener while the app's tab keeps its address (cvs-30) — needs that SDK release
 
 ---
 
@@ -257,7 +271,7 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 
 ## Journey 13: Shareable Links & Embed Integration (22 checkpoints; 1 deprecated) — `journeys/13-shareable-links-and-embed-integration.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/tabs/embed-tab.tsx`, `components/modals/edit-mentor-modal/hooks/useEmbedTab.ts`, `components/modals/edit-mentor-modal/utils.ts`, `components/logo.tsx`, `hooks/use-mentors/use-mentor-settings.ts`, `hooks/use-embed-mode.ts`, `components/chat-input-form/voice-call-button.tsx`, `components/chat-input-form/voice-chat-button.tsx`, `components/chat-input-form/screen-sharing-button.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
+**Source files:** `components/modals/edit-mentor-modal/tabs/embed-tab.tsx`, `components/modals/edit-mentor-modal/hooks/useEmbedTab.ts`, `components/modals/edit-mentor-modal/utils.ts`, `components/logo.tsx`, `hooks/use-mentors/use-mentor-settings.ts`, `hooks/use-embed-mode.ts`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/chat/sdk-chat.tsx`
 
 - [x] ~~Non-anonymous embed with voice call, voice record, and attachment buttons renders correctly~~ _(deprecated in #2476 — the Embed tab's Show Attachment / Show Voice Record / Show Voice Call toggles were removed entirely; each is now set per surface elsewhere: File Attachments in Settings -> Capabilities (File Uploads group), voice calls and dictation on the Voice tab)_
 - [x] Authenticated flow in embed: user can send a message and receive an AI response _(runs against a real `EMBED_URL` when configured, otherwise against the local second-origin embed harness — issue #2586 — with the chat WebSocket mocked)_
@@ -286,7 +300,7 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 
 ## Journey 14: Anonymous / Public Access (7 checkpoints; 1 deprecated) — `journeys/14-anonymous-public-access.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `components/login-required-banner.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/app-sidebar-footer.tsx`, `components/chat-input-form/inside-buttons.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `components/login-required-banner.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/app-sidebar-footer.tsx`
 
 - [x] Anonymous user sees "Log in" button on a public mentor page
 - [x] Clicking "Log in" redirects to the auth host login page
@@ -589,7 +603,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ## Journey 29: Accessibility — WCAG 2.1 AA (28 checkpoints; 4 deprecated, 1 pending) — `journeys/29-accessibility-wcag.spec.ts`
 
-**Source files:** `components/accessibility/accessibility-toolbar.tsx`, `components/accessibility/floating-accessibility-button.tsx`, `components/chat/stop-streaming-button.tsx`, `components/chat/submit-message-button.tsx`, `components/auto-resize-text-area.tsx`, `components/chat/ai-message-copy.tsx`, `components/chat-input-form/voice-chat-button.tsx`, `components/chat-input-form/upload-menu.tsx`, all major modals and dialogs
+**Source files:** `components/accessibility/accessibility-toolbar.tsx`, `components/accessibility/floating-accessibility-button.tsx`, `components/chat/ai-message-copy.tsx`, `components/chat/sdk-chat.tsx`, all major modals and dialogs
 
 - [x] Homepage has no accessibility violations
 - [x] Mentors catalog (Explore page) has no accessibility violations
@@ -799,7 +813,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ## Journey 37: Voice Call and Screen Share in Canvas (9 checkpoints) — `journeys/37-voice-call-and-screen-share-in-canvas.spec.ts`
 
-**Source files:** `components/chat-input-form/screen-sharing-button.tsx`, `components/chat-input-form/voice-call-button.tsx`, `components/chat/sdk-chat.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 - [x] Non-admin screen share button has `type="button"` and does not submit the chat form
 - [x] Non-admin clicking screen share activates screen sharing, not form submit
@@ -885,7 +899,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ## Journey 43: Persistent Chat Input Label — WCAG 3.3.2 (10 checkpoints) — `journeys/43-persistent-chat-input-label.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Requires `DM_URL` env var. Tests are skipped when `DM_URL` is unset.
 
@@ -970,7 +984,7 @@ The spec drives the tab through the semantic Tasks helpers from `@iblai/iblai-js
 
 ---
 
-## Journey 63: Mentor Evaluation Tab (24 checkpoints) — `journeys/63-mentor-evaluation-tab.spec.ts`
+## Journey 63: Mentor Evaluation Tab (25 checkpoints) — `journeys/63-mentor-evaluation-tab.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/evaluation-tab/index.tsx`, `hooks/use-mentor-segments.ts`
 
@@ -980,7 +994,7 @@ What a run leaves behind: benchmarks cannot be deleted or renamed, so both stay 
 
 A run completes on the real api.iblai.org backend in its own time. EVAL-11 asks with Check Status for up to 3 minutes and then skips with the outcome as the reason; EVAL-12 skips unless the run has completed by then. No test in this journey fails because a run did not complete.
 
-The journey needs `@iblai/iblai-js` 2.77.0 or later: the page object imports helpers and labels that release added.
+The journey needs `@iblai/iblai-js` 3.9.0 or later: the page object imports helpers and labels that release added.
 
 - [x] EVAL-01: Evals tab heading, description, and the info box (`data-testid=evaluation-info-box`) all render when the modal is opened on the Evals tab
 - [x] EVAL-02: Benchmark combobox and both toolbar actions (New Evaluation, Manage Benchmarks) render; New Evaluation is on exactly when the auto-selected benchmark can be evaluated — off with the New Benchmark empty state when the organization has no benchmarks, off with the Add Q&A prompt when the selected benchmark has no Q&A, on otherwise
@@ -1006,6 +1020,7 @@ The journey needs `@iblai/iblai-js` 2.77.0 or later: the page object imports hel
 - [x] EVAL-22: Deleting a benchmark's only Q&A pair in Manage Benchmarks → View Q&A (the dialog then loses its "1 Q&A pair" count, says the benchmark has no Q&A yet and offers Add Q&A) puts it back in the no-Q&A state: the Evals tab offers Add Q&A again and New Evaluation is disabled
 - [x] EVAL-23: The New Benchmark dialog refuses a name another benchmark already has: with the existing benchmark's name and a question typed on the Q&A step, Create goes back to Details with "A benchmark with this name already exists. Enter a different name." under Name, Name marked invalid and holding the cursor; after Cancel the existing benchmark's Q&A does not contain the typed question
 - [x] EVAL-24: Phone view (375x812, touch) of the benchmark surfaces: with a benchmark without Q&A selected the tab says why with an Add Q&A button and New Evaluation is disabled; a benchmark's Q&A dialog (Manage Benchmarks → View Q&A) shows each answer under its question with the ANSWER column hidden; and the page never scrolls sideways
+- [ ] EVAL-25: The pencil on a Q&A pair's row (Manage Benchmarks → View Q&A) opens Edit Q&A on that pair with its question and answer filled in and Save disabled; Cancel closes it; admin then changes both and saves, and the table shows the new question with its new answer in place of the old one, still "2 Q&A pairs" _(pending: in `@iblai/iblai-js` 3.9.0, which the app now uses; flip to covered once journey 63 runs green)_
 
 ---
 
@@ -1030,7 +1045,7 @@ The Support tab (Activity category) wraps the SDK's `AgentHumanSupportTab`: an a
 
 ## Journey 9b: Voice-to-Text Dictation (4 checkpoints) — `journeys/09b-voice-to-text.spec.ts`
 
-**Source files:** `hooks/use-voice-chat.ts`, `hooks/use-timer.tsx`, `components/chat-input-form/voice-chat-button.tsx`, `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Chromium-only. Uses `--use-fake-device-for-media-stream` plus `--use-file-for-fake-audio-capture=e2e/files/testing_folder/speech.wav` to inject real audio, then exercises the real `/audio-to-text/` backend round-trip. Regression cover for [iblai-platform#1657](https://github.com/iblai/iblai-platform/issues/1657).
 
@@ -1074,7 +1089,7 @@ Also covers the prompt sanitization added in [iblai-platform#2164](https://githu
 
 ## Journey 46: Chat Upload — Camera Option & Image Display (10 checkpoints) — `journeys/46-chat-upload-camera-and-image-display.spec.ts`
 
-**Source files:** `components/chat-input-form/upload-menu.tsx`, `components/chat-input-form/camera-capture-dialog.tsx`, `components/chat-input-form.tsx`, `components/chat/chat-messages/image-message.tsx`, `components/chat/chat-messages/user-message-bubble.tsx`, `features/image-previews/image-previews-slice.ts`, `hooks/use-show-attachment.ts`, `hooks/use-is-mobile-os.ts`
+**Source files:** `components/chat/chat-messages/image-message.tsx`, `components/chat/chat-messages/user-message-bubble.tsx`, `features/image-previews/image-previews-slice.ts`, `components/chat/sdk-chat.tsx`
 
 Covers the two user-facing features added in [iblai-platform#1902](https://github.com/iblai/iblai-platform/issues/1902): the **Camera** option in the chat composer upload menu, and uploaded images rendering as `<img>` elements (not FileCard icons) in sent message bubbles.
 
@@ -1082,7 +1097,7 @@ Covers the two user-facing features added in [iblai-platform#1902](https://githu
 
 - [x] CAM-01: Upload menu shows both "Upload File" and "Camera" items when `show_attachment` is enabled on the mentor
 - [x] CAM-02: Disabling "Enable File Attachments" hides the entire `+` (Attach file) button (UploadMenu returns null)
-- [x] CAM-03: Hidden native camera `<input type="file" accept="image/*" capture="environment">` is present in the DOM (mobile-OS branch path in `chat-input-form.tsx`)
+- [x] CAM-03: Hidden native camera `<input type="file" accept="image/*" capture="environment">` is present in the DOM (mobile-OS branch path in the composer)
 - [x] CAM-04: Clicking "Camera" opens the `CameraCaptureDialog` ("Take a photo" title, `[data-testid="camera-video"]`, "Capture" button visible; Retake/Use Photo absent before capture) — Chromium-only
 - [x] CAM-05: Drag-dropping a PNG onto the chat area places the file in the pending attachments list by filename
 - [x] CAM-06: Sending a message with an image attachment renders the image as `<img class="cursor-pointer ...">` in the sent message bubble (not a FileCard icon); local object-URL preview from `image-previews-slice` is used
@@ -1194,7 +1209,7 @@ The **private chat round-trip** tests (cp-chat-\*) cover the end-to-end happy pa
 - [ ] cp-chat-05: Voice call dialog opens in incognito (empty-chat path, Chromium fake-media) and does NOT show `"Failed to initiate call"` error toast _(pending: backend must mint LiveKit credentials for `disable_chathistory` sessions)_
 - [ ] cp-chat-06: Multi-turn context retained in one private session — cached session id is stable across two sends (passes today); AI echoes back the code word from turn 1 _(skipped as flaky pending backend fix — tracked by [iblai/iblai-platform#2186](https://github.com/iblai/iblai-platform/issues/2186); backend must retain ephemeral in-session context for private sessions)_
 - [ ] cp-chat-07: File attachment (drag-drop) works in incognito — chip appears, message sends, assistant replies; pins that `selectSessionId` follows the private session id _(pending: expected to pass today; included as regression gate)_
-- [x] cp-chat-08: Memory button is hidden while `data-state="on"` and reappears when incognito is off _(frontend gate implemented — `chat-input-form.tsx` derives `chatPrivacyActive` from `useChatPrivacy` and passes `isPrivate` into `InsideButtons`; unit-tested in `inside-buttons.test.tsx`)_
+- [x] cp-chat-08: Memory button is hidden while `data-state="on"` and reappears when incognito is off _(frontend gate lives in the SDK composer, which reads `useChatPrivacy` and drops Memory from the "+" menu; this e2e is the coverage for it from this repo's side)_
 - [x] cp-chat-09: "Share this chat" button in the AI message bubble is hidden in incognito (temporary chat — no durable session to share) and visible in normal mode _(frontend gate implemented — `ai-message-bubble.tsx` gates `<AIMessageShare>` on `!chatPrivacyActive`; unit-tested in `ai-message-bubble.test.tsx`)_
 - [x] cp-chat-10: "Download this chat" button in the AI message bubble is hidden in incognito (same gate as cp-chat-09 — a private session has no durable record to export) and visible in normal mode _(frontend gate implemented — `ai-message-bubble.tsx` gates `<AIMessageDownload>` on `!chatPrivacyActive`, right after `<AIMessageShare>`)_
 
@@ -1239,7 +1254,7 @@ Regression guard for the `SidebarChatsSection` `useEffect` that calls `refetchRe
 
 ## Journey 54: Chat Paste-to-Attachment (4 checkpoints) — `journeys/54-chat-paste-to-attachment.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`, `lib/clipboard.ts`, `components/chat-input-form/file-attachments-list.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Covers the `handlePaste` → `extractFilesFromClipboard` → `processFiles` path added in issue #1993. When a user pastes into the chat composer, the app inspects the clipboard: file items are immediately routed through the existing upload flow; plain text over `NEXT_PUBLIC_MAXIMUM_CHARACTER_SIZE_TO_COPY` (default 2000 chars) is converted to a `pasted-<timestamp>.txt` File and uploaded the same way; text under the limit goes into the textarea as a normal paste. Validation (size limits) triggers a sonner toast and blocks the chip. Each test creates its own mentor via `createMentorPage.openAndCreate()`. Paste is simulated by dispatching a `ClipboardEvent` with a constructed `DataTransfer` on the focused `#chat-input-textarea`, which hits the exact `onPaste` → `e.clipboardData` → `extractFilesFromClipboard` path. The 2100-char over-limit string is hardcoded above the 2000-char default threshold.
 
@@ -1419,7 +1434,7 @@ Covers the `ChatSearchDialog` (issue #2053) opened from the sidebar's "Search ch
 
 ## Journey 64: Shareable Link RBAC Bypass (3 checkpoints) — `journeys/64-shareable-link-rbac-bypass.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Issue #2155 — a shareable-link `?token=` must bypass the RBAC `#chat` gate once the
 backend has accepted it and returned a session (`hasChatPermission =
@@ -1433,8 +1448,8 @@ on the Embed tab — no `page.route` mocking. All three checkpoints were run
 and verified passing against a live `pnpm build && pnpm start` server.
 
 There is deliberately no anonymous-visitor checkpoint: `@iblai/web-utils`'s
-`MentorProvider` only loads the `rbacPermissions` Redux data (what
-`chat-input-form.tsx` reads) when the visitor `isLoggedIn`. For a never-
+`MentorProvider` only loads the `rbacPermissions` Redux data (what the
+composer reads) when the visitor `isLoggedIn`. For a never-
 authenticated visitor `rbacPermissions` is always `{}`, so the RBAC gate this fix
 touches structurally never applies — verified empirically: an anonymous visitor on
 an Administrators-only mentor got full enabled chat access with **no token at
@@ -1526,7 +1541,7 @@ Because the toggle mutates the mentor's attached tools — the same fields Journ
 
 ## Journey 67: Agent Skills (29 checkpoints, 1 pending) — `journeys/67-agent-skills.spec.ts`
 
-**Source files:** `hooks/use-mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/skills-tab.tsx`, `components/chat-input-form.tsx`, `components/auto-resize-text-area.tsx`
+**Source files:** `hooks/use-mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/skills-tab.tsx`
 
 Issue feat/2215 — ALL Agent Skills coverage lives here (Agent Skills is fully
 independent of the sandbox, so the sandbox journey carries none). Three
@@ -1568,7 +1583,7 @@ surfaces:
    duplicated here.
 3. The chat composer's `/` skill picker (`SlashSkillPicker` /
    `useSlashSkillPicker` from `@iblai/iblai-js/web-containers`, wired in
-   `components/chat-input-form.tsx` + `components/auto-resize-text-area.tsx`)
+   the SDK composer)
    opens when the composer holds a single `/`-prefixed token and the
    mentor's effective skills — resolved client-side from its ONLY skill
    source, the skill assignments (`GET .../agents/{uuid}/skills/`; the
@@ -1603,7 +1618,7 @@ surfaces:
 - [x] slash-12: Multiple skill invocations in one message are each highlighted; unknown or disabled slugs never highlight
 - [x] slash-13: Typing "/" while the assignments fetch (the composer's only skill source) is still in flight shows the "Loading skills…" popover (`slash-skill-loading`, `role=status`), which yields to the picker once the list resolves
 - [x] slash-16: Skills row inside the composer's "+" menu lists enabled skills as name stacked over `/slug` (column layout — full name, never truncated; geometry-asserted); selecting inserts the token AT THE CARET with context-aware spacing — no separate skill chip exists in the #2586 redesign, so the armed state shows only as the composer token, a checked row in the Skills menu, and a count badge on the menu trigger; removing (re-selecting the skill, or deleting its token text) clears all three; arming another replaces (single selection); `/`-picker arming marks the same skill checked in the Skills menu — one composer-text source of truth
-- [ ] slash-17: On a phone-width composer (360px) the Skills button collapses into the ••• menu like the other tool pills; its ••• entry expands the skills list in place (scrolling, inside the viewport), and picking a skill arms its `/slug` token _(pending: no route renders a Skills button that could collapse — the mentor route renders the SDK composer, where Skills sits inside the "+" menu at every width, and the workflow preview renders the OS composer in its compact form, which has no tool row and so no Skills; `test.fixme` until a route renders the OS composer's tool row. Covered meanwhile by the `inside-buttons` Vitest case "moves into the ••• menu when the row is too narrow, and expands its list there")_
+- [ ] slash-17: On a phone-width composer (360px) the Skills button collapses into the ••• menu like the other tool pills; its ••• entry expands the skills list in place (scrolling, inside the viewport), and picking a skill arms its `/slug` token _(pending: no route renders a Skills button that could collapse — every route renders the SDK composer, where Skills sits inside the "+" menu at every width. The OS composer that had a collapsing tool row no longer exists in this repo, so there is nothing here to cover; the behaviour belongs to the SDK)_
 - [x] slash-15: NON-ADMIN — with the assignments endpoint readable (mocked granted state; a 403 degrades to an inactive picker) the "/" picker offers skills; selecting completes the token and the sent invocation message receives a live AI reply — skips when the environment denies the non-admin CHAT permission entirely (composer disabled with a "you don't have permission to chat" placeholder): the picker rides on top of chat access
 - [x] slash-14: A "/" token typed after existing text (caret-adjacent, preceded by whitespace) opens the picker; selecting completes the invocation at that index keeping the sentence. A "/" glued inside a word (and/or, URLs) never triggers
 
@@ -1883,7 +1898,7 @@ affected; only the internal preview could reach our storage.
 
 LIVE-LLM coverage of the VM-sandbox file-sharing pipeline that Journey 10 (Canvas) and Journey 44 (CLAW Advanced Sandbox) can only reach at the unit-test / settings-toggle level. On a dedicated per-test mentor (selecting a sandbox kind is a destructive settings mutation — never run against the shared admin mentor, per the project's shared-mentor-isolation convention), this journey selects the "Ephemeral Virtual Machine" sandbox kind via `SandboxTab.selectKind('virtual-machine')` (mutually exclusive with the other two kinds, and at least one kind is always active — see Journey 44), asks the agent over a real chat turn to create and share **hello.txt** with a known marker line, and verifies the agent replies with the file: the chat chip appears and the canvas shows the file's content. A .txt file was chosen deliberately over a binary format (pdf/xlsx) — the VM produces it reliably with plain shell tooling, so the journey verifies the sandbox→share_files→artifact pipeline without gambling on the LLM assembling valid binary bytes; since .txt is a TEXT artifact, the expected surface is the text canvas and the binary canvas is asserted absent (text/binary routing). The whole file runs in `test.describe.configure({ mode: 'serial' })` and uses `MentorTracker` + `afterAll` to delete its mentor, mirroring Journey 44's pattern. `test.slow()` accounts for VM boot + real generation time; the chip wait carries a multi-minute budget while unrelated assertions keep normal timeouts.
 
-The binary-artifact surfaces themselves (binary chip gating, pdf/image preview, fallback and preview-error panels, binary stream orchestration) remain unit-covered only — see Journey 10's `cvs-12`/`cvs-13`/`cvs-14`/`cvs-15` for the exact gap wording.
+Real pdf, Word, Excel and html files from the virtual machine are Journey 111. The other binary-artifact surfaces (binary chip gating, image/video/audio preview, fallback and preview-error panels, the rest of the binary stream orchestration) remain unit-covered only — see Journey 10's `cvs-12`/`cvs-13`/`cvs-14`/`cvs-15` for the exact gap wording.
 
 - [x] vmc-01: Admin selects the Ephemeral Virtual Machine sandbox kind on a dedicated mentor, enables the composer's Canvas tool (the artifact pipeline is inert without it), and asks the agent (live LLM) to create and share hello.txt with a known marker line (.txt chosen over pdf/xlsx so the VM produces it reliably with shell tooling); the agent replies with the file as an artifact and the chat chip (`canvas-message-preview`) appears with Open Canvas
 - [x] vmc-02: The canvas shows the shared file's content — the .txt artifact takes the TEXT canvas path (tolerant of auto-open at stream start vs. clicking `canvas-open-button`): the editable editor renders containing the marker line, and the binary canvas (`binary-canvas`) is asserted absent (text/binary routing picks the text path for text files)
@@ -2410,7 +2425,7 @@ Regression: the Category popover is portaled outside the Create Agent dialog, wh
 
 ## Journey 89: agent-ai Launcher Chat Download (2 checkpoints) — `journeys/89-agent-ai-launcher-chat-download.spec.ts`
 
-**Source files:** `extensions/chrome/public/vendor/agent-ai.umd.js`, `extensions/chrome/public/manifest.json`, `e2e/utils/embed-harness-server.mjs`
+**Source files:** `e2e/fixtures/agent-ai.umd.js`, `e2e/utils/embed-harness-server.mjs`
 
 Regression guard for [iblai-platform#2680](https://github.com/iblai/iblai-platform/issues/2680): Chrome silently blocks a download from a sandboxed iframe lacking `allow-downloads`, and the `<agent-ai>` web component rendered its chat iframe without it, so chat export did nothing in launcher embeds. The spec loads the VENDORED bundle through the harness's `/agent-ai` page (second origin, session taken from the host page's localStorage via `authrelyonhost`) with a mocked chat WebSocket on the tenant's default agent; nothing is created. The harness serves `e2e/fixtures/agent-ai.umd.js`, a copy pinned to the vendored file by `scripts/agent-ai-vendor-copy.test.ts`, because the CI e2e image carries only `e2e/`.
 
@@ -2477,15 +2492,20 @@ Tenant admins choose which models users may use ([iblai-platform#2675](https://g
 
 ---
 
-## Journey 93: Cowork in the Extension Panel (3 checkpoints) — `journeys/93-cowork-extension-panel.spec.ts`
+## Journey 93: Cowork in the Extension Panel (6 checkpoints) — `journeys/93-cowork-extension-panel.spec.ts`
 
-**Source files:** `hooks/use-in-extension-panel.ts`, `lib/embed-context.ts`, `hooks/use-browse-run.ts`, `lib/cowork-approvals.ts`, `components/chat/sdk-chat.tsx`, `messages/en.json`, `e2e/utils/embed-harness-client.ts`, `e2e/utils/embed-harness-server.mjs`
+**Source files:** `hooks/use-in-extension-panel.ts`, `lib/embed-context.ts`, `lib/cowork-approvals.ts`, `components/chat/sdk-chat.tsx`, `messages/en.json`, `e2e/utils/embed-harness-client.ts`, `e2e/utils/embed-harness-server.mjs`
 
-The app half of the Chrome extension's Cowork mode, without loading the extension: the panel declares itself with `enable-cowork=true` on the app's iframe URL (`<agent-ai enablecowork>`) and everything else goes over `postMessage`, so the harness's second-origin `/agent-ai` page (journey 89's) stands in for it — opened with that attribute, with an init script that records each `MENTOR:BROWSE_RUN` and posts worker frames back into the iframe the way `extensions/chrome/src/browse-bridge.ts` does; an extension older than the flag still gets the `MENTOR:BROWSE_HELLO`/`MENTOR:BROWSE_READY` handshake. The agent's Show reasoning setting is patched on, since the action list renders only then. Chrome-only. The service worker's own behaviour — the snapshot (focusable elements, on-screen ones first under the cap, masked secret fields, text that leaves out what a modal covers), the picture with numbered badges and the clicks and typing at a point of it, real clicks and double clicks through `chrome.debugger`, refused calls as rows, the agent's silence until its answer, several actions in one step, the retries of a failed page read, model call or malformed tool call, the time limit's wording, and the overlay it puts on the driven tab (the brand ring, the bar naming each action with a Stop in it, the ring on the element about to be touched, its closed shadow root and the watchdog that clears it if the worker dies, the tab-strip group, and the sweep that takes that group back when a worker was killed mid-run) — is unit-tested under `extensions/chrome/src/__tests__` and is not reproducible here: the harness loads no extension, so nothing on the `chrome.*` side of the panel exists in it. The skill recorder is the same story from both ends — the watcher, the coalescing rules and the worker's recording path are unit-tested there, and the review screen that opens on Stop (`components/chat/skill-review.tsx`) is unit-tested in the app, because the harness has no way to put the app into "a recording is waiting" without the worker that produces one. The panel's two dead-end screens — the organization nobody has set up (`components/errors/browser-agent-not-set-up.tsx`) and the one that cannot run the assistant at all (`components/errors/browser-agent-unsupported.tsx`) — are unit-tested in the app for the same kind of reason: a browser cannot simply be sent to `/error/403?errorType=…` and left there. `skipMentorCheck` in `providers/index.tsx` covers the workflow, projects and tenant-analytics routes only, so a signed-in visit to an error route is redirected on to a mentor — the `/error/403 → / → platform URL` bounce journeys 59 and 64 already work around. In the product nobody arrives that way: the panel reaches those screens from a refused create, a state that needs the platform to answer a create with its refusal, which the harness cannot make it do.
+The app half of the Chrome extension's Cowork mode, without loading the extension: the panel declares itself with `enable-cowork=true` on the app's iframe URL (`<agent-ai enablecowork>`) and everything else goes over `postMessage`, so the harness's second-origin `/agent-ai` page (journey 89's) stands in for it — opened with that attribute, with an init script that records each frame it is sent and posts worker frames back into the iframe the way `extensions/chrome/src/browse-bridge.ts` does; an extension older than the flag still gets the `MENTOR:BROWSE_HELLO`/`MENTOR:BROWSE_READY` handshake. The agent's Show reasoning setting is patched on, since the action list renders only then. Chrome-only. The service worker's own behaviour — the snapshot (focusable elements, on-screen ones first under the cap, masked secret fields, text that leaves out what a modal covers), the picture with numbered badges and the clicks and typing at a point of it, real clicks and double clicks through `chrome.debugger`, refused calls as rows, the agent's silence until its answer, several actions in one step, the retries of a failed page read, model call or malformed tool call, the time limit's wording, and the overlay it puts on the driven tab (the brand ring, the bar naming each action with a Stop in it, the ring on the element about to be touched, its closed shadow root and the watchdog that clears it if the worker dies, the tab-strip group, and the sweep that takes that group back when a worker was killed mid-run) — is unit-tested under `extensions/chrome/src/__tests__` and is not reproducible here: the harness loads no extension, so nothing on the `chrome.*` side of the panel exists in it. The skill recorder is the same story from both ends — the watcher, the coalescing rules and the worker's recording path are unit-tested there, and the review screen that opens on Stop (`components/chat/skill-review.tsx`) is unit-tested in the app, because the harness has no way to put the app into "a recording is waiting" without the worker that produces one.
 
 - [x] cw-01: Declared the panel by `enable-cowork=true` on its iframe URL, the app shows the Cowork pill pressed; its popover holds the switch on, the disclosure note mentioning the picture of the tab, and Approvals = Automatic; it sends no `MENTOR:BROWSE_HELLO`
-- [x] cw-02: A goal becomes a `MENTOR:BROWSE_RUN` frame carrying `auto: true`; scripted worker frames (ack, three log rows — the page read, a typed field, a failed click — the reply, done with the time-limit note) render as one assistant turn whose "Used 3 tools" row expands to the rows numbered and named after their actions, whose body ends with the reply then the note, and after which Send is back
-- [x] cw-03: The mentor WebSocket closing mid-run (proxied to the real server and closed with the DM's idle code 4000) leaves the turn in flight — Stop stays and Send stays hidden — until the worker's done, after which Send is back
+- [x] cw-02: A panel turn carries the worker's own tools to the platform agent: the app asks the panel what it can run and the turn's socket payload declares exactly that in `client_tools`, alongside the rich-UI tools that ride along on every surface
+- [x] cw-03: One `client_tool_call` frame, end to end on the app's side: relayed to the panel as a `MENTOR:TOOL_RUN` carrying the call's own id and arguments, and the worker's answer POSTed to `/v1/chat/tool-results` with that generation and call id rather than sent back over the socket
+- [x] cw-04: An agent with Enable Cowork switched off (patched onto the real public-settings response) leaves the Cowork switch locked with the reason, and the pill reading off but still opening its popover — Approvals and Record a skill are behind it and need nothing Cowork needs; in the panel Cowork is the turn's client tools, so that one setting is what it reports
+- [x] cw-07: Stop reaches the extension: with a `client_tool_call` relayed to the panel, pressing Stop in the chat posts `MENTOR:BROWSE_STOP`, because the calls are in the extension and settling the chat's own promises tells the agent and nothing else
+- [ ] cw-08: A confirmation the worker raises (Approvals = Ask Me) is shown as the chat's own in-thread permission card, and Allow posts `MENTOR:BROWSE_CONFIRM` with that confirmation's id and `ok: true`
+- [ ] cw-05: An agent with client tools on can draw in the chat: ui_chart renders a chart under that turn's message, ui_table a scrollable table, ui_metrics a tile row, and ui_form a form whose submission is sent back to the agent and which then reads read-only
+- [ ] cw-06: A ui_form left unanswered when the user starts a new chat is settled rather than stranded: the panels clear and the agent is told it was dismissed
 
 ---
 
@@ -2549,7 +2569,7 @@ Issue iblai-platform#2743. A `?token=<share token>` link now rides in the chat f
 
 ## Journey 98: Chat MCP Servers (17 checkpoints, 2 pending) — `journeys/98-chat-mcp-servers.spec.ts`
 
-**Source files:** `components/chat/sdk-chat.tsx`, `components/chat-input-form/use-overflow-fit.ts`, `app/google-oauth-callback/page.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`, `app/google-oauth-callback/page.tsx`
 
 Issue iblai-platform#2625, with the per-chat switch from #2725. The composer's "+" menu gains an MCP row after Memory with a count of the servers on for this chat; the row exists only while the agent uses at least one server, so an agent with none has no row at all. On desktop the row opens the MCP panel beside the menu, on phones as a page of the "+" bottom sheet. The panel lists only the servers the agent uses and gives each one switch, its on/off for this chat (the user's session preference; a server the organization requires shows a locked one). A per-user OAuth server the person has not signed in to shows its switch off, and turning it on opens the sign-in window, the first time after explaining whose account the sign-in becomes. Every admin test runs on its own fresh agent, creates a server and attaches it through the API (`ChatMcpMenuPage.createServer` / `attachServers`), and the `mcp` fixture deletes every server it created. The non-admin tests mock the server list and the agent's attachments, since a non-admin can neither create nor attach a server and a real sign-in cannot be completed here. The phone layout is the SDK's `max-width: 767px` media query, exercised with `page.setViewportSize`. chat-mcp-04 and chat-mcp-17 stay pending until the stg1 rerun after PR os#616 is green.
 
@@ -2760,7 +2780,23 @@ Issue iblai-platform#2765. Below 768px the header keeps only the sidebar button,
 
 ---
 
-## Journey 111: Certificate Pages (3 checkpoints) — `journeys/111-certificate-pages.spec.ts`
+## Journey 111: Files from the Ephemeral Virtual Machine — Preview (7 checkpoints, 7 pending) — `journeys/111-vm-shared-file-previews.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`, `components/modals/edit-mentor-modal/tabs/sandbox-tab.tsx`, `app/api/html-preview/route.ts`, `lib/html-preview-frame.ts`, `lib/save-file.ts`, `middleware.ts` (the file viewer itself lives in the SDK, `packages/web-containers/src/components/canvas/`)
+
+Issue iblai-platform#3000, live. Each test creates its own agent, selects the Ephemeral Virtual Machine in its Sandbox tab (read back after reopening the tab), allows package registries by API so the machine can install the Python package a file needs, switches the composer's Canvas tool off, and asks over a real chat turn for one file that the agent makes and shares from the machine: files the virtual machine shares reach the chat without the Canvas tool. Each prompt names the Python package that writes the file, because the backend stores a shared file whose bytes read as UTF-8 as a text artifact, and a pdf written by hand in plain text would open in the text editor. The Word and Excel previews read the file's bytes from storage, so they also need CORS on the media bucket. Page objects: the file viewer locators and `exportFromFileViewer()` on `page-objects/chat.page.ts`, `page-objects/edit-mentor/sandbox.tab.ts`.
+
+- [ ] vmf-01: A one-page pdf (`e2e-report.pdf`, reportlab) opens in the file viewer with its name in the header and shows: drawn in the app (`binary-canvas-pdf-pages`, a page named "Page 1 of 1") when the media bucket lets the app read its bytes, framed (`binary-canvas-pdf`) from a storage link or a `blob:` of its bytes when it does not, with no preview error or no-preview message, and Export is enabled _(pending: needs the `@iblai/iblai-js` release that carries iblai/iblai-platform#3000; flip to covered once journey 111 runs green)_
+- [ ] vmf-02: A Word document (`e2e-notes.docx`, python-docx) is drawn in the file viewer (`binary-canvas-docx`) showing its one paragraph, with no preview error or no-preview message; Export downloads `e2e-notes.docx` whose bytes start with `PK` _(pending: needs that SDK release and CORS on the media bucket; flip to covered once journey 111 runs green)_
+- [ ] vmf-03: An Excel workbook (`e2e-fruit.xlsx`, openpyxl) shows its table (`binary-canvas-xlsx`) with a Fruit column header and an Apples cell, with no preview error or no-preview message; Export downloads `e2e-fruit.xlsx` whose bytes start with `PK` _(pending: needs that SDK release and CORS on the media bucket; flip to covered once journey 111 runs green)_
+- [ ] vmf-04: An html file (`e2e-page.html`, given content) runs as a page: the viewer's frame (`binary-canvas-html`) loads the app's `/api/html-preview` page, and in the file's own page one frame further in the button's script changes the text from off to on; no preview error or no-preview message, and Export downloads `e2e-page.html` with the page's markup _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
+- [ ] vmf-05 (regression, user-reported): In each reply above the file viewer opens by itself with the shared file, never the text editor (the bug showed the file as a text document until the person closed and reopened the canvas), the reply has exactly one card (`canvas-message-preview`), all with the Canvas tool switched off before the message is sent _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
+- [ ] vmf-06: A Python file (`e2e-script.py`, given content) opens by itself in the code view (`binary-canvas-code`), not the editor, showing the comment line with its `#`, the indented line and the `__main__` line, with line numbers and no preview problem; the reply's card says "Python file"; Export downloads `e2e-script.py` with the script as written _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
+- [ ] vmf-07: The html file of vmf-04 shows Preview and Code tabs: Preview is selected first and the page runs; Code shows the page's source with a Copy button; Preview again shows the same running page, its text still on after the click _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
+
+---
+
+## Journey 112: Certificate Pages (3 checkpoints) — `journeys/112-certificate-pages.spec.ts`
 
 **Source files:** `app/certificates/[credential_id]/page.tsx`, `app/certificates/[credential_id]/opengraph-image.tsx`, `app/certificates/[credential_id]/twitter-image.tsx`, `app/credentials/[credential_id]/page.tsx`, `app/credentials/[credential_id]/opengraph-image.tsx`, `app/credentials/[credential_id]/twitter-image.tsx`, `app/platform/[tenantKey]/credentials/layout.tsx`, `app/platform/[tenantKey]/credentials/[credential_id]/page.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `components/certificates/public-certificate.tsx`, `components/certificates/public-certificate-page.tsx`, `lib/certificates.ts`, `lib/seo-certificate.ts`, `lib/certificate-social-image.tsx`, `providers/index.tsx`, `lib/config.ts`
 

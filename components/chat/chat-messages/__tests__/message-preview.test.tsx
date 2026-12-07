@@ -11,11 +11,69 @@ vi.mock('@/components/markdown', () => ({
   ),
 }));
 
+// The installed SDK copy predates isCodeFile / describeTextFile. Until it has
+// them, these stand-ins apply the SDK's rule to the kinds of file the cases
+// below use; the SDK's own take over as soon as the package exports them.
+vi.mock('@iblai/iblai-js/web-containers', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+
+  type FileInfo = {
+    isBinary?: boolean | null;
+    fileExtension?: string | null;
+    title?: string | null;
+  };
+  const codeKinds: Record<string, string> = {
+    py: 'Python',
+    ts: 'TypeScript',
+    json: 'JSON',
+  };
+  const wholeNames: Record<string, string> = { dockerfile: 'Dockerfile' };
+  const neverAFileView = /^(svg|html?|pdf|zip|xlsx|md|markdown|csv|tsv)$/;
+  const placeholder = /^(txt|text)?$/;
+
+  const extensionOf = (fileExtension?: string | null) =>
+    (fileExtension ?? '').trim().toLowerCase().replace(/^\.+/, '');
+  const fileNameOf = (title?: string | null) =>
+    (title ?? '').split(/[\\/]/).pop()!.trim().toLowerCase();
+  const suffixOf = (name: string) =>
+    /\s/.test(name) ? '' : (/\.([a-z0-9]+)$/.exec(name)?.[1] ?? '');
+
+  const isCodeFile = (info: FileInfo): boolean => {
+    if (info.isBinary === true) return false;
+    const extension = extensionOf(info.fileExtension);
+    if (neverAFileView.test(extension)) return false;
+    if (!placeholder.test(extension)) return extension in codeKinds;
+    const name = fileNameOf(info.title);
+    return name in wholeNames || suffixOf(name) in codeKinds;
+  };
+
+  const describeTextFile = (info: FileInfo) => {
+    const name = fileNameOf(info.title);
+    if (name in wholeNames) {
+      return { language: 'text', label: wholeNames[name], wholeName: true };
+    }
+    const extension = extensionOf(info.fileExtension);
+    const kind = placeholder.test(extension) ? suffixOf(name) : extension;
+    return {
+      language: 'text',
+      label: codeKinds[kind] ?? (extension.toUpperCase() || 'Text'),
+    };
+  };
+
+  return {
+    ...actual,
+    isCodeFile: actual.isCodeFile ?? isCodeFile,
+    describeTextFile: actual.describeTextFile ?? describeTextFile,
+  };
+});
+
 // Mock CanvasMessagePreview component
 vi.mock('../canvas-message-preview', () => ({
   CanvasMessagePreview: ({
     title,
-    content: _content,
+    content,
+    previewText,
+    fileLabel,
     payload,
     onOpenCanvas,
     isStreaming,
@@ -23,6 +81,8 @@ vi.mock('../canvas-message-preview', () => ({
   }: {
     title: string;
     content: string;
+    previewText?: string;
+    fileLabel?: string;
     payload: CanvasOpenPayload;
     onOpenCanvas?: (payload: CanvasOpenPayload) => void;
     isStreaming?: boolean;
@@ -30,6 +90,11 @@ vi.mock('../canvas-message-preview', () => ({
   }) => (
     <div data-testid="canvas-message-preview">
       <span data-testid="canvas-title">{title}</span>
+      <span data-testid="canvas-content">{content}</span>
+      <span data-testid="canvas-preview-text">{previewText}</span>
+      {fileLabel !== undefined && (
+        <span data-testid="canvas-file-label">{fileLabel}</span>
+      )}
       <span data-testid="canvas-streaming">{String(isStreaming)}</span>
       <span data-testid="canvas-is-binary">{String(isBinary)}</span>
       <button
@@ -66,6 +131,31 @@ describe('MessagePreview', () => {
     date_created: new Date().toISOString(),
     ...overrides,
   });
+
+  // A text artifact as the API sends it: the flag off and its text in `content`.
+  const createTextVersion = (
+    title: string,
+    fileExtension: string,
+    text: string,
+    overrides: Partial<ArtifactVersion> = {},
+  ): ArtifactVersion =>
+    createArtifactVersion({
+      id: 7,
+      title,
+      content: text,
+      artifact: {
+        id: 700,
+        title,
+        content: text,
+        file_extension: fileExtension,
+        version_count: 1,
+        current_version_number: 1,
+        date_created: new Date().toISOString(),
+        date_updated: new Date().toISOString(),
+        ...({ is_binary: false, mime_type: '' } as object),
+      } as ArtifactVersion['artifact'],
+      ...overrides,
+    });
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -939,6 +1029,565 @@ describe('MessagePreview', () => {
       );
 
       expect(screen.getByTestId('canvas-is-binary')).toHaveTextContent('false');
+    });
+
+    describe('html artifacts', () => {
+      const PAGE =
+        '<!doctype html><html><body><h1>Calculator</h1></body></html>';
+
+      // An html artifact is text on the wire: the flag off, no link, its text
+      // in `content`. Titled by a file name it is a file; in words, a document.
+      const createHtmlVersion = (
+        title: string,
+        text: string = PAGE,
+        fileExtension: string = 'html',
+      ): ArtifactVersion => ({
+        ...createBinaryVersion({
+          title,
+          content: text,
+          file_extension: fileExtension,
+          is_binary: false,
+          mime_type: '',
+        }),
+        title,
+        content: text,
+      });
+
+      it('shows an html file as a file card and opens it in the file viewer', () => {
+        render(
+          <MessagePreview
+            content=""
+            artifactVersions={[createHtmlVersion('calculator.html')]}
+            onOpenCanvas={mockOnOpenCanvas}
+          />,
+        );
+
+        expect(screen.getByTestId('canvas-is-binary')).toHaveTextContent(
+          'true',
+        );
+
+        fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+        expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+          expect.objectContaining({
+            toolType: 'binary',
+            isBinary: true,
+            fileExtension: 'html',
+            mimeType: 'text/html',
+            content: PAGE,
+          }),
+        );
+        expect(screen.queryByTestId('canvas-file-label')).toBeNull();
+        expect(screen.getByTestId('canvas-content')).toBeEmptyDOMElement();
+      });
+
+      // A file that came with a link is read from the link, not from text.
+      it.each([
+        [
+          'on the artifact',
+          { binary_url: 'https://files.test/c.html?s=1' },
+          {},
+        ],
+        ['on the version', {}, { binary_url: 'https://files.test/c.html?s=1' }],
+      ])(
+        'opens an html file without its text when it has a link %s',
+        (_where, artifactLink, versionLink) => {
+          const version = createHtmlVersion('calculator.html');
+
+          render(
+            <MessagePreview
+              content=""
+              artifactVersions={[
+                {
+                  ...version,
+                  ...versionLink,
+                  artifact: { ...version.artifact, ...artifactLink },
+                },
+              ]}
+              onOpenCanvas={mockOnOpenCanvas}
+            />,
+          );
+
+          fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+          expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+            expect.objectContaining({ toolType: 'binary', content: '' }),
+          );
+        },
+      );
+
+      it('opens html written under a title in words as a document, with its text', () => {
+        render(
+          <MessagePreview
+            content=""
+            artifactVersions={[createHtmlVersion('Landing Page')]}
+            onOpenCanvas={mockOnOpenCanvas}
+          />,
+        );
+
+        expect(screen.getByTestId('canvas-is-binary')).toHaveTextContent(
+          'false',
+        );
+
+        expect(screen.queryByTestId('canvas-file-label')).toBeNull();
+
+        fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+        expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+          expect.objectContaining({
+            toolType: 'canvas',
+            isBinary: false,
+            fileExtension: 'html',
+            content: PAGE,
+          }),
+        );
+      });
+
+      // An html file edited in the editor is saved as markdown, and markdown
+      // is no page to run.
+      it('opens an html file whose text is markdown as a document', () => {
+        const markdown = '# Calculator\n\nAdds two numbers.';
+
+        render(
+          <MessagePreview
+            content=""
+            artifactVersions={[createHtmlVersion('calculator.html', markdown)]}
+            onOpenCanvas={mockOnOpenCanvas}
+          />,
+        );
+
+        expect(screen.getByTestId('canvas-is-binary')).toHaveTextContent(
+          'false',
+        );
+
+        fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+        expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+          expect.objectContaining({
+            toolType: 'canvas',
+            isBinary: false,
+            content: markdown,
+          }),
+        );
+      });
+
+      // A partial update holds only the piece that changed, from a selection
+      // in the editor, so the file is being edited there. The piece is markup,
+      // so its text alone would not keep the file out of the file viewer.
+      it.each([
+        ['calculator.html', 'html'],
+        ['calculator.htm', 'htm'],
+      ])(
+        'shows %s with a partial update as a document card',
+        (title, fileExtension) => {
+          render(
+            <MessagePreview
+              content=""
+              artifactVersions={[
+                {
+                  ...createHtmlVersion(
+                    title,
+                    '<button id="equals">=</button>',
+                    fileExtension,
+                  ),
+                  is_partial: true,
+                },
+              ]}
+              onOpenCanvas={mockOnOpenCanvas}
+            />,
+          );
+
+          expect(screen.getByTestId('canvas-is-binary')).toHaveTextContent(
+            'false',
+          );
+
+          fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+          expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+            expect.objectContaining({ isBinary: false, fileExtension }),
+          );
+        },
+      );
+    });
+
+    // A reply can share a file and write a document in the canvas. It still
+    // has one card, and the card is the file's whichever arrived first.
+    describe('a reply that shares a file and writes a document', () => {
+      const notes = createArtifactVersion({ id: 2, title: 'Notes' });
+
+      it.each([
+        ['the file arrived first', [createBinaryVersion(), notes]],
+        ['the document arrived first', [notes, createBinaryVersion()]],
+      ])('shows one card, for the file, when %s', (_order, versions) => {
+        render(
+          <MessagePreview
+            content=""
+            artifactVersions={versions}
+            onOpenCanvas={mockOnOpenCanvas}
+          />,
+        );
+
+        expect(screen.getAllByTestId('canvas-message-preview')).toHaveLength(1);
+        expect(screen.getByTestId('canvas-title')).toHaveTextContent(
+          'report.pdf',
+        );
+
+        fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+        expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+          expect.objectContaining({ toolType: 'binary', artifactId: 42 }),
+        );
+      });
+
+      it('keeps the card on the first document when the reply has no file', () => {
+        const plan = createArtifactVersion({
+          id: 3,
+          title: 'Plan',
+          artifact: {
+            ...notes.artifact,
+            id: 300,
+            title: 'Plan',
+          },
+        });
+
+        render(<MessagePreview content="" artifactVersions={[notes, plan]} />);
+
+        expect(screen.getAllByTestId('canvas-message-preview')).toHaveLength(1);
+        expect(screen.getByTestId('canvas-title')).toHaveTextContent('Notes');
+      });
+
+      // A code file is text for the file view, not a file the viewer shows,
+      // so it never takes the card from one.
+      it.each([
+        ['the code file arrived first', true],
+        ['the shared file arrived first', false],
+      ])(
+        'keeps the card on the shared file when %s',
+        (_order, codeFileFirst) => {
+          const codeFile = createTextVersion('chart.py', 'py', 'print(1)');
+          const sharedFile = createBinaryVersion();
+
+          render(
+            <MessagePreview
+              content=""
+              artifactVersions={
+                codeFileFirst ? [codeFile, sharedFile] : [sharedFile, codeFile]
+              }
+              onOpenCanvas={mockOnOpenCanvas}
+            />,
+          );
+
+          expect(screen.getAllByTestId('canvas-message-preview')).toHaveLength(
+            1,
+          );
+          expect(screen.getByTestId('canvas-title')).toHaveTextContent(
+            'report.pdf',
+          );
+          expect(screen.queryByTestId('canvas-file-label')).toBeNull();
+        },
+      );
+
+      it('shows one card, for whichever came first, when the reply wrote a code file and a document', () => {
+        const codeFile = createTextVersion('chart.py', 'py', 'print(1)');
+
+        const { unmount } = render(
+          <MessagePreview content="" artifactVersions={[codeFile, notes]} />,
+        );
+
+        expect(screen.getAllByTestId('canvas-message-preview')).toHaveLength(1);
+        expect(screen.getByTestId('canvas-title')).toHaveTextContent(
+          'chart.py',
+        );
+        unmount();
+
+        render(
+          <MessagePreview content="" artifactVersions={[notes, codeFile]} />,
+        );
+
+        expect(screen.getAllByTestId('canvas-message-preview')).toHaveLength(1);
+        expect(screen.getByTestId('canvas-title')).toHaveTextContent('Notes');
+      });
+
+      // Only the latest file is kept, so an earlier version of one must not
+      // take the card from something that can be opened.
+      it('leaves the card with the document when the file here is an earlier version', () => {
+        const earlierFile = { ...createBinaryVersion(), is_current: false };
+
+        render(
+          <MessagePreview content="" artifactVersions={[earlierFile, notes]} />,
+        );
+
+        expect(screen.getByTestId('canvas-title')).toHaveTextContent('Notes');
+        expect(screen.queryByText('Version 1')).toBeNull();
+      });
+    });
+  });
+
+  describe('text artifacts', () => {
+    const SCRIPT = 'import math\n\nprint(math.pi)\n';
+
+    // Code, configuration and data open in the read-only file view. The
+    // extension is the artifact's own: a file written during a live reply
+    // can carry the "txt" stand-in, and then its title is the file's name.
+    it.each([
+      ['chart.py', 'py', 'Python file'],
+      ['settings.json', 'json', 'JSON file'],
+      ['script.py', 'txt', 'Python file'],
+      ['Dockerfile', 'txt', 'Dockerfile'],
+    ])(
+      'opens %s (extension "%s") in the file view, named "%s"',
+      (title, fileExtension, label) => {
+        render(
+          <MessagePreview
+            content=""
+            artifactVersions={[createTextVersion(title, fileExtension, SCRIPT)]}
+            onOpenCanvas={mockOnOpenCanvas}
+          />,
+        );
+
+        expect(screen.getByTestId('canvas-title')).toHaveTextContent(title);
+        expect(screen.getByTestId('canvas-file-label')).toHaveTextContent(
+          label,
+        );
+        expect(screen.getByTestId('canvas-file-label').textContent).toBe(label);
+        expect(screen.getByTestId('canvas-is-binary')).toHaveTextContent(
+          'false',
+        );
+        // No snippet: it would read the file's text as markdown.
+        expect(screen.getByTestId('canvas-content')).toBeEmptyDOMElement();
+        expect(screen.getByTestId('canvas-preview-text')).toBeEmptyDOMElement();
+
+        fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+        expect(mockOnOpenCanvas).toHaveBeenCalledTimes(1);
+        const payload = mockOnOpenCanvas.mock.calls[0][0] as CanvasOpenPayload;
+        expect(payload).toMatchObject({
+          toolType: 'code',
+          isBinary: false,
+          fileExtension,
+          content: SCRIPT,
+          artifactId: 700,
+        });
+        expect(payload.mimeType).toBeUndefined();
+      },
+    );
+
+    // An older backend sends a type and no flag, and a type such as
+    // "application/x-python" does not start with "text/".
+    it('keeps a code file out of the file viewer when only its type is known', () => {
+      const version = createTextVersion('chart.py', 'py', SCRIPT);
+
+      render(
+        <MessagePreview
+          content=""
+          artifactVersions={[
+            {
+              ...version,
+              artifact: {
+                ...version.artifact,
+                ...({
+                  is_binary: undefined,
+                  mime_type: 'application/x-python',
+                } as object),
+              },
+            },
+          ]}
+          onOpenCanvas={mockOnOpenCanvas}
+        />,
+      );
+
+      expect(screen.getByTestId('canvas-is-binary')).toHaveTextContent('false');
+
+      fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+      expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+        expect.objectContaining({
+          toolType: 'code',
+          isBinary: false,
+          content: SCRIPT,
+        }),
+      );
+    });
+
+    // "md" stands in for a missing extension on a document; a file keeps none.
+    it('opens a code file that has no extension of its own under no extension', () => {
+      const version = createTextVersion('script.py', 'txt', SCRIPT);
+
+      render(
+        <MessagePreview
+          content=""
+          artifactVersions={[
+            {
+              ...version,
+              artifact: {
+                ...version.artifact,
+                file_extension: undefined as unknown as string,
+              },
+            },
+          ]}
+          onOpenCanvas={mockOnOpenCanvas}
+        />,
+      );
+
+      expect(screen.getByTestId('canvas-file-label')).toHaveTextContent(
+        'Python file',
+      );
+
+      fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+      expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+        expect.objectContaining({ toolType: 'code', fileExtension: '' }),
+      );
+    });
+
+    it('opens a code file written during a live reply, which has no flags yet', () => {
+      const version = createTextVersion('script.py', 'txt', SCRIPT);
+
+      render(
+        <MessagePreview
+          content=""
+          artifactVersions={[
+            {
+              ...version,
+              artifact: {
+                ...version.artifact,
+                ...({ is_binary: undefined, mime_type: undefined } as object),
+              },
+            },
+          ]}
+          onOpenCanvas={mockOnOpenCanvas}
+        />,
+      );
+
+      expect(screen.getByTestId('canvas-file-label')).toHaveTextContent(
+        'Python file',
+      );
+
+      fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+      expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+        expect.objectContaining({ toolType: 'code', isBinary: false }),
+      );
+    });
+
+    it.each([
+      ['Quarterly Plan', 'md', 'md'],
+      ['Meeting Notes', 'txt', 'txt'],
+      ['notes.txt', 'txt', 'txt'],
+      ['sales.csv', 'csv', 'csv'],
+    ])(
+      'opens %s (extension "%s") as a document',
+      (title, fileExtension, openedAs) => {
+        const text = 'Region,Total\nNorth,12';
+
+        render(
+          <MessagePreview
+            content=""
+            artifactVersions={[createTextVersion(title, fileExtension, text)]}
+            onOpenCanvas={mockOnOpenCanvas}
+          />,
+        );
+
+        expect(screen.queryByTestId('canvas-file-label')).toBeNull();
+        expect(screen.getByTestId('canvas-is-binary')).toHaveTextContent(
+          'false',
+        );
+        expect(screen.getByTestId('canvas-content').textContent).toBe(text);
+
+        fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+        expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+          expect.objectContaining({
+            toolType: 'canvas',
+            isBinary: false,
+            fileExtension: openedAs,
+            content: text,
+          }),
+        );
+      },
+    );
+
+    it('still opens an svg in the file viewer, drawn from its text', () => {
+      const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>';
+
+      render(
+        <MessagePreview
+          content=""
+          artifactVersions={[createTextVersion('logo.svg', 'svg', svg)]}
+          onOpenCanvas={mockOnOpenCanvas}
+        />,
+      );
+
+      expect(screen.getByTestId('canvas-is-binary')).toHaveTextContent('true');
+      expect(screen.queryByTestId('canvas-file-label')).toBeNull();
+
+      fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+      expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+        expect.objectContaining({
+          toolType: 'binary',
+          isBinary: true,
+          fileExtension: 'svg',
+          mimeType: 'image/svg+xml',
+          content: svg,
+        }),
+      );
+    });
+
+    // A partial update holds only the piece that changed, which is not the
+    // file: a file view reads the file itself.
+    it.each([
+      ['chart.py', 'py', 'code'],
+      ['logo.svg', 'svg', 'binary'],
+    ])(
+      'opens %s without text when its version is a partial update',
+      (title, fileExtension, toolType) => {
+        render(
+          <MessagePreview
+            content=""
+            artifactVersions={[
+              createTextVersion(title, fileExtension, 'the changed piece', {
+                is_partial: true,
+              }),
+            ]}
+            onOpenCanvas={mockOnOpenCanvas}
+          />,
+        );
+
+        fireEvent.click(screen.getByTestId('canvas-open-btn'));
+
+        expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+          expect.objectContaining({ toolType, content: '' }),
+        );
+      },
+    );
+
+    it('opens an earlier version of a code file in the file view too', () => {
+      render(
+        <MessagePreview
+          content=""
+          artifactVersions={[
+            createTextVersion('chart.py', 'py', SCRIPT, {
+              is_current: false,
+              version_number: 2,
+            }),
+          ]}
+          onOpenCanvas={mockOnOpenCanvas}
+        />,
+      );
+
+      expect(screen.queryByTestId('canvas-message-preview')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /chart\.py/ }));
+
+      expect(mockOnOpenCanvas).toHaveBeenCalledWith(
+        expect.objectContaining({
+          toolType: 'code',
+          fileExtension: 'py',
+          content: SCRIPT,
+          metadata: expect.objectContaining({ versionNumber: 2 }),
+        }),
+      );
     });
   });
 });

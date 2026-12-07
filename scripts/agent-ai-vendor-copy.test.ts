@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const VENDORED = 'extensions/chrome/public/vendor/agent-ai.umd.js';
+// Inside the installed panel, which is where the bytes the extension ships
+// now live — so this compares the fixture against the bundle users get.
+const VENDORED =
+  'node_modules/@iblai/chrome-panel/public/vendor/agent-ai.umd.js';
 const E2E_COPY = 'e2e/fixtures/agent-ai.umd.js';
 
 /**
@@ -65,6 +68,25 @@ describe('what the panel needs from the vendored bundle', () => {
     ).toBe(true);
   });
 
+  // `mentor-chat.tsx` sets this so the person can change agents without
+  // leaving the panel. Both halves, as with hostownschooser: the attribute a
+  // minifier emits, and the query it must put on the iframe URL — a bundle can
+  // keep the accessor and stop forwarding the parameter, which would leave the
+  // panel on whichever agent it opened with and no test the wiser.
+  it('forwards allowmentorselection, so the panel can switch agents', () => {
+    expect(
+      bundle.includes('allowmentorselection'),
+      'the vendored agent-ai has no `allowmentorselection`: the panel would ' +
+        'be stuck on the agent it opened with',
+    ).toBe(true);
+    expect(
+      bundle.includes('allow-mentor-selection=true'),
+      'the vendored agent-ai declares `allowmentorselection` but never puts ' +
+        '`allow-mentor-selection=true` on the iframe URL, so the app never ' +
+        'unlocks the picker',
+    ).toBe(true);
+  });
+
   // `mentor-chat.tsx` sets this, and the embed reads the host's session instead
   // of redirecting — the basis of the panel's auth.
   //
@@ -123,8 +145,8 @@ describe('what the panel needs from the vendored bundle', () => {
       sha,
       `the vendored bundle is not @iblai/agent-ai@${VENDORED_VERSION}. ` +
         'If you re-vendored, update VENDORED_VERSION and VENDORED_SHA256 ' +
-        'here and in the "Updating the agent component" section of ' +
-        'extensions/chrome/README.md.',
+        'here, and re-vendor in @iblai/chrome-panel (see its EXTENSION.md, ' +
+        '"Updating the agent component").',
     ).toBe(VENDORED_SHA256);
   });
 });

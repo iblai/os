@@ -173,6 +173,10 @@ export function SettingsTab() {
         label: t('enableCopiesLabel'),
         tooltip: t('enableCopiesTooltip'),
       },
+      clientTools: {
+        label: t('enableCoworkLabel'),
+        tooltip: t('enableCoworkTooltip'),
+      },
       showReasoning: {
         label: t('enableVerboseReasoningLabel'),
         tooltip: t('enableVerboseReasoningTooltip'),
@@ -184,10 +188,6 @@ export function SettingsTab() {
       promptCaching: {
         label: t('enablePromptCachingLabel'),
         tooltip: t('enablePromptCachingTooltip'),
-      },
-      clientTools: {
-        label: t('enableClientToolsLabel'),
-        tooltip: t('enableClientToolsTooltip'),
       },
       chatHistoryMessages: {
         label: t('chatHistoryMessagesLabel'),

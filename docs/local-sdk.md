@@ -24,6 +24,23 @@ NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter "@iblai/iblai-js..." build
 echo 'IBL_SDK_PATH=../ibl-frontend' >> .env.local
 ```
 
+## Copy the whole SDK, or nothing
+
+`pnpm sdk:local` copies the built `dist` of **every** package that has one. A
+package you have not rebuilt since you last pulled is therefore copied STALE,
+over a newer published copy — and the app then fails to import whatever that
+package has gained since, with
+
+    Attempted import error: 'X' is not exported from '@iblai/web-utils'
+
+Build the packages, not just the one you changed:
+
+```bash
+NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter "@iblai/iblai-js..." build
+```
+
+Or `pnpm install --force` to put the published copies back and start again.
+
 ## Day to day
 
 Two terminals:

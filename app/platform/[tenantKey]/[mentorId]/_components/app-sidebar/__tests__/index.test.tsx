@@ -939,6 +939,16 @@ beforeAll(() => {
   }
 });
 
+/**
+ * 179 renders of the whole sidebar in one file, and they get slower as it
+ * goes: ~239ms each in the first quarter against ~401ms in the last, up to
+ * 1.9s at the tail. Alone that is far inside the suite's 15s, but a full run
+ * on 16 workers has pushed single tests here past it — the config already
+ * records raising the budget once for this same file. Scoped here rather than
+ * globally so no other suite loses a real timeout.
+ */
+vi.setConfig({ testTimeout: 60_000 });
+
 beforeEach(() => {
   resetState();
 });

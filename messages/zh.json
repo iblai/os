@@ -1855,6 +1855,8 @@
     "enableCopiesLabel": "启用副本",
     "enableCopiesInfoAriaLabel": "关于启用副本的更多信息",
     "enableCopiesTooltip": "允许其他管理员创建此智能体的副本。",
+    "enableCoworkLabel": "启用 Cowork",
+    "enableCoworkTooltip": "让此智能体在用户的浏览器或桌面上与其协作，读取其所在页面并在获得许可后进行操作。关闭后，此智能体无法开启 Cowork。",
     "savingButton": "保存中...",
     "saveButton": "保存",
     "copyButton": "复制",

@@ -106,8 +106,14 @@ overrides:
   prismjs: '>=1.30.0'
   # Floor raised 3.4.13 -> 3.4.17 for GHSA-cg2g-xh64-v4q7 (SAFE_FOR_TEMPLATES
   # bypass) and GHSA-mrv2-3pqr-j5jr (IN_PLACE hook removal, incomplete fix for
-  # GHSA-55q2-fjhq-7xh7). Reached through @iblai/iblai-js > @iblai/web-containers.
-  dompurify: '>=3.4.17'
+  # GHSA-55q2-fjhq-7xh7), then -> 3.5.0 for GHSA-hrxw-jjj6-2g2j, another
+  # SAFE_FOR_TEMPLATES bypass, this one through a nested <form>. Reached
+  # through @iblai/iblai-js > @iblai/web-containers, which pins "3.4.17"
+  # EXACTLY — so this override is what lifts the tree, not a floor the
+  # dependency would reach on its own. Removing it drops straight back to
+  # 3.4.17 and re-opens the advisory. mermaid asks for ^3.4.17 and is fine
+  # either way.
+  dompurify: '>=3.5.0'
   # GHSA-j95f-988m-3j2f - quadratic ReDoS parsing block and inline Markdown
   # attributes, affecting >=3.7.0 <3.30.5. Scoped to the web-containers subtree
   # deliberately: this app depends on @tiptap/core 2.x directly and a bare
@@ -272,7 +278,6 @@ overrides:
   # execa, cross-env and wdio; every consumer asks for ^7, so a minor inside 7.x.
   cross-spawn: '>=7.1.0 <8'
 patchedDependencies:
-  google-drive-picker@1.1.29: patches/google-drive-picker@1.1.29.patch
   # Three missing Pandoc/markdown-it-katex rules for dollar-delimited text math:
   #   1. A single `$` preceded by whitespace cannot close a span. Without it a
   #      currency `$100-$200` earlier in a block pairs with the `$` opening a

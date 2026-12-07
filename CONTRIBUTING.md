@@ -137,7 +137,7 @@ pnpm test:coverage  # With coverage report
 ### File Naming
 
 - Components: `PascalCase.tsx` (e.g., `ChatMessage.tsx`)
-- Hooks: `use-kebab-case.ts` (e.g., `use-voice-chat.ts`)
+- Hooks: `use-kebab-case.ts` (e.g., `use-copy-to-clipboard.ts`)
 - Utilities: `kebab-case.ts` (e.g., `event-bus.ts`)
 - Tests: `*.test.ts` or `*.test.tsx` in a `__tests__/` directory
 - Constants: `kebab-case.ts` (e.g., `constants.ts`)

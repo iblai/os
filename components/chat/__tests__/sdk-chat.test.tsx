@@ -120,6 +120,12 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
     return { data: { metadata: { code_mode: { permission_mode: 'manual' } } } };
   },
   useUpdateUserPlatformMetadataMutation: () => [saveMetadata],
+  // Read by useClientToolsEnabled, which decides whether the chat offers the
+  // agent any client tools at all.
+  useGetMentorPublicSettingsQuery: () => ({
+    data: { can_use_tools: true, enable_client_tools: true },
+    isLoading: false,
+  }),
 }));
 vi.mock('@/components/service-worker-provider', () => ({
   useServiceWorker: () => ({ status: { isOnline: false } }),
@@ -166,6 +172,7 @@ vi.mock('@/lib/config', () => ({
     supportEmail: () => 'help@x.com',
     authUrl: () => 'https://auth',
     dmUrl: () => 'https://dm',
+    iblTemplateMentor: () => 'ai-mentor',
     mainTenantKey: () => 'main',
     enableSupportPhone: () => false,
     defaultSupportPhoneNumber: () => '123',
@@ -349,7 +356,11 @@ describe('SdkChat', () => {
     expect(config.isOnline).toBe(false);
     expect(config.on402Error).toBe(handle402Error);
     expect(config.suppressChatErrorToast).toBe(wasRecent402);
+    // The whole of the bridge for a turn: the panel's tools reach the agent as
+    // client tools on the ordinary socket turn, so there is no loop to hand a
+    // goal to.
     expect(config.browse.inExtensionPanel).toBe(true);
+    expect(config.browse.run).toBeUndefined();
     expect(config.eventBus).toBeDefined();
     // Messages render through the SDK's own chat renderer (a port of the OS
     // one), so the OS passes none.

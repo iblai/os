@@ -1,29 +1,65 @@
 name: Duo approval request
 
-# An approver comments /approve on a pull request. This starts the approval run in iblai/duo-approvals,
-# which checks the request and sends the approver a Duo push; when they tap Approve, the "Duo approval"
-# check on the PR's latest commit turns green. The trigger App's key is in the duo-trigger environment,
-# which only the default branch can use. The canonical copy is templates/duo-approval.yml in
-# iblai/duo-approvals.
+# An approver approves a pull request in GitHub's review (duo-approval-review.yml finishes, then this
+# runs) or comments /approve. This starts the approval run in iblai/duo-approvals, which checks the
+# request and sends the approver a Duo push; when they tap Approve, the "Duo approval" check on the PR's
+# latest commit turns green. The trigger App's key is in the duo-trigger environment, which only the
+# default branch can use. The canonical copy is templates/duo-approval.yml in iblai/duo-approvals.
 
 on:
   issue_comment:
     types: [created]
+  workflow_run:
+    workflows: [Duo approval review]
+    types: [completed]
 
 permissions: {}
 
 jobs:
   request:
+    # Only a review's first run counts: re-running an old one would replay it.
     if: >-
-      github.event.issue.pull_request &&
-      startsWith(github.event.comment.body, '/approve') &&
-      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request &&
+       startsWith(github.event.comment.body, '/approve') &&
+       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)) ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'pull_request_review' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.run_attempt == 1 &&
+       github.event.workflow_run.actor.type == 'User' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     environment: duo-trigger
+    permissions:
+      pull-requests: read # to find the pull request a review was on
     timeout-minutes: 5
     steps:
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ -n "$ISSUE" ]; then
+            echo "number=$ISSUE" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A review's run doesn't name its pull request: take the open one from the reviewed branch.
+          number=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="${REPO%%/*}:$BRANCH" -f base="$BASE" \
+            --jq 'if length == 1 then .[0].number else empty end')
+          if [ -z "$number" ]; then
+            echo "::notice::No single open pull request into $BASE from the reviewed branch; comment /approve instead."
+            exit 0
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
       - name: Token for iblai/duo-approvals
         id: token
+        if: steps.pr.outputs.number
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           client-id: ${{ vars.DUO_TRIGGER_APP_CLIENT_ID }}
@@ -33,11 +69,13 @@ jobs:
           permission-actions: write
 
       - name: Start the approval run
+        if: steps.pr.outputs.number
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.issue.number }}
+          PR: ${{ steps.pr.outputs.number }}
           COMMENT_ID: ${{ github.event.comment.id }}
+          REVIEWER: ${{ github.event.workflow_run.actor.login }}
         run: >-
           gh workflow run pr-approval.yml --repo iblai/duo-approvals --ref main
-          -f repo="$REPO" -f pr="$PR" -f comment_id="$COMMENT_ID"
+          -f repo="$REPO" -f pr="$PR" -f comment_id="$COMMENT_ID" -f reviewer="$REVIEWER"

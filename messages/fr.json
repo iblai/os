@@ -1855,6 +1855,8 @@
     "enableCopiesLabel": "Activer les copies",
     "enableCopiesInfoAriaLabel": "Plus d'infos sur les copies",
     "enableCopiesTooltip": "Permet aux autres administrateurs de créer leur propre copie de cet agent.",
+    "enableCoworkLabel": "Activer Cowork",
+    "enableCoworkTooltip": "Permet à cet agent de travailler aux côtés des personnes dans leur navigateur ou sur leur ordinateur, en lisant la page où elles se trouvent et en agissant dessus avec leur autorisation. Désactivé, Cowork ne peut pas être activé pour cet agent.",
     "savingButton": "Enregistrement...",
     "saveButton": "Enregistrer",
     "copyButton": "Copier",

@@ -1855,6 +1855,8 @@
     "enableCopiesLabel": "Enable Copies",
     "enableCopiesInfoAriaLabel": "More info about enable copies",
     "enableCopiesTooltip": "Lets other admins make their own copy of this agent.",
+    "enableCoworkLabel": "Enable Cowork",
+    "enableCoworkTooltip": "Let this agent work alongside people in their browser or on their desktop, reading the page they are on and acting on it with their permission. Off means Cowork cannot be turned on for this agent.",
     "savingButton": "Saving...",
     "saveButton": "Save",
     "copyButton": "Copy",
