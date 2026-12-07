@@ -174,7 +174,7 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 
 ## Journey 8: Chat File Upload (9 checkpoints) — `journeys/08-chat-file-upload.spec.ts`
 
-**Source files:** `components/chat-input-form/upload-menu.tsx`, `components/chat-input-form/file-attachments-list.tsx`, `hooks/use-chat-file-upload.ts`, `hooks/use-show-attachment.ts`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 - [x] Image, PDF, and text files can be uploaded via the upload button
 - [x] File input `accept` attribute correctly includes supported and excludes unsupported types
@@ -190,7 +190,7 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 
 ## Journey 9: Voice Chat (7 checkpoints) — `journeys/09-voice-chat.spec.ts`
 
-**Source files:** `components/chat-input-form/voice-call-button.tsx`, `hooks/use-voice-chat.ts`, `hooks/use-show-voice-call.ts`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 - [x] Voice call dialog opens with heading, mute button, and end-call button (Chromium)
 - [x] Voice call dialog opens correctly on Firefox and WebKit
@@ -271,7 +271,7 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 
 ## Journey 13: Shareable Links & Embed Integration (22 checkpoints; 1 deprecated) — `journeys/13-shareable-links-and-embed-integration.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/tabs/embed-tab.tsx`, `components/modals/edit-mentor-modal/hooks/useEmbedTab.ts`, `components/modals/edit-mentor-modal/utils.ts`, `components/logo.tsx`, `hooks/use-mentors/use-mentor-settings.ts`, `hooks/use-embed-mode.ts`, `components/chat-input-form/voice-call-button.tsx`, `components/chat-input-form/voice-chat-button.tsx`, `components/chat-input-form/screen-sharing-button.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
+**Source files:** `components/modals/edit-mentor-modal/tabs/embed-tab.tsx`, `components/modals/edit-mentor-modal/hooks/useEmbedTab.ts`, `components/modals/edit-mentor-modal/utils.ts`, `components/logo.tsx`, `hooks/use-mentors/use-mentor-settings.ts`, `hooks/use-embed-mode.ts`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/chat/sdk-chat.tsx`
 
 - [x] ~~Non-anonymous embed with voice call, voice record, and attachment buttons renders correctly~~ _(deprecated in #2476 — the Embed tab's Show Attachment / Show Voice Record / Show Voice Call toggles were removed entirely; each is now set per surface elsewhere: File Attachments in Settings -> Capabilities (File Uploads group), voice calls and dictation on the Voice tab)_
 - [x] Authenticated flow in embed: user can send a message and receive an AI response _(runs against a real `EMBED_URL` when configured, otherwise against the local second-origin embed harness — issue #2586 — with the chat WebSocket mocked)_
@@ -300,7 +300,7 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 
 ## Journey 14: Anonymous / Public Access (7 checkpoints; 1 deprecated) — `journeys/14-anonymous-public-access.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `components/login-required-banner.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/app-sidebar-footer.tsx`, `components/chat-input-form/inside-buttons.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `components/login-required-banner.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/app-sidebar-footer.tsx`
 
 - [x] Anonymous user sees "Log in" button on a public mentor page
 - [x] Clicking "Log in" redirects to the auth host login page
@@ -603,7 +603,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ## Journey 29: Accessibility — WCAG 2.1 AA (28 checkpoints; 4 deprecated, 1 pending) — `journeys/29-accessibility-wcag.spec.ts`
 
-**Source files:** `components/accessibility/accessibility-toolbar.tsx`, `components/accessibility/floating-accessibility-button.tsx`, `components/chat/stop-streaming-button.tsx`, `components/chat/submit-message-button.tsx`, `components/auto-resize-text-area.tsx`, `components/chat/ai-message-copy.tsx`, `components/chat-input-form/voice-chat-button.tsx`, `components/chat-input-form/upload-menu.tsx`, all major modals and dialogs
+**Source files:** `components/accessibility/accessibility-toolbar.tsx`, `components/accessibility/floating-accessibility-button.tsx`, `components/chat/ai-message-copy.tsx`, `components/chat/sdk-chat.tsx`, all major modals and dialogs
 
 - [x] Homepage has no accessibility violations
 - [x] Mentors catalog (Explore page) has no accessibility violations
@@ -813,7 +813,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ## Journey 37: Voice Call and Screen Share in Canvas (9 checkpoints) — `journeys/37-voice-call-and-screen-share-in-canvas.spec.ts`
 
-**Source files:** `components/chat-input-form/screen-sharing-button.tsx`, `components/chat-input-form/voice-call-button.tsx`, `components/chat/sdk-chat.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 - [x] Non-admin screen share button has `type="button"` and does not submit the chat form
 - [x] Non-admin clicking screen share activates screen sharing, not form submit
@@ -899,7 +899,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ## Journey 43: Persistent Chat Input Label — WCAG 3.3.2 (10 checkpoints) — `journeys/43-persistent-chat-input-label.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Requires `DM_URL` env var. Tests are skipped when `DM_URL` is unset.
 
@@ -1045,7 +1045,7 @@ The Support tab (Activity category) wraps the SDK's `AgentHumanSupportTab`: an a
 
 ## Journey 9b: Voice-to-Text Dictation (4 checkpoints) — `journeys/09b-voice-to-text.spec.ts`
 
-**Source files:** `hooks/use-voice-chat.ts`, `hooks/use-timer.tsx`, `components/chat-input-form/voice-chat-button.tsx`, `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Chromium-only. Uses `--use-fake-device-for-media-stream` plus `--use-file-for-fake-audio-capture=e2e/files/testing_folder/speech.wav` to inject real audio, then exercises the real `/audio-to-text/` backend round-trip. Regression cover for [iblai-platform#1657](https://github.com/iblai/iblai-platform/issues/1657).
 
@@ -1089,7 +1089,7 @@ Also covers the prompt sanitization added in [iblai-platform#2164](https://githu
 
 ## Journey 46: Chat Upload — Camera Option & Image Display (10 checkpoints) — `journeys/46-chat-upload-camera-and-image-display.spec.ts`
 
-**Source files:** `components/chat-input-form/upload-menu.tsx`, `components/chat-input-form/camera-capture-dialog.tsx`, `components/chat-input-form.tsx`, `components/chat/chat-messages/image-message.tsx`, `components/chat/chat-messages/user-message-bubble.tsx`, `features/image-previews/image-previews-slice.ts`, `hooks/use-show-attachment.ts`, `hooks/use-is-mobile-os.ts`
+**Source files:** `components/chat/chat-messages/image-message.tsx`, `components/chat/chat-messages/user-message-bubble.tsx`, `features/image-previews/image-previews-slice.ts`, `components/chat/sdk-chat.tsx`
 
 Covers the two user-facing features added in [iblai-platform#1902](https://github.com/iblai/iblai-platform/issues/1902): the **Camera** option in the chat composer upload menu, and uploaded images rendering as `<img>` elements (not FileCard icons) in sent message bubbles.
 
@@ -1097,7 +1097,7 @@ Covers the two user-facing features added in [iblai-platform#1902](https://githu
 
 - [x] CAM-01: Upload menu shows both "Upload File" and "Camera" items when `show_attachment` is enabled on the mentor
 - [x] CAM-02: Disabling "Enable File Attachments" hides the entire `+` (Attach file) button (UploadMenu returns null)
-- [x] CAM-03: Hidden native camera `<input type="file" accept="image/*" capture="environment">` is present in the DOM (mobile-OS branch path in `chat-input-form.tsx`)
+- [x] CAM-03: Hidden native camera `<input type="file" accept="image/*" capture="environment">` is present in the DOM (mobile-OS branch path in the composer)
 - [x] CAM-04: Clicking "Camera" opens the `CameraCaptureDialog` ("Take a photo" title, `[data-testid="camera-video"]`, "Capture" button visible; Retake/Use Photo absent before capture) — Chromium-only
 - [x] CAM-05: Drag-dropping a PNG onto the chat area places the file in the pending attachments list by filename
 - [x] CAM-06: Sending a message with an image attachment renders the image as `<img class="cursor-pointer ...">` in the sent message bubble (not a FileCard icon); local object-URL preview from `image-previews-slice` is used
@@ -1209,7 +1209,7 @@ The **private chat round-trip** tests (cp-chat-\*) cover the end-to-end happy pa
 - [ ] cp-chat-05: Voice call dialog opens in incognito (empty-chat path, Chromium fake-media) and does NOT show `"Failed to initiate call"` error toast _(pending: backend must mint LiveKit credentials for `disable_chathistory` sessions)_
 - [ ] cp-chat-06: Multi-turn context retained in one private session — cached session id is stable across two sends (passes today); AI echoes back the code word from turn 1 _(skipped as flaky pending backend fix — tracked by [iblai/iblai-platform#2186](https://github.com/iblai/iblai-platform/issues/2186); backend must retain ephemeral in-session context for private sessions)_
 - [ ] cp-chat-07: File attachment (drag-drop) works in incognito — chip appears, message sends, assistant replies; pins that `selectSessionId` follows the private session id _(pending: expected to pass today; included as regression gate)_
-- [x] cp-chat-08: Memory button is hidden while `data-state="on"` and reappears when incognito is off _(frontend gate implemented — `chat-input-form.tsx` derives `chatPrivacyActive` from `useChatPrivacy` and passes `isPrivate` into `InsideButtons`; unit-tested in `inside-buttons.test.tsx`)_
+- [x] cp-chat-08: Memory button is hidden while `data-state="on"` and reappears when incognito is off _(frontend gate lives in the SDK composer, which reads `useChatPrivacy` and drops Memory from the "+" menu; this e2e is the coverage for it from this repo's side)_
 - [x] cp-chat-09: "Share this chat" button in the AI message bubble is hidden in incognito (temporary chat — no durable session to share) and visible in normal mode _(frontend gate implemented — `ai-message-bubble.tsx` gates `<AIMessageShare>` on `!chatPrivacyActive`; unit-tested in `ai-message-bubble.test.tsx`)_
 - [x] cp-chat-10: "Download this chat" button in the AI message bubble is hidden in incognito (same gate as cp-chat-09 — a private session has no durable record to export) and visible in normal mode _(frontend gate implemented — `ai-message-bubble.tsx` gates `<AIMessageDownload>` on `!chatPrivacyActive`, right after `<AIMessageShare>`)_
 
@@ -1254,7 +1254,7 @@ Regression guard for the `SidebarChatsSection` `useEffect` that calls `refetchRe
 
 ## Journey 54: Chat Paste-to-Attachment (4 checkpoints) — `journeys/54-chat-paste-to-attachment.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`, `lib/clipboard.ts`, `components/chat-input-form/file-attachments-list.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Covers the `handlePaste` → `extractFilesFromClipboard` → `processFiles` path added in issue #1993. When a user pastes into the chat composer, the app inspects the clipboard: file items are immediately routed through the existing upload flow; plain text over `NEXT_PUBLIC_MAXIMUM_CHARACTER_SIZE_TO_COPY` (default 2000 chars) is converted to a `pasted-<timestamp>.txt` File and uploaded the same way; text under the limit goes into the textarea as a normal paste. Validation (size limits) triggers a sonner toast and blocks the chip. Each test creates its own mentor via `createMentorPage.openAndCreate()`. Paste is simulated by dispatching a `ClipboardEvent` with a constructed `DataTransfer` on the focused `#chat-input-textarea`, which hits the exact `onPaste` → `e.clipboardData` → `extractFilesFromClipboard` path. The 2100-char over-limit string is hardcoded above the 2000-char default threshold.
 
@@ -1434,7 +1434,7 @@ Covers the `ChatSearchDialog` (issue #2053) opened from the sidebar's "Search ch
 
 ## Journey 64: Shareable Link RBAC Bypass (3 checkpoints) — `journeys/64-shareable-link-rbac-bypass.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Issue #2155 — a shareable-link `?token=` must bypass the RBAC `#chat` gate once the
 backend has accepted it and returned a session (`hasChatPermission =
@@ -1448,8 +1448,8 @@ on the Embed tab — no `page.route` mocking. All three checkpoints were run
 and verified passing against a live `pnpm build && pnpm start` server.
 
 There is deliberately no anonymous-visitor checkpoint: `@iblai/web-utils`'s
-`MentorProvider` only loads the `rbacPermissions` Redux data (what
-`chat-input-form.tsx` reads) when the visitor `isLoggedIn`. For a never-
+`MentorProvider` only loads the `rbacPermissions` Redux data (what the
+composer reads) when the visitor `isLoggedIn`. For a never-
 authenticated visitor `rbacPermissions` is always `{}`, so the RBAC gate this fix
 touches structurally never applies — verified empirically: an anonymous visitor on
 an Administrators-only mentor got full enabled chat access with **no token at
@@ -1541,7 +1541,7 @@ Because the toggle mutates the mentor's attached tools — the same fields Journ
 
 ## Journey 67: Agent Skills (29 checkpoints, 1 pending) — `journeys/67-agent-skills.spec.ts`
 
-**Source files:** `hooks/use-mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/skills-tab.tsx`, `components/chat-input-form.tsx`, `components/auto-resize-text-area.tsx`
+**Source files:** `hooks/use-mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/skills-tab.tsx`
 
 Issue feat/2215 — ALL Agent Skills coverage lives here (Agent Skills is fully
 independent of the sandbox, so the sandbox journey carries none). Three
@@ -1583,7 +1583,7 @@ surfaces:
    duplicated here.
 3. The chat composer's `/` skill picker (`SlashSkillPicker` /
    `useSlashSkillPicker` from `@iblai/iblai-js/web-containers`, wired in
-   `components/chat-input-form.tsx` + `components/auto-resize-text-area.tsx`)
+   the SDK composer)
    opens when the composer holds a single `/`-prefixed token and the
    mentor's effective skills — resolved client-side from its ONLY skill
    source, the skill assignments (`GET .../agents/{uuid}/skills/`; the
@@ -1618,7 +1618,7 @@ surfaces:
 - [x] slash-12: Multiple skill invocations in one message are each highlighted; unknown or disabled slugs never highlight
 - [x] slash-13: Typing "/" while the assignments fetch (the composer's only skill source) is still in flight shows the "Loading skills…" popover (`slash-skill-loading`, `role=status`), which yields to the picker once the list resolves
 - [x] slash-16: Skills row inside the composer's "+" menu lists enabled skills as name stacked over `/slug` (column layout — full name, never truncated; geometry-asserted); selecting inserts the token AT THE CARET with context-aware spacing — no separate skill chip exists in the #2586 redesign, so the armed state shows only as the composer token, a checked row in the Skills menu, and a count badge on the menu trigger; removing (re-selecting the skill, or deleting its token text) clears all three; arming another replaces (single selection); `/`-picker arming marks the same skill checked in the Skills menu — one composer-text source of truth
-- [ ] slash-17: On a phone-width composer (360px) the Skills button collapses into the ••• menu like the other tool pills; its ••• entry expands the skills list in place (scrolling, inside the viewport), and picking a skill arms its `/slug` token _(pending: no route renders a Skills button that could collapse — the mentor route renders the SDK composer, where Skills sits inside the "+" menu at every width, and the workflow preview renders the OS composer in its compact form, which has no tool row and so no Skills; `test.fixme` until a route renders the OS composer's tool row. Covered meanwhile by the `inside-buttons` Vitest case "moves into the ••• menu when the row is too narrow, and expands its list there")_
+- [ ] slash-17: On a phone-width composer (360px) the Skills button collapses into the ••• menu like the other tool pills; its ••• entry expands the skills list in place (scrolling, inside the viewport), and picking a skill arms its `/slug` token _(pending: no route renders a Skills button that could collapse — every route renders the SDK composer, where Skills sits inside the "+" menu at every width. The OS composer that had a collapsing tool row no longer exists in this repo, so there is nothing here to cover; the behaviour belongs to the SDK)_
 - [x] slash-15: NON-ADMIN — with the assignments endpoint readable (mocked granted state; a 403 degrades to an inactive picker) the "/" picker offers skills; selecting completes the token and the sent invocation message receives a live AI reply — skips when the environment denies the non-admin CHAT permission entirely (composer disabled with a "you don't have permission to chat" placeholder): the picker rides on top of chat access
 - [x] slash-14: A "/" token typed after existing text (caret-adjacent, preceded by whitespace) opens the picker; selecting completes the invocation at that index keeping the sentence. A "/" glued inside a word (and/or, URLs) never triggers
 
@@ -2423,7 +2423,7 @@ Regression: the Category popover is portaled outside the Create Agent dialog, wh
 
 ## Journey 89: agent-ai Launcher Chat Download (2 checkpoints) — `journeys/89-agent-ai-launcher-chat-download.spec.ts`
 
-**Source files:** `extensions/chrome/public/vendor/agent-ai.umd.js`, `extensions/chrome/public/manifest.json`, `e2e/utils/embed-harness-server.mjs`
+**Source files:** `e2e/fixtures/agent-ai.umd.js`, `e2e/utils/embed-harness-server.mjs`
 
 Regression guard for [iblai-platform#2680](https://github.com/iblai/iblai-platform/issues/2680): Chrome silently blocks a download from a sandboxed iframe lacking `allow-downloads`, and the `<agent-ai>` web component rendered its chat iframe without it, so chat export did nothing in launcher embeds. The spec loads the VENDORED bundle through the harness's `/agent-ai` page (second origin, session taken from the host page's localStorage via `authrelyonhost`) with a mocked chat WebSocket on the tenant's default agent; nothing is created. The harness serves `e2e/fixtures/agent-ai.umd.js`, a copy pinned to the vendored file by `scripts/agent-ai-vendor-copy.test.ts`, because the CI e2e image carries only `e2e/`.
 
@@ -2567,7 +2567,7 @@ Issue iblai-platform#2743. A `?token=<share token>` link now rides in the chat f
 
 ## Journey 98: Chat MCP Servers (17 checkpoints, 2 pending) — `journeys/98-chat-mcp-servers.spec.ts`
 
-**Source files:** `components/chat/sdk-chat.tsx`, `components/chat-input-form/use-overflow-fit.ts`, `app/google-oauth-callback/page.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`, `app/google-oauth-callback/page.tsx`
 
 Issue iblai-platform#2625, with the per-chat switch from #2725. The composer's "+" menu gains an MCP row after Memory with a count of the servers on for this chat; the row exists only while the agent uses at least one server, so an agent with none has no row at all. On desktop the row opens the MCP panel beside the menu, on phones as a page of the "+" bottom sheet. The panel lists only the servers the agent uses and gives each one switch, its on/off for this chat (the user's session preference; a server the organization requires shows a locked one). A per-user OAuth server the person has not signed in to shows its switch off, and turning it on opens the sign-in window, the first time after explaining whose account the sign-in becomes. Every admin test runs on its own fresh agent, creates a server and attaches it through the API (`ChatMcpMenuPage.createServer` / `attachServers`), and the `mcp` fixture deletes every server it created. The non-admin tests mock the server list and the agent's attachments, since a non-admin can neither create nor attach a server and a real sign-in cannot be completed here. The phone layout is the SDK's `max-width: 767px` media query, exercised with `page.setViewportSize`. chat-mcp-04 and chat-mcp-17 stay pending until the stg1 rerun after PR os#616 is green.
 

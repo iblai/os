@@ -41,11 +41,11 @@ is about.
 ## Deferring safely — three traps, all hit for real
 
 **1. "Not loaded" is not "denied."** An empty permissions object means both.
-Most consumers go through `WithPermissions` and fail closed, but
-`chat-input-form.tsx` and `welcome-chat/conversation-starters.tsx` deliberately
-fail OPEN when a mentor's key is absent, so anonymous and public routes work.
-They read `selectMentorPermissionsLoaded` to tell the cases apart. **Any new
-consumer that defaults to allowed must do the same.**
+Consumers go through `WithPermissions` and fail closed. The two that
+deliberately failed OPEN when a mentor's key is absent, so anonymous and public
+routes worked, have both since moved to the SDK, so `selectMentorPermissionsLoaded`
+is currently unused — it stays because it is the only way to tell the cases apart.
+**Any new consumer that defaults to allowed must read it.**
 
 **2. `await` was providing ordering for free.** Fire-and-forget gives that up: a
 slow answer for one subject can land after a newer subject's and overwrite it.

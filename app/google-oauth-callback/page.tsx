@@ -86,7 +86,7 @@ export default function OAuthCallbackPage() {
           window.opener.postMessage(
             {
               type: 'GOOGLE_AUTH_SUCCESS',
-              // For outside-buttons.tsx (Google Docs/Slides)
+              // For the composer's Google Docs/Slides picker
               service: toolName || serviceName,
               // For connector-management-content.tsx (MCP OAuth)
               data: result,

@@ -156,6 +156,7 @@ test.describe('Journey 79: First-Visit Product Tour', () => {
 
   test('admin finishes the tour with Done, the finished outcome is saved, and it does not auto-start on the next visit', async ({
     page,
+    chatPage,
   }) => {
     const tip = await openTour(page);
     await goToLastStep(page);
@@ -172,9 +173,9 @@ test.describe('Journey 79: First-Visit Product Tour', () => {
     // The finished outcome is read from the `user_metadata` localStorage key
     // (set by the save above). Wait for the chat shell, then past the tour's
     // start delay (1s) and its retry window.
-    await expect(
-      page.getByRole('textbox', { name: 'Ask anything', exact: true }),
-    ).toBeVisible({ timeout: 60_000 });
+    await expect(chatPage.getComposerTextarea()).toBeVisible({
+      timeout: 60_000,
+    });
     await page.waitForTimeout(4_000);
     await expect(tooltipOf(page)).toHaveCount(0);
   });
@@ -218,14 +219,13 @@ test.describe('Journey 79: First-Visit Product Tour', () => {
 
   test('admin opens the chat page with ?tour=1&embed=true and no tour is shown', async ({
     page,
+    chatPage,
   }) => {
     await page.goto(withQuery(page.url(), 'tour=1&embed=true'), {
       waitUntil: 'domcontentloaded',
       timeout: 120_000,
     });
-    await expect(
-      page.getByRole('textbox', { name: 'Ask anything', exact: true }),
-    ).toBeVisible({
+    await expect(chatPage.getComposerTextarea()).toBeVisible({
       timeout: 60_000,
     });
     // Past the tour's start delay (1s) and its retry window.

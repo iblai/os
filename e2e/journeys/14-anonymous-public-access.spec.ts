@@ -140,7 +140,7 @@ test.describe('Journey 14: Anonymous / Public Access', () => {
   }) => {
     test.skip(!MENTOR_NEXTJS_HOST, 'Requires MENTOR_NEXTJS_HOST');
     await goToAnonymousMentor(page);
-    // Wait for the chat input to render so the inside-buttons have had a
+    // Wait for the chat input to render so its tool buttons have had a
     // chance to mount before we assert absence.
     await expect(
       page.getByPlaceholder('Ask anything', { exact: true }),

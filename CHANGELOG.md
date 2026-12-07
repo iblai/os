@@ -1,5 +1,55 @@
 # Changelog
 
+## [1.4.4](https://github.com/iblai/os/compare/v1.4.3...v1.4.4) (2026-12-06)
+
+### Chores
+
+* drop the composer's dependency island ([4ffad8e](https://github.com/iblai/os/commit/4ffad8ead4f50a0eed43c7e6ca4a9bf23ec69b38))
+
+## [1.4.3](https://github.com/iblai/os/compare/v1.4.2...v1.4.3) (2026-12-06)
+
+### Chores
+
+* drop the OS composer, which nothing renders any more ([21d258e](https://github.com/iblai/os/commit/21d258e8e2ab0db856891874f378b770d9bc8cf4))
+
+### Documentation
+
+* finish the composer citations the first pass missed ([6b14d2c](https://github.com/iblai/os/commit/6b14d2c93ad91fd760be651c288dd67e18d1cf31))
+* stop the rules contradicting the skill they point at ([58e6fb1](https://github.com/iblai/os/commit/58e6fb1329e087e2827723f1025b46405a119094))
+
+### Tests
+
+* put back the query guards the hook rename dropped ([68095ef](https://github.com/iblai/os/commit/68095efdc7dcc6198d2f83ad4102407bb1497bdb))
+
+## [1.4.2](https://github.com/iblai/os/compare/v1.4.1...v1.4.2) (2026-12-05)
+
+### Chores
+
+* **ext:** build the panel from @iblai/chrome-panel instead of vendoring it ([43a13dd](https://github.com/iblai/os/commit/43a13dd9552e9533b878737b8f696f2b1ca12243)), closes [iblai-web-frontend#2309](https://github.com/iblai/iblai-web-frontend/issues/2309) [#2308](https://github.com/iblai/os/issues/2308)
+* **ext:** take the panel release that answers Stop in words ([4fc8e79](https://github.com/iblai/os/commit/4fc8e79dd810d0a77b8dabe6943f913fdad5b681)), closes [iblai/iblai-web-frontend#2311](https://github.com/iblai/iblai-web-frontend/issues/2311)
+* **ext:** take the panel release that asks before a click it never read ([e087d1d](https://github.com/iblai/os/commit/e087d1d4a70de09e994d46d7db23fbbc0723472e)), closes [iblai/iblai-web-frontend#2315](https://github.com/iblai/iblai-web-frontend/issues/2315) [#2317](https://github.com/iblai/os/issues/2317)
+
+### Tests
+
+* **e2e:** mock both settings the client-tools gate now reads ([7114d09](https://github.com/iblai/os/commit/7114d09c8a9a833e697be10f33f0a2192354c172)), closes [#724](https://github.com/iblai/os/issues/724)
+* **explore:** stop clicking inside a retried waitFor ([24d30b1](https://github.com/iblai/os/commit/24d30b18b33b0e32c0b3de38ea6e91251e2abcb7))
+
+## [1.4.1](https://github.com/iblai/os/compare/v1.4.0...v1.4.1) (2026-12-05)
+
+### Bug Fixes
+
+* **product-tour:** start on the chat box step once it has loaded ([4f6887a](https://github.com/iblai/os/commit/4f6887a91d7b0ec3684fc8a4ad78331749d2fa1e))
+
+### Tests
+
+* **e2e:** chat with a real agent in the agent-ai launcher download journey ([6f01b18](https://github.com/iblai/os/commit/6f01b1847cef10fafed7ac4479ef6318260d4fa8))
+* **e2e:** close the eval run menu with a click outside, not Escape ([48ec2db](https://github.com/iblai/os/commit/48ec2dbe67235260825a578c8f937f6ff0f4b51f))
+* **e2e:** find the journey 79 chat box whether it is a textbox or a combobox ([1197ce4](https://github.com/iblai/os/commit/1197ce475e3dbf0cda31c059d733f222712f2e00))
+* **e2e:** settle on the crawler dataset row instead of waiting for it to train ([16801b3](https://github.com/iblai/os/commit/16801b315e65a1e7f9bd305b7e8a94da5df966d6))
+* **e2e:** wait for the Create Agent dialog before the journey 29 axe scan ([b9c5a00](https://github.com/iblai/os/commit/b9c5a00a4bf55953dc322cb564ba3b0d99033691))
+* **e2e:** wait for the incognito confirm or toggle in journey 82 ([38e313d](https://github.com/iblai/os/commit/38e313d553b5315f82a2cdd31ad2e96c9521e595))
+* **e2e:** wait for the settings refetch after saving voice call settings ([e64575e](https://github.com/iblai/os/commit/e64575ea55a8fc96f3029e36f5302f7aa447d78f))
+
 ## [1.4.0](https://github.com/iblai/os/compare/v1.3.0...v1.4.0) (2026-12-04)
 
 ### Features

@@ -367,7 +367,7 @@ test.describe('Journey 82: Embed Mode Redesign — Conversation & Controls', () 
   });
 
   // er-04: the embed composer's "+" menu offers Upload/Camera/Tools/Skills
-  // but never Prompts/Memory (embedMode disables both — chat-input-form.tsx
+  // but never Prompts/Memory (embedMode disables both — the composer
   // `showPrompts`/`showMemory`); toggling a tool from the Tools submenu
   // shows an active chip with a "Turn off" ×, and turning Canvas on shows
   // the same chip-shaped "Turn off Canvas" × pill.
@@ -670,7 +670,21 @@ test.describe('Journey 82: Embed Mode Redesign — Conversation & Controls', () 
       // Mid-conversation the SDK asks first; on an empty chat it starts an
       // Incognito chat straight away. Cancel a confirm to keep state.
       const confirmDialog = iframe.getByTestId('chat-privacy-confirm-dialog');
-      if (await confirmDialog.isVisible().catch(() => false)) {
+      let outcome: 'pending' | 'confirm' | 'started' = 'pending';
+      await expect
+        .poll(
+          async () => {
+            if (await confirmDialog.isVisible()) outcome = 'confirm';
+            else if (
+              (await incognitoItem.getAttribute('aria-checked')) === 'true'
+            )
+              outcome = 'started';
+            return outcome;
+          },
+          { timeout: 10_000 },
+        )
+        .not.toBe('pending');
+      if (outcome === 'confirm') {
         await iframe.getByTestId('chat-privacy-confirm-cancel').click();
       } else {
         await expect(incognitoItem).toHaveAttribute('aria-checked', 'true', {
@@ -895,7 +909,7 @@ test.describe('Journey 82: Embed Mode Redesign — Conversation & Controls', () 
 // er-09: a logged-out visitor on an anonymous (publicly chattable) mentor
 // gets the chat (and can send, mocked) but none of the logged-in-only
 // controls — no "+" menu, no screen share, no dictation, no voice call
-// (chat-input-form.tsx's `visibleToLoggedInUsersOnly` gate).
+// (the composer's logged-in-only gate).
 //
 // This is a SIBLING top-level describe, not nested inside the main one: the
 // main describe's `beforeEach` always calls `navigateToMentorApp` (which

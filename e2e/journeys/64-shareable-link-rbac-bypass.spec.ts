@@ -12,7 +12,7 @@ import { logger } from '@iblai/iblai-js/playwright';
 /**
  * Journey 64: Shareable Link RBAC Bypass (issue #2155)
  *
- * `components/chat-input-form.tsx` disables the chat send controls while
+ * The composer disables the chat send controls while
  * `isChatDisabledByRbac || !sessionId`, and additionally disables the
  * textarea itself while `isChatDisabledByRbac`. A shareable-link `?token=`
  * only clears `isChatDisabledByRbac` once the backend has ACCEPTED the token
@@ -43,7 +43,7 @@ import { logger } from '@iblai/iblai-js/playwright';
  *
  * Why no anonymous-visitor case: `@iblai/web-utils`'s `MentorProvider` only
  * calls `loadMentorsPermissions` (the mutation that populates the
- * `rbacPermissions` Redux slice `chat-input-form.tsx` reads) when
+ * `rbacPermissions` Redux slice the composer reads) when
  * `isLoggedIn` is true. For a never-authenticated visitor, `rbacPermissions`
  * is always `{}`, so `hasMentorRbacData` is always `false` and
  * `hasChatPermission` always defaults to `true` — the RBAC gate this fix
@@ -334,7 +334,7 @@ test.describe('Journey 64: Shareable Link RBAC Bypass', () => {
   // deterministic outcome for this combination (Administrators-only view,
   // Authenticated-Users chat, no token) is that the chat surface renders
   // but stays disabled with the RBAC denial placeholder — see
-  // chat-input-form.tsx's `isChatDisabledByRbac && !hasShareableToken`
+  // The composer's `isChatDisabledByRbac && !hasShareableToken`
   // branch. There is no separate "access-denied page" for a logged-in
   // non-admin here (view-restriction does not gate page-level access in
   // this app; only the chat capability is RBAC-gated) — so unlike an

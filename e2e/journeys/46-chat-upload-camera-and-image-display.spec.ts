@@ -3,7 +3,7 @@
  *
  * Covers the two user-facing features added in feat/1902:
  *
- *  1. Camera option in the chat composer upload menu (upload-menu.tsx)
+ *  1. Camera option in the chat composer upload menu
  *     - "Camera" menu item appears alongside "Upload File" in the + dropdown
  *       when "Enable File Attachments" is enabled on the mentor
  *     - Camera menu item is absent when the upload menu itself is hidden
@@ -199,7 +199,7 @@ test.describe('Journey 46: Chat Upload — Camera Option & Image Display', () =>
         await editMentorPage.close();
         await waitForPageReady(page);
 
-        // chat-input-form.tsx always renders this input (not guarded by showAttachment)
+        // The composer always renders this input (not guarded by showAttachment)
         // so it exists whenever the form is mounted.
         const cameraInput = page.locator(
           'input[type="file"][accept="image/*"][capture="environment"]',
@@ -277,7 +277,7 @@ test.describe('Journey 46: Chat Upload — Camera Option & Image Display', () =>
         const dialog = page.getByRole('dialog', { name: 'Take a photo' });
         await expect(dialog).toBeVisible({ timeout: 10_000 });
 
-        // The live camera preview video element (data-testid from camera-capture-dialog.tsx)
+        // The live camera preview video element
         const videoEl = dialog.locator('[data-testid="camera-video"]');
         await expect(videoEl).toBeVisible({ timeout: 10_000 });
 

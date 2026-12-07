@@ -45,7 +45,7 @@ import {
   useVisitingTenant,
 } from '@/hooks/use-user';
 import { useNavigate } from '@/hooks/user-navigate';
-import { useClientToolsEnabled } from '@/hooks/use-cowork-availability';
+import { useClientToolsEnabled } from '@/hooks/use-client-tools-enabled';
 import { config as appConfig } from '@/lib/config';
 import { isAppInBackground, playAttentionChime } from '@/lib/attention-chime';
 import eventBus from '@/lib/eventBus';

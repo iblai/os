@@ -171,7 +171,7 @@ os/
 │   └── users/                  # User CRUD + invites
 │
 ├── hooks/                      # 151 custom React hooks
-│   ├── use-voice-chat.ts       # LiveKit voice integration
+│   ├── use-copy-to-clipboard.ts # Copy-to-clipboard with status
 │   ├── use-mentors.ts          # Agent CRUD operations
 │   ├── use-history.ts          # Chat history management
 │   ├── subscription/           # Subscription hooks

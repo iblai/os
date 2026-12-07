@@ -183,7 +183,7 @@ test.describe('Journey 42: Suggested Prompts', () => {
     await expect(editMentorPage.dialog).not.toBeVisible({ timeout: 10_000 });
 
     // The chat input should be populated with the prompt text. Use a stable
-    // id-based locator (source: components/chat-input-form.tsx:342 sets
+    // id-based locator (the SDK composer sets
     // id="chat-input-textarea") because the role+name selector races against
     // the textarea's aria-labelledby briefly changing during the Redux
     // re-render that follows the modal close.
