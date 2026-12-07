@@ -1,0 +1,372 @@
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
+  beforeEach,
+  afterAll,
+} from 'vitest';
+import type { ErrorEvent } from '@sentry/nextjs';
+import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
+import {
+  extractLogTags,
+  fingerprintFor,
+  normalizeConsoleMessage,
+  sentryBeforeSend,
+} from '../sentry-fingerprint';
+
+const page = vi.hoisted(() => ({
+  tenant: 'acme' as string | null,
+  mentorId: 'mentor-1' as string | null,
+  username: 'alice' as string | null,
+}));
+
+vi.mock('@/features/utils', () => ({ getUserName: () => page.username }));
+vi.mock('@/lib/utils', () => ({
+  getTenantKeyFromUrl: () => page.tenant,
+  getMentorIdFromUrl: () => page.mentorId,
+  sessionCacheKey: (tenant: string, mentor: string) => `${tenant}:${mentor}`,
+}));
+
+// The logger keeps whatever console.error was when it loaded: in the app that
+// is Sentry's wrapper, here a sink that records what Sentry would receive.
+const sentryConsole = vi.fn();
+const realConsoleError = console.error;
+
+interface Logged {
+  message: string;
+  args: unknown[];
+}
+
+/** What Sentry's console capture sees for one console.error through the real logger. */
+function logged(...args: unknown[]): Logged {
+  sentryConsole.mockClear();
+  console.error(...args);
+  const received = sentryConsole.mock.calls[0];
+  return { message: received.join(' '), args: received };
+}
+
+function setSession(sessionId: string | null) {
+  localStorage.setItem(
+    LOCAL_STORAGE_KEYS.SESSION_ID,
+    JSON.stringify(
+      sessionId ? { [`${page.tenant}:${page.mentorId}`]: sessionId } : {},
+    ),
+  );
+}
+
+const fetchError = (url: string, status: number, body?: unknown) =>
+  JSON.stringify({
+    context: 'iblFetchBaseQuery',
+    url,
+    body,
+    params: undefined,
+    error: { status, data: { detail: 'Not allowed.' } },
+  });
+
+const spendCapUrl = '/api/ai-mentor/orgs/acme/spend-caps/status/alice/';
+
+const consoleEvent = ({ message, args }: Logged): ErrorEvent => ({
+  type: undefined,
+  logger: 'console',
+  message,
+  extra: { arguments: args },
+});
+
+describe('sentry-fingerprint', () => {
+  beforeAll(async () => {
+    console.error = sentryConsole;
+    vi.resetModules();
+    await import('../logger');
+  });
+
+  afterAll(() => {
+    console.error = realConsoleError;
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 7, 9, 30, 0));
+    page.tenant = 'acme';
+    page.mentorId = 'mentor-1';
+    page.username = 'alice';
+    setSession('11111111-2222-3333-4444-555555555555');
+    return () => vi.useRealTimers();
+  });
+
+  describe('normalizeConsoleMessage', () => {
+    it('drops the tenant prefix and the time, agent, username and session suffix', () => {
+      const line = logged('Something broke');
+      expect(line.message).toBe(
+        '[ERROR] [acme] Something broke  [2026-12-07 09:30:00] [mentorId: mentor-1] [username: alice] [sessionId: 11111111-2222-3333-4444-555555555555]',
+      );
+      expect(normalizeConsoleMessage(line.message, line.args)).toBe(
+        'Something broke',
+      );
+    });
+
+    it('drops each suffix part when it is missing', () => {
+      page.mentorId = null;
+      page.username = null;
+      setSession(null);
+      const timeOnly = logged('Something broke');
+      expect(timeOnly.message).toMatch(/\[\d{4}-\d\d-\d\d [\d:]{8}\]$/);
+      expect(normalizeConsoleMessage(timeOnly.message, timeOnly.args)).toBe(
+        'Something broke',
+      );
+
+      page.username = 'bob';
+      const withUser = logged('Something broke');
+      expect(normalizeConsoleMessage(withUser.message, withUser.args)).toBe(
+        'Something broke',
+      );
+    });
+
+    it('tells the tenant apart from a label when there is no tenant', () => {
+      page.tenant = null;
+      const line = logged('[ws-message] Error received:', { statusCode: 1 });
+      expect(line.args[0]).toBe('[ERROR]');
+      expect(normalizeConsoleMessage(line.message, line.args)).toBe(
+        '[ws-message] Error received: {"statusCode":1}',
+      );
+    });
+
+    it('drops only [ERROR] when the arguments are unknown', () => {
+      expect(normalizeConsoleMessage('[ERROR] [acme] Something broke')).toBe(
+        '[acme] Something broke',
+      );
+      expect(normalizeConsoleMessage('Something broke')).toBe(
+        'Something broke',
+      );
+    });
+
+    it('keeps only the first line of an error with a stack', () => {
+      const error = new TypeError('x is undefined');
+      const line = logged(error);
+      expect(line.message).toContain('\n');
+      expect(normalizeConsoleMessage(line.message, line.args)).toBe(
+        'TypeError: x is undefined',
+      );
+    });
+
+    it('replaces people, ids, emails and long numbers with placeholders', () => {
+      expect(
+        normalizeConsoleMessage(
+          'GET /api/ai-mentor/orgs/acme/spend-caps/status/alice.smith/ failed for bob@example.com on 1795000000 ' +
+            '/api/ai-mentor/orgs/acme/users/alice/mentors/0b6f3d1e-6a0f-4d4f-9a3a-2a7c9e1b5f00/settings/ ' +
+            '/api/ai-mentor/orgs/acme/agents/m1/spend-caps/users/carol/ ' +
+            '/api/user/v1/accounts/dave /api/profile_images/v1/erin/remove',
+        ),
+      ).toBe(
+        'GET /api/ai-mentor/orgs/:org/spend-caps/status/:user/ failed for :email on :n ' +
+          '/api/ai-mentor/orgs/:org/users/:user/mentors/:uuid/settings/ ' +
+          '/api/ai-mentor/orgs/:org/agents/m1/spend-caps/users/:user/ ' +
+          '/api/user/v1/accounts/:user /api/profile_images/v1/:user/remove',
+      );
+    });
+
+    it('leaves endpoints named like a person alone', () => {
+      expect(
+        normalizeConsoleMessage(
+          '/api/platform/orgs/acme/users/count /api/platform/orgs/acme/users/active/count ' +
+            '/api/ai-mentor/orgs/acme/spend-caps/users/default/ /api/core/users/search/ /api/ai-mentor/orgs/acme/spend-caps/users/',
+        ),
+      ).toBe(
+        '/api/platform/orgs/:org/users/count /api/platform/orgs/:org/users/active/count ' +
+          '/api/ai-mentor/orgs/:org/spend-caps/users/default/ /api/core/users/search/ /api/ai-mentor/orgs/:org/spend-caps/users/',
+      );
+    });
+  });
+
+  describe('fingerprintFor', () => {
+    const spendCap = (user: string) =>
+      `/api/ai-mentor/orgs/acme/spend-caps/status/${user}/?mentor=${user}`;
+
+    it('groups the same failed request for different people, sessions and times', () => {
+      const first = logged(fetchError(spendCap('alice'), 401, { a: 1 }));
+
+      vi.setSystemTime(new Date(2026, 11, 8, 17, 5, 9));
+      page.username = 'bob';
+      page.mentorId = 'mentor-2';
+      setSession('99999999-2222-3333-4444-555555555555');
+      const second = logged(fetchError(spendCap('bob'), 401, { b: 2 }));
+
+      expect(first.message).not.toBe(second.message);
+      expect(fingerprintFor(first.message, first.args)).toEqual([
+        'iblFetchBaseQuery',
+        '/api/ai-mentor/orgs/:org/spend-caps/status/:user/',
+        '401',
+      ]);
+      expect(fingerprintFor(second.message, second.args)).toEqual(
+        fingerprintFor(first.message, first.args),
+      );
+    });
+
+    it('splits different endpoints and different statuses', () => {
+      const key = (url: string, status: number) => {
+        const line = logged(fetchError(url, status));
+        return fingerprintFor(line.message, line.args);
+      };
+      const base = key(spendCap('alice'), 401);
+
+      expect(key(spendCap('alice'), 500)).not.toEqual(base);
+      expect(
+        key('/api/ai-mentor/orgs/acme/users/alice/mcp-servers/', 401),
+      ).not.toEqual(base);
+    });
+
+    it('marks a failed request without an address or status as unknown', () => {
+      const line = logged(
+        JSON.stringify({ context: 'iblFetchBaseQuery', error: {} }),
+      );
+      expect(fingerprintFor(line.message, line.args)).toEqual([
+        'iblFetchBaseQuery',
+        'unknown',
+        'unknown',
+      ]);
+    });
+
+    it('groups data-layer API errors by service, function and status', () => {
+      const apiError = (status: number, user: string) =>
+        logged(
+          '[data-layer] API error:',
+          'service=MentorService, fn=retrieveMentorSettings',
+          JSON.stringify({
+            status,
+            url: `/api/ai-mentor/orgs/acme/users/${user}/mentors/m1/settings/`,
+            body: { detail: `No settings for ${user}` },
+          }),
+        );
+      const alice = apiError(404, 'alice');
+      const bob = apiError(404, 'bob');
+
+      expect(fingerprintFor(alice.message, alice.args)).toEqual([
+        '[data-layer] API error: service=MentorService, fn=retrieveMentorSettings',
+        '404',
+      ]);
+      expect(fingerprintFor(bob.message, bob.args)).toEqual(
+        fingerprintFor(alice.message, alice.args),
+      );
+      const failed = apiError(500, 'alice');
+      expect(fingerprintFor(failed.message, failed.args)).not.toEqual(
+        fingerprintFor(alice.message, alice.args),
+      );
+    });
+
+    it('groups chat error frames whatever the reply and payloads were', () => {
+      const frame = (error: string, statusCode?: number) =>
+        logged('[ws-message] Error received:', {
+          error,
+          statusCode,
+          fullMessage: { error, session_id: Math.random() },
+          lastPayload: { prompt: error.toUpperCase() },
+        });
+      const a = frame('Sorry, I cannot talk about that.', 400);
+      const b = frame('Our policy blocks this topic, Bob.', 400);
+
+      expect(fingerprintFor(a.message, a.args)).toEqual([
+        '[ws-message] Error received:',
+        '400',
+      ]);
+      expect(fingerprintFor(b.message, b.args)).toEqual(
+        fingerprintFor(a.message, a.args),
+      );
+
+      const noStatus = frame('Something else');
+      expect(fingerprintFor(noStatus.message, noStatus.args)).toEqual([
+        '[ws-message] Error received:',
+      ]);
+    });
+
+    it('reads a status nested under error or sent as status_code', () => {
+      const nested = logged('[x] Failed:', { error: { status: 403 } });
+      const snake = logged('[x] Failed:', { status_code: 429 });
+      expect(fingerprintFor(nested.message, nested.args)).toEqual([
+        '[x] Failed:',
+        '403',
+      ]);
+      expect(fingerprintFor(snake.message, snake.args)).toEqual([
+        '[x] Failed:',
+        '429',
+      ]);
+    });
+
+    it('falls back to the normalised message when the JSON does not parse', () => {
+      const brokenFetch = logged('{"context":"iblFetchBaseQuery","url":');
+      expect(fingerprintFor(brokenFetch.message, brokenFetch.args)).toEqual([
+        '{"context":"iblFetchBaseQuery","url":',
+      ]);
+
+      const brokenLabel = logged('[x] Failed: {not json} for bob@example.com');
+      expect(fingerprintFor(brokenLabel.message, brokenLabel.args)).toEqual([
+        '[x] Failed: {not json} for :email',
+      ]);
+    });
+  });
+
+  describe('extractLogTags', () => {
+    it('reads the tenant, agent and session but never the username', () => {
+      const line = logged('Something broke');
+      expect(extractLogTags(line.message, line.args)).toEqual({
+        tenant: 'acme',
+        mentorId: 'mentor-1',
+        sessionId: '11111111-2222-3333-4444-555555555555',
+      });
+    });
+
+    it('leaves out what the line does not carry', () => {
+      page.tenant = null;
+      page.mentorId = null;
+      const line = logged('Something broke');
+      expect(extractLogTags(line.message, line.args)).toEqual({});
+    });
+  });
+
+  describe('sentryBeforeSend', () => {
+    it('sets the fingerprint and tags of a console message, keeping its text', () => {
+      const line = logged(fetchError(spendCapUrl, 401));
+      const event = consoleEvent(line);
+      event.tags = { tenant: 'from-scope', release: 'x' };
+
+      const sent = sentryBeforeSend(event);
+
+      expect(sent.message).toBe(line.message);
+      expect(sent.fingerprint).toEqual([
+        'iblFetchBaseQuery',
+        '/api/ai-mentor/orgs/:org/spend-caps/status/:user/',
+        '401',
+      ]);
+      expect(sent.tags).toEqual({
+        tenant: 'from-scope',
+        release: 'x',
+        mentorId: 'mentor-1',
+        sessionId: '11111111-2222-3333-4444-555555555555',
+      });
+      expect(event.fingerprint).toBeUndefined();
+    });
+
+    it('works without the console arguments', () => {
+      const sent = sentryBeforeSend({
+        type: undefined,
+        logger: 'console',
+        message: '[ERROR] Something broke',
+      });
+      expect(sent.fingerprint).toEqual(['Something broke']);
+    });
+
+    it('leaves every other event untouched', () => {
+      const line = logged('Something broke');
+      const exception: ErrorEvent = {
+        ...consoleEvent(line),
+        exception: { values: [{ type: 'Error', value: 'x' }] },
+      };
+      const notConsole: ErrorEvent = { ...consoleEvent(line), logger: 'app' };
+      const noMessage: ErrorEvent = { type: undefined, logger: 'console' };
+
+      for (const event of [exception, notConsole, noMessage]) {
+        expect(sentryBeforeSend(event)).toBe(event);
+      }
+    });
+  });
+});
