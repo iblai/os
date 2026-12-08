@@ -1580,7 +1580,7 @@
         },
         {
           "id": "bill-03",
-          "description": "CreditBalance dropdown shows the plan badge (Trial, Free or the plan name)",
+          "description": "CreditBalance dropdown shows the plan badge (Trial, Starter or the plan name)",
           "status": "covered"
         },
         {
@@ -4168,12 +4168,12 @@
         },
         {
           "id": "fcc-03",
-          "description": "The credit-balance dropdown shows a positive remaining credit balance, a \"Free\" plan pill and Add Credits alone (no Upgrade, Manage Usage or Auto Recharge: no card on file yet)",
+          "description": "The credit-balance dropdown shows a positive remaining credit balance, a \"Starter\" plan pill and Add Credits alone (no Upgrade, Manage Usage or Auto Recharge: no card on file yet)",
           "status": "covered"
         },
         {
           "id": "fcc-04",
-          "description": "The dropdown Billing row offers Change Plan; it opens the \"Change Your Plan\" picker with Free marked Current Plan, Pro / Max / Ultra as upgrades and the Add One-Time Credits box",
+          "description": "The dropdown Billing row offers Change Plan; it opens the \"Change Your Plan\" picker with Starter marked Current Plan, Pro / Max / Ultra as upgrades and the Add One-Time Credits box",
           "status": "covered"
         },
         {
@@ -4311,7 +4311,7 @@
         },
         {
           "id": "ecu-04",
-          "description": "Every gated sidebar entry (Agents > New Agent/My Agents, Workflows > My Workflows, Projects > New Project, Analytics > Overview, Invites, Management, Secrets, API, Monetization, Memory, Advanced) opens the \"Choose Your Plan\" picker; the first is verified in full (Free / Pro / Max / Ultra cards with \"Choose <name>\", Pro marked Most Popular, no current-plan card)",
+          "description": "Every gated sidebar entry (Agents > New Agent/My Agents, Workflows > My Workflows, Projects > New Project, Analytics > Overview, Invites, Management, Secrets, API, Monetization, Memory, Advanced) opens the \"Choose Your Plan\" picker; the first is verified in full (Starter / Pro / Max / Ultra cards with \"Choose <name>\", Pro marked Most Popular, no current-plan card)",
           "status": "covered"
         },
         {
@@ -4321,12 +4321,12 @@
         },
         {
           "id": "ecu-06",
-          "description": "Clicking \"Choose Free\" redirects to a zero-cost Stripe-hosted checkout; submitting it completes the SSO redirect chain onto a real (non-\"main\") platform id with a \"Free\" badge, a fresh balance, Add Credits alone (no card) plus Change Plan, and working chat",
+          "description": "Clicking \"Choose Starter\" redirects to a zero-cost Stripe-hosted checkout; submitting it completes the SSO redirect chain onto a real (non-\"main\") platform id with a \"Starter\" badge, a fresh balance, Add Credits alone (no card) plus Change Plan, and working chat",
           "status": "covered"
         },
         {
           "id": "ecu-07",
-          "description": "The profile dropdown's Account item opens the User Profile dialog; its Billing tab (?profileTab=billing) shows the Free plan (\"You're on the Free plan. Add credits whenever you need more.\"), Change Plan + Add Credits, no Auto Recharge card, and a positive credit balance",
+          "description": "The profile dropdown's Account item opens the User Profile dialog; its Billing tab (?profileTab=billing) shows the Starter plan (\"You're on the Starter plan. Add credits whenever you need more.\"), Change Plan + Add Credits, no Auto Recharge card, and a positive credit balance",
           "status": "covered"
         },
         {
@@ -4341,7 +4341,7 @@
         },
         {
           "id": "ecu-10",
-          "description": "Change Plan in the credit dropdown opens the \"Change Your Plan\" picker with Free marked Current Plan and Pro offered as an upgrade; with no card on file \"Upgrade to Pro\" leaves for a real Stripe test-mode checkout, and filling the 4242 test card, expiry, CVC, name and Uruguay billing country completes payment",
+          "description": "Change Plan in the credit dropdown opens the \"Change Your Plan\" picker with Starter marked Current Plan and Pro offered as an upgrade; with no card on file \"Upgrade to Pro\" leaves for a real Stripe test-mode checkout, and filling the 4242 test card, expiry, CVC, name and Uruguay billing country completes payment",
           "status": "covered"
         },
         {
