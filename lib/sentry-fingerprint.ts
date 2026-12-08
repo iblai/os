@@ -8,7 +8,7 @@ import type { ErrorEvent } from '@sentry/nextjs';
 
 const LOGGER_PREFIX = /^\[ERROR\](?: \[([^\]]+)\])?$/;
 const LOGGER_SUFFIX =
-  /\s*(?:\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\])?(?: \[mentorId: ([^\]]*)\])?(?: \[username: [^\]]*\])?(?: \[sessionId: ([^\]]*)\])?\s*$/;
+  /\s*(?:\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\])?(?: \[mentorId: ([^\]]*)\])?(?: \[username: ([^\]]*)\])?(?: \[sessionId: ([^\]]*)\])?\s*$/;
 
 // Reserved words are real endpoints (`orgs/{org}/users/count`,
 // `spend-caps/users/default/`), not people.
@@ -30,6 +30,7 @@ interface LoggerLine {
   body: string;
   tenant?: string;
   mentorId?: string;
+  username?: string;
   sessionId?: string;
 }
 
@@ -54,7 +55,8 @@ function splitLoggerLine(message: string, args?: unknown): LoggerLine {
     body: rest.slice(0, suffix.index).split('\n')[0].trim(),
     tenant,
     mentorId: suffix[1] || undefined,
-    sessionId: suffix[2] || undefined,
+    username: suffix[2] || undefined,
+    sessionId: suffix[3] || undefined,
   };
 }
 
@@ -150,9 +152,12 @@ export function extractLogTags(
   message: string,
   args?: unknown,
 ): Record<string, string> {
-  const { tenant, mentorId, sessionId } = splitLoggerLine(message, args);
+  const { tenant, mentorId, username, sessionId } = splitLoggerLine(
+    message,
+    args,
+  );
   return Object.fromEntries(
-    Object.entries({ tenant, mentorId, sessionId }).filter(
+    Object.entries({ tenant, mentorId, username, sessionId }).filter(
       (entry): entry is [string, string] => entry[1] !== undefined,
     ),
   );

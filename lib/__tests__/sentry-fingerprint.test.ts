@@ -342,11 +342,12 @@ describe('sentry-fingerprint', () => {
   });
 
   describe('extractLogTags', () => {
-    it('reads the tenant, agent and session but never the username', () => {
+    it('reads the tenant, agent, username and session', () => {
       const line = logged('Something broke');
       expect(extractLogTags(line.message, line.args)).toEqual({
         tenant: 'acme',
         mentorId: 'mentor-1',
+        username: 'alice',
         sessionId: '11111111-2222-3333-4444-555555555555',
       });
     });
@@ -354,6 +355,7 @@ describe('sentry-fingerprint', () => {
     it('leaves out what the line does not carry', () => {
       page.tenant = null;
       page.mentorId = null;
+      page.username = null;
       const line = logged('Something broke');
       expect(extractLogTags(line.message, line.args)).toEqual({});
     });
@@ -377,6 +379,7 @@ describe('sentry-fingerprint', () => {
         tenant: 'from-scope',
         release: 'x',
         mentorId: 'mentor-1',
+        username: 'alice',
         sessionId: '11111111-2222-3333-4444-555555555555',
       });
       expect(event.fingerprint).toBeUndefined();
