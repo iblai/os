@@ -7,6 +7,8 @@ import {
   beforeEach,
   afterAll,
 } from 'vitest';
+import { readFileSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import type { ErrorEvent } from '@sentry/nextjs';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
 import {
@@ -432,6 +434,40 @@ describe('sentry-fingerprint', () => {
 
       for (const event of [exception, notConsole, noMessage, bareNotConsole]) {
         expect(sentryBeforeSend(event)).toBe(event);
+      }
+    });
+  });
+  describe('fixed words after /orgs/…/users/', () => {
+    // A new endpoint such as `/orgs/{org}/users/invite/` would otherwise read
+    // as a username and merge into the per-user endpoint's issue.
+    function sdkSource(): string {
+      const iblaiJs = realpathSync(
+        createRequire(import.meta.url).resolve('@iblai/iblai-js/data-layer'),
+      );
+      const require = createRequire(iblaiJs);
+      return [
+        require.resolve('@iblai/data-layer'),
+        createRequire(import.meta.url).resolve('@iblai/iblai-api'),
+      ]
+        .map((file) => readFileSync(file, 'utf8'))
+        .join('\n');
+    }
+
+    it('keeps every fixed word the SDK calls after users/', () => {
+      const paths = new Set(
+        [
+          ...sdkSource().matchAll(
+            /\/orgs\/(?:\{[^}]+\}|\$\{[^}]+\})\/(?:[\w-]+\/)*users\/[a-zA-Z][\w-]*/g,
+          ),
+        ].map((match) => match[0]),
+      );
+      const words = [...paths].map((path) => path.split('/users/')[1]);
+
+      expect(words).toContain('count');
+      for (const path of paths) {
+        const url = `/api${path.replace(/\{[^}]+\}|\$\{[^}]+\}/g, 'acme')}/`;
+        const word = path.split('/users/')[1];
+        expect(normalizeConsoleMessage(url), path).toContain(`/users/${word}/`);
       }
     });
   });
