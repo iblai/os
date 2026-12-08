@@ -279,6 +279,42 @@ describe('sentry-fingerprint', () => {
       ]);
     });
 
+    it('keys chat error frames by their failure kind', () => {
+      const frame = (kind: string | undefined, error: string) =>
+        logged('[ws-message] Error received:', {
+          error,
+          statusCode: 400,
+          fullMessage: { error, kind, session_id: Math.random() },
+          lastPayload: { prompt: error },
+        });
+      const blocked = frame('innappropriate_prompt', 'Not that topic.');
+      const blockedAgain = frame(
+        'innappropriate_prompt',
+        'Policy says no, Bob.',
+      );
+      const other = frame('rate_limited', 'Not that topic.');
+
+      expect(fingerprintFor(blocked.message, blocked.args)).toEqual([
+        '[ws-message] Error received:',
+        'innappropriate_prompt',
+        '400',
+      ]);
+      expect(fingerprintFor(blockedAgain.message, blockedAgain.args)).toEqual(
+        fingerprintFor(blocked.message, blocked.args),
+      );
+      expect(fingerprintFor(other.message, other.args)).not.toEqual(
+        fingerprintFor(blocked.message, blocked.args),
+      );
+
+      const bare = logged('[ws-message] Error received:', {
+        error: 'x',
+        fullMessage: { error: 'x' },
+      });
+      expect(fingerprintFor(bare.message, bare.args)).toEqual([
+        '[ws-message] Error received:',
+      ]);
+    });
+
     it('reads a status nested under error or sent as status_code', () => {
       const nested = logged('[x] Failed:', { error: { status: 403 } });
       const snake = logged('[x] Failed:', { status_code: 429 });
@@ -331,13 +367,13 @@ describe('sentry-fingerprint', () => {
 
       const sent = sentryBeforeSend(event);
 
-      expect(sent.message).toBe(line.message);
-      expect(sent.fingerprint).toEqual([
+      expect(sent?.message).toBe(line.message);
+      expect(sent?.fingerprint).toEqual([
         'iblFetchBaseQuery',
         '/api/ai-mentor/orgs/:org/spend-caps/status/:user/',
         '401',
       ]);
-      expect(sent.tags).toEqual({
+      expect(sent?.tags).toEqual({
         tenant: 'from-scope',
         release: 'x',
         mentorId: 'mentor-1',
@@ -352,7 +388,30 @@ describe('sentry-fingerprint', () => {
         logger: 'console',
         message: '[ERROR] Something broke',
       });
-      expect(sent.fingerprint).toEqual(['Something broke']);
+      expect(sent?.fingerprint).toEqual(['Something broke']);
+    });
+
+    it("drops RTK Query's bare copy of a failed request", () => {
+      const bare = logged({ status: 401, data: { detail: 'Not allowed.' } });
+      expect(sentryBeforeSend(consoleEvent(bare))).toBeNull();
+
+      const statusOnly = logged({ status: 'FETCH_ERROR' });
+      expect(sentryBeforeSend(consoleEvent(statusOnly))).toBeNull();
+    });
+
+    it('keeps anything more than a bare status and data', () => {
+      const lines = [
+        logged({ status: 401, data: {}, other: 1 }),
+        logged({ data: {} }),
+        logged([{ status: 401 }]),
+        logged(fetchError(spendCapUrl, 401)),
+        logged('[x] Failed:', { status: 401, data: {} }),
+      ];
+      for (const line of lines) {
+        expect(sentryBeforeSend(consoleEvent(line))?.fingerprint).toEqual(
+          fingerprintFor(line.message, line.args),
+        );
+      }
     });
 
     it('leaves every other event untouched', () => {
@@ -363,8 +422,12 @@ describe('sentry-fingerprint', () => {
       };
       const notConsole: ErrorEvent = { ...consoleEvent(line), logger: 'app' };
       const noMessage: ErrorEvent = { type: undefined, logger: 'console' };
+      const bareNotConsole: ErrorEvent = {
+        ...consoleEvent(logged({ status: 401, data: {} })),
+        logger: 'app',
+      };
 
-      for (const event of [exception, notConsole, noMessage]) {
+      for (const event of [exception, notConsole, noMessage, bareNotConsole]) {
         expect(sentryBeforeSend(event)).toBe(event);
       }
     });
