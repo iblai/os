@@ -14,12 +14,18 @@ const LOGGER_SUFFIX =
 // `spend-caps/users/default/`), not people.
 const USER_SEGMENT =
   /(\/orgs\/[^/\s"?#]+\/(?:[^\s"?#]*\/)?users\/|\/spend-caps\/status\/|\/api\/user\/v1\/accounts\/|\/api\/profile_images\/v1\/)(?!(?:count|active|courses-completed|default)(?:[/\s"?#]|$))[^/\s"?#]+/g;
+// edX keys (`course-v1:Org+Course+Run`, `block-v1:…+type@html+block@id`), also
+// URL-encoded.
+const EDX_KEY =
+  /\b(course|block)-v1(?::|%3A)[\w.~-]+(?:(?:\+|%2B)[\w.~-]+(?:(?:@|%40)[\w.~-]+)?)*/gi;
 const PLACEHOLDERS: [RegExp, string][] = [
   [USER_SEGMENT, '$1:user'],
   [/(\/orgs\/)[^/\s"?#]+/g, '$1:org'],
+  [EDX_KEY, ':$1'],
   [/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ':uuid'],
   [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, ':email'],
-  [/\d{4,}/g, ':n'],
+  // Short integer ids (`/projects/12/`) only as a whole path segment.
+  [/(?<=\/)\d+(?=\/)|\d{4,}/g, ':n'],
 ];
 
 const LABELLED_JSON = /^(\[[^\]]+\][^{]*?) (\{.*\})$/;
