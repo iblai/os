@@ -32,9 +32,9 @@ import {
 //
 //   - Free trial (main tenant, no workspace of its own yet): the badge reads
 //     "Trial" and the one action is "Upgrade", which opens the "Choose Your
-//     Plan" picker (Free / Pro / Max / Ultra, "Choose <name>" each, Pro marked
+//     Plan" picker (Starter / Pro / Max / Ultra, "Choose <name>" each, Pro marked
 //     "Most Popular"). Choosing a plan leaves for a Stripe checkout.
-//   - On a plan: the badge names the plan ("Free", "Pro", "Max", …). "Add
+//   - On a plan: the badge names the plan ("Starter", "Pro", "Max", …). "Add
 //     Credits" is always offered (its dialog collects a card on Stripe first
 //     when none is on file); "Manage Usage" and the inline Auto Recharge
 //     section appear once a card is on file; and "Change Plan" sits beside the
@@ -59,9 +59,12 @@ import {
 /** What the open credit dropdown says about the account. */
 interface DropdownState {
   panel: Locator;
-  /** `Trial` on the free trial, `Free` for any plan (the badge names it). */
+  /**
+   * `Trial` on the free trial, `Free` for any plan, Starter included: the
+   * SDK helpers' value, not the badge text (the badge names the plan).
+   */
   plan: 'Trial' | 'Free';
-  /** The badge's text: "Trial", "Free" or the plan's name. */
+  /** The badge's text: "Trial", "Starter" or the plan's name. */
   badge: string;
   /** "Change Plan" beside the badge: the backend named the plan. */
   canChangePlan: boolean;
@@ -127,7 +130,7 @@ test.describe('Journey 21-A: CreditBalance dropdown (nav-bar)', () => {
   });
 
   // bill-03
-  test('opening the credit balance dropdown shows the plan badge (Trial, Free or the plan name)', async ({
+  test('opening the credit balance dropdown shows the plan badge (Trial, Starter or the plan name)', async ({
     page,
   }) => {
     const { shouldBeVisible } =
@@ -283,7 +286,7 @@ test.describe('Journey 21-A: CreditBalance dropdown (nav-bar)', () => {
       await expect(changePlan).toBeVisible();
       logger.info(`On the ${badge} plan — Change Plan offered`);
     } else {
-      // The default "Free" label (the backend did not name the plan) cannot
+      // The default "Starter" label (the backend did not name the plan) cannot
       // be changed from here.
       logger.info(
         `Badge "${badge}" without a plan key — Change Plan not offered`,

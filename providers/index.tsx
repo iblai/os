@@ -69,7 +69,7 @@ import {
   selectShowingSharedChat,
   isJSON,
 } from '@iblai/iblai-js/web-utils';
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 import { useIsPreviewMode } from '@/hooks/use-is-preview-mode';
 import { ANONYMOUS_USERNAME, MENTOR_VISIBILITY_VALUES } from '@/lib/constants';
 import { useInChromeExtension } from '@/hooks/use-in-chrome-extension';
@@ -368,10 +368,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const isTenantAnalyticsPage = /^\/platform\/[^/]+\/analytics(\/|$)/.test(
     pathname,
   );
+  // A certificate inside the app (/platform/<tenant>/credentials/<id>) belongs
+  // to the tenant, not to an agent, so it carries no mentor in the URL either.
+  const isTenantCredentialPage =
+    /^\/platform\/[^/]+\/credentials\/[^/]+\/?$/.test(pathname);
   // Pages that own their mentor context and must not be redirected away when the
   // URL has no mentorId segment.
   const skipMentorCheck =
-    isWorkflowPage || isProjectsIndexPage || isTenantAnalyticsPage;
+    isWorkflowPage ||
+    isProjectsIndexPage ||
+    isTenantAnalyticsPage ||
+    isTenantCredentialPage;
 
   // Use the same offline check (already computed above)
   const isTauriOffline = isTauriOfflineEarly;
@@ -600,6 +607,12 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       return false;
     });
 
+    // allow anyone with the link to view a certificate without auth
+    map.set(
+      new RegExp('^\/(certificates|credentials)\/[^/]+\/?$'),
+      async () => false,
+    );
+
     // allow user to go to oauth page without auth
     map.set(new RegExp('^\/uploads\/?'), async () => false);
 
@@ -708,15 +721,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             // mirrors the write-side guard in saveUserObjectToLocalStorage.
             !isInIframe()
           }
-          fallback={
-            isPreviewMode ? null : (
-              <div className="flex h-dvh w-screen items-center justify-center">
-                <div className="space-y-3">
-                  <Spinner />
-                </div>
-              </div>
-            )
-          }
+          fallback={isPreviewMode ? null : <AppLoader />}
         >
           <LanguagePreferenceSync />
           <TenantLock />
@@ -745,15 +750,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             saveUserTokens={saveUserTokens}
             saveTenant={saveTenant}
             username={username}
-            fallback={
-              isPreviewMode || isTauriOffline ? null : (
-                <div className="flex h-dvh w-screen items-center justify-center">
-                  <div className="space-y-3">
-                    <Spinner />
-                  </div>
-                </div>
-              )
-            }
+            fallback={isPreviewMode || isTauriOffline ? null : <AppLoader />}
             redirectToAuthSpa={(
               redirectTo,
               platformKey,
@@ -846,13 +843,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                   })
                 }
                 fallback={
-                  isPreviewMode || isTauriOffline ? null : (
-                    <div className="flex h-dvh w-screen items-center justify-center">
-                      <div className="space-y-3">
-                        <Spinner />
-                      </div>
-                    </div>
-                  )
+                  isPreviewMode || isTauriOffline ? null : <AppLoader />
                 }
                 handleMentorNotFound={async () => {
                   // Don't show mentor not found when in Tauri offline mode

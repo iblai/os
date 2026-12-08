@@ -142,7 +142,7 @@ export class BillingPage {
   }
 
   /**
-   * The Credits card's one-line state sentence ("You're on the Free plan. Add
+   * The Credits card's one-line state sentence ("You're on the Starter plan. Add
    * credits whenever you need more." / "You're on a free trial…"), or null
    * while the card is not rendered.
    */

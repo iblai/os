@@ -410,8 +410,8 @@ vi.mock('@/hooks/use-in-chrome-extension', () => ({
   useInChromeExtension: () => mockInExtensionPanel,
 }));
 
-vi.mock('@/components/spinner', () => ({
-  Spinner: () => <div>Spinner</div>,
+vi.mock('@/components/app-loader', () => ({
+  AppLoader: () => <div role="status" aria-label="Loading your workspace…" />,
 }));
 
 vi.mock('@/components/sentry-init', () => ({
@@ -1261,6 +1261,17 @@ describe('Providers', () => {
       expect(capturedMentorProviderProps.requestedMentorId).toBeUndefined();
     });
 
+    it('does not redirect to a default agent on an in-app certificate', () => {
+      mockPathname = '/platform/test-tenant/credentials/abc-123';
+      renderProviders();
+
+      (capturedMentorProviderProps.redirectToMentor as Function)('t', 'm');
+      (capturedMentorProviderProps.redirectToNoMentorsPage as Function)();
+
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(capturedMentorProviderProps.requestedMentorId).toBeUndefined();
+    });
+
     it('does not redirect on a tenant analytics tab', () => {
       mockPathname = '/platform/test-tenant/analytics/users';
       renderProviders();
@@ -1399,6 +1410,20 @@ describe('Providers', () => {
       const fn = getMiddlewareFn('share');
       expect(fn).toBeDefined();
       expect(await fn!()).toBe(false);
+    });
+
+    it('certificate pages are open to anyone with the link', async () => {
+      renderProviders();
+      const fn = getMiddlewareFn('certificates|credentials');
+      expect(fn).toBeDefined();
+      expect(await fn!()).toBe(false);
+      const mw = capturedAuthProviderProps.middleware as Map<RegExp, Function>;
+      const pattern = Array.from(mw.keys()).find((r) =>
+        r.source.includes('certificates|credentials'),
+      )!;
+      expect(pattern.test('/certificates/abc-123')).toBe(true);
+      expect(pattern.test('/credentials/abc-123/')).toBe(true);
+      expect(pattern.test('/platform/t/credentials/abc-123')).toBe(false);
     });
 
     it('uploads middleware returns false', async () => {
