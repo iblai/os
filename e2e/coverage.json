@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-07",
+  "lastUpdated": "2026-12-09",
   "summary": {
-    "totalCheckpoints": 1277,
+    "totalCheckpoints": 1280,
     "coveredCheckpoints": 1173,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 61,
+    "pendingCheckpoints": 64,
     "percent": 100,
-    "totalJourneys": 121,
-    "activeJourneys": 119
+    "totalJourneys": 122,
+    "activeJourneys": 120
   },
   "journeys": [
     {
@@ -7961,6 +7961,42 @@
           "id": "cpg-03",
           "description": "An unknown or revoked certificate shows Certificate not found and carries a noindex robots tag",
           "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "spend-cap-status-sign-in",
+      "name": "Spend-Limit Status and Expired Sign-In",
+      "spec": "117-spend-cap-status-sign-in.spec.ts",
+      "sourceFiles": [
+        "components/sign-in-again-prompt.tsx",
+        "lib/sign-in-again.ts",
+        "lib/host-session-refresh.ts",
+        "lib/handlers.ts",
+        "lib/utils.ts",
+        "lib/auth-recovery-lock.ts",
+        "lib/chat-auth-recovery.ts",
+        "providers/index.tsx",
+        "app/layout.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "scs-01",
+          "description": "Issue iblai-platform#3074: opening a chat reads the spend-limit status once; with the page clock run forward three minutes nothing more is read (the old 60-second timer is gone); a finished reply reads it once more",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.2.2, the release that carries iblai/iblai-platform#3074 (the spend-limit status read on events, no timer, no retries); flip to covered once journey 117 runs green."
+        },
+        {
+          "id": "scs-02",
+          "description": "Issue iblai-platform#3074, embedded: the chat inside a page that never answers its request for new tokens, with the status read refused (401 Invalid Token): the status is read once, the page is asked for new tokens once, and 10 seconds later a \"Sign In Again\" dialog with one Sign In button appears; three more minutes read nothing more",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.2.2, the release that carries iblai/iblai-platform#3074 (the spend-limit status read on events, no timer, no retries); flip to covered once journey 117 runs green."
+        },
+        {
+          "id": "scs-03",
+          "description": "Issue iblai-platform#3074: with the status read failing as a 502 HTML page, opening a chat reads it once and three more minutes on the page clock make no retry",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.2.2, the release that carries iblai/iblai-platform#3074 (the spend-limit status read on events, no timer, no retries); flip to covered once journey 117 runs green."
         }
       ]
     }

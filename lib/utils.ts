@@ -31,6 +31,7 @@ import {
   handleTenantSwitch as sdkHandleTenantSwitch,
 } from '@iblai/iblai-js/web-utils/auth';
 import { getLockedTenant } from '@/lib/locked-tenant';
+import { isSignInRequired } from '@/lib/auth-recovery-lock';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -129,6 +130,14 @@ export async function redirectToAuthSpa(
   saveRedirect = true,
   explicitUserAction = false,
 ) {
+  // Embedded, a redirect clears this frame's tokens and asks the host again,
+  // and a host that cannot refresh re-sends the same dead ones: the reload loop
+  // of iblai/iblai-platform#3079. The sign-in prompt is the way back instead.
+  if (!explicitUserAction && isInIframe() && isSignInRequired()) {
+    console.log('[auth-redirect] Skipping redirect - sign-in prompt is open');
+    return;
+  }
+
   // On a tenant-locked (Tauri) build, always authenticate into the locked
   // tenant — this sends anonymous users straight there instead of their default
   // tenant. Empty on web builds, so the caller's platformKey is used as before.

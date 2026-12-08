@@ -17,6 +17,7 @@ import { IblDataHandler } from '@/components/ibl-data-handler';
 import { ServiceWorkerProvider } from '@/components/service-worker-provider';
 import { ChunkErrorRecovery } from '@/components/chunk-error-recovery';
 import { AppUpdatePrompt } from '@/components/app-update-prompt';
+import { SignInAgainPrompt } from '@/components/sign-in-again-prompt';
 import { buildMetadata, getSiteUrl } from '@/lib/seo';
 import { SiteJsonLd } from '@/components/seo/json-ld';
 
@@ -107,6 +108,7 @@ export default async function RootLayout({
               available" prompt — self-installs on desktop, opens the store
               page on mobile. */}
           <AppUpdatePrompt />
+          <SignInAgainPrompt />
         </NextIntlClientProvider>
       </body>
     </html>

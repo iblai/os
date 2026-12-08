@@ -73,3 +73,37 @@ export function beginAuthRecoveryRoundTrip(
 export function resolveAuthRecovery(ok: boolean): void {
   pendingResolve?.(ok);
 }
+
+// --- Sign-in prompt ----------------------------------------------------------
+//
+// Set when the host never answered `authExpired`: every request now 401s, and
+// nothing else will tell the user (iblai/iblai-platform#3074).
+
+let signInRequired = false;
+const signInListeners = new Set<() => void>();
+
+function setSignInRequired(next: boolean): void {
+  if (signInRequired === next) return;
+  signInRequired = next;
+  signInListeners.forEach((listener) => listener());
+}
+
+export function isSignInRequired(): boolean {
+  return signInRequired;
+}
+
+export function requireSignIn(): void {
+  setSignInRequired(true);
+}
+
+/** Call when new tokens are installed. */
+export function clearSignInRequired(): void {
+  setSignInRequired(false);
+}
+
+export function subscribeSignInRequired(listener: () => void): () => void {
+  signInListeners.add(listener);
+  return () => {
+    signInListeners.delete(listener);
+  };
+}
