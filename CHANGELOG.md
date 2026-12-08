@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.0](https://github.com/iblai/os/compare/v1.5.0...v1.6.0) (2026-12-08)
+
+### Features
+
+* **embed:** relay credit exhaustion to the host page instead of opening a modal in the iframe ([5742462](https://github.com/iblai/os/commit/574246276760c91e14b5b6ac9a037540e966a088))
+
 ## [1.5.0](https://github.com/iblai/os/compare/v1.4.5...v1.5.0) (2026-12-08)
 
 ### Features
