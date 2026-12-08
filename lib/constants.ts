@@ -1,5 +1,21 @@
 import { config } from './config';
 
+// A same-origin frame of the app (the Assistant panel, the Embed tab's
+// preview) shares the page's localStorage. Its own key keeps a New Chat in one
+// from switching the other's conversation through the `storage` event. Must
+// match the SDK's LOCAL_STORAGE_KEYS.SESSION_ID (web-utils), which the SDK chat uses.
+function sessionIdStorageKey(): string {
+  if (typeof window === 'undefined' || window.parent === window)
+    return 'session_id';
+  try {
+    return window.parent.location.origin === window.location.origin
+      ? 'session_id:framed'
+      : 'session_id';
+  } catch {
+    return 'session_id';
+  }
+}
+
 // Local storage keys
 export const LOCAL_STORAGE_KEYS = {
   VISITING_TENANT: 'visiting_tenant',
@@ -16,7 +32,7 @@ export const LOCAL_STORAGE_KEYS = {
   USER_METADATA: 'user_metadata',
   DEFAULT_TENANT: 'tenant',
   USER_TENANTS: 'tenants',
-  SESSION_ID: 'session_id',
+  SESSION_ID: sessionIdStorageKey(),
   MODEL_DOWNLOAD_STATE: 'model_download_state',
   MODEL_DOWNLOAD_PROMPT_DISMISSED: 'model_download_prompt_dismissed',
 };
@@ -37,6 +53,7 @@ export const QUERY_PARAMS = {
   ALLOW_FULLSCREEN: 'allow-fullscreen',
   /** Set by the Chrome extension's panel on its iframe URL: Cowork has a tab to drive here. */
   ENABLE_COWORK: 'enable-cowork',
+  CLIENT: 'client',
 };
 
 // URL patterns
@@ -57,7 +74,6 @@ export const MODALS = {
       spend_caps: 'spend_caps',
       prompts: 'prompts',
       mcp: 'mcp',
-      tools: 'tools',
       safety: 'safety',
       privacy: 'privacy',
       tasks: 'tasks',
@@ -221,3 +237,8 @@ export const CSS_CLASS_NAMES = {
 // Caps the length of the auto-submitted `?prompt=` deep-link payload so an
 // attacker-crafted link cannot smuggle an oversized prompt into the chat.
 export const MAX_PROMPT_PARAM_LENGTH = 4000;
+
+/** Who is embedding the app, when they say so (`client` on the iframe URL). */
+export const EMBED_CLIENTS = {
+  CHROME_EXTENSION: 'chrome-extension',
+} as const;

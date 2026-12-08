@@ -1,0 +1,26 @@
+# This copy is compared byte-for-byte against the bundle inside
+# @iblai/chrome-panel and pinned by sha256
+# (scripts/agent-ai-vendor-copy.test.ts). Line-ending conversion on a Windows
+# checkout would change those bytes and fail the pin with a message blaming the
+# vendorer.
+e2e/fixtures/agent-ai.umd.js -text
+
+# `-text` governs fresh checkouts. A clone made before this line keeps CRLF in
+# its working tree and will still fail the sha pin. Do NOT `git add
+# --renormalize`: with `-text` the clean filter converts nothing, so that
+# stages the CRLF bytes as a new blob and changes the vendored bundle for
+# everyone while the working tree — which the pin reads — stays wrong. Restore
+# the bytes from the commit instead:
+#
+#   git checkout HEAD -- e2e/fixtures/agent-ai.umd.js
+#
+# `HEAD --` is the form that works in both states. A plain `git checkout --`
+# restores from the index, which is fine while the index is clean — but once
+# anything has staged those files (a stray `git add -A`, say) it holds the CRLF
+# bytes and restores them again. Re-cloning works too.
+
+# `core.autocrlf=true` is set in this repo, so a shell script checked out on a
+# machine with it enabled gets CRLF and dies on its first line: `sh` reads the
+# \r as part of the command. Keep every script LF whatever the platform does.
+*.sh text eol=lf
+.husky/* text eol=lf

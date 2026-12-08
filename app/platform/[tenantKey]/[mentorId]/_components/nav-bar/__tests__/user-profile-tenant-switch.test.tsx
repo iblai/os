@@ -22,6 +22,9 @@ const {
   mockGetUserActiveAppLegacy: vi.fn(),
   mockBannerButtonTriggerCallback: vi.fn(),
 }));
+vi.mock('@/hooks/use-in-chrome-extension', () => ({
+  useInChromeExtension: () => false,
+}));
 
 // Mock next/navigation - tenantKey is 'existing-tenant'
 vi.mock('next/navigation', () => ({
@@ -59,6 +62,10 @@ vi.mock('@/hooks/use-user', () => ({
     saveUserTenants: mockSaveUserTenants,
   }),
   useVisitingTenant: () => ({ visitingTenant: null }),
+  useLearnerMode: () => ({
+    isInstructorMode: true,
+    toggleLearnerMode: vi.fn(),
+  }),
 }));
 
 // Mock Redux hooks

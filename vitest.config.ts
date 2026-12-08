@@ -123,18 +123,12 @@ export default defineConfig({
         'contexts/**/*.{ts,tsx}',
         'actions/**/*.{ts,tsx}',
         'app/share/**/*.{ts,tsx}',
-        'extensions/chrome/src/**/*.{ts,tsx}',
+        'app/error/**/*.{ts,tsx}',
       ],
       exclude: [
         // Playwright / WebdriverIO E2E tests (not unit coverage)
         'e2e/**',
         'e2e-tauri/**',
-
-        // The extension's two mounts: createRoot glue and the service worker's
-        // addListener wiring. Both are entry points with nothing to assert; the
-        // worker's actual protocol lives in browse-worker.ts, which is covered.
-        'extensions/chrome/src/main.tsx',
-        'extensions/chrome/src/background.ts',
 
         // Default exclusions
         'node_modules/**',
@@ -149,10 +143,10 @@ export default defineConfig({
         '**/__mocks__/**',
         '**/test-utils/**',
 
-        // Next.js app router (tested via E2E, except share pages which have unit tests)
+        // Next.js app router (tested via E2E, except the share and error pages,
+        // which have unit tests)
         'app/api/**',
         'app/create-mentor/**',
-        'app/error/**',
         'app/google-oauth-callback/**',
         'app/mobile/**',
         'app/mobile-sso-login/**',

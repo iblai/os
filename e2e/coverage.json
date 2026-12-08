@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-11-16",
+  "lastUpdated": "2026-12-04",
   "summary": {
-    "totalCheckpoints": 1154,
-    "coveredCheckpoints": 1073,
-    "deprecatedCheckpoints": 18,
-    "notReproducibleCheckpoints": 17,
-    "pendingCheckpoints": 46,
+    "totalCheckpoints": 1274,
+    "coveredCheckpoints": 1170,
+    "deprecatedCheckpoints": 27,
+    "notReproducibleCheckpoints": 16,
+    "pendingCheckpoints": 61,
     "percent": 100,
-    "totalJourneys": 110,
-    "activeJourneys": 109
+    "totalJourneys": 120,
+    "activeJourneys": 118
   },
   "journeys": [
     {
@@ -49,10 +49,8 @@
       "spec": "02-first-time-user-chat-and-navigation.spec.ts",
       "sourceFiles": [
         "app/platform/[tenantKey]/[mentorId]/page.tsx",
-        "components/chat/index.tsx",
-        "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx",
-        "components/welcome-chat.tsx",
-        "components/advanced-chat/ui-tags/default-tag.tsx"
+        "components/chat/sdk-chat.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx"
       ],
       "checkpoints": [
         {
@@ -99,6 +97,11 @@
           "id": "nav-09",
           "description": "A freshly created mentor's session lifecycle stays at exactly ONE session through its first message and through navigating away (Explore) and back (issue #2586 SDK Chat migration) — complements nav-08 by covering the mount-time auto-create path",
           "status": "covered"
+        },
+        {
+          "id": "nav-10",
+          "description": "Latest features banner (served /env.js turns the banner on with the link unset): its link points at https://ibl.ai/updates, is target=_blank, and clicking it opens a new tab (iblai-platform#2853)",
+          "status": "covered"
         }
       ]
     },
@@ -141,6 +144,21 @@
         {
           "id": "ui-06",
           "description": "Profile dropdown shows the current organization as a label with no in-place picker, and its Organizations entry opens the auth app chooser in its own tab (/me?action=switch-tenant&popup=1 with a return address), leaving this tab untouched; closing that tab means no switch. Skips when the account belongs to a single organization",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "profile-menu-tenant-row-cursor",
+      "name": "Profile Menu Tenant Row Cursor",
+      "spec": "03b-profile-menu-tenant-row-cursor.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "cur-01",
+          "description": "Admin opens the profile menu: the organization row (menuitem that opens organization settings) shows cursor: pointer over the row, its padding, its icon and its name (iblai-platform#2853; needs the @iblai/iblai-js release containing the SDK fix)",
           "status": "covered"
         }
       ]
@@ -374,7 +392,7 @@
         },
         {
           "id": "mgmt-04",
-          "description": "Admin sees the Tools tab render with at least one tool (light smoke check on the shared account mentor; real toggle-on/off + persistence + a11y coverage moved to journey 77's tools-01..05 on disposable per-test mentors, to avoid mutating tool_slugs on a mentor other tests/suites share)",
+          "description": "Admin sees the Agent Capabilities switches in Settings > Capabilities (light smoke check on the shared account mentor; real toggle-on/off + persistence coverage is journey 108 on a disposable agent, to avoid mutating the capability flags of a mentor other tests/suites share)",
           "status": "covered"
         },
         {
@@ -512,18 +530,22 @@
         },
         {
           "id": "uid-06",
-          "description": "Enhanced RAG toggle is visible with correct label and defaults to OFF",
+          "description": "Settings > Capabilities no longer shows the Enhanced Document Retrieval or Smart Document Retrieval rows (they moved to the Datasets and Voice tabs)",
           "status": "covered"
         },
         {
           "id": "uid-07",
           "description": "Enhanced RAG tooltip contains wording about multiple search queries",
-          "status": "covered"
+          "status": "deprecated",
+          "deprecatedIn": "#2838",
+          "deprecatedReason": "The row left Settings; Enhanced Document Retrieval is the Datasets tab card, covered by agc-11 (journey 108)"
         },
         {
           "id": "uid-08",
           "description": "Enhanced RAG toggle persists ON and OFF across save/reopen cycles",
-          "status": "covered"
+          "status": "deprecated",
+          "deprecatedIn": "#2838",
+          "deprecatedReason": "The row left Settings; Enhanced Document Retrieval is the Datasets tab card, covered by agc-11 (journey 108)"
         },
         {
           "id": "uid-09",
@@ -571,11 +593,7 @@
       "id": "chat-file-upload",
       "name": "Chat File Upload",
       "spec": "08-chat-file-upload.spec.ts",
-      "sourceFiles": [
-        "components/chat-input-form/upload-menu.tsx",
-        "hooks/use-chat-file-upload.ts",
-        "hooks/use-show-attachment.ts"
-      ],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "upl-01",
@@ -628,10 +646,7 @@
       "id": "voice-chat",
       "name": "Voice Chat",
       "spec": "09-voice-chat.spec.ts",
-      "sourceFiles": [
-        "components/live-kit-voice-chat.tsx",
-        "hooks/use-voice-chat.ts"
-      ],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "vc-01",
@@ -679,7 +694,10 @@
         "components/chat/chat-messages/canvas-message-preview.tsx",
         "components/chat/chat-messages/message-preview.tsx",
         "components/chat/chat-messages/types.ts",
-        "components/chat/index.tsx"
+        "components/chat/sdk-chat.tsx",
+        "hooks/use-shared-chat-messages.ts",
+        "app/api/html-preview/route.ts",
+        "lib/html-preview-frame.ts"
       ],
       "checkpoints": [
         {
@@ -739,28 +757,112 @@
         },
         {
           "id": "cvs-12",
-          "description": "Chat message chip for a binary artifact (pdf, xlsx, zip, …) always shows \"Open Canvas\" (data-testid=\"canvas-open-button\") with a file-type label instead of a content snippet — there is no separate \"Download\" chip variant; while the binary is still streaming the button is disabled with a 'hang tight' tooltip (wrapper data-testid=\"canvas-binary-generating\") so a half-written file can't be opened — unit-covered in canvas-message-preview.test.tsx and message-preview.test.tsx; not e2e-reproducible: Journey 71 deliberately shares a .txt file (a TEXT artifact — reliable to generate in the VM with plain shell tooling), so no journey produces a real binary artifact mid-conversation and no mock/fixture in this suite can seed one",
+          "description": "Chat message chip for a binary artifact (pdf, xlsx, zip, …) always shows \"Open Canvas\" (data-testid=\"canvas-open-button\") with a file-type label instead of a content snippet — there is no separate \"Download\" chip variant; while the binary is still streaming the button is disabled with a 'hang tight' tooltip (wrapper data-testid=\"canvas-binary-generating\") so a half-written file can't be opened — unit-covered in canvas-message-preview.test.tsx and message-preview.test.tsx; Journey 111 reaches the chip live with real files the agent shares from its Ephemeral Virtual Machine (vmf-01..vmf-05), but not e2e-reproducible: the disabled-while-generating state and its tooltip last only as long as the file takes to write, so no journey can assert them deterministically",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-13",
-          "description": "Read-only binary canvas (components/canvas/binary-canvas-component.tsx, data-testid=\"binary-canvas\") renders view + a single header Export action only — no formatting toolbar, highlight-to-edit, AI controls, version menu, or rename — previewing pdf inline (iframe, data-testid=\"binary-canvas-pdf\", blob: src) and never the malformed-file preview-error state (data-testid=\"binary-canvas-preview-error\") for a well-formed file — unit-covered in binary-canvas-component.test.tsx, canvas-view.test.tsx, and binary-artifact-utils.test.ts; not e2e-reproducible: Journey 71 shares a .txt (text) file, so the binary canvas is never reached by any journey (same live-binary dependency as cvs-12)",
+          "description": "Read-only binary canvas (components/canvas/binary-canvas-component.tsx, data-testid=\"binary-canvas\") renders view + header Export (with the versions menu only for a file with two or more versions, and Copy only under the Code tab of an html or svg file) — no formatting toolbar, highlight-to-edit, AI controls, or rename — showing a pdf drawn in the app with pdf.js whenever its bytes can be read (data-testid=\"binary-canvas-pdf-pages\", one group named \"Page N of M\" per page; cvs-30 drives it) and framed from its own link or a blob: of its bytes (iframe, data-testid=\"binary-canvas-pdf\") only as the fallback where the bytes cannot be read or the pdf reader cannot start, and never the malformed-file preview-error state (data-testid=\"binary-canvas-preview-error\") for a well-formed file — unit-covered in binary-canvas-component.test.tsx, pdf-preview.test.tsx, canvas-view.test.tsx, and binary-artifact-utils.test.ts; Journey 111 (vmf-01) reaches the pdf preview live with a real file (drawn or framed) and asserts that no preview error or no-preview message shows and that the text editor is absent; the missing formatting toolbar, AI controls and rename stay unit-only; the versions menu is cvs-24 / cvs-25 (in the text file view, which shares it)",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-14",
-          "description": "Binary-artifact stream/open orchestration in components/chat/index.tsx: binary artifacts never auto-open the canvas mid-stream (openCanvasOnStreamStart is false for every binary kind); at stream end, ANY binary artifact — displayable (pdf/svg/image) or not (zip/xlsx/docx/…) — auto-opens the binary canvas when no canvas is open — and TAKES OVER the text canvas when it opened mid-stream for the same artifact (a stream-start `txt` placeholder extension can hide that the artifact is a file; binary content always wins, with the extension re-resolved from the filename-style title via resolveEffectiveFileExtension) — while never hijacking a canvas showing a different artifact; non-displayable types land on the fallback \"no preview yet\" panel rather than a separate Download-only affordance (there is no Download action anywhere in this flow — see cvs-12); opening a binary artifact does not pin it to outgoing chat messages as editable artifact context (unlike text/code canvas artifacts, the `newCanvasState.type !== 'binary'` guard, which also clears a stale pin left by a mid-stream text open of the same artifact). The open/skip decision logic is unit-tested via getBinaryStreamBehavior and resolveEffectiveFileExtension (components/canvas/__tests__/binary-artifact-utils.test.ts); Journey 71 (`71-vm-sandbox-txt-file-canvas.spec.ts`) exercises the TEXT-artifact stream path live (chip + text-canvas auto-open for a VM-shared .txt file) but not the binary branches. Not e2e-reproducible: every binary-specific branch (stream-end binary auto-open, text-canvas takeover, no-pin behavior, handler wiring) — none has a deterministic way to seed the precondition without a real binary artifact mid-conversation",
+          "description": "Binary-artifact stream/open orchestration in the SDK chat container (packages/web-containers/src/components/chat/index.tsx, not this app): a binary artifact that arrives with a binary_url opens the binary canvas at stream start (pending as cvs-17), while one without a link never auto-opens mid-stream; at stream end, ANY NEW binary artifact — displayable (pdf/svg/image/video/audio/docx/xlsx) or not (zip/pptx/doc/…) — opens the binary canvas and takes it from whatever canvas is open: the text canvas that opened mid-stream for the same artifact (a stream-start `txt` placeholder extension can hide that the artifact is a file; binary content always wins, with the extension re-resolved from the filename-style title via resolveEffectiveFileExtension) or a canvas showing a different artifact; only an UPDATE to a file that is not in the viewer leaves the open canvas alone, and a document the same reply writes afterwards does not take the viewer from the file (cvs-19); non-displayable types land on the fallback \"no preview yet\" panel rather than a separate Download-only affordance (there is no Download action anywhere in this flow — see cvs-12); opening a binary artifact does not pin it to outgoing chat messages as editable artifact context (unlike text/code canvas artifacts, the `newCanvasState.type !== 'binary'` guard, which also clears a stale pin left by a mid-stream text open of the same artifact). The orchestration is unit-tested in the SDK chat container's own tests (packages/web-containers/src/components/chat/__tests__/index.test.tsx, 'file viewer for binary artifacts'); the open/skip rule it calls, getBinaryStreamBehavior, and resolveEffectiveFileExtension are unit-tested in the SDK's components/canvas/__tests__/binary-artifact-utils.test.ts; Journey 71 (`71-vm-sandbox-txt-file-canvas.spec.ts`) exercises the TEXT-artifact stream path live (chip + text-canvas auto-open for a VM-shared .txt file), and Journey 111 the plain binary path live (a VM-shared pdf, Word, Excel or html file opens in the file viewer by itself, never in the text editor, with one card for the reply: vmf-05), but neither reaches the other branches. Left to the SDK unit tests rather than e2e: the stream-end auto-open of a file with no link, the text-canvas takeover, the no-pin behavior and the handler wiring. The window events cvs-17 and cvs-19 use could drive them, but no journey does yet",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-15",
-          "description": "Binary canvas preview paths beyond pdf: image/svg inline preview (data-testid=\"binary-canvas-image\"), the non-previewable-type fallback message for zip/xlsx/docx/… (data-testid=\"binary-canvas-fallback\"), the preview-error state for a malformed file (data-testid=\"binary-canvas-preview-error\", invalid SVG XML / non-PDF bytes / image decode failure), and the loading/error/retry states — unit-covered in binary-canvas-component.test.tsx, canvas-view.test.tsx, and binary-artifact-utils.test.ts; not e2e-reproducible because there is no deterministic way to make a live agent produce these specific shapes (Journey 71 shares a .txt file, which takes the text-canvas path and never reaches the binary canvas at all)",
+          "description": "Binary canvas preview paths beyond pdf: image/svg inline preview (data-testid=\"binary-canvas-image\", an svg shown from a data: address, never a blob: one), video and audio in the browser's own player, straight from a storage link and from the file's bytes for a link on the DM (data-testid=\"binary-canvas-video\" / \"binary-canvas-audio\"), Word (.docx) and Excel (.xlsx) drawn from the file's bytes (data-testid=\"binary-canvas-docx\" / \"binary-canvas-xlsx\"), the non-previewable-type fallback message for zip/pptx/doc/xls/… and for a Word or Excel file whose bytes cannot be read from storage (data-testid=\"binary-canvas-fallback\", Export enabled), a pdf framed instead of drawn (data-testid=\"binary-canvas-pdf\") where its bytes cannot be read (a bucket without CORS, any storage link in the desktop app) or the pdf reader cannot start, and in a drawn pdf a link to another page scrolling to that page, links of any other kind (Launch, JavaScript, named actions, tel:, …) and the file's own scripts doing nothing, and a web link going to the system browser in the desktop app, the file's code with Copy (data-testid=\"binary-canvas-code\", no Preview / Code tabs) in place of that message for an html file whose page is not run here — in the desktop or mobile app, in a chat framed inside them (the Assistant column), in a chat embedded in another site, offline, or with no preview page set up — and for an svg that cannot be drawn, the Retry panel under the Preview tab for an html file the preview page has not taken within 20 s (data-testid=\"binary-canvas-page-error\", its Retry data-testid=\"binary-canvas-retry\" loading the page again, Export enabled), the preview-error state for a malformed file (data-testid=\"binary-canvas-preview-error\", invalid SVG XML / non-PDF bytes / image decode failure / a video or audio file that will not play / a Word or Excel file that cannot be drawn, with its own sentence for one that is too large to draw / a pdf that cannot be drawn, damaged or locked with a password), the stopped line without a page under it where the host's preview page is older and cannot show a page with its scripts off, and the loading/error/retry states — unit-covered in binary-canvas-component.test.tsx, code-view.test.tsx, html-preview.test.tsx, html-preview-messages.test.ts, html-preview-page-prelude.test.ts, pdf-preview.test.tsx, docx-preview.test.tsx, xlsx-preview.test.tsx, office-file-limits.test.ts, canvas-view.test.tsx, and binary-artifact-utils.test.ts; not e2e-reproducible because there is no deterministic way to make a live agent produce these specific shapes (Journey 111 reaches only well-formed Word, Excel and html files live: vmf-02..vmf-04); an html page that runs is cvs-20, one whose preview page has the wrong policy cvs-26, WebRTC in a page cvs-27, the cover and a page that takes the keyboard cvs-28, a page that floods the app cvs-29, and a drawn pdf with a web link cvs-30",
           "status": "not-reproducible"
         },
         {
           "id": "cvs-16",
           "description": "Opening the canvas for an agent artifact never sends a session update (PUT sessions/{id}/) without `tools` — the canvas panel used to re-send `{ enable_artifacts: true }` alone, which wiped the session's active tools (mcp, grading, …); the canvas is opened deterministically via the `artifact-stream-start` window event, no live LLM turn needed",
           "status": "covered"
+        },
+        {
+          "id": "cvs-17",
+          "description": "A file shared with a link (artifact-stream-start window event carrying isBinary, mimeType and binaryUrl on a stubbed allowed bucket host) opens the binary canvas straight away and, since the stub lets no other site read the file (its answer to a read names another site in Access-Control-Allow-Origin, as a bucket without CORS for the app would), the viewer cannot read the bytes and falls back to framing the pdf (data-testid=\"binary-canvas-pdf\") from that link, with no drawn pages (data-testid=\"binary-canvas-pdf-pages\"; the drawn pdf is cvs-30), no request to the artifact detail endpoint and no Authorization header on any file request (the read attempt or the frame)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-18",
+          "description": "Opening an earlier version of a shared file (shared-session payload whose version row has binary_url null and is_current false) shows the not-available message (data-testid=\"binary-canvas-version-unavailable\") and no pdf, neither framed (data-testid=\"binary-canvas-pdf\") nor drawn (data-testid=\"binary-canvas-pdf-pages\")",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; also relies on use-shared-chat-messages.ts passing binary_url through. Flip to covered once it runs green."
+        },
+        {
+          "id": "cvs-19",
+          "description": "A reply that shares a file and then writes a document in the canvas keeps the file in the file viewer (artifact-stream-start for a pdf with its link, then artifact-stream-start and artifact-stream-end for a text artifact): the pdf is still drawn in the viewer (data-testid=\"binary-canvas-pdf-pages\", its \"Page 1 of 1\" group) and no text editor opened. The reply keeping ONE card that belongs to the file whichever of the two arrived first, and a document opening again after the reply ends or the person closes the file, are unit-covered in the SDK (chat/chat-messages/__tests__/message-preview.test.tsx and chat/__tests__/index.test.tsx, both under 'a reply that shares a file and writes a document')",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-20",
+          "description": "An html file an agent shares runs as a page in the file viewer (artifact-stream-start and artifact-stream-end window events for a text artifact titled calculator.html, the end event carrying the page's text). The route check comes first: GET /api/html-preview, the page this app serves for the viewer (app/api/html-preview/route.ts), answers with a content-security-policy header of its own that has sandbox allow-scripts, script-src 'unsafe-inline', default-src 'none', connect-src 'none', frame-src 'none' and frame-ancestors 'self' and no nonce or strict-dynamic, no Report-Only policy, and Cache-Control no-store (next.config.ts repeats it for this route, since the app-wide cache rule would win over the route's own header). Then the viewer's frame (data-testid=\"binary-canvas-html\") is on screen with that route as its src, at its own address (?preview= and 16 hex characters), and no srcdoc, and the file's own page, one frame further in, has run its inline script (it reports no origin, \"null\", and a working localStorage of its own), runs its button's inline handler on a click and cannot fetch the app's /api/health; no request goes to the artifact detail endpoint (the text came with the event) and Export is enabled",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-21",
+          "description": "A text file opens in the file view, not the editor (artifact-stream-start and artifact-stream-end window events for dynamic_line_chart.py, a py artifact with isBinary false): the file view (data-testid=\"binary-canvas\") shows its name as the title, the code view (data-testid=\"binary-canvas-code-text\") holds the text exactly, no rich-text editor or contenteditable is on screen, and Export downloads dynamic_line_chart.py with the exact text",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-22",
+          "description": "A file named Dockerfile that arrives with the extension txt opens in the file view under its own name: title Dockerfile, the exact text in the code view, no editor, and Export downloads a file named Dockerfile",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-23",
+          "description": "A markdown document (title Meeting Notes, extension md) still opens in the rich-text editor and not in the file view",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-24",
+          "description": "Versions of a file: with the artifact's versions list (GET .../artifacts/{id}/versions/) answered with three versions, the versions menu button beside the file's name (data-testid=\"canvas-version-menu\") is named Version 3 of 3; Previous Version in the versions menu shows version 2's text and the bar \"You are viewing a previous version\" (data-testid=\"canvas-version-banner\"); Back to latest version returns to version 3's text and the bar goes",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-25",
+          "description": "Restoring an earlier version of a file: with the versions list answered with three versions, Previous Version then Restore this version (data-testid=\"canvas-version-restore\") posts version 2's id to the set-current endpoint (POST .../artifacts/{id}/versions/set-current/ with version_id) once; the bar goes, the versions menu is named Version 2 of 3 and the code view keeps version 2's text",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-26",
+          "description": "An html file whose preview page answers with a policy that is not the page's own (GET /api/html-preview stubbed with sandbox allow-scripts allow-same-origin, as a host whose headers replaced it would serve) is never run: no viewer frame (data-testid=\"binary-canvas-html\") and no Preview / Code tabs; the file's code is shown exactly (data-testid=\"binary-canvas-code\") and Export is enabled",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-27",
+          "description": "An html page cannot use WebRTC, neither itself nor in a frame it makes (artifact-stream-start and artifact-stream-end window events for e2e-webrtc.html): the page's own attempt at new RTCPeerConnection (or webkitRTCPeerConnection) fails and the page writes \"WebRTC off\" into its own text; a srcdoc frame the page makes and that tries the same reports \"WebRTC off\" or, as frames inside a previewed page show without their scripts, nothing at all (the page then writes \"no script\"), never \"WebRTC on\". Read through the file's own page one frame further in (binaryCanvasHtmlPage()). The network side (no packet reaching a STUN or TURN server) and the many other ways of making a frame are measured in the SDK's browser harness and unit-covered in html-preview-page-prelude.test.ts",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-28",
+          "description": "A running html page keeps the keyboard only when the person put it there, with nothing shown over the page: the keyboard arriving in the page while the person types or presses in the app, or as the page appears, is given back. An honest page (e2e-honest-page.html): clicking its field and typing shows the text in the page; clicking the composer and typing puts the text in the composer, and the page is not stopped. A page that keeps taking the keyboard (e2e-keyboard-grab.html, which grabs focus every 30 ms once a key is typed into it) is stopped as soon as the person clicks the composer: the line (data-testid=\"binary-canvas-html-stopped\") says \"This page tried to take over your keyboard, so it was stopped. It now only shows how it looks.\", the composer has the keyboard back and takes every typed character, and the page is shown again with its scripts off (frame data-scripts=\"off\", its static text and not the text its script writes); Run Again (data-testid=\"binary-canvas-html-run-again\") removes the line and runs the page again with its scripts on. The stop part runs in Chromium-based browsers only (measured there; a page that cannot take the keyboard has nothing to stop). Tab, typing or pressing in the app as the page takes the keyboard, a page that takes it once as it opens without being stopped, and a take forgotten once the person uses the page are unit-covered in html-preview.test.tsx",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-29",
+          "description": "An html page that floods the app with messages (e2e-busy-page.html, posting 3000 messages to the app's window on every timer round) is stopped but kept on screen: the line (data-testid=\"binary-canvas-html-stopped\") says \"This page was slowing down the app, so it was stopped. It now only shows how it looks.\" with Run Again, the frame is shown again with its scripts off (data-scripts=\"off\") showing the page's heading and its static text, not the text its script writes, the Preview tab stays selected with no code view, and the composer still takes typing. A loop that never lets the page's thread go is a known limit: in browsers that run the page on the app's thread (the bundled Chromium, Safari, Firefox) it freezes the tab before the app can stop it. Counting per frame, the messages a removed frame keeps sending, and a second flood with scripts off are unit-covered in html-preview-messages.test.ts and html-preview.test.tsx",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "cvs-30",
+          "description": "A pdf whose bytes the viewer can read is drawn in the app and its web link opens in a new tab (artifact-stream-start for links.pdf with a link on a stubbed bucket host that sends Access-Control-Allow-Origin, serving a hand-made one-page pdf with a URI link): the drawn pages (data-testid=\"binary-canvas-pdf-pages\") show a page named \"Page 1 of 1\" and no pdf frame (data-testid=\"binary-canvas-pdf\"); the link has target _blank and rel noopener noreferrer, and clicking it opens a new tab at the link's address with no opener while the app's tab keeps its address",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
         }
       ]
     },
@@ -860,7 +962,7 @@
           "description": "Non-anonymous embed with voice call, voice record, and attachment renders",
           "status": "deprecated",
           "deprecatedIn": "#2476",
-          "deprecatedReason": "The Embed tab's Show Attachment / Show Voice Record / Show Voice Call toggles were removed entirely; those capabilities are now owned per-surface by Settings -> Capabilities (see the new 'Surface Capabilities' matrix)."
+          "deprecatedReason": "The Embed tab's Show Attachment / Show Voice Record / Show Voice Call toggles were removed entirely; each is now set per surface elsewhere: File Attachments in Settings -> Capabilities (File Uploads group), voice calls and dictation on the Voice tab."
         },
         {
           "id": "emb-02",
@@ -973,10 +1075,7 @@
       "id": "anonymous-public-access",
       "name": "Anonymous / Public Access",
       "spec": "14-anonymous-public-access.spec.ts",
-      "sourceFiles": [
-        "app/platform/[tenantKey]/[mentorId]/page.tsx",
-        "components/chat-input-form/inside-buttons.tsx"
-      ],
+      "sourceFiles": ["app/platform/[tenantKey]/[mentorId]/page.tsx"],
       "checkpoints": [
         {
           "id": "anon-01",
@@ -1602,8 +1701,6 @@
       "spec": "22-disclaimers-and-user-agreement.spec.ts",
       "sourceFiles": [
         "components/modals/edit-mentor-modal/disclaimers-tab.tsx",
-        "components/modals/disclaimer-modal.tsx",
-        "hooks/use-user-agreement.ts",
         "constants/disclaimer.ts"
       ],
       "checkpoints": [
@@ -1813,7 +1910,7 @@
       "checkpoints": [
         {
           "id": "mcp-01",
-          "description": "Admin opens the Edit Agent modal's MCP tab (Integrations) and finds its \"MCP\" heading, the sentence \"Outside services your agent can use in chats. Turn each one on or off for this agent.\", Add Connector, and the connector list: the Featured / Directory sub-tabs (tablist \"Connectors\", mcp-tab-featured / mcp-tab-custom) when the organization features any connector, otherwise the single \"Connectors\" list",
+          "description": "Admin, on a fresh agent, opens the Edit Agent modal's MCP tab (Integrations) and finds its \"MCP\" heading and the sentence \"Outside services your agent can use in chats. Turn each one on or off for this agent.\"; with the MCP header switch turned on (the list is inert while it is off), Add Connector and the connector list: the Featured / Directory sub-tabs (tablist \"Connectors\", mcp-tab-featured / mcp-tab-custom) when the organization features any connector, otherwise the single \"Connectors\" list",
           "status": "covered"
         },
         {
@@ -1823,12 +1920,12 @@
         },
         {
           "id": "mcp-03",
-          "description": "Admin, on a fresh agent, adds a connector through \"Add MCP Connector\" (Connector Name, Connector Server, Connect): the toast \"{name} connector added successfully\" shows, the form closes, and the card shows the connector already on for the agent (\"{name} enabled\"), with the agent's settings listing it in mcp_servers beside the mcp tool",
+          "description": "Admin, on a fresh agent, adds a connector through \"Add MCP Connector\" (Connector Name, Connector Server, Connect): the toast \"{name} connector added successfully\" shows, the form closes, and the card shows the connector already on for the agent (\"{name} enabled\"), with the agent's settings listing it in mcp_servers beside the mcp tool (the MCP header switch is turned on first, since the list is inert while it is off)",
           "status": "covered"
         },
         {
           "id": "mcp-04",
-          "description": "Admin, on a fresh agent whose one connector is off, turns the card switch on (PUT settings carrying the id and the mcp tool, toast \"{name} is on for this agent\", switch named \"{name} enabled\") and off again (toast \"{name} is off for this agent\", \"{name} disabled\"); the agent's settings then hold the connector and the mcp tool after the first, and neither after the second, since it was the last one",
+          "description": "Admin, on a fresh agent whose one connector is off, turns the card switch on (the MCP header switch is turned on first; PUT settings carrying the id, toast \"{name} is on for this agent\", switch named \"{name} enabled\") and off again (toast \"{name} is off for this agent\", \"{name} disabled\"); the agent's settings hold the connector after the first and not after the second; the mcp tool, owned by the MCP header switch (turned on first), stays after the second",
           "status": "covered"
         },
         {
@@ -1859,7 +1956,7 @@
         "hooks/user-navigate.ts",
         "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx",
         "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx",
-        "components/welcome-chat-new.tsx",
+        "components/chat/sdk-chat.tsx",
         "components/modals/no-mentor-selected-modal.tsx"
       ],
       "checkpoints": [
@@ -1954,7 +2051,10 @@
       "id": "user-invitations-and-default-mentor",
       "name": "User Invitations & Default Mentor",
       "spec": "27-user-invitations-and-default-mentor.spec.ts",
-      "sourceFiles": ["components/modals/settings-modal.tsx"],
+      "sourceFiles": [
+        "components/modals/settings-modal.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx"
+      ],
       "checkpoints": [
         {
           "id": "inv-01",
@@ -1980,6 +2080,18 @@
           "id": "inv-05",
           "description": "Newly invited user lands on the configured default mentor",
           "status": "covered"
+        },
+        {
+          "id": "inv-06",
+          "description": "Invites in the sidebar opens the settings dialog on its own Invites tab, below Management in the menu: the Organization settings dialog opens with Invites current in its menu, directly below Management, the content shows the Invites heading, the email field and Send Invite with no Invite Users title of its own, and the small Invite Users dialog does not open on top",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 27 runs green."
+        },
+        {
+          "id": "inv-07",
+          "description": "Organization settings lists Onboarding as its own tab below Invites, and Management has no Onboarding tab: the menu reads Management, Invites, Onboarding in that order, opening Onboarding shows the Onboarding heading and the agent search box, and Management keeps Applications with no Onboarding tab beside it",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 27 runs green."
         }
       ]
     },
@@ -2079,12 +2191,8 @@
       "spec": "29-accessibility-wcag.spec.ts",
       "sourceFiles": [
         "components/accessibility/accessibility-toolbar.tsx",
-        "components/chat/stop-streaming-button.tsx",
-        "components/chat/submit-message-button.tsx",
-        "components/auto-resize-text-area.tsx",
         "components/chat/ai-message-copy.tsx",
-        "components/chat-input-form/voice-chat-button.tsx",
-        "components/chat-input-form/upload-menu.tsx"
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -2104,8 +2212,9 @@
         },
         {
           "id": "a11y-04",
-          "description": "Invite Users modal meets accessibility guidelines",
-          "status": "covered"
+          "description": "Invites screen meets accessibility guidelines: Invites in the sidebar opens the Organization settings dialog on its own Invites tab, and the dialog (menu, Invites heading, invite form and list) has no violations",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 29 runs green."
         },
         {
           "id": "a11y-05",
@@ -2139,7 +2248,7 @@
         },
         {
           "id": "a11y-12",
-          "description": "Tools dialog is accessible",
+          "description": "Agent Capabilities (Settings > Capabilities) dialog is accessible",
           "status": "covered"
         },
         {
@@ -2333,7 +2442,7 @@
         },
         {
           "id": "mob-08",
-          "description": "Admin on mobile sees Admin/User labels (not Instructor/Learner) on the profile dropdown's learner-mode row, and the label flips correctly when the switch is toggled (#2592)",
+          "description": "Admin on mobile opens the account sheet and sees Admin/User labels (not Instructor/Learner) in its User or Admin group, and the pressed side flips when toggled (#2592, #2765)",
           "status": "covered"
         },
         {
@@ -2506,7 +2615,7 @@
         },
         {
           "id": "wf-11",
-          "description": "Default nodes (Start and Agent) are visible with an edge connecting them",
+          "description": "Default nodes (Start, Agent and End) are visible with two connections between them (Start to Agent, Agent to End)",
           "status": "covered"
         },
         {
@@ -2526,7 +2635,7 @@
         },
         {
           "id": "wf-15",
-          "description": "Publishing: a workflow with an End step after its Agent is published (the publish POST answers 200 with a published_at), Workflow published shows and the status is Active; without an End step the backend refuses it (400, is_valid false, an error about the missing End step, in either backend wording); a published workflow can be deactivated back to Draft",
+          "description": "Publishing: a new workflow (Start, Agent, End) is published as created (the publish POST answers 200 with a published_at), Workflow published shows and the status is Active; once its End step is deleted the backend refuses it (400, is_valid false, the error Add an End step...); a published workflow can be deactivated back to Draft",
           "status": "covered"
         },
         {
@@ -2548,7 +2657,7 @@
         },
         {
           "id": "wf-19",
-          "description": "The Agent step's trash button removes it along with its connection from the saved definition",
+          "description": "The Agent step's trash button removes it along with both its connections (to Start and to End) from the canvas and the saved definition, and End stays",
           "status": "covered"
         },
         {
@@ -2578,17 +2687,17 @@
         },
         {
           "id": "wf-25",
-          "description": "Set State: an expression is saved as data.assignments [{variable, expression}] with no setStateAssignments, and the validate response has no message about the step's own settings (none tied to the step, by error_details/warning_details on backend #3218 or by \" at nodes[<index>]\" before it, however worded; messages about its connections are expected)",
+          "description": "Set State: connected into the run, an expression is saved as data.assignments [{variable, expression}] with no setStateAssignments, and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
           "status": "covered"
         },
         {
           "id": "wf-26",
-          "description": "Transform: Key and Value are saved as data.expressions [{target, expression}] with no transformExpressions/transformMode, and the validate response has no message about the step's own settings (none tied to the step, by error_details/warning_details on backend #3218 or by \" at nodes[<index>]\" before it, however worded; messages about its connections are expected)",
+          "description": "Transform: connected into the run, Key and Value are saved as data.expressions [{target, expression}] with no transformExpressions/transformMode, and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
           "status": "covered"
         },
         {
           "id": "wf-27",
-          "description": "While: an invalid Max Iterations (0) shows \"Enter a whole number of 1 or more.\"; a valid Condition and Max Iterations are saved as data.condition and data.maxIterations (a number), and the validate response has no message about the step's own settings (none tied to the step, by error_details/warning_details on backend #3218 or by \" at nodes[<index>]\" before it, however worded; messages about its connections are expected)",
+          "description": "While: an invalid Max Iterations (0) shows \"Enter a whole number of 1 or more.\"; connected into the run (Loop and Done to End), a valid Condition and Max Iterations are saved as data.condition and data.maxIterations (a number), and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
           "status": "covered"
         },
         {
@@ -2598,7 +2707,7 @@
         },
         {
           "id": "wf-29",
-          "description": "If / Else: the condition is saved in data.conditions[0].expression and the validate response has no message about the step's own settings (none tied to the step, by error_details/warning_details on backend #3218 or by \" at nodes[<index>]\" before it, however worded; messages about its connections are expected)",
+          "description": "If / Else: connected into the run (condition and Else to End), the condition is saved in data.conditions[0].expression and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)",
           "status": "covered"
         },
         {
@@ -2623,202 +2732,202 @@
         },
         {
           "id": "wf-34",
-          "description": "Adding a Note: the validation banner never shows a line about the Note, whether the backend warns that it is not connected (#3163) or leaves Notes out (#3218), and still shows the missing End step (found in either backend wording); the banner the editor shows on open is collapsed before the Note is added, so the End message coming back proves the post-save validation is on screen",
+          "description": "Adding a Note: the validate response after its save has no error, warning or notice and none about the Note, and no banner shows (the banner never opens by itself while building)",
           "status": "covered"
         },
         {
           "id": "wf-35",
           "description": "Once the backend's node types are on screen (its Set State label replaces the built-in list's Set state), the step list offers Classifier and leaves out every node type the backend marks planned (today File Search, Guardrails, MCP and User Approval)",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-36",
           "description": "Classifier: a new one is saved with answer_type 'choice', model 'iblai' and two categories with ids category_1 and category_2; renaming Category 1 to Billing in its panel saves its id as billing; connecting its Fallback handle to an End saves an edge with sourceHandle fallback",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-37",
-          "description": "Agent step added from the step list is saved with no mentor_id (never this workflow's own agent) and shows no Agent Settings button, since it has no agent yet; clicking its card opens its panel like any other step, with an empty Instructions box, and an Output Variable typed there is saved as output_variable; the banner says An Agent step has no agent selected. instead of the backend's mentor wording",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "description": "Agent step added from the step list is saved with no mentor_id (never this workflow's own agent) and shows no Agent Settings button, since it has no agent yet; once connected into the run, publishing it is refused (400) and the banner opens with an error line linked to the step (data-step-id) that says No agent selected; clicking its card opens its panel like any other step, with an empty Instructions box, and an Output Variable typed there is saved as output_variable",
+          "status": "covered"
         },
         {
           "id": "wf-38",
           "description": "If / Else: a new one is saved right away with one empty condition (conditions [{caseName: '', expression: ''}])",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-39",
           "description": "While: its Loop and Done rows show Not connected (workflow-branch-unconnected-{id}-continue / -done) until each is connected",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-40",
           "description": "Classifier Try (classifier-test mocked): after Instructions and a Sample Message are typed, the instructions are saved (by Try or the auto-save) before the answer shows, sends the step's node_id and the message as input, and classifier-try-result shows the answer (Billing (0.90))",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-41",
           "description": "Preview: the Preview chat input is usable for the signed-in editor (never \"You don't have permission to chat\"), the whole message box stays on screen below the app's top bar even when the chat is taller than the page (checked in a 360px-tall window), and a message sent from it goes out on the chat socket with preview: true, so the chat runs the saved draft",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-42",
           "description": "Unpublished changes (workflow-unpublished-changes) shows beside the status only while a published copy exists: with the workflow GET mocked to published_at set and has_unpublished_changes true it shows; after a save refetches it with published_at null (never published) it is gone",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-43",
           "description": "A step with a result (here a Transform) has a Copy button just before Delete, on its card and in its settings header (Copy, Delete, Close, checked by position); both copy {{steps.<id>}}, the form an Agent's Instructions take, and the card's button copies without opening the step (Chromium only: the other browsers don't let a test read the clipboard)",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-44",
           "description": "Cmd+S (Ctrl+S off a Mac) while typing in a step's field saves the workflow (the PATCH carries the new Key, and the Workflow saved toast shows) and the keydown is default-prevented, so the browser's Save Page dialog never opens",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-45",
           "description": "At 1600px every editor header action (Delete, Deactivate, Preview, Save, Publish) is a 36px button with no More workflow options menu; at 900px Delete has moved into that menu and Publish is still a button (they move in that order: Delete, Activate / Deactivate, Preview, Save, Publish)",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-46",
-          "description": "Phone (393x852, touch; wf-46 to wf-51 skip Firefox, which has no isMobile, and wf-47, wf-49 and wf-51 run in Chromium only): a workflow created at phone size opens with its default steps fitted into view (the whole Start and Agent steps on screen); the step list is in the page but hidden beside the canvas, and the canvas's Add Step button opens a sheet (dialog named Add Step) listing the steps; tapping Transform there closes the sheet and the new step lands fully on screen",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "description": "Phone (393x852, touch; wf-46 to wf-51 skip Firefox, which has no isMobile, and wf-47, wf-49 and wf-51 run in Chromium only): a workflow created at phone size opens with its default steps fitted into view (the whole Start, Agent and End steps on screen); the step list is in the page but hidden beside the canvas, and the canvas's Add Step button opens a sheet (dialog named Add Step) listing the steps; tapping Transform there closes the sheet and the new step lands fully on screen",
+          "status": "covered"
         },
         {
           "id": "wf-47",
           "description": "Phone: a one-finger drag on bare canvas pans it (the step layer's transform changes) and a two-finger pinch outwards raises the zoom percentage in the canvas toolbar (touch sent through CDP Input.dispatchTouchEvent, since Playwright's touchscreen only taps, so Chromium only)",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-48",
           "description": "Phone: every canvas toolbar button (Pan, Select, Undo, Redo, Zoom Out, Zoom In) is fully on screen, and tapping the Start step opens its settings panel fully inside the 393px screen",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-49",
           "description": "Phone: pressing a While step's Done connection dot and dragging one finger onto the Agent step connects them (the auto-save carries an edge to mentor-1 with sourceHandle done) and Done's Not connected note goes away (the drag goes through CDP, so Chromium only)",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-50",
           "description": "Phone Preview: the canvas is hidden and the chat takes the whole width; its message box is editable, fully on screen and as wide as the screen apart from the chat's padding",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-51",
           "description": "Phone: tapping the middle of the Start-to-Agent connection selects it (its Delete Connection button shows where the finger is) without deleting it, and tapping the top-right corner of the unselected Agent step on the outer part of the spot where its Delete button shows once the press selects the step (past the card, since a tap inside it goes to the Agent Settings button nearby), deletes neither the step nor the connection (a control that appears under a finger never takes that tap)",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-52",
           "description": "Cmd+Z (Ctrl+Z off a Mac) right after adding a Transform from the step list removes it (the auto-save no longer has it), Cmd+Shift+Z (Ctrl+Shift+Z) brings it back (saved again), and Delete after clicking the step, with its panel open, removes it",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-53",
           "description": "Clicking the default Agent step opens its step settings panel (Instructions), like any other step; its gear button, named Agent Settings, opens that agent's Edit Agent dialog and no step panel",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-54",
-          "description": "The validation banner a new workflow shows on open has a header button named Warnings and Errors followed by its counts (e.g. 1 error, 1 warning), which match the listed lines; the header carries no alert icon, and every listed line has its own error or warning icon; the backend's runtime check of each Agent step shows as The agent in each Agent step is checked when the workflow runs.",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "description": "The validation banner has a header button named Warnings and Errors followed by its counts (e.g. 1 error, 1 step not connected), which match the listed lines; shown here by a refused publish of a workflow with its End deleted and an unconnected Transform added; the header carries no alert icon, and every listed line has the icon of its kind (data-problem-kind error, warning or notice)",
+          "status": "covered"
         },
         {
           "id": "wf-55",
           "description": "Insert Variable or Step: the icon button on a Transform's Value opens a searchable picker (Search variables and steps); choosing the Start variable counter inserts variables['counter'] at the caret (in front of the typed ' + 1'), returns focus to the field with the caret right after it, and the auto-save carries the expression; on the Agent step's Instructions the same picker inserts {{variables.counter}} at the caret and the auto-save carries it as instructions",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-56",
           "description": "Copy and paste steps: with a Transform selected (clicked, its panel open), Cmd+C then Cmd+V (Ctrl off a Mac) adds a copy with a new id that the next auto-save carries (two Transforms), and Cmd+Z (Ctrl+Z) removes the copy again (the auto-save is back to the original Transform alone)",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-57",
           "description": "Wheel over bare canvas: a plain wheel pans it (the step layer's transform changes, the zoom percentage does not), and the wheel with Cmd (Ctrl off a Mac) held, which is how a trackpad pinch arrives, raises the zoom percentage in the canvas toolbar",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-58",
           "description": "Canvas toolbar tooltips show the keyboard shortcut in brackets: once a step is added, hovering Undo shows Undo (⌘Z) on a Mac and Undo (Ctrl+Z) elsewhere (the test decides Mac with the editor's own check of the browser's reported platform, so WebKit, whose Desktop Safari user agent claims a Mac, expects ⌘Z), while the button's accessible name stays Undo and it carries aria-keyshortcuts",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-59",
-          "description": "Validation lines link to their step: after an unconnected Transform is added and saved, the banner line marked with that step's id (data-step-id, so a backend rewording of the message changes nothing) shows the tooltip Show Transform on hover, and clicking it opens that step's settings panel (Delete Transform) with the step on screen",
-          "status": "pending",
-          "note": "Fails until the app moves to the @iblai/iblai-js release with iblai/iblai-web-frontend#2241, which marks each banner line with data-step-id and links it by the error_details/warning_details node_id. 2.71.0 to 2.73.0 link a line only by an \" at nodes[i]\" ending or a quoted step id, both gone since backend #3218. Flip to covered once it passes."
+          "description": "Validation lines link to their step: after an unconnected Transform is added and saved and the workflow is published (200, banner collapsed, opened from its header), the notice line marked with that step's id (data-step-id, so a backend rewording of the message changes nothing) shows the tooltip Show Transform on hover, and clicking it opens that step's settings panel (Delete Transform) with the step on screen",
+          "status": "covered"
         },
         {
           "id": "wf-60",
           "description": "Undo in a text field is the field's own: in the Agent Instructions (resizable up and down) Cmd+Z or Ctrl+Z takes back a run of typing in one step and Cmd/Ctrl+Shift+Z brings it back, an insert from Insert Variable or Step is taken back in one step, and the keys never reach the canvas: a Transform added before stays, even after Cmd+Z in the still-empty field",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-61",
           "description": "Add buttons sit with their rows: in the settings of a Transform, a Set State and an If / Else the Add button comes right under the rows it adds to, above the expression hint and the Step IDs list",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-62",
-          "description": "A refused publish lists what to fix: publishing a new workflow (no End step) gets a 400, the toast Workflow has validation issues (never Failed to publish workflow) and the banner, collapsed beforehand, opens again with the line about the missing End step",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "description": "A refused publish lists what to fix: publishing a workflow whose End step was deleted gets a 400, the toast Workflow has validation issues (never Failed to publish workflow) and the banner, absent until then, opens with the missing End step error line (data-problem-kind error)",
+          "status": "covered"
         },
         {
           "id": "wf-63",
           "description": "Choosing an agent: an Agent step's Select opens the Select Agent dialog, where searching for the last word of the workflow's name returns the workflow's own agent (named after the workflow) from the backend, yet the dialog lists no agents; picking the first agent closes the dialog, the auto-save carries its mentor_id and the card gets its Agent Settings gear",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-64",
           "description": "Classifier answer types and chat history: choosing Answer Type Yes or No saves answer_type noul and shows true, false and fallback outputs (no category ones); under Advanced, turning on Include Chat History saves include_history.enabled true, and the switch shows on in the admin Users blue (Tailwind blue-500)",
-          "status": "pending",
-          "note": "In @iblai/iblai-js 2.71.0, which the app now uses; flip to covered once journey 34 runs green."
+          "status": "covered"
         },
         {
           "id": "wf-65",
-          "description": "Running a workflow in Preview: built in the editor as Start → If / Else (condition 'refund' in input) → a Transform on each branch setting output to 'Refund path' or 'General path' → End, with the Agent step deleted, the saved workflow has no validation errors; in Preview, 'I want a refund' gets exactly Refund path and then 'hello' gets exactly General path (no model involved: End replies with the Transform's output)",
+          "description": "Running a workflow in Preview: built in the editor as Start → If / Else (condition 'refund' in input) → a Transform on each branch setting output to 'Refund path' or 'General path' → the default End, with the Agent step deleted, the saved workflow has no validation errors; in Preview, 'I want a refund' gets exactly Refund path and then 'hello' gets exactly General path (no model involved: End replies with the Transform's output)",
           "status": "covered"
         },
         {
           "id": "wf-66",
-          "description": "Running an Agent step in Preview: in a workflow of a freshly created agent (its virtual machine turned off, so it answers without starting one), the default Agent step keeps that agent's mentor_id and, connected to an End, saves with no validation errors; a message sent in Preview gets the agent's own reply, neither empty nor the workflow's 'went wrong' apology",
+          "description": "Running an Agent step in Preview: in a workflow of a freshly created agent (its virtual machine turned off, so it answers without starting one), the default Agent step, already connected to the default End, keeps that agent's mentor_id and saves with no validation errors; a message sent in Preview gets the agent's own reply, neither empty nor the workflow's 'went wrong' apology",
           "status": "covered"
         },
         {
           "id": "wf-67",
           "description": "A published workflow answers its own agent's chat: the If / Else workflow of wf-65 publishes (200, returning the entry_mentor_id of the agent created with the workflow), and in a second tab that agent's normal chat answers 'I want a refund' with exactly Refund path",
+          "status": "covered"
+        },
+        {
+          "id": "wf-68",
+          "description": "A new workflow opens with no Warnings and Errors banner: the validation the editor makes on open comes back with no errors or warnings",
+          "status": "covered"
+        },
+        {
+          "id": "wf-69",
+          "description": "Building shows no banner: adding an unconnected Agent step and waiting for its auto-save (and the check after it) shows no Warnings and Errors header or list",
+          "status": "covered"
+        },
+        {
+          "id": "wf-70",
+          "description": "The banner's X hides it: a refused publish (End deleted) opens it, the X in its header closes it, and the next refused publish shows it again",
+          "status": "covered"
+        },
+        {
+          "id": "wf-71",
+          "description": "A step no path from Start reaches gets a grey notice: publishing a workflow with an unconnected Transform succeeds (200) and shows the banner collapsed, titled Not Connected with 1 step; opened, it holds a grey notice line (data-problem-kind notice, info icon) linked to the Transform by data-step-id, with no error line",
+          "status": "covered"
+        },
+        {
+          "id": "wf-72",
+          "description": "End has only an input connection point on the canvas: the Agent step has one output dot and End has none, only its input dot",
+          "status": "covered"
+        },
+        {
+          "id": "wf-73",
+          "description": "Spare steps left unconnected do not stop a run: with an Agent step that has no agent and an empty Transform added beside the If / Else workflow of wf-65 and not connected, the validate response after their auto-save has no errors and a notice for each, Preview replies Refund path and General path exactly as in wf-65, and no banner opens",
           "status": "covered"
         }
       ]
@@ -2947,11 +3056,7 @@
       "id": "voice-call-screen-share-canvas",
       "name": "Voice Call and Screen Share in Canvas View",
       "spec": "37-voice-call-and-screen-share-in-canvas.spec.ts",
-      "sourceFiles": [
-        "components/chat-input-form/screen-sharing-button.tsx",
-        "components/chat-input-form/voice-call-button.tsx",
-        "components/chat/index.tsx"
-      ],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "vsc-01",
@@ -3115,7 +3220,7 @@
         },
         {
           "id": "ac-02",
-          "description": "Access control heading and description render correctly",
+          "description": "Access Control heading and description render correctly",
           "status": "covered"
         },
         {
@@ -3130,12 +3235,12 @@
         },
         {
           "id": "ac-05",
-          "description": "Create role access dialog opens with role selector and can be cancelled",
+          "description": "Create Role Access dialog opens with role selector and can be cancelled",
           "status": "covered"
         },
         {
           "id": "ac-06",
-          "description": "Pencil edit button opens Manage <Role> access dialog with RoleAccessPanel",
+          "description": "Pencil edit button opens Manage <Role> Access dialog with RoleAccessPanel",
           "status": "covered"
         },
         {
@@ -3150,7 +3255,7 @@
         },
         {
           "id": "ac-09",
-          "description": "Error state Try again button is present when the error banner renders",
+          "description": "Error state Try Again button is present when the error banner renders",
           "status": "covered"
         },
         {
@@ -3235,7 +3340,7 @@
       "id": "persistent-chat-input-label",
       "name": "Persistent Chat Input Label (WCAG 3.3.2)",
       "spec": "43-persistent-chat-input-label.spec.ts",
-      "sourceFiles": ["components/chat-input-form.tsx"],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "pcil-01",
@@ -3301,7 +3406,7 @@
       "checkpoints": [
         {
           "id": "claw-01",
-          "description": "Admin opens the Sandbox tab and the three sandbox-kind switches (Computing Runtime / Virtual Machine Shell / Claw) are visible — the app-level CapabilityGate around SandboxConfig is gone; the SDK component (@iblai/iblai-js/web-containers) owns kind selection directly",
+          "description": "Admin opens the Sandbox tab and the three sandbox-kind switches (Calculator / Ephemeral Virtual Machine / Permanent Virtual Machine) are visible — the app-level CapabilityGate around SandboxConfig is gone; the SDK component (@iblai/iblai-js/web-containers) owns kind selection directly",
           "status": "covered"
         },
         {
@@ -3311,17 +3416,17 @@
         },
         {
           "id": "claw-03",
-          "description": "Selecting a sandbox kind auto-saves instantly (optimistic local state, no footer Save button); the three kinds are MUTUALLY EXCLUSIVE and AT LEAST ONE IS ALWAYS ACTIVE — \"Only one sandbox type can be enabled at a time\" — so selecting one kind turns off whichever kind was previously active (there is no \"disable\" operation), and selection never affects Sandbox tab visibility (unconditionally mounted for admins)",
+          "description": "Selecting a sandbox kind auto-saves instantly (optimistic local state, no footer Save button); the three kinds are MUTUALLY EXCLUSIVE and AT LEAST ONE IS ALWAYS ACTIVE — \"only one can be on at a time\" — so selecting one kind turns off whichever kind was previously active (there is no \"disable\" operation), and selection never affects Sandbox tab visibility (unconditionally mounted for admins)",
           "status": "covered"
         },
         {
           "id": "claw-04",
-          "description": "Selecting claw turns off whichever kind (computational-runtime or virtual-machine) was previously active in the same PATCH (mutual exclusivity); no kind switch ever gets a persistent disabled state — each is only briefly disabled while its own save is in flight; Integrations opens on Tools and Sandbox follows MCP",
+          "description": "Selecting claw turns off whichever kind (computational-runtime or virtual-machine) was previously active in the same PATCH (mutual exclusivity); no kind switch ever gets a persistent disabled state — each is only briefly disabled while its own save is in flight; Sandbox follows MCP",
           "status": "covered"
         },
         {
           "id": "claw-06",
-          "description": "Sandbox follows Tools and MCP in the Integrations category unconditionally (the sidebar is grouped into Setup / Policies / Integrations / Activity)",
+          "description": "Sandbox follows MCP in the Integrations category unconditionally (the sidebar is grouped into Setup / Policies / Integrations / Activity)",
           "status": "covered"
         },
         {
@@ -3400,7 +3505,7 @@
         },
         {
           "id": "pr-04",
-          "description": "A new agent shows the PII Filtering and PHI Filtering cards both off (aria-checked false, title Off, accessible names, summary \"Off.\"); opening an off card shows only its off hint",
+          "description": "A new agent shows the PII Filtering and PHI Filtering cards both off (aria-checked false, title Off, accessible names, summary saying the details reach the AI as typed); opening an off card shows only its off hint",
           "status": "covered"
         },
         {
@@ -3425,12 +3530,12 @@
         },
         {
           "id": "pr-09",
-          "description": "PII settings persist after closing and reopening the modal; turning the last kind off returns the card to \"Off.\"",
+          "description": "PII settings persist after closing and reopening the modal; turning the last kind off returns the card to its off summary",
           "status": "covered"
         },
         {
           "id": "pr-10",
-          "description": "PHI Filtering shows 12 entity chips, \"all 12 kinds\" when none selected, and a count (\"2 kinds selected\") plus Block action after configuring it",
+          "description": "PHI Filtering shows 12 entity chips, a summary of all health details when none selected, and a count (\"(2 kinds)\") plus the Block sentence after configuring it",
           "status": "covered"
         },
         {
@@ -3470,14 +3575,10 @@
       "name": "Chat Upload — Camera Option & Image Display",
       "spec": "46-chat-upload-camera-and-image-display.spec.ts",
       "sourceFiles": [
-        "components/chat-input-form/upload-menu.tsx",
-        "components/chat-input-form/camera-capture-dialog.tsx",
-        "components/chat-input-form.tsx",
         "components/chat/chat-messages/image-message.tsx",
         "components/chat/chat-messages/user-message-bubble.tsx",
         "features/image-previews/image-previews-slice.ts",
-        "hooks/use-show-attachment.ts",
-        "hooks/use-is-mobile-os.ts"
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -3557,7 +3658,7 @@
         },
         {
           "id": "vo-03",
-          "description": "Voice and Voice call sub-tab pills are both visible",
+          "description": "The Voice, Calls and Dictation sub-tab pills are all visible",
           "status": "covered"
         },
         {
@@ -3587,23 +3688,59 @@
         },
         {
           "id": "vo-09",
-          "description": "Settings tab surfaces the smart-document-retrieval voice-call toggle (\"Enable screen sharing\" moved off Settings onto the Screen tab's own capability toggle — see journey 48)",
+          "description": "The Voice call sub-tab shows the Smart Document Retrieval switch (it moved off Settings > Capabilities into the call settings)",
           "status": "covered"
         },
         {
           "id": "vo-10",
-          "description": "Flipping the smart-document-retrieval voice-call toggle in Settings and clicking Save persists to the CallConfiguration endpoint and surfaces the success toast",
+          "description": "Flipping the Smart Document Retrieval switch in the Voice call settings and clicking that section's Save surfaces the \"Voice call settings saved\" toast",
           "status": "covered"
         },
         {
           "id": "VO-11",
-          "description": "Voice tab stays visible (always mounted — no longer gated on show_voice_call) and its content grays (capability-gate-content data-enabled=\"false\") when the in-tab \"Enable Voice Calls\" capability toggle is off",
+          "description": "Voice Calls In-App Chat switch turns off and on and saves on click; the call settings (capability-gate-content) grey out (data-enabled=\"false\") only when both the In-App Chat and Embed Widget switches are off",
           "status": "covered"
         },
         {
           "id": "VO-12",
-          "description": "Re-enabling the in-tab \"Enable Voice Calls\" capability toggle ungates the Voice tab's sub-tab content (data-enabled=\"true\")",
+          "description": "Turning either Voice Calls switch (In-App Chat or Embed Widget) back on ungates the call settings (data-enabled=\"true\")",
           "status": "covered"
+        },
+        {
+          "id": "VO-13",
+          "description": "Smart Document Retrieval is absent from Settings > Capabilities and its state persists in the Voice call settings after Save and reopen",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 47 runs green."
+        },
+        {
+          "id": "VO-14",
+          "description": "The Voice sub-tab and the pills stay usable while Voice Calls is off for both surfaces",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 47 runs green."
+        },
+        {
+          "id": "VO-15",
+          "description": "Dictation In-App Chat switch saves on click and keeps its state after a reload",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 47 runs green."
+        },
+        {
+          "id": "VO-16",
+          "description": "Voice Calls Embed Widget switch saves on click and keeps its state after a reload, independently of the In-App Chat switch",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 47 runs green."
+        },
+        {
+          "id": "VO-17",
+          "description": "Settings > Capabilities shows the File Attachments row and no voice rows",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 47 runs green."
+        },
+        {
+          "id": "VO-18",
+          "description": "Voice tab shows the info box and the Voice, Calls and Dictation pills",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 47 runs green."
         }
       ]
     },
@@ -3856,9 +3993,9 @@
         },
         {
           "id": "cp-chat-08",
-          "description": "Memory button is hidden while incognito is on (data-state=on) and reappears when incognito is off (frontend gate: chat-input-form.tsx derives chatPrivacyActive from useChatPrivacy and passes isPrivate into InsideButtons, which drops Memory from the inline row and the overflow dropdown)",
+          "description": "Memory button is hidden while incognito is on (data-state=on) and reappears when incognito is off (frontend gate: the SDK composer derives privacy from useChatPrivacy and drops Memory from the '+' menu)",
           "status": "covered",
-          "note": "Frontend gate implemented in components/chat-input-form.tsx (useChatPrivacy -> isPrivate prop) + components/chat-input-form/inside-buttons.tsx; deterministic regression coverage in components/chat-input-form/__tests__/inside-buttons.test.tsx ('Memory button private-mode gating')"
+          "note": "Frontend gate lives in the SDK composer (@iblai/web-containers), which reads useChatPrivacy and drops Memory from the '+' menu; this e2e is the coverage for it from this repo's side."
         },
         {
           "id": "cp-chat-09",
@@ -3908,7 +4045,7 @@
         "components/chat/reasoning-section.tsx",
         "components/chat/ai-message-bubble.tsx",
         "components/chat/chat-messages/index.tsx",
-        "components/chat/index.tsx",
+        "components/chat/sdk-chat.tsx",
         "hooks/use-mentors/use-mentor-settings.ts"
       ],
       "checkpoints": [
@@ -3960,7 +4097,7 @@
       "spec": "53-recent-chats-refresh.spec.ts",
       "sourceFiles": [
         "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx",
-        "components/chat/index.tsx"
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -3985,11 +4122,7 @@
       "id": "chat-paste-to-attachment",
       "name": "Chat Paste-to-Attachment",
       "spec": "54-chat-paste-to-attachment.spec.ts",
-      "sourceFiles": [
-        "components/chat-input-form.tsx",
-        "lib/clipboard.ts",
-        "components/chat-input-form/file-attachments-list.tsx"
-      ],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "pta-01",
@@ -4459,17 +4592,17 @@
         },
         {
           "id": "eval-02",
-          "description": "Benchmark combobox and both toolbar actions (New Evaluation, Manage benchmarks) render; New Evaluation's disabled/enabled state correctly reflects whether a benchmark is auto-selected",
+          "description": "Benchmark combobox and both toolbar actions (New Evaluation, Manage Benchmarks) render; New Evaluation is on exactly when the auto-selected benchmark can be evaluated - off with the New Benchmark empty state when the organization has no benchmarks, off with the Add Q&A prompt when the selected benchmark has no Q&A, on otherwise",
           "status": "covered"
         },
         {
           "id": "eval-03",
-          "description": "Admin creates a new benchmark via Manage benchmarks and selects it back on the Evals tab toolbar",
+          "description": "Admin creates a benchmark together with its first Q&A pair in the New Benchmark dialog (Manage Benchmarks -> New Benchmark: Name and Description on the Details step, Next, a Manual row on the Q&A step, Create), the toast says it was created with 1 Q&A pair, it is listed, and the Evals tab selects it by itself with New Evaluation on; a backend that cannot create the benchmark fails the checkpoint",
           "status": "covered"
         },
         {
           "id": "eval-04",
-          "description": "Admin adds a Q&A pair to a benchmark via Manage benchmarks -> View items -> Add Q&A (Manual sub-tab)",
+          "description": "The benchmark's Q&A dialog (Manage Benchmarks -> View Q&A) lists the pair saved at creation with its answer, under the QUESTION / ANSWER / ACTIONS headers and the count \"1 Q&A pair\", and admin adds another pair there via Add Q&A (Manual sub-tab) which is listed next to the first and raises the count to \"2 Q&A pairs\"",
           "status": "covered"
         },
         {
@@ -4489,37 +4622,37 @@
         },
         {
           "id": "eval-08",
-          "description": "Admin starts a new evaluation and it appears in the runs table, under all five column headers (Evaluation, Status, Initiated by, Created, Actions), with a valid status",
+          "description": "Admin starts a new evaluation, the toast names it (\"Evaluation started: <name>\"), and it appears in the runs table, under all five column headers (EVALUATION, STATUS, INITIATED BY, CREATED, ACTIONS), with a valid status",
           "status": "covered"
         },
         {
           "id": "eval-09",
-          "description": "A run's actions menu reflects its live status - Check status/Delete always enabled; View results/New review/Export CSV enabled once completed, otherwise disabled with the notReadyHint tooltip",
+          "description": "A run's actions menu, with its items matched by their exact Title Case names (View Results, New Review, Check Status, Export CSV, Delete), reflects its live status - Check Status/Delete always enabled; View Results/New Review/Export CSV enabled once completed, otherwise disabled with the reason as their accessible description (failedHint for a failed run, notReadyHint for one still queued or running)",
           "status": "covered"
         },
         {
           "id": "eval-10",
-          "description": "Check status triggers a fresh fetch and surfaces an outcome toast (pending, completed, or failed)",
+          "description": "Check Status triggers a fresh fetch and surfaces an outcome toast (pending, completed, or failed)",
           "status": "covered"
         },
         {
           "id": "eval-11",
-          "description": "Once a run has completed, admin can open View results and Export CSV (opportunistic checkpoint - skips gracefully while the run has not completed yet)",
+          "description": "Once a run has completed, admin can open View Results, close it with its Close button, and Export CSV; the checkpoint asks with Check Status for up to 3 minutes for the run to complete and skips, naming the outcome, when it is still running by then or has failed (it never fails because a run did not complete)",
           "status": "covered"
         },
         {
           "id": "eval-12",
-          "description": "Once a run has completed, the New review (LLM-judge) dialog keeps Evaluate disabled until criteria and score name are filled (opportunistic checkpoint - skips gracefully while the run has not completed yet)",
+          "description": "Once a run has completed, the New Review (LLM-judge) dialog, titled New Review, keeps Start Review disabled until criteria, score name and an LLM are provided (skips when the run has not completed after the wait in EVAL-11)",
           "status": "covered"
         },
         {
           "id": "eval-13",
-          "description": "Admin can cancel a delete confirmation (row stays) and then delete a run for real (row is removed)",
+          "description": "Admin can cancel a delete confirmation, which asks about the run by name (row stays), and then delete a run for real (row is removed)",
           "status": "covered"
         },
         {
           "id": "eval-14",
-          "description": "Manage benchmarks lists the created benchmark, and searching for its name filters down to it",
+          "description": "Manage Benchmarks, titled Manage Benchmarks, lists the created benchmark, and searching for its name filters down to it",
           "status": "covered"
         },
         {
@@ -4534,13 +4667,49 @@
         },
         {
           "id": "eval-17",
-          "description": "Non-admin does not see the Evals tab in the Edit Mentor modal (ADMIN-only segment in use-mentor-segments.ts)",
+          "description": "Non-admin does not see Evals in the agent dropdown, which lists every Edit Agent tab they may open, nor, when the dropdown offers them Settings, in the Edit Agent dialog (ADMIN-only segment in use-mentor-segments.ts)",
           "status": "covered"
         },
         {
           "id": "eval-18",
-          "description": "Phone view (375x812, touch): the Edit Agent dialog fills the viewport, the info sheet opens and closes, a run shows as a card, tapping it opens the action sheet (Status plus View results, New review, Check status, Export CSV, Delete) that the backdrop closes, the benchmark picker opens as a sheet listing the benchmark and closes, and the page never scrolls sideways",
+          "description": "Phone view (375x812, touch): the Edit Agent dialog fills the viewport, the info sheet opens and closes, a run shows as a card, tapping it opens the action sheet (Status plus View Results, New Review, Check Status, Export CSV, Delete, with the reason written under each of the three options that are off until the run completes) that the backdrop closes, the benchmark picker opens as a sheet titled Select a Benchmark listing the benchmark and closes, and the page never scrolls sideways",
           "status": "covered"
+        },
+        {
+          "id": "eval-19",
+          "description": "Q&A is optional in the New Benchmark dialog, but a benchmark with none cannot be evaluated: admin creates a second benchmark with a name alone (Details, Next, Create on a blank Q&A step), the toast says to add Q&A before running an evaluation, the Evals tab selects it and says why with one Add Q&A button, and New Evaluation is disabled with the same sentence as its hover text",
+          "status": "covered"
+        },
+        {
+          "id": "eval-20",
+          "description": "Add Q&A on the Evals tab opens the Add Q&A dialog for the selected benchmark (the one created without Q&A); saving a pair there removes the no-Q&A prompt, turns New Evaluation on and brings back the benchmark's regular empty state",
+          "status": "covered"
+        },
+        {
+          "id": "eval-21",
+          "description": "The New Benchmark dialog is two steps with Details and Q&A tabs: on Details the Q&A tab and Next are disabled until Name has text, and Next refuses a name with a slash under Name and stays on Details; Next moves to the Q&A step with the cursor in the first Question, where a note on screen says Q&A can be added later and that an evaluation needs at least one question, and Create is enabled without any Q&A; on the CSV Upload tab a file whose first row has no \"input\" column is refused under CSV File and Create is disabled; the Details tab goes back with the name kept; Cancel closes the dialog and no benchmark is created",
+          "status": "covered"
+        },
+        {
+          "id": "eval-22",
+          "description": "Deleting a benchmark's only Q&A pair in Manage Benchmarks -> View Q&A (the dialog then loses its \"1 Q&A pair\" count, says the benchmark has no Q&A yet and offers Add Q&A) puts it back in the no-Q&A state: the Evals tab offers Add Q&A again and New Evaluation is disabled",
+          "status": "covered"
+        },
+        {
+          "id": "eval-23",
+          "description": "The New Benchmark dialog refuses a name another benchmark already has: with the existing benchmark's name and a question typed on the Q&A step, Create goes back to Details with \"A benchmark with this name already exists. Enter a different name.\" under Name, Name marked invalid and holding the cursor; after Cancel the existing benchmark's Q&A does not contain the typed question",
+          "status": "covered"
+        },
+        {
+          "id": "eval-24",
+          "description": "Phone view (375x812, touch) of the benchmark surfaces: with a benchmark without Q&A selected the tab says why with an Add Q&A button and New Evaluation is disabled; a benchmark's Q&A dialog (Manage Benchmarks -> View Q&A) shows each answer under its question with the ANSWER column hidden; and the page never scrolls sideways",
+          "status": "covered"
+        },
+        {
+          "id": "eval-25",
+          "description": "The pencil on a Q&A pair's row (Manage Benchmarks -> View Q&A) opens Edit Q&A on that pair with its question and answer filled in and Save disabled; Cancel closes it; admin then changes both and saves, and the table shows the new question with its new answer in place of the old one, still \"2 Q&A pairs\"",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.9.0, which the app now uses; flip to covered once journey 63 runs green."
         }
       ]
     },
@@ -4567,7 +4736,7 @@
         },
         {
           "id": "support-03",
-          "description": "The Support availability toggle is turned on and the setting persists across a reload (skips when the tenant tool catalog has no human-support tool)",
+          "description": "The Support availability toggle is turned on and the setting persists across a reload (skips when the switch is not shown, or is locked because the agent's model cannot use Human Support)",
           "status": "covered"
         },
         {
@@ -4602,7 +4771,7 @@
         },
         {
           "id": "support-10",
-          "description": "Phone view (375x812, touch) of an agent with no tickets: the Edit Agent dialog fills the viewport, the info sheet opens and closes, the Available to Users row shows, the status filter sheet lists its options, closes on the backdrop and applies a picked option, and the page never scrolls sideways",
+          "description": "Phone view (375x812, touch) of an agent with no tickets: the Edit Agent dialog fills the viewport, the info sheet opens and closes, the Human Support row shows, the status filter sheet lists its options, closes on the backdrop and applies a picked option, and the page never scrolls sideways",
           "status": "covered"
         }
       ]
@@ -4611,7 +4780,7 @@
       "id": "shareable-link-rbac-bypass",
       "name": "Shareable Link RBAC Bypass",
       "spec": "64-shareable-link-rbac-bypass.spec.ts",
-      "sourceFiles": ["components/chat-input-form.tsx"],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "shl-01",
@@ -4694,7 +4863,7 @@
         },
         {
           "id": "grd-03",
-          "description": "Gated content exposes the Grading Setup and Rubric sub-tabs — both consistently visible for the e2e admin — and switching between them renders the matching section (grader-setup-section / grader-criteria-section); the Results pill is checked separately in grd-04 since it's RBAC-gated (view_grade_results) and not granted to the e2e admin on the real tenant",
+          "description": "Grading Setup and Rubric sub-tabs stay usable while Grading is off — both consistently visible for the e2e admin — and switching between them renders the matching section (grader-setup-section / grader-criteria-section); the Results pill is checked separately in grd-04 since it's RBAC-gated (view_grade_results) and not granted to the e2e admin on the real tenant",
           "status": "covered"
         },
         {
@@ -4709,17 +4878,17 @@
         },
         {
           "id": "grd-06",
-          "description": "Admin enables the Grading capability toggle and the misconfigured warning settles on \"rubric is empty\" (attaching the tool auto-provisions the grader config, which the SDK refetches after the toggle, so \"not set up yet\" is only a transient flash); gracefully skips if the tenant's tool catalogue has no \"Grading\" tool to attach",
+          "description": "Admin saves the Grading setup and adds a rubric criterion, then enables the Grading capability toggle and sees no misconfigured warning; gracefully skips if the agent's model cannot grade",
           "status": "covered"
         },
         {
           "id": "grd-07",
-          "description": "Admin fills in and saves the Grading setup form (instructions required for Save to enable; a PATCH since the config was auto-provisioned on attach); the \"rubric is empty\" misconfigured warning stays until a criterion exists",
+          "description": "Admin saves the Grading setup form; the Grading switch stays locked with \"Add at least one rubric criterion first, then turn Grading on.\" until a criterion exists",
           "status": "covered"
         },
         {
           "id": "grd-08",
-          "description": "Admin adds a rubric criterion via the Add-criterion modal (name, criteria, points) — it appears in the criteria list, the misconfigured warning clears, and the running total reflects its points",
+          "description": "Admin adds a rubric criterion via the Add-criterion modal (name, criteria, points) — it appears in the criteria list, the running total reflects its points, and the Grading switch can then be turned on with no warning",
           "status": "covered"
         },
         {
@@ -4765,9 +4934,7 @@
       "spec": "67-agent-skills.spec.ts",
       "sourceFiles": [
         "hooks/use-mentor-segments.ts",
-        "components/modals/edit-mentor-modal/tabs/skills-tab.tsx",
-        "components/chat-input-form.tsx",
-        "components/auto-resize-text-area.tsx"
+        "components/modals/edit-mentor-modal/tabs/skills-tab.tsx"
       ],
       "checkpoints": [
         {
@@ -4914,7 +5081,7 @@
           "id": "slash-17",
           "description": "On a phone-width composer (360px) the Skills button collapses into the ••• menu like the other tool pills; its ••• entry expands the skills list in place (scrolling, inside the viewport), and picking a skill arms its /slug token",
           "status": "pending",
-          "note": "No route renders a Skills button that could collapse: the mentor route renders the SDK composer (SdkChat), where Skills sits inside the '+' menu at every width, and the workflow preview renders the OS composer (components/chat-input-form.tsx) in compactMode, which has no tool row (inside-buttons.tsx) and so no Skills. test.fixme until a route renders the OS composer's tool row; covered meanwhile by the inside-buttons Vitest case 'moves into the ••• menu when the row is too narrow, and expands its list there'"
+          "note": "No route renders a Skills button that could collapse: every route renders the SDK composer (SdkChat), where Skills sits inside the '+' menu at every width. The OS composer that had a collapsing tool row no longer exists in this repo, so there is nothing here to cover; the behaviour belongs to the SDK."
         }
       ]
     },
@@ -4965,7 +5132,7 @@
         },
         {
           "id": "atl-08",
-          "description": "The in-progress row's text carries the .todo-shimmer left-to-right sweep class while the turn streams, and loses it once the turn is over",
+          "description": "While the turn streams, the in-progress row reads \"In progress\" and its text carries the .todo-shimmer left-to-right sweep class; once the turn has ended (history), an unfinished row reads \"To do\" and stops shimmering",
           "status": "covered"
         },
         {
@@ -5148,13 +5315,13 @@
         "lib/canvas-markdown-engine.ts",
         "components/chat/chat-messages/canvas-message-preview.tsx",
         "components/chat/chat-messages/message-preview.tsx",
-        "components/chat/index.tsx",
+        "components/chat/sdk-chat.tsx",
         "components/modals/edit-mentor-modal/tabs/sandbox-tab.tsx"
       ],
       "checkpoints": [
         {
           "id": "vmc-01",
-          "description": "Admin selects the Virtual Machine Shell sandbox kind on a dedicated mentor (mutually exclusive with the other kinds, at least one always active — see Journey 44) enables the composer’s Canvas tool (idempotently — the artifact pipeline is inert without it, and some envs default it off) and asks the agent, over a real live-LLM chat turn, to create and share a plain-text file (hello.txt with a known marker line — chosen over pdf/xlsx so the VM produces it reliably with shell tooling, no libraries to install); the agent's reply carries the file as an artifact and the chat chip (CanvasMessagePreview, data-testid=\"canvas-message-preview\") appears with its Open Canvas action",
+          "description": "Admin selects the Ephemeral Virtual Machine sandbox kind on a dedicated mentor (mutually exclusive with the other kinds, at least one always active — see Journey 44) enables the composer’s Canvas tool (idempotently — the artifact pipeline is inert without it, and some envs default it off) and asks the agent, over a real live-LLM chat turn, to create and share a plain-text file (hello.txt with a known marker line — chosen over pdf/xlsx so the VM produces it reliably with shell tooling, no libraries to install); the agent's reply carries the file as an artifact and the chat chip (CanvasMessagePreview, data-testid=\"canvas-message-preview\") appears with its Open Canvas action",
           "status": "covered"
         },
         {
@@ -5229,7 +5396,7 @@
         "components/chat/ai-message-frame.tsx",
         "components/chat/ai-message-bubble.tsx",
         "components/chat/chat-messages/index.tsx",
-        "components/chat/index.tsx",
+        "components/chat/sdk-chat.tsx",
         "components/chat/reasoning-section.tsx",
         "lib/constants.ts",
         "app/globals.css",
@@ -5298,12 +5465,7 @@
       "id": "voice-to-text",
       "name": "Voice-to-Text Dictation",
       "spec": "09b-voice-to-text.spec.ts",
-      "sourceFiles": [
-        "hooks/use-voice-chat.ts",
-        "hooks/use-timer.tsx",
-        "components/chat-input-form/voice-chat-button.tsx",
-        "components/chat-input-form.tsx"
-      ],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "vtt-01",
@@ -5331,7 +5493,7 @@
       "id": "chat-url-prompt-injection",
       "name": "Chat URL ?prompt= Auto-Injection",
       "spec": "chat-url-prompt-injection.spec.ts",
-      "sourceFiles": ["components/chat/index.tsx"],
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
       "checkpoints": [
         {
           "id": "upi-01",
@@ -5567,8 +5729,7 @@
       "spec": "76-show-additional-agents-toggle.spec.ts",
       "sourceFiles": [
         "components/modals/edit-mentor-modal/settings-tab.tsx",
-        "components/welcome-chat-new.tsx",
-        "components/welcome-chat/explore-mentors.tsx",
+        "components/chat/sdk-chat.tsx",
         "hooks/use-mentors/use-mentor-settings.ts"
       ],
       "checkpoints": [
@@ -5624,41 +5785,58 @@
       "name": "Mentor Tools Tab",
       "spec": "77-mentor-tools-tab.spec.ts",
       "sourceFiles": ["components/modals/edit-mentor-modal/tabs/tools-tab.tsx"],
+      "status": "deprecated",
+      "deprecatedIn": "#2838",
+      "deprecatedReason": "Tools tab removed; each tool is now a capability switch (journey 108). Spec file is a stub.",
       "checkpoints": [
         {
           "id": "tools-01",
           "description": "Admin opens the Tools tab and sees the header, description, and the tools-info-box copy",
-          "status": "covered"
+          "status": "deprecated",
+          "deprecatedIn": "#2838",
+          "deprecatedReason": "Tools tab removed in #2838"
         },
         {
           "id": "tools-02",
           "description": "Admin toggles a tool on (aria-checked + success toast) and it persists across a close + full page reload + reopen; toggling it back off persists the same way; skips gracefully on an empty tenant tool catalogue",
-          "status": "covered"
+          "status": "deprecated",
+          "deprecatedIn": "#2838",
+          "deprecatedReason": "Tools tab removed in #2838"
         },
         {
           "id": "tools-03",
           "description": "A tool's info icon exposes \"More info about {name}\" and its tooltip shows the description on both hover and keyboard focus",
-          "status": "covered"
+          "status": "deprecated",
+          "deprecatedIn": "#2838",
+          "deprecatedReason": "Tools tab removed in #2838; the behaviour lives on in the capability rows, covered by agc-09 (journey 108)"
         },
         {
           "id": "tools-04",
           "description": "A tool switch's accessible name flips between \"{name} disabled\" and \"{name} enabled\" as it is toggled",
-          "status": "covered"
+          "status": "deprecated",
+          "deprecatedIn": "#2838",
+          "deprecatedReason": "Tools tab removed in #2838; the behaviour lives on in the capability rows, covered by agc-09 (journey 108)"
         },
         {
           "id": "tools-05",
           "description": "Non-admin does not see the Tools tab in the Edit Mentor modal (dropdown has no Settings item; falls back to a direct tab-absence check)",
-          "status": "covered"
+          "status": "deprecated",
+          "deprecatedIn": "#2838",
+          "deprecatedReason": "Tools tab removed in #2838"
         },
         {
           "id": "tools-06",
           "description": "Read-only mentor_tools field permission (WithFormPermissions) disables every tool switch; not reproducible in this environment — NEXT_PUBLIC_ENABLE_RBAC is unset (defaults false) and no fixture seeds a permissions.field.mentor_tools write:false response",
-          "status": "not-reproducible"
+          "status": "deprecated",
+          "deprecatedIn": "#2838",
+          "deprecatedReason": "Tools tab removed in #2838"
         },
         {
           "id": "tools-07",
           "description": "Tools tab copy renders correctly in a non-English locale (e.g. es); not reproducible — no journey in this repo has an established, reliable mechanism to switch the live app locale and assert on translated text",
-          "status": "not-reproducible"
+          "status": "deprecated",
+          "deprecatedIn": "#2838",
+          "deprecatedReason": "Tools tab removed in #2838"
         }
       ]
     },
@@ -5760,7 +5938,7 @@
         },
         {
           "id": "vmn-07",
-          "description": "With the Virtual Machine Shell kind selected on a dedicated agent, the Sandbox tab renders the Network Access section: the billing notice ($1 per 10 minutes by default, prorated per second) and a labelled \"Egress Profile\" radio group with the four labelled options (No Network / Package Registries / Public Internet / Custom Allowlist); an agent set to No Network through the API shows it selected, with the policy picker hidden and Save disabled",
+          "description": "With the Ephemeral Virtual Machine kind selected on a dedicated agent, the Sandbox tab renders the Network Access section: the billing notice ($1 per 10 minutes by default, prorated per second) and a labelled \"Egress Profile\" radio group with the four labelled options (No Network / Package Registries / Public Internet / Custom Allowlist); an agent set to No Network through the API shows it selected, with the policy picker hidden and Save disabled",
           "status": "covered"
         },
         {
@@ -5985,7 +6163,7 @@
         },
         {
           "id": "cr-05",
-          "description": "Toggling tools from the \"+\" menu's Tools submenu renders them as chips, with 4+ active tools collapsing the overflow into a \"+N\" button that opens an active list (\"Clear all\" included)",
+          "description": "Toggling tools from the \"+\" menu's Tools submenu renders each as a chip, and one click on a chip turns that tool off",
           "status": "covered"
         },
         {
@@ -6043,6 +6221,11 @@
           "description": "Below 520px the composer's tool pills keep one line: Canvas off shows only its icon (its name kept as the accessible name), Canvas on alone shows its name and its \"Turn off Canvas\" x; from 520px up the name shows on or off",
           "status": "pending",
           "note": "Written as test.fixme and never run: needs an authenticated session (PLAYWRIGHT_USERNAME / PLAYWRIGHT_PASSWORD), which no env it has run in had. The pinned SDK (web-containers 1.48.0) has the tool row it tests; the SDK measures the row rather than the window, so its 390px step still needs checking on the first run. The two-pills-on case needs the desktop app's Code or Cowork pill; covered meanwhile by the SDK's composer-tool-row and chat-input-form 'tool pills on phone widths' Vitest cases and the OS coding-mode-button 'in the SDK composer's tool row' cases"
+        },
+        {
+          "id": "cr-18",
+          "description": "With four or more active tools the composer keeps two chips and collapses the rest into a \"+N\" button that opens the active list (\"Clear all\" included); unit-covered in the SDK's composer-tool-chips.test.tsx; not e2e-reproducible since #2838: the overflow needs four active tools and the agent's capability switches turn on at most three composer tools (Web Search, Code, Image); the Google tools open a sign-in popup instead",
+          "status": "not-reproducible"
         }
       ]
     },
@@ -6139,7 +6322,7 @@
       "spec": "81-project-page-redesign.spec.ts",
       "sourceFiles": [
         "app/platform/[tenantKey]/projects/[projectId]/[mentorId]/page.tsx",
-        "components/welcome-chat-new.tsx"
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -6224,7 +6407,7 @@
         },
         {
           "id": "er-09",
-          "description": "A logged-out visitor on an anonymous (publicly chattable) mentor gets the embed chat and can send (mocked), but sees no \"+\" menu, Screen Sharing, Voice input (dictation) or Voice call controls (chat-input-form.tsx's visibleToLoggedInUsersOnly gate)",
+          "description": "A logged-out visitor on an anonymous (publicly chattable) mentor gets the embed chat and can send (mocked), but sees no \"+\" menu, Screen Sharing, Voice input (dictation) or Voice call controls (the composer's logged-in-only gate)",
           "status": "covered"
         },
         {
@@ -6265,22 +6448,22 @@
         },
         {
           "id": "wss-02",
-          "description": "The Number of guided prompts control shows only when Guided prompts is picked; Suggested hides it and Off also empties the preview's prompts",
+          "description": "The Number of Guided Prompts control shows only when Guided Prompts is picked; Suggested hides it and Off also empties the preview's prompts",
           "status": "covered"
         },
         {
           "id": "wss-03",
-          "description": "Picking 10 guided prompts shows the first 4 plus View more (6); View more expands to all 10 and Show less folds back to 4",
+          "description": "Picking 10 guided prompts shows the first 4 plus View More (6); View More expands to all 10 and Show Less folds back to 4",
           "status": "covered"
         },
         {
           "id": "wss-04",
-          "description": "The Embed and Mobile previews show the prompts as stacked full-width rows, with the same View more expansion",
+          "description": "The Embed and Mobile previews show the prompts as stacked full-width rows, with the same View More expansion",
           "status": "covered"
         },
         {
           "id": "wss-05",
-          "description": "Picking Personal greeting switches the preview heading to a time-of-day greeting, and Preview as a logged-out visitor shows Hi there",
+          "description": "Picking Personal Greeting switches the preview heading to a time-of-day greeting, and Preview as a Logged-Out Visitor shows Hi there",
           "status": "covered"
         },
         {
@@ -6290,12 +6473,12 @@
         },
         {
           "id": "wss-07",
-          "description": "On a throw-away agent, Save sends welcome_heading_style=personal_greeting, Settings reopens on Personal greeting, and the new-chat heading greets the signed-in user by first name (\"Good morning|afternoon|evening, <First name>\")",
+          "description": "On a throw-away agent, Save sends welcome_heading_style=personal_greeting, Settings reopens on Personal Greeting, and the new-chat heading greets the signed-in user by first name (\"Good morning|afternoon|evening, <First name>\")",
           "status": "covered"
         },
         {
           "id": "wss-08",
-          "description": "The embed view of an agent with Personal greeting shows the same first-name greeting as its new-chat heading",
+          "description": "The embed view of an agent with Personal Greeting shows the same first-name greeting as its new-chat heading",
           "status": "covered"
         },
         {
@@ -6305,32 +6488,32 @@
         },
         {
           "id": "wss-10",
-          "description": "Every Welcome screen control changes the preview: heading Personal greeting then back to the agent name, guided count 1/3/4/5/10 shows min(count,4) chips with a \"View more (count-4)\" button only above 4, Off removes every chip and Guided brings 4 back",
+          "description": "Every Welcome screen control changes the preview: heading Personal Greeting then back to the agent name, guided count 1/3/4/5/10 shows min(count,4) chips with a \"View More (count-4)\" button only above 4, Off removes every chip and Guided brings 4 back",
           "status": "covered"
         },
         {
           "id": "wss-11",
-          "description": "On a throw-away agent, Save sends guided_prompts_count=3 with Agent name + Guided prompts; after a reload the three controls still show them and the preview has 3 chips (needs the #2626 SDK rebuild)",
+          "description": "On a throw-away agent, Save sends guided_prompts_count=3 with Agent Name + Guided Prompts; after a reload the three controls still show them and the preview has 3 chips (needs the #2626 SDK rebuild)",
           "status": "covered"
         },
         {
           "id": "wss-12",
-          "description": "With Agent name + 3 guided prompts saved, both the admin's and a student's new chat show the agent name (no greeting) and at most 3 prompt chips (needs the #2626 SDK rebuild)",
+          "description": "With Agent Name + 3 guided prompts saved, both the admin's and a student's new chat show the agent name (no greeting) and at most 3 prompt chips (needs the #2626 SDK rebuild)",
           "status": "covered"
         },
         {
           "id": "wss-13",
-          "description": "Admin saves Personal greeting + Off: both persist after a reload, then the new chat greets by first name, shows no prompt chips and fires no guided-prompts request (needs the #2626 SDK rebuild)",
+          "description": "Admin saves Personal Greeting + Off: both persist after a reload, then the new chat greets by first name, shows no prompt chips and fires no guided-prompts request (needs the #2626 SDK rebuild)",
           "status": "covered"
         },
         {
           "id": "wss-14",
-          "description": "A student opening the same agent sees the admin's Personal greeting with the student's own first name and no prompt chips (needs the #2626 SDK rebuild)",
+          "description": "A student opening the same agent sees the admin's Personal Greeting with the student's own first name and no prompt chips (needs the #2626 SDK rebuild)",
           "status": "covered"
         },
         {
           "id": "wss-15",
-          "description": "Admin saves Suggested prompts (yours) with Agent name: both persist after a reload and the guided-prompt count select is hidden (needs the #2626 SDK rebuild)",
+          "description": "Admin saves Suggested Prompts (Yours) with Agent Name: both persist after a reload and the guided-prompt count select is hidden (needs the #2626 SDK rebuild)",
           "status": "covered"
         }
       ]
@@ -6460,6 +6643,26 @@
           "id": "sess-06",
           "description": "A start-chat failure with no readable message (400 {}) toasts the fallback \"We couldn't start a new chat. Please try again.\" (iblai-platform#2712)",
           "status": "covered"
+        },
+        {
+          "id": "sess-07",
+          "description": "Embed (?embed=true): a WS 403 {error: \"Invalid session\"} frame mints exactly one new session, resends the same message once on the new session id, renders the reply, shows no toast, leaves one user bubble, and stores the new id in session_id (iblai-platform#2918)",
+          "status": "covered"
+        },
+        {
+          "id": "sess-08",
+          "description": "After the 403 recovery a second message goes out on the new session with no further POST .../sessions/ (iblai-platform#2918)",
+          "status": "covered"
+        },
+        {
+          "id": "sess-09",
+          "description": "Loop guard: when the resent message also gets 403 \"Invalid session\" there is no second mint and no second resend (2 sends total) and the error toast shows once (iblai-platform#2918)",
+          "status": "covered"
+        },
+        {
+          "id": "sess-10",
+          "description": "Regular (non-embed) app: the same 403 \"Invalid session\" self-heal and single resend as sess-07 (iblai-platform#2918)",
+          "status": "covered"
         }
       ]
     },
@@ -6569,17 +6772,17 @@
       "checkpoints": [
         {
           "id": "promptsave-01",
-          "description": "Issue #2758: in Create Agent the System Prompt popup has a Save button; clicking it closes the popup, the form shows the typed text, and no non-GET request is sent (front-end only)",
+          "description": "Issue #2758 (wizard Prompts step, #2853): the System Prompt popup has a Save button; Save then Close leaves the step showing the typed text",
           "status": "covered"
         },
         {
           "id": "promptsave-02",
-          "description": "Issue #2758: Save in the Proactive and Guided prompt popups closes them and the form keeps each typed text",
+          "description": "Issue #2758 (wizard Prompts step): Save in the Proactive prompt popup keeps the typed text in the step",
           "status": "covered"
         },
         {
           "id": "promptsave-03",
-          "description": "Issue #2758: pressing Escape in the System Prompt popup still closes it and keeps the typed text",
+          "description": "Issue #2758 (wizard Prompts step): pressing Escape in the System Prompt popup closes it and keeps the wizard open",
           "status": "covered"
         },
         {
@@ -6599,8 +6802,7 @@
       "name": "agent-ai Launcher Chat Download",
       "spec": "89-agent-ai-launcher-chat-download.spec.ts",
       "sourceFiles": [
-        "extensions/chrome/public/vendor/agent-ai.umd.js",
-        "extensions/chrome/public/manifest.json",
+        "e2e/fixtures/agent-ai.umd.js",
         "e2e/utils/embed-harness-server.mjs",
         "e2e/utils/embed-harness-client.ts"
       ],
@@ -6811,7 +7013,7 @@
       "spec": "93-cowork-extension-panel.spec.ts",
       "sourceFiles": [
         "hooks/use-in-extension-panel.ts",
-        "hooks/use-browse-run.ts",
+        "hooks/use-client-tools-enabled.ts",
         "lib/cowork-approvals.ts",
         "components/chat/sdk-chat.tsx",
         "messages/en.json",
@@ -6826,13 +7028,38 @@
         },
         {
           "id": "cw-02",
-          "description": "A goal sent in the panel becomes a MENTOR:BROWSE_RUN frame carrying auto: true; scripted worker frames (ack, three log rows — the page read, a typed field, a failed click — the reply text, done with the time-limit note) render as one assistant turn whose \"Used 3 tools\" row expands to the rows numbered and named after their actions, whose body ends with the reply then the note, and after which Send is back",
+          "description": "A panel turn carries the worker's own tools to the platform agent: the app asks the panel what it can run and the turn's socket payload declares exactly that in client_tools, alongside the rich-UI tools that ride along on every surface",
           "status": "covered"
         },
         {
           "id": "cw-03",
-          "description": "The mentor WebSocket closing mid-run (proxied to the real server and closed with the DM's idle code 4000) leaves the turn in flight — Stop stays and Send stays hidden — until the worker's done, after which Send is back",
+          "description": "One client_tool_call frame, end to end on the app's side: relayed to the panel as a MENTOR:TOOL_RUN carrying the call's own id and arguments, and the worker's answer POSTed to /v1/chat/tool-results with that generation and call id rather than sent back over the socket",
           "status": "covered"
+        },
+        {
+          "id": "cw-04",
+          "description": "An agent with Enable Cowork switched off (patched onto the real public-settings response) leaves the Cowork switch locked with the reason, and the pill reading off but still opening its popover — Approvals and Record a skill are behind it and need nothing Cowork needs; in the panel Cowork is the turn's client tools, so that one setting is what it reports",
+          "status": "covered"
+        },
+        {
+          "id": "cw-07",
+          "description": "Stop reaches the extension: with a client_tool_call relayed to the panel, pressing Stop in the chat posts MENTOR:BROWSE_STOP, because the calls are in the extension and settling the chat's own promises tells the agent and nothing else",
+          "status": "covered"
+        },
+        {
+          "id": "cw-08",
+          "description": "A confirmation the worker raises (Approvals = Ask Me) is shown as the chat's own in-thread permission card, and Allow posts MENTOR:BROWSE_CONFIRM with that confirmation's id and ok: true — an unanswered one holds the worker's queue until the call's deadline",
+          "status": "pending"
+        },
+        {
+          "id": "cw-05",
+          "description": "An agent with client tools on can draw in the chat: ui_chart renders a chart under that turn's message, ui_table a scrollable table, ui_metrics a tile row, and ui_form a form whose submission is sent back to the agent and which then reads read-only",
+          "status": "pending"
+        },
+        {
+          "id": "cw-06",
+          "description": "A ui_form left unanswered when the user starts a new chat is settled rather than stranded: the panels clear and the agent is told it was dismissed",
+          "status": "pending"
         }
       ]
     },
@@ -6903,7 +7130,7 @@
       "checkpoints": [
         {
           "id": "avs-01",
-          "description": "Picking Admins Only on an All Members agent shows the \"only admins\" help line, and Save opens the \"Limit this agent to administrators?\" confirmation instead of saving",
+          "description": "Picking Admins Only on an All Members agent shows the \"only admins\" help line, and Save opens the \"Limit this Agent to Administrators?\" confirmation instead of saving",
           "status": "covered"
         },
         {
@@ -6975,7 +7202,7 @@
       "spec": "97-shareable-link-chat-frame-token.spec.ts",
       "sourceFiles": [
         "app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx",
-        "components/chat/index.tsx"
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -7001,7 +7228,6 @@
       "spec": "98-chat-mcp-servers.spec.ts",
       "sourceFiles": [
         "components/chat/sdk-chat.tsx",
-        "components/chat-input-form/use-overflow-fit.ts",
         "app/google-oauth-callback/page.tsx"
       ],
       "checkpoints": [
@@ -7115,7 +7341,7 @@
         },
         {
           "id": "dac-03",
-          "description": "Narrowing a publicly listed agent to Admins Only opens the \"Limit this agent to administrators?\" confirmation, and Cancel saves nothing",
+          "description": "Narrowing a publicly listed agent to Admins Only opens the \"Limit this Agent to Administrators?\" confirmation, and Cancel saves nothing",
           "status": "covered"
         },
         {
@@ -7161,22 +7387,159 @@
       "checkpoints": [
         {
           "id": "cafp-01",
-          "description": "Issue #2766, real backend: opening Create Agent issues GET /v1/agents/settings/field-permissions (at the DM root, not under /api/ai-mentor/) carrying the iblai-org header equal to the tenant key; the answer is 200 with a {write: boolean} entry per field; with the admin's default roles the Settings tab shows the name, description, category, visibility and image upload",
+          "description": "Issue #2766, real backend: opening Create Agent issues GET /v1/agents/settings/field-permissions (at the DM root, not under /api/ai-mentor/) carrying the iblai-org header equal to the tenant key; the answer is 200 with a {write: boolean} entry per field; with the admin's default roles wizard step 1 shows the name, description and category and no Visibility field (a new agent is Admins Only, iblai-platform#2853)",
           "status": "covered"
         },
         {
           "id": "cafp-02",
-          "description": "Issue #2766, answer mocked with mentor_visibility write:false: once the name input is enabled the Visibility combobox is absent while description, category, image upload and the Prompts tab stay; creating the agent through Next and Save sends a mentor-with-settings POST with name, description, template and prompt parts but no mentor_visibility part, and the agent is created",
+          "description": "Issue #2766, answer mocked with mentor_visibility write:false: the wizard's step 1 shows name, description and category and no Visibility field; Next creates the agent and the mentor-with-settings POST has name and template parts but no mentor_visibility part",
           "status": "covered"
         },
         {
           "id": "cafp-03",
-          "description": "Issue #2766, answer mocked with system_prompt, proactive_prompt and guided_prompt_instructions write:false: the Prompts tab and the Next button are absent, the Settings tab shows Save, saving from it creates the agent and the POST body has none of the three prompt parts but still carries mentor_visibility",
+          "description": "Issue #2766, answer mocked with system_prompt, proactive_prompt and guided_prompt_instructions write:false: step 1 still shows its fields, Next creates the agent and the POST body has none of the three prompt parts",
           "status": "covered"
         },
         {
           "id": "cafp-04",
-          "description": "Issue #2766, answer mocked as 404 (older backend): the dialog fails open and shows every field, the Prompts tab and Next",
+          "description": "Issue #2766, answer mocked as 404 (older backend): the wizard fails open and shows every step 1 field and Next",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "flagged-prompts-all-users",
+      "name": "Flagged Prompts for All Users",
+      "spec": "103-flagged-prompts-all-users.spec.ts",
+      "sourceFiles": [
+        "components/modals/edit-mentor-modal/tabs/safety-tab.tsx",
+        "components/modals/edit-mentor-modal/tabs/safety-tab/flagged-prompts/index.tsx",
+        "components/modals/edit-mentor-modal/tabs/safety-tab/flagged-prompts/use-flagged-prompts-with-pagination.ts",
+        "components/modals/edit-mentor-modal/tabs/safety-tab/flagged-prompts/delete-moderation-log-modal.tsx",
+        "components/modals/edit-mentor-modal/tabs/safety-tab/flagged-prompts/flagged-prompt-detail.tsx",
+        "components/modals/edit-mentor-modal/tabs/safety-tab/flagged-prompts/flagged-prompt-mobile-detail.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "fp-01",
+          "description": "Issue #2885: admin creates an agent, sets Who Can View to all members and guest chat on, then writes a codeword Moderation prompt and turns Moderation and Safety on",
+          "status": "covered"
+        },
+        {
+          "id": "fp-02",
+          "description": "Issue #2885: a second user and a guest (no sign-in) each send a codeword prompt on the admin's agent and get the blocked reply (real Moderation blocks)",
+          "status": "covered"
+        },
+        {
+          "id": "fp-03",
+          "description": "Issue #2885: View Flagged Prompts opens on Moderation and lists the other user's row and the guest's row (\"Unknown User\") from moderation-logs only (`page=1&page_size=5`); the Type select offers exactly Moderation and Safety; no request carries `username=` or `users/undefined`",
+          "status": "covered"
+        },
+        {
+          "id": "fp-04",
+          "description": "Issue #2885: (Safety list stubbed) switching Type to Safety requests only safety-logs and shows only the Safety row, changing the type clears the open detail, and switching back to Moderation shows only Moderation rows",
+          "status": "covered"
+        },
+        {
+          "id": "fp-05",
+          "description": "Issue #2885: after closing the dialog and a new block by another user, reopening it shows the new row with no wait (refetch on every open)",
+          "status": "covered"
+        },
+        {
+          "id": "fp-06",
+          "description": "Issue #2885: deleting a Safety row sends `DELETE .../safety-logs/<id>/` and the row disappears",
+          "status": "covered"
+        },
+        {
+          "id": "fp-07",
+          "description": "Issue #2885 (Safety list stubbed): paging within one type shows 5 rows then the rest, and page 2 requests `page=2&page_size=5` from that list only",
+          "status": "covered"
+        },
+        {
+          "id": "fp-08",
+          "description": "Issue #2885: deleting a real Moderation row sends `DELETE .../moderation-logs/<id>/` and the row disappears",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "blocked-message-saved-response",
+      "name": "Blocked Message Shows Saved Response",
+      "spec": "104-blocked-message-shows-saved-response.spec.ts",
+      "sourceFiles": [
+        "components/modals/edit-mentor-modal/tabs/safety-tab.tsx",
+        "components/modals/edit-prompt-modal.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "sfr-01",
+          "description": "Issue #2883: on a new agent the admin saves a Moderation Response and a Safety Response from Edit Agent > Policies > Safety (PUT settings ok) and the tab shows both texts",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-02",
+          "description": "Issue #2883: a moderation block frame (string error, kind innappropriate_prompt, reason set, socket closed) shows the saved Moderation Response as the agent reply, no toast, reason text not on the page",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-03",
+          "description": "Issue #2883: a safety block frame (list-wrapped error) shows the saved Safety Response as the agent reply, no toast, reason text not on the page",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-04",
+          "description": "Issue #2883: after a block the next message is sent on a new socket and answered normally with no toast",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-05",
+          "description": "Issue #2883: a block arriving mid-stream replaces the partial answer with the saved response, no toast",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "create-agent-wizard",
+      "name": "Create Agent Wizard",
+      "spec": "105-create-agent-wizard.spec.ts",
+      "sourceFiles": [
+        "components/modals/create-agent-wizard-dialog.tsx",
+        "components/modals/create-mentor-modal.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "caw-01",
+          "description": "Issue #2853: Create Agent is a wizard whose Next stays disabled until name and description are filled; Next creates the agent, toasts, stays on the page agent and shows Step 2 (LLM Configuration, no Back); Skip LLM, save a system prompt in Prompts (prompts-info-box, Back shown), skip Skills, Datasets and MCP, the last step says Finish; Finish opens the new agent's chat and its Prompts tab holds the saved prompt",
+          "status": "covered"
+        },
+        {
+          "id": "caw-02",
+          "description": "Issue #2853: an agent created by the wizard is Admins Only: Edit Agent > Settings > Discovery shows Admins Only and the List in Public Catalog, Allow Chat Without Signing In and Highlight in Featured Listings switches are off",
+          "status": "covered"
+        },
+        {
+          "id": "caw-03",
+          "description": "Issue #2853 regression: starting the wizard from an existing agent's chat page, a system prompt saved in the wizard's Prompts step lands on the NEW agent (Edit Agent > Prompts after Start Chatting) while the page agent's prompt does not contain it",
+          "status": "covered"
+        },
+        {
+          "id": "caw-04",
+          "description": "Issue #2853: closing the wizard on step 1 creates nothing (no mentor-with-settings POST) and does not navigate; closing it after step 1 opens the new agent's chat",
+          "status": "covered"
+        },
+        {
+          "id": "caw-05",
+          "description": "Issue #2853: Skip on every wizard step, including the last, opens the new agent's chat and closes the wizard",
+          "status": "covered"
+        },
+        {
+          "id": "caw-06",
+          "description": "Issue #2853: the wizard shows no Back on step 2, shows Back from step 3, and Back returns to the previous step (LLM Configuration)",
+          "status": "covered"
+        },
+        {
+          "id": "caw-07",
+          "description": "Issue #2853: the wizard's Skills step (between Prompts and Datasets) shows the agent and available skills tabs, and the last step says Finish; the step count follows the tabs the admin may use (6 with Skills, 5 without)",
           "status": "covered"
         }
       ]
@@ -7201,6 +7564,362 @@
           "id": "rdp-03",
           "description": "Issue #2855: a YouTube source's preview shows an iframe on youtube-nocookie.com/embed/<id> with referrerpolicy strict-origin-when-cross-origin and no Open Page link",
           "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "master-agent",
+      "name": "Assistant",
+      "spec": "106-master-agent.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx",
+        "lib/constants.ts",
+        "app/platform/[tenantKey]/layout.tsx",
+        "app/platform/_components/app-layout.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "ma-01",
+          "description": "The header shows an Assistant button (aria-expanded false) once the organization has an agent to open",
+          "status": "covered"
+        },
+        {
+          "id": "ma-02",
+          "description": "Tapping the button opens the side panel (data-view side) docked beside the page content (next sibling of main, flush to the window's right edge, right under the nav bar, main ending where the panel starts) with the agent-ai embed on /platform/<tenant>/..., embed, show-close-button and allow-fullscreen true; the embed's Full screen and Close chat buttons load",
+          "status": "covered"
+        },
+        {
+          "id": "ma-03",
+          "description": "Full screen in the embed turns the panel into a popup (data-view popup) with the dimmed backdrop; Exit full screen returns to the side view and removes the backdrop",
+          "status": "covered"
+        },
+        {
+          "id": "ma-04",
+          "description": "Close chat in the embed hides the panel; tapping the header button shows it again in the side view with the embed frame present",
+          "status": "covered"
+        },
+        {
+          "id": "ma-05",
+          "description": "Tapping the header button while the panel is open hides it (aria-expanded false)",
+          "status": "covered"
+        },
+        {
+          "id": "ma-06",
+          "description": "Dragging the Resize Assistant separator 120px left widens the docked panel and narrows the page content by about 120px; the width is kept after closing and reopening",
+          "status": "covered"
+        },
+        {
+          "id": "ma-07",
+          "description": "On a new agent embedded on another website (the harness's <agent-ai> page, a different origin), a message gets a real reply; the chat is saved under session_id (no session_id:framed) and the conversation comes back after a reload",
+          "status": "covered"
+        },
+        {
+          "id": "ma-08",
+          "description": "With a new agent as the Default Agent, the page and the Assistant each get a real reply; the page keeps session_id and the Assistant session_id:framed after New chat, neither shows the other's message, and both conversations come back after a reload",
+          "status": "covered"
+        },
+        {
+          "id": "ma-09",
+          "description": "From Explore (the organization's and an agent's), the Assistant opens on the Default Agent and a message gets a real reply, without leaving the page",
+          "status": "covered"
+        },
+        {
+          "id": "ma-10",
+          "description": "From every organization Analytics tab (Overview, Users, Topics, Transcripts, Financial, Reports, Audit, Memory), the Assistant opens on the Default Agent and a message gets a real reply, without leaving the page",
+          "status": "covered"
+        },
+        {
+          "id": "ma-11",
+          "description": "From every Analytics tab of an agent (Overview, Users, Topics, Transcripts, Financial, Reports, Audit, Memory), the Assistant opens on the Default Agent and a message gets a real reply, without leaving the page",
+          "status": "covered"
+        },
+        {
+          "id": "ma-12",
+          "description": "From Notifications (the organization's and an agent's), the Assistant opens on the Default Agent and a message gets a real reply, without leaving the page",
+          "status": "covered"
+        },
+        {
+          "id": "ma-13",
+          "description": "From Projects, the Assistant opens on the Default Agent and a message gets a real reply, without leaving the page",
+          "status": "covered"
+        },
+        {
+          "id": "ma-14",
+          "description": "From Workflows, the Assistant opens on the Default Agent and a message gets a real reply, without leaving the page",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "retry-latest-answer",
+      "name": "Retry Only On The Newest Answer",
+      "spec": "107-retry-latest-answer.spec.ts",
+      "sourceFiles": ["components/chat/index.tsx"],
+      "checkpoints": [
+        {
+          "id": "rla-01",
+          "description": "Issue #2975: after two questions and answers only one \"Retry for a new response\" button exists (on the newest answer, none on the earlier one); clicking it re-sends the newest question as a new pair at the bottom, Q1 is not re-asked, and afterwards still only the newest answer has Retry",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "agent-capabilities",
+      "name": "Agent Capabilities",
+      "spec": "108-agent-capabilities.spec.ts",
+      "sourceFiles": [
+        "components/modals/edit-mentor-modal/index.tsx",
+        "components/modals/edit-mentor-modal/tabs/datasets-tab/agent-datasets-tab.tsx",
+        "components/modals/edit-mentor-modal/tabs/grader-tab.tsx",
+        "components/modals/edit-mentor-modal/tabs/human-support-tab.tsx",
+        "components/modals/edit-mentor-modal/tabs/mcp-tab/index.tsx",
+        "components/modals/edit-mentor-modal/tabs/screenshare-tab.tsx",
+        "hooks/use-mentor-segments.ts"
+      ],
+      "checkpoints": [
+        {
+          "id": "agc-01",
+          "description": "Issue #2838: a new agent's Edit Agent dialog has no Tools tab, in Setup or in Integrations",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-02",
+          "description": "Issue #2838: Settings > Capabilities opens on an Agent Capabilities block that is one flat list of five switches (Web Search, Image Generation, Video Generation, Code Interpreter, Plan, in that order) with no group headings and no Enhanced Document Retrieval",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-03",
+          "description": "Issue #2838: turning Web Search on saves capability_web_search true in the settings PUT with a Web Search turned on toast; the state survives a reload; turning it off saves false and also survives a reload",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-04",
+          "description": "Issue #2838: Plan turns on and off from the same block, each saving capability_subagents",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-05",
+          "description": "Issue #2838: the Grader tab's Lesson Completion row saves capability_lesson_completion while Grading is off, and the Grading switch saves capability_grading; both survive a reload",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-06",
+          "description": "Issue #2838: the Support tab switch saves capability_human_support and survives a reload",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-07",
+          "description": "Issue #2838: the Screen tab switch saves capability_screen_share and survives a reload",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-08",
+          "description": "Issue #2838 (regression): an old link that opens Edit Agent on the removed Tools tab (?modal=[{name: edit_mentor, tab: tools}]) lands on the Settings tab, active with its panel shown, instead of a blank panel",
+          "status": "pending",
+          "note": "Not run yet; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-09",
+          "description": "Issue #2838: a capability row's \"More info about {name}\" button shows its tooltip on hover (Web Search) and on keyboard focus (Plan), and the switch's accessible name is the capability label (\"Web Search\"); replaces tools-03 and tools-04 of the removed Tools tab",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-10",
+          "description": "Issue #2838: the MCP tab's header switch (mcp-capability-toggle, named \"MCP\") is off on a new agent with the connector list greyed (capability-gate-content data-enabled false); turning it on saves tool_slugs containing mcp with the toast \"MCP turned on\" and the list becomes usable; turning it off saves without mcp (\"MCP turned off\") and greys the list again",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-11",
+          "description": "Issue #2838: the Datasets tab shows an Enhanced Document Retrieval switch in a box under the info box and above the search row, named \"Enhanced Document Retrieval\"; turning it on saves capability_advanced_document_search and enable_multi_query_rag true in the same request with the toast \"Enhanced Document Retrieval turned on\", turning it off saves both false",
+          "status": "pending",
+          "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        }
+      ]
+    },
+    {
+      "id": "your-activity",
+      "name": "Your Activity",
+      "spec": "109-your-activity.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "ya-01",
+          "description": "Trophy button sits immediately left of Incognito, 40×40, 8px from it, top-aligned",
+          "status": "covered"
+        },
+        {
+          "id": "ya-02",
+          "description": "Trophy is named \"Your Activity\" and shows that tooltip on hover",
+          "status": "covered"
+        },
+        {
+          "id": "ya-03",
+          "description": "Opening it shows Current Streak (\"16 Days\", \"Today Is Counted\", marked Best with its tooltip) and Last 30 Days: Active Days \"N / 30\", Messages, Tokens, never a cost",
+          "status": "covered"
+        },
+        {
+          "id": "ya-04",
+          "description": "The 30-day numbers (my-chat-history pages, tokens) load only on first open with placeholders, and are instant on reopen",
+          "status": "covered"
+        },
+        {
+          "id": "ya-05",
+          "description": "A streak under the best shows \"Best Streak N Days\" beside it; with no streak running only the best shows, never \"0 Days\"",
+          "status": "covered"
+        },
+        {
+          "id": "ya-06",
+          "description": "Escape closes the panel and returns focus to the trophy; a click outside closes it",
+          "status": "covered"
+        },
+        {
+          "id": "ya-07",
+          "description": "No trophy when the user has no chat in the last 30 days",
+          "status": "covered"
+        },
+        {
+          "id": "ya-08",
+          "description": "Every visible button in the header row is the same distance from its neighbour",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "phone-header-account-sheet",
+      "name": "Phone header and Account sheet",
+      "spec": "110-phone-header-account-sheet.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "pas-01",
+          "description": "At 390px the header holds Open sidebar, LLM Model Selector, the agent picker and the account picture, with no sideways scroll",
+          "status": "covered"
+        },
+        {
+          "id": "pas-02",
+          "description": "On a phone the notification bell, credit balance and Assistant buttons are gone from the header",
+          "status": "covered"
+        },
+        {
+          "id": "pas-03",
+          "description": "The picture opens the Account sheet (dialog named Account, no dropdown); Close and Escape close it",
+          "status": "covered"
+        },
+        {
+          "id": "pas-04",
+          "description": "View Profile closes the sheet and opens the profile modal",
+          "status": "covered"
+        },
+        {
+          "id": "pas-05",
+          "description": "Your Activity row opens the activity numbers inside the sheet; Back returns to Account",
+          "status": "covered"
+        },
+        {
+          "id": "pas-06",
+          "description": "Notifications row closes the sheet and opens the notifications page",
+          "status": "covered"
+        },
+        {
+          "id": "pas-07",
+          "description": "Assistant row closes the sheet and opens the Assistant panel (where the tenant shows it)",
+          "status": "covered"
+        },
+        {
+          "id": "pas-08",
+          "description": "User | Admin group switches both directions with aria-pressed, the sheet stays open, and the Credits row and model selector follow",
+          "status": "covered"
+        },
+        {
+          "id": "pas-09",
+          "description": "Credits row closes the sheet and opens a second sheet named Credits (paywalled tenants)",
+          "status": "covered"
+        },
+        {
+          "id": "pas-10",
+          "description": "Organizations, Help (new-tab link, absent when the organization hides it) and Log Out are in the sheet, Log Out last",
+          "status": "covered"
+        },
+        {
+          "id": "pas-11",
+          "description": "After every sheet or modal closes, body has no pointer-events none and no data-scroll-locked (asserted in pas-03 to pas-10)",
+          "status": "covered"
+        },
+        {
+          "id": "pas-12",
+          "description": "At 834px the picture opens the old dropdown (role menu) and there is no account-sheet",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "vm-shared-file-previews",
+      "name": "Files from the Ephemeral Virtual Machine — Preview",
+      "spec": "111-vm-shared-file-previews.spec.ts",
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx",
+        "components/modals/edit-mentor-modal/tabs/sandbox-tab.tsx",
+        "app/api/html-preview/route.ts",
+        "lib/html-preview-frame.ts",
+        "lib/save-file.ts",
+        "middleware.ts"
+      ],
+      "checkpoints": [
+        {
+          "id": "vmf-01",
+          "description": "Issue iblai-platform#3000, live: on a new agent with the Ephemeral Virtual Machine selected in its Sandbox tab (read back after reopening the tab) and package registries allowed by API, and with the Canvas tool switched off, the admin asks over a real chat turn for a one-page pdf (e2e-report.pdf, reportlab — a pdf whose bytes read as UTF-8 is stored as a text artifact, so each prompt names the package that writes the file); the file viewer opens with the file's name in its header and shows the pdf: drawn in the app (data-testid=\"binary-canvas-pdf-pages\", a page named \"Page 1 of 1\") when the media bucket lets the app read the bytes, or framed (data-testid=\"binary-canvas-pdf\") from a storage link or a blob: of its bytes when it does not, with no preview error or no-preview message, and Export enabled",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000 and a backend whose virtual machine shares files; flip to covered once journey 111 runs green."
+        },
+        {
+          "id": "vmf-02",
+          "description": "Issue iblai-platform#3000, live: on the same kind of agent, the admin asks for a Word document (e2e-notes.docx, python-docx) whose only paragraph is a known line; the file viewer draws the document (data-testid=\"binary-canvas-docx\", pages in a shadow root) showing that line, with no preview error or no-preview message, and Export downloads e2e-notes.docx whose bytes start with PK",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000, and CORS on the media bucket so the viewer can read the file's bytes (without it the viewer shows the no-preview message); flip to covered once journey 111 runs green."
+        },
+        {
+          "id": "vmf-03",
+          "description": "Issue iblai-platform#3000, live: the admin asks for an Excel workbook (e2e-fruit.xlsx, openpyxl) with Fruit / Count over Apples / 3; the file viewer shows its table (data-testid=\"binary-canvas-xlsx\") with a Fruit column header and an Apples cell, with no preview error or no-preview message, and Export downloads e2e-fruit.xlsx whose bytes start with PK",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000, and CORS on the media bucket so the viewer can read the file's bytes (without it the viewer shows the no-preview message); flip to covered once journey 111 runs green."
+        },
+        {
+          "id": "vmf-04",
+          "description": "Issue iblai-platform#3000, live: the admin asks for an html file (e2e-page.html) with given content; the file viewer runs it as a page: its frame (data-testid=\"binary-canvas-html\") loads the app's /api/html-preview page, and in the file's own page one frame further in the button's script changes the text from off to on; no preview error or no-preview message, and Export downloads e2e-page.html containing the page's markup",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; flip to covered once journey 111 runs green."
+        },
+        {
+          "id": "vmf-05",
+          "description": "Issue iblai-platform#3000 (regression, user-reported): in each reply of vmf-01..vmf-04 the file viewer opens by itself with the shared file, never the text editor (the bug showed the file as a text document until the person closed and reopened the canvas), the reply has exactly one card (data-testid=\"canvas-message-preview\"), and all of it with the composer's Canvas tool switched off before the message is sent (turned off when the new agent has it on), since files the virtual machine shares reach the chat without it",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; flip to covered once journey 111 runs green."
+        },
+        {
+          "id": "vmf-06",
+          "description": "Live: the admin asks for a Python file (e2e-script.py) with given content; the file view opens by itself with the code view (data-testid=\"binary-canvas-code\"), not the editor, showing the comment line with its #, the indented line and the __main__ line, with line numbers, no preview problem, the reply's card saying \"Python file\", and Export downloading e2e-script.py with the script as written",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        },
+        {
+          "id": "vmf-07",
+          "description": "The html file of vmf-04 shows a Preview and a Code tab (data-testid=\"binary-canvas-view-tabs\"): Preview is selected first and the page runs; Code shows the page's source (contains id=\"go\") with a Copy button; Preview again shows the same running page, its text still on after the click (not restarted)",
+          "status": "pending",
+          "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
         }
       ]
     }

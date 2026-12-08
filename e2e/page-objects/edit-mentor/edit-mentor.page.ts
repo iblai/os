@@ -4,7 +4,7 @@ import { SidebarPage } from '../sidebar.page';
 import { waitForPageReady, isVisibleWithin } from '../../utils/resilient';
 import { SettingsTab } from './settings.tab';
 import { LlmTab } from './llm.tab';
-import { ToolsTab } from './tools.tab';
+import { CapabilitiesSection } from './capabilities.section';
 import { PromptsTab } from './prompts.tab';
 import { DisclaimersTab } from './disclaimers.tab';
 import { DatasetsTab } from './datasets.tab';
@@ -24,6 +24,7 @@ import { HumanSupportTab } from './human-support.tab';
 import { LtiTab } from './lti.tab';
 import { GraderTab } from './grader.tab';
 import { ApiTab } from './api-tab';
+import { SafetyTab } from './safety.tab';
 
 /**
  * Which sidebar category each segment lives in. Mirrors the `navCategory`
@@ -56,7 +57,6 @@ const TAB_CATEGORY: Record<
   Disclaimers: 'Policies',
   // Integrations
   Sandbox: 'Integrations',
-  Tools: 'Integrations',
   MCP: 'Integrations',
   API: 'Integrations',
   LTI: 'Integrations',
@@ -81,7 +81,7 @@ export class EditMentorPage {
   // Tab accessors (lazy-initialised on first access)
   readonly settings: SettingsTab;
   readonly llm: LlmTab;
-  readonly tools: ToolsTab;
+  readonly capabilities: CapabilitiesSection;
   readonly prompts: PromptsTab;
   readonly disclaimers: DisclaimersTab;
   readonly datasets: DatasetsTab;
@@ -100,6 +100,7 @@ export class EditMentorPage {
   readonly skills: SkillsTab;
   readonly grader: GraderTab;
   readonly api: ApiTab;
+  readonly safety: SafetyTab;
   readonly copyMentorDialog: CopyMentorPage;
 
   constructor(page: Page) {
@@ -111,8 +112,12 @@ export class EditMentorPage {
     });
 
     this.settings = new SettingsTab(page, this.dialog);
+    this.capabilities = new CapabilitiesSection(
+      page,
+      this.dialog,
+      this.settings,
+    );
     this.llm = new LlmTab(page, this.dialog);
-    this.tools = new ToolsTab(page, this.dialog);
     this.prompts = new PromptsTab(page, this.dialog);
     this.disclaimers = new DisclaimersTab(page, this.dialog);
     this.datasets = new DatasetsTab(page, this.dialog);
@@ -131,6 +136,7 @@ export class EditMentorPage {
     this.skills = new SkillsTab(page, this.dialog);
     this.grader = new GraderTab(page, this.dialog);
     this.api = new ApiTab(page, this.dialog);
+    this.safety = new SafetyTab(page, this.dialog);
     this.copyMentorDialog = new CopyMentorPage(page);
 
     // The modal only mounts the active category's segments, so the Settings
@@ -674,7 +680,15 @@ export class EditMentorPage {
     const stillOpen = await this.dialog.count().catch(() => 0);
     if (stillOpen === 0) return;
 
-    await expect(this.closeButton).toBeVisible({ timeout: 5_000 });
+    // The dialog can also finish closing on its own between the re-check above
+    // and the Close button resolving; that is the end state close() wants.
+    try {
+      await this.closeButton.waitFor({ state: 'visible', timeout: 5_000 });
+    } catch (error) {
+      if ((await this.dialog.count().catch(() => 0)) !== 0) throw error;
+      await this.restoreAppChrome();
+      return;
+    }
     // The Edit Agent dialog's top-right Close (X) can be occluded at its exact
     // pixel by a stacked, aria-hidden sibling "Edit Agent" dialog. In the My
     // Agents flow the global `showEditMentorModal` flag drives TWO mounted
@@ -696,7 +710,13 @@ export class EditMentorPage {
     // `closeButton` is the single mounted, attached Edit Agent Close before we
     // dispatch. On the non-stacked open() path (one dialog, no occlusion) this
     // behaves identically to a normal click.
-    await this.closeButton.dispatchEvent('click');
+    try {
+      await this.closeButton.dispatchEvent('click', undefined, {
+        timeout: 5_000,
+      });
+    } catch (error) {
+      if ((await this.dialog.count().catch(() => 0)) !== 0) throw error;
+    }
     await expect(this.dialog).not.toBeVisible({ timeout: 10_000 });
 
     // The SDK dialog frequently leaves the app shell `aria-hidden="true"`

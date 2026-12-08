@@ -17,8 +17,9 @@ import type { EditMentorPage } from '../page-objects/edit-mentor/edit-mentor.pag
  * which opens the "Configure MCP Connector" form, and Delete (bin), which
  * asks in "Remove Connector" first. Add Connector opens the same form as
  * "Add MCP Connector"; a connector added there is turned on for the agent
- * at once. Turning a connector on adds the agent's `mcp` tool, and taking
- * the last one off removes it again.
+ * at once. The header switch "MCP" owns the agent's `mcp` tool and greys
+ * the list while it is off, so every list action starts by turning it on
+ * (`McpTab.ensureMcpOn`); taking the last connector off keeps the tool.
  *
  * Every test that changes anything runs on its own fresh agent (tests
  * otherwise share the most recently opened agent), with a connector created
@@ -78,10 +79,12 @@ test.describe('Journey 25: Mentor MCP Tab', () => {
     await waitForAdmin(page);
   });
 
-  test('mcp-01: admin opens the MCP tab of the Edit Agent modal and finds its heading, its one-line description, Add Connector and the connector list', async ({
+  test('mcp-01: admin opens the MCP tab of the Edit Agent modal on a fresh agent and finds its heading, its one-line description and, with MCP turned on, Add Connector and the connector list', async ({
+    createMentorPage,
     editMentorPage,
   }) => {
     test.setTimeout(240_000);
+    await createMentorPage.openAndCreate();
     await editMentorPage.open('MCP');
     const tab = editMentorPage.mcp;
 
@@ -90,9 +93,11 @@ test.describe('Journey 25: Mentor MCP Tab', () => {
     ).toBeVisible({ timeout: 10_000 });
     await expect(tab.title).toBeVisible({ timeout: 30_000 });
     await expect(tab.description).toBeVisible();
+    await tab.ensureMcpOn();
     await expect(tab.addConnectorButton).toBeVisible();
-    // Featured / Directory when something is featured, else the one list.
-    await tab.showDirectory();
+    await expect(tab.subTabs.or(tab.connectorsHeading).first()).toBeVisible({
+      timeout: 30_000,
+    });
 
     await editMentorPage.close();
   });
@@ -157,7 +162,7 @@ test.describe('Journey 25: Mentor MCP Tab', () => {
     await editMentorPage.close();
   });
 
-  test('mcp-04: the card switch turns the connector on for the agent (with the mcp tool) and off again (taking the mcp tool with it as the last one), saying so each time', async ({
+  test('mcp-04: the card switch turns the connector on for the agent (with the mcp tool) and off again (the mcp tool stays, since the header switch owns it), saying so each time', async ({
     page,
     mcp,
     createMentorPage,
@@ -180,7 +185,7 @@ test.describe('Journey 25: Mentor MCP Tab', () => {
     await tab.setEnabled(serverId, name, false);
     const off = await mcp.agentAttachments();
     expect(off.ids).not.toContain(serverId);
-    expect(off.toolSlugs).not.toContain('mcp');
+    expect(off.toolSlugs).toContain('mcp');
 
     await editMentorPage.close();
   });
@@ -226,23 +231,20 @@ test.describe('Journey 25: Mentor MCP Tab', () => {
         ),
       { timeout: 30_000 },
     );
-    // After the save the SDK closes the form, then refetches the list; the
-    // gear reopens the form on the list's copy of the connector, so the
-    // reopened form reads what was saved only once that refetch has landed.
-    const includeGlobalListed = page.waitForResponse(
-      (res) =>
-        res.request().method() === 'GET' &&
-        /\/mcp-servers\/$/.test(new URL(res.url()).pathname) &&
-        res.url().includes('include_global=true'),
-      { timeout: 30_000 },
-    );
-    const refreshed = page.waitForResponse(
-      (res) =>
-        res.request().method() === 'GET' &&
-        /\/mcp-servers\/$/.test(new URL(res.url()).pathname) &&
-        res.url().includes('is_featured=false'),
-      { timeout: 30_000 },
-    );
+    // After the save the SDK closes the form at once, but keeps the form's
+    // submitting state (which locks this switch) until BOTH list refetches
+    // (featured and own connectors) have settled. Reopening earlier shows the
+    // stale connector with the switch still locked.
+    const listRefetched = (isFeatured: 'true' | 'false') =>
+      page.waitForResponse(
+        (res) =>
+          res.request().method() === 'GET' &&
+          /\/mcp-servers\/$/.test(new URL(res.url()).pathname) &&
+          new URL(res.url()).searchParams.get('is_featured') === isFeatured,
+        { timeout: 30_000 },
+      );
+    const featuredRefetched = listRefetched('true');
+    const ownRefetched = listRefetched('false');
     await dialog
       .getByRole('button', { name: LABELS.update, exact: true })
       .click();
@@ -257,8 +259,7 @@ test.describe('Journey 25: Mentor MCP Tab', () => {
     ).toBe(false);
     await tab.expectToast(LABELS.updatedToast(name));
     await expect(dialog).toBeHidden({ timeout: 30_000 });
-    await refreshed;
-    await includeGlobalListed;
+    await Promise.all([featuredRefetched, ownRefetched]);
 
     // The form reopens on what was saved.
     const reopened = await tab.openConfigure(serverId);
@@ -274,9 +275,11 @@ test.describe('Journey 25: Mentor MCP Tab', () => {
 
   test('mcp-06: in the Add MCP Connector form Allow Users to Turn Off is on by default, and choosing OAuth shows Authentication Scope set to User with Organization, Agent and User to pick from', async ({
     page,
+    createMentorPage,
     editMentorPage,
   }) => {
     test.setTimeout(240_000);
+    await createMentorPage.openAndCreate();
     await editMentorPage.open('MCP');
     const tab = editMentorPage.mcp;
     const dialog = await tab.openAdd();

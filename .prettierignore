@@ -41,8 +41,5 @@ src-tauri/gen/
 # Sentry
 .sentryclirc
 
-# Vendored third-party bundle; kept byte-for-byte as published
-extensions/chrome/public/vendor/
-
-# Byte-for-byte copy of the vendored launcher, so the CI e2e image (no extensions/) can serve it
+# Byte-for-byte copy of the panel's vendored launcher, so the CI e2e image can serve it
 e2e/fixtures/agent-ai.umd.js

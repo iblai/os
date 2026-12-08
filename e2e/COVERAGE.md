@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-11-16 | 1154 checkpoints (1073 covered, 46 pending/fixme, 17 not-reproducible in default env, 18 deprecated) | 110 journeys (109 active, 1 deprecated in #1431) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-04 | 1274 checkpoints (1170 covered, 61 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 120 journeys (118 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -29,9 +29,9 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 2: First-Time User Chat & Navigation (9 checkpoints) — `journeys/02-first-time-user-chat-and-navigation.spec.ts`
+## Journey 2: First-Time User Chat & Navigation (10 checkpoints) — `journeys/02-first-time-user-chat-and-navigation.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `components/chat/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/welcome-chat.tsx`, `components/advanced-chat/ui-tags/default-tag.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `components/chat/sdk-chat.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
 
 - [x] Newly created user can send a message and receive an AI response
 - [x] Newly created user can start a new chat session after chatting
@@ -55,6 +55,14 @@ When adding a new page or modifying an existing user flow:
 - [x] Sidebar admin-only buttons (e.g. New Project) show upgrade/auth dialog for non-admins when visible
 - [x] Non-admin in the main OR an advertising tenant sees full admin sidebar (New Agent, Workflows, Analytics, Invites, Management, Secrets, API, Monetization, Memory, Advanced) and clicking any trial-gated entry opens the upgrade/pricing dialog; gracefully skips when paywall is off
 - [x] Profile dropdown shows the current organization as a label with no in-place picker, and its "Organizations" entry opens the auth app chooser in its own tab (`/me?action=switch-tenant&popup=1` with a return address), leaving this tab untouched; closing that tab means no switch. Skips when the account belongs to a single organization
+
+---
+
+## Journey 3b: Profile Menu Tenant Row Cursor (1 checkpoint) — `journeys/03b-profile-menu-tenant-row-cursor.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`
+
+- [x] CUR-01: Admin opens the profile menu and the organization row (the menu item that opens organization settings) shows `cursor: pointer` over the row, its padding, its icon and its name (iblai-platform#2853; passes once the pinned `@iblai/iblai-js` contains the SDK fix)
 
 ---
 
@@ -107,14 +115,14 @@ When adding a new page or modifying an existing user flow:
 
 ## Journey 6: Mentor Management — Admin (24 checkpoints) — `journeys/06-mentor-management-admin.spec.ts`
 
-**Source files:** `components/modals/create-mentor-modal.tsx`, `components/modals/edit-mentor-modal/index.tsx`, `hooks/use-mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/settings-tab.tsx`, `components/modals/edit-mentor-modal/llm-tab.tsx`, `components/modals/edit-mentor-modal/tabs/tools-tab.tsx`, `components/modals/edit-mentor-modal/tabs/prompts-tab.tsx`, `components/modals/settings-modal.tsx`, `hooks/use-mentors.ts`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `lib/utils.ts`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`
+**Source files:** `components/modals/create-mentor-modal.tsx`, `components/modals/edit-mentor-modal/index.tsx`, `hooks/use-mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/settings-tab.tsx`, `components/modals/edit-mentor-modal/llm-tab.tsx`, `components/modals/edit-mentor-modal/tabs/prompts-tab.tsx`, `components/modals/settings-modal.tsx`, `hooks/use-mentors.ts`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `lib/utils.ts`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`
 
 _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit-mentor-modal/llm-tab.tsx` is the thin wrapper over it, and resolves the model label the nav-bar badge shows (see also Journey 28)._
 
 - [x] Admin can update mentor profile (name, description, category, visibility), save, and close
 - [x] Non-admin does not see the Settings or Tools menu items
 - [x] Admin can change LLM provider and select a model
-- [x] Admin sees the Tools tab render with at least one tool _(light smoke check only, on the shared account mentor — real toggle-on/off, reload-persistence, tooltip and a11y coverage moved to Journey 77 on disposable per-test mentors, to avoid mutating `tool_slugs` on a mentor other tests/suites share)_
+- [x] Admin sees the Agent Capabilities switches in Settings > Capabilities _(light smoke check only, on the shared account mentor — real toggle-on/off and reload-persistence coverage is Journey 108 on a disposable agent, to avoid mutating the capability flags of a mentor other tests/suites share)_
 - [x] Admin can apply custom CSS via the Advanced CSS editor (embed preview reflects change)
 - [x] Admin can reset custom CSS back to default
 - [x] Admin can apply valid custom JavaScript; invalid JS shows warnings
@@ -138,7 +146,7 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 
 ---
 
-## Journey 7: Mentor Settings Tab — Unique ID (16 checkpoints) — `journeys/07-mentor-settings-tab-unique-id.spec.ts`
+## Journey 7: Mentor Settings Tab — Unique ID (16 checkpoints; 2 deprecated) — `journeys/07-mentor-settings-tab-unique-id.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/settings-tab.tsx`
 
@@ -147,9 +155,9 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 - [x] Copy button copies unique ID to clipboard
 - [x] Visual feedback is shown after successful copy
 - [x] Tooltip info icons have `type="button"` and do not submit the settings form
-- [x] Enhanced RAG toggle is visible with correct label and defaults to OFF
-- [x] Enhanced RAG tooltip contains wording about multiple search queries
-- [x] Enhanced RAG toggle persists ON and OFF across save/reopen cycles
+- [x] Settings > Capabilities no longer shows the Enhanced Document Retrieval or Smart Document Retrieval rows (they moved to the Datasets and Voice tabs)
+- [x] ~~Enhanced RAG tooltip contains wording about multiple search queries~~ _(deprecated in #2838; Enhanced Document Retrieval is the Datasets tab card, covered by agc-11 in Journey 108)_
+- [x] ~~Enhanced RAG toggle persists ON and OFF across save/reopen cycles~~ _(deprecated in #2838; covered by agc-11 in Journey 108)_
 - [ ] _(not-reproducible — RBAC off in default env)_ Read-only settings fields (e.g. `mentor_visibility`) are gated in the UI and omitted from the settings PUT payload when the user lacks write access — unit-covered in `settings-tab.test.tsx` and `hoc/utils/__tests__/index.test.ts`
 
 **Journey 7B — Category Combobox (`iblai-platform#2289`):** the Basic-tab Category combobox rendered its options but was not hit-testable (inherited `pointer-events:none` from a duplicated `@radix-ui/react-dismissable-layer`). The `PopoverContent portalled={false}` fix landed and is reliable here — all 7 checkpoints below pass (2/2 full runs), including type-to-filter-by-name: the bundled SDK source still shows `CommandItem value={category.id.toString()}` (which would predict name search can't match), but it filters correctly in practice. Not specific to copied mentors — reproduced here on a plain, never-copied mentor, which is why the coverage lives in this journey rather than the copy one. Known gap: selecting an option, reopening the popover and then typing detaches the search input (the in-place content is unmounted by the re-render the selection triggers). That sequence is not covered below and needs a follow-up SDK fix.
@@ -166,7 +174,7 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 
 ## Journey 8: Chat File Upload (9 checkpoints) — `journeys/08-chat-file-upload.spec.ts`
 
-**Source files:** `components/chat-input-form/upload-menu.tsx`, `components/chat-input-form/file-attachments-list.tsx`, `hooks/use-chat-file-upload.ts`, `hooks/use-file-drag-drop.ts`, `hooks/use-show-attachment.ts`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 - [x] Image, PDF, and text files can be uploaded via the upload button
 - [x] File input `accept` attribute correctly includes supported and excludes unsupported types
@@ -182,7 +190,7 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 
 ## Journey 9: Voice Chat (7 checkpoints) — `journeys/09-voice-chat.spec.ts`
 
-**Source files:** `components/live-kit-voice-chat.tsx`, `components/modals/voice-chat-modal.tsx`, `components/chat-input-form/voice-call-button.tsx`, `hooks/use-voice-chat.ts`, `hooks/use-show-voice-call.ts`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 - [x] Voice call dialog opens with heading, mute button, and end-call button (Chromium)
 - [x] Voice call dialog opens correctly on Firefox and WebKit
@@ -194,11 +202,11 @@ _Note: the LLM tab is served by the SDK's `AgentLLMTab`; `components/modals/edit
 
 ---
 
-## Journey 10: Canvas — AI Document Editor (16 checkpoints; 2 not-reproducible) — `journeys/10-canvas-ai-document-editor.spec.ts`
+## Journey 10: Canvas — AI Document Editor (30 checkpoints; 4 not-reproducible; 14 pending) — `journeys/10-canvas-ai-document-editor.spec.ts`
 
-**Source files:** `lib/canvas-markdown-engine.ts` (the canvas itself — `CanvasView`, `CanvasComponent`, the rich-text editor, controls, export handlers, the binary viewer and `binary-artifact-utils` — lives in the SDK at `packages/web-containers/src/components/canvas/` and is imported from `@iblai/iblai-js/web-containers`; this app hands it the chat's markdown engine), `components/chat/chat-messages/canvas-message-preview.tsx`, `components/chat/chat-messages/message-preview.tsx`, `components/chat/chat-messages/types.ts`, `components/chat/index.tsx`, `hooks/use-canvas-aware-send.ts`
+**Source files:** `lib/canvas-markdown-engine.ts` (the canvas itself — `CanvasView`, `CanvasComponent`, the rich-text editor, controls, export handlers, the binary viewer and `binary-artifact-utils` — lives in the SDK at `packages/web-containers/src/components/canvas/` and is imported from `@iblai/iblai-js/web-containers`; this app hands it the chat's markdown engine), `components/chat/chat-messages/canvas-message-preview.tsx`, `components/chat/chat-messages/message-preview.tsx`, `components/chat/chat-messages/types.ts`, `components/chat/sdk-chat.tsx`, `hooks/use-shared-chat-messages.ts` (passes a shared chat's file links through to the chat), `app/api/html-preview/route.ts` (the page the file viewer frames to run an html file, answered with a policy of its own), `lib/html-preview-frame.ts` (tells the SDK where that page is)
 
-Binary artifacts (pdf, xlsx, zip, …) are a read-only variant of the canvas artifact: the backend marks them with `is_binary`/`mime_type` and serves the bytes base64-encoded in `binary_content` from the artifact DETAIL endpoint only. The chat message chip always shows "Open Canvas" (disabled with a tooltip while the binary is still generating) — there is no separate "Download" chip variant; the binary canvas (the SDK's `binary-canvas-component.tsx`) is view + a single header Export — no editing, formatting toolbar, AI controls, version menu, or rename — previews pdf/images/svg inline, shows friendly no-preview / malformed-file messages for everything else, and is never pinned to outgoing chat messages the way the text/code canvas is. **Journey 71** (`71-vm-sandbox-txt-file-canvas.spec.ts`) exercises the VM-sandbox file-sharing pipeline end-to-end against a live LLM — deliberately with a **.txt** file (reliable to produce in the VM with plain shell tooling), which is a TEXT artifact: it verifies the chip + text-canvas path and that text/binary routing picks the text path. The binary-specific surfaces (binary chip gating, pdf/image preview, non-previewable fallback, malformed-file preview-error, stream-end binary auto-open/takeover, no-pin behavior) stay unit-only (the SDK's `binary-artifact-utils.test.ts`, `binary-canvas-component.test.tsx` and `canvas-view.test.tsx`; this app's `canvas-message-preview.test.tsx` and `message-preview.test.tsx`) since no journey makes a live agent produce a real binary artifact.
+Binary artifacts (pdf, xlsx, zip, …) are a read-only variant of the canvas artifact: the backend marks them with `is_binary`/`mime_type` and serves the file through a `binary_url` link (a presigned storage link or a signed `/media/` link that needs no sign-in); the inline base64 `binary_content` is a deprecated fallback. A shared-session payload carries the link too, since a viewer who is not the owner cannot read the artifact detail endpoint. The chat message chip always shows "Open Canvas" (disabled with a tooltip while the binary is still generating) — there is no separate "Download" chip variant; the binary canvas (the SDK's `binary-canvas-component.tsx`) is view + a single header Export — no editing, formatting toolbar, AI controls, version menu, or rename — previews pdf, images (svg included, shown from a `data:` address), video, audio, Word (.docx) and Excel (.xlsx) inline — a pdf whose bytes the viewer can read is drawn in the app with pdf.js (`binary-canvas-pdf-pages`, its web links opening in a new tab, no script in the file run) and framed (`binary-canvas-pdf`) only where the bytes cannot be read or pdf.js cannot start — runs an html file (a text artifact titled by its file name, such as `calculator.html`) as a page inside the app's own preview page (`/api/html-preview`), with WebRTC switched off in it and in any frame it makes, its keyboard taken back when it takes it while the person is not using it, and stopped but shown again with its scripts off (one line and Run Again above it) when it floods the app with messages or takes the keyboard twice — except in the desktop or mobile app, in a chat framed inside them (the Assistant column), in a chat embedded in another site, or offline, where it shows the no-preview message with Export, and with a Retry panel (`data-testid="binary-canvas-page-error"`) and Export when the preview page has not taken the file within 20 s — shows friendly no-preview / malformed-file messages for everything else, and is never pinned to outgoing chat messages the way the text/code canvas is. **Journey 71** (`71-vm-sandbox-txt-file-canvas.spec.ts`) exercises the VM-sandbox file-sharing pipeline end-to-end against a live LLM — deliberately with a **.txt** file (reliable to produce in the VM with plain shell tooling), which is a TEXT artifact: it verifies the chip + text-canvas path and that text/binary routing picks the text path. The binary-specific surfaces (binary chip gating, pdf/image/video/audio/Word/Excel preview, non-previewable fallback, the html page's no-preview and Retry panels, malformed-file preview-error, stream-end binary auto-open/takeover, no-pin behavior) stay unit-only apart from the pending checkpoints below (the SDK's `binary-artifact-utils.test.ts`, `binary-canvas-component.test.tsx`, `html-preview.test.tsx`, `html-preview-messages.test.ts`, `html-preview-page-prelude.test.ts`, `pdf-preview.test.tsx`, `docx-preview.test.tsx`, `xlsx-preview.test.tsx` and `canvas-view.test.tsx`; this app's `canvas-message-preview.test.tsx` and `message-preview.test.tsx`); Journey 111 (vmf-01..vmf-07) reaches the pdf, Word, Excel, html and Python-file views live, with files a real agent shares from its Ephemeral Virtual Machine. The pending checkpoints drive the viewer without an agent (window events plus a stubbed bucket for a file with a link, for a file followed by a document in one reply and for a pdf the bucket lets the app read, a mocked shared session for an earlier version, and window events alone for html files, text files, a markdown document and a file's versions, whose text comes with the end event) and need the SDK release that carries iblai/iblai-platform#3000.
 
 - [x] Canvas mode can be enabled and disabled via the toggle button
 - [x] AI can generate a business report document in the canvas
@@ -212,10 +220,24 @@ Binary artifacts (pdf, xlsx, zip, …) are a read-only variant of the canvas art
 - [x] Canvas panel can be closed; artifact card remains in chat and reopens canvas
 - [x] Follow-up chat message referencing canvas modifies the document content
 - [x] Opening the canvas for an agent artifact never sends a session update without `tools` — the canvas panel used to re-send `{ enable_artifacts: true }` alone, wiping the session's active tools (mcp, grading, …); canvas opened via the `artifact-stream-start` window event, no live LLM turn
-- [ ] _(not-reproducible)_ Chat message chip always offers "Open Canvas" for binaries (never "Download"), disabled with a 'hang tight' tooltip while generating — unit-covered in `canvas-message-preview.test.tsx` / `message-preview.test.tsx`; Journey 71 shares a .txt (text) file, so no journey produces a real binary artifact
-- [ ] _(not-reproducible)_ Read-only binary canvas renders the pdf preview with no editing affordances, and never the malformed-file preview-error state for a well-formed file — unit-covered in `binary-canvas-component.test.tsx` / `canvas-view.test.tsx` / `binary-artifact-utils.test.ts`; same live-binary dependency
-- [ ] _(not-reproducible)_ Binary-artifact stream/open orchestration in `components/chat/index.tsx`: no mid-stream auto-open, every binary type (displayable or not) auto-opens at stream end when no canvas is open — taking over a text canvas that opened mid-stream for the same artifact (binary content wins, extension re-resolved from the filename-style title) — and never pinned to outgoing messages; unit-only via `getBinaryStreamBehavior` / `resolveEffectiveFileExtension` in `binary-artifact-utils.test.ts`. Journey 71 exercises the TEXT stream path (chip + text-canvas auto-open) live
-- [ ] _(not-reproducible)_ Binary canvas preview paths beyond pdf: image/svg inline preview, the non-previewable-type fallback message, the malformed-file preview-error state, and loading/error/retry — unit-covered in `binary-canvas-component.test.tsx` / `canvas-view.test.tsx` / `binary-artifact-utils.test.ts`
+- [ ] _(not-reproducible)_ Chat message chip always offers "Open Canvas" for binaries (never "Download"), disabled with a 'hang tight' tooltip while generating — unit-covered in `canvas-message-preview.test.tsx` / `message-preview.test.tsx`; Journey 111 reaches the chip live with real files from the agent's Ephemeral Virtual Machine, but the disabled state lasts only while the file is written, so no journey can assert it deterministically
+- [ ] _(not-reproducible)_ Read-only binary canvas renders the pdf preview with no editing affordances — the pdf drawn in the app with pdf.js whenever its bytes can be read (`binary-canvas-pdf-pages`, a group named "Page N of M" per page; the pending pdf-link checkpoint below drives it), framed from its link or a `blob:` of its bytes (`binary-canvas-pdf`) only where they cannot be read or the pdf reader cannot start — and never the malformed-file preview-error state for a well-formed file — unit-covered in `binary-canvas-component.test.tsx` / `pdf-preview.test.tsx` / `canvas-view.test.tsx` / `binary-artifact-utils.test.ts`; Journey 111 reaches the pdf preview live (drawn or framed) and asserts no preview error or no-preview message and no text editor; the missing formatting toolbar, AI controls and rename stay unit-only (the versions menu, shown only for a file with two or more versions, is cvs-24 / cvs-25)
+- [ ] _(not-reproducible)_ Binary-artifact stream/open orchestration in the SDK chat container (`packages/web-containers/src/components/chat/index.tsx`): a file that arrives with a link opens at stream start (the pending link checkpoint below), one without a link never auto-opens mid-stream, every new binary type (displayable or not) opens at stream end, taking the canvas from whatever is open — a text canvas that opened mid-stream for the same artifact (binary content wins, extension re-resolved from the filename-style title) or another artifact's canvas — while an update to a file that is not open leaves the open canvas alone, a document the same reply writes afterwards does not take the viewer from the file (the pending file-then-document checkpoint below), and a file is never pinned to outgoing messages; unit-only in the SDK: the chat container's own tests (`packages/web-containers/src/components/chat/__tests__/index.test.tsx`, "file viewer for binary artifacts"), plus the open/skip rule it calls (`getBinaryStreamBehavior` / `resolveEffectiveFileExtension` in `binary-artifact-utils.test.ts`). Journey 71 exercises the TEXT stream path (chip + text-canvas auto-open) live, and Journey 111 the plain binary path live (a file from the agent's Ephemeral Virtual Machine opens in the file viewer by itself, never in the text editor, with one card for the reply: vmf-05)
+- [ ] _(not-reproducible)_ Binary canvas preview paths beyond pdf: image/svg inline preview (an svg shown from a `data:` address), video and audio players (straight from a storage link, from the file's bytes for a link on the DM), Word (.docx) and Excel (.xlsx) drawn from the file's bytes, the non-previewable-type fallback message (zip, pptx, doc, …, and a Word or Excel file whose bytes cannot be read from storage — Export stays enabled), a pdf framed instead of drawn where its bytes cannot be read (a bucket without CORS, any storage link in the desktop app) or the pdf reader cannot start, and in a drawn pdf a link to another page scrolling to it, other kinds of link (Launch, JavaScript, named actions, `tel:`, …) and the file's own scripts doing nothing, and a web link going to the system browser in the desktop app, the file's code with Copy in its place for an html file whose page is not run here (the desktop or mobile app, a chat framed inside them (the Assistant column), a chat embedded in another site, offline, or no preview page set up) and for an svg that cannot be drawn, the Retry panel under the Preview tab (`data-testid="binary-canvas-page-error"`, with Export) for an html file the preview page has not taken within 20 s, the malformed-file preview-error state (with its own sentence for a Word or Excel file too large to draw, and for a pdf that cannot be drawn, damaged or locked with a password), the stopped line without a page under it where the host's preview page is older and cannot show a page with its scripts off, and loading/error/retry — unit-covered in `binary-canvas-component.test.tsx` / `html-preview.test.tsx` / `html-preview-messages.test.ts` / `html-preview-page-prelude.test.ts` / `pdf-preview.test.tsx` / `code-view.test.tsx` / `docx-preview.test.tsx` / `xlsx-preview.test.tsx` / `office-file-limits.test.ts` / `canvas-view.test.tsx` / `binary-artifact-utils.test.ts`; Journey 111 reaches only well-formed Word, Excel and html files live; a preview page with the wrong policy is cvs-26, WebRTC in a page cvs-27, the cover and a page that takes the keyboard cvs-28, a page that floods the app cvs-29, a drawn pdf with a web link cvs-30
+- [ ] _(pending)_ A file shared with a link opens the file viewer straight away; the stubbed bucket lets no other site read the file (its read answer names another site in `Access-Control-Allow-Origin`), so the viewer cannot read the bytes and frames the pdf (`binary-canvas-pdf`) from that link, with no drawn pages (the drawn pdf is cvs-30), no request to the artifact detail endpoint and no Authorization header on any file request — needs the SDK release that carries iblai/iblai-platform#3000
+- [ ] _(pending)_ Opening an earlier version of a shared file shows the not-available message and no pdf, neither framed nor drawn — needs the SDK release that carries iblai/iblai-platform#3000
+- [ ] _(pending)_ A reply that shares a file and then writes a document in the canvas keeps the file in the file viewer; the reply's single card going to the file whichever arrived first, and a document opening again once the reply ends or the file is closed, are unit-covered in the SDK (`message-preview.test.tsx`, `chat/__tests__/index.test.tsx`) — needs the SDK release that carries iblai/iblai-platform#3000
+- [ ] _(pending)_ An html file an agent shares runs as a page in the file viewer (`artifact-stream-start` and `artifact-stream-end` window events for a text artifact titled `calculator.html`, the end event carrying the page's text): the app's preview page (`GET /api/html-preview`) answers with a policy of its own that lets the file's scripts run and has `default-src 'none'`, `connect-src 'none'` (no fetch, XHR or WebSocket), `frame-src 'none'` and `frame-ancestors 'self'`, with no nonce or `strict-dynamic`, no Report-Only policy, and `Cache-Control: no-store` (repeated in `next.config.ts`, whose app-wide cache rule would otherwise win); the viewer's frame (`data-testid="binary-canvas-html"`) loads that page at its own address (`?preview=` and 16 hex characters) and never `srcdoc`; and the file's own page, one frame further in, runs its inline script and its button's inline handler, has no origin, gets a working storage of its own and cannot fetch the app's `/api/health`; no request goes to the artifact detail endpoint, and Export is enabled — needs the SDK release that carries iblai/iblai-platform#3000
+- [ ] _(pending)_ A text file opens in the file view, not the editor (`artifact-stream-start` and `artifact-stream-end` window events for `dynamic_line_chart.py`, a py artifact with `isBinary` false): the file view shows its name as the title, the code view holds the text exactly, no rich-text editor or contenteditable is on screen, and Export downloads `dynamic_line_chart.py` with the exact text (cvs-21) — needs the SDK release that carries iblai/iblai-platform#3000
+- [ ] _(pending)_ A file named `Dockerfile` that arrives with the extension `txt` opens in the file view under its own name, with the exact text, no editor, and Export downloads a file named `Dockerfile` (cvs-22) — needs that SDK release
+- [ ] _(pending)_ A markdown document (`Meeting Notes`, `md`) still opens in the rich-text editor and not in the file view (cvs-23) — needs that SDK release
+- [ ] _(pending)_ Versions of a file: with the versions list answered with three versions, the versions menu button beside the file's name is named "Version 3 of 3"; Previous Version in the versions menu shows version 2's text and the bar "You are viewing a previous version"; Back to latest version returns to version 3's text and the bar goes (cvs-24) — needs that SDK release
+- [ ] _(pending)_ Restoring an earlier version of a file: Previous Version, then Restore this version posts version 2's id to the set-current endpoint once; the bar goes, the menu reads "Version 2 of 3" and the code view keeps version 2's text (cvs-25) — needs that SDK release
+- [ ] _(pending)_ An html file whose preview page answers with a policy that is not the page's own (stubbed `sandbox allow-scripts allow-same-origin`, as a host whose headers replaced it would serve) is never run: no viewer frame and no Preview / Code tabs, the file's code shown exactly, Export enabled (cvs-26) — needs that SDK release
+- [ ] _(pending)_ An html page cannot use WebRTC, neither itself nor in a frame it makes (`e2e-webrtc.html`): the page's own `new RTCPeerConnection` fails and it writes "WebRTC off"; a `srcdoc` frame it makes reports "WebRTC off" or, as frames inside a previewed page show without their scripts, nothing ("no script"), never "WebRTC on"; the network side and the other ways of making a frame are measured in the SDK's browser harness and unit-covered in `html-preview-page-prelude.test.ts` (cvs-27) — needs that SDK release
+- [ ] _(pending)_ A running html page keeps the keyboard only when the person put it there, with nothing shown over the page (the keyboard arriving while the person types or presses in the app, or as the page appears, is given back): clicking an honest page's field lets typing reach it, and clicking the composer gives the composer the typing without stopping the page; a page that keeps taking the keyboard is stopped as soon as the person clicks the composer — the line (`binary-canvas-html-stopped`) says "This page tried to take over your keyboard, so it was stopped. It now only shows how it looks.", the composer has the keyboard back and takes every character, the page shows again with its scripts off (`data-scripts="off"`), and Run Again (`binary-canvas-html-run-again`) runs it again; the stop part runs in Chromium-based browsers only, where it was measured (cvs-28) — needs that SDK release
+- [ ] _(pending)_ An html page that floods the app with messages (3000 to the app's window on every timer round) is stopped but kept on screen: the line says "This page was slowing down the app, so it was stopped. It now only shows how it looks." with Run Again, the frame shows again with its scripts off (`data-scripts="off"`, the page's static text and not the text its script writes), the Preview tab stays selected with no code view, and the composer still takes typing; a loop that never lets the page's thread go still freezes the tab in browsers that run the page on the app's thread (known limit) (cvs-29) — needs that SDK release
+- [ ] _(pending)_ A pdf whose bytes the viewer can read is drawn in the app and its web link opens in a new tab (stubbed bucket that sends `Access-Control-Allow-Origin`, a hand-made one-page pdf with a URI link): the drawn pages (`binary-canvas-pdf-pages`) show a page named "Page 1 of 1" and no pdf frame; the link has `target="_blank"` and `rel="noopener noreferrer"`, and clicking it opens a new tab at its address with no opener while the app's tab keeps its address (cvs-30) — needs that SDK release
 
 ---
 
@@ -249,9 +271,9 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 
 ## Journey 13: Shareable Links & Embed Integration (22 checkpoints; 1 deprecated) — `journeys/13-shareable-links-and-embed-integration.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/tabs/embed-tab.tsx`, `components/modals/edit-mentor-modal/hooks/useEmbedTab.ts`, `components/modals/edit-mentor-modal/utils.ts`, `components/logo.tsx`, `hooks/use-mentors/use-mentor-settings.ts`, `hooks/use-embed-mode.ts`, `components/chat-input-form/voice-call-button.tsx`, `components/chat-input-form/voice-chat-button.tsx`, `components/chat-input-form/screen-sharing-button.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
+**Source files:** `components/modals/edit-mentor-modal/tabs/embed-tab.tsx`, `components/modals/edit-mentor-modal/hooks/useEmbedTab.ts`, `components/modals/edit-mentor-modal/utils.ts`, `components/logo.tsx`, `hooks/use-mentors/use-mentor-settings.ts`, `hooks/use-embed-mode.ts`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/chat/sdk-chat.tsx`
 
-- [x] ~~Non-anonymous embed with voice call, voice record, and attachment buttons renders correctly~~ _(deprecated in #2476 — the Embed tab's Show Attachment / Show Voice Record / Show Voice Call toggles were removed entirely; owned per-surface by Settings -> Capabilities now)_
+- [x] ~~Non-anonymous embed with voice call, voice record, and attachment buttons renders correctly~~ _(deprecated in #2476 — the Embed tab's Show Attachment / Show Voice Record / Show Voice Call toggles were removed entirely; each is now set per surface elsewhere: File Attachments in Settings -> Capabilities (File Uploads group), voice calls and dictation on the Voice tab)_
 - [x] Authenticated flow in embed: user can send a message and receive an AI response _(runs against a real `EMBED_URL` when configured, otherwise against the local second-origin embed harness — issue #2586 — with the chat WebSocket mocked)_
 - [x] Advanced anonymous embed (Anyone visibility, no context awareness) renders and allows chatting
 - [x] Advanced anonymous embed with context awareness sends message with injected context
@@ -278,7 +300,7 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 
 ## Journey 14: Anonymous / Public Access (7 checkpoints; 1 deprecated) — `journeys/14-anonymous-public-access.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `components/login-required-banner.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/app-sidebar-footer.tsx`, `components/chat-input-form/inside-buttons.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `components/login-required-banner.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/app-sidebar-footer.tsx`
 
 - [x] Anonymous user sees "Log in" button on a public mentor page
 - [x] Clicking "Log in" redirects to the auth host login page
@@ -386,7 +408,7 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 - [x] Markdown resource type is available in the Add Resources modal (TC30, issue #1117)
 - [x] Markdown (.md) file can be uploaded and appears in the dataset list (TC31, issue #1117)
 
-**Deterministic row actions (self-seeded mentor)** — TC10/13/24/25/26/27 used to scan whatever datasets happened to already exist on the shared tenant for "the first untrained switch" / "the first enabled schedule button", silently `return`ing when the tenant didn't happen to have a dataset in the right state. Rewritten so each test creates its own mentor and seeds exactly the row it needs through the real Add Resource UI (same pattern as journey 75), then hard-asserts the outcome. There is no dedicated per-row delete button any more — the training switch is the delete entry point: an untrained row's switch opens `TrainOrDeleteModal` ("What would you like to do?"); a trained row's switch untrains immediately (no choice) and auto-opens `DeleteDatasetModal` ("Delete Dataset"). TC22 (image upload, never asserted the row) and TC23 (TXT upload, never asserted the row) were vestigial soft checks with no unique assertion — removed, since journey 75's du-07/du-04 already hard-assert both file types' rows.
+**Deterministic row actions (self-seeded mentor)** — TC10/13/24/25/26/27 used to scan whatever datasets happened to already exist on the shared tenant for "the first untrained switch" / "the first enabled schedule button", silently `return`ing when the tenant didn't happen to have a dataset in the right state. Rewritten so each test creates its own mentor and seeds exactly the row it needs through the real Add Resource UI (same pattern as journey 75), then hard-asserts the outcome. There is no dedicated per-row delete button any more — the training switch is the delete entry point: an untrained row's switch opens `TrainOrDeleteModal` ("What Would You Like to Do?"); a trained row's switch untrains immediately (no choice) and auto-opens `DeleteDatasetModal` ("Delete Dataset"). TC22 (image upload, never asserted the row) and TC23 (TXT upload, never asserted the row) were vestigial soft checks with no unique assertion — removed, since journey 75's du-07/du-04 already hard-assert both file types' rows.
 
 - [x] Admin deletes a dataset by untraining a trained row and confirming Delete (TC10, rewritten)
 - [x] Train-or-Delete modal shows the Train/Delete choice, description, and (for an uploaded file) no User-Agent field, for an untrained dataset (TC13, rewritten)
@@ -453,7 +475,7 @@ Billing is credits-only (SDK `@iblai/iblai-js` ≥ 2.73.0). An account is on the
 
 ## Journey 22: Disclaimers & User Agreement (19 checkpoints) — `journeys/22-disclaimers-and-user-agreement.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/tabs/disclaimers-tab/index.tsx`, `components/modals/edit-mentor-modal/tabs/disclaimers-tab/edit-user-agreement-modal.tsx`, `components/modals/edit-mentor-modal/tabs/disclaimers-tab/edit-disclaimer-modal.tsx`, `components/modals/edit-mentor-modal/tabs/disclaimers-tab/agreements-modal.tsx`, `components/modals/disclaimer-modal.tsx`, `hooks/use-user-agreement.ts`, `constants/disclaimer.ts`
+**Source files:** `components/modals/edit-mentor-modal/tabs/disclaimers-tab/index.tsx`, `components/modals/edit-mentor-modal/tabs/disclaimers-tab/edit-user-agreement-modal.tsx`, `components/modals/edit-mentor-modal/tabs/disclaimers-tab/edit-disclaimer-modal.tsx`, `components/modals/edit-mentor-modal/tabs/disclaimers-tab/agreements-modal.tsx`, `constants/disclaimer.ts`
 
 - [x] Admin enables User Agreement toggle and sees Active status _(creates fresh mentor; skips if non-admin)_
 - [x] Admin disables User Agreement toggle and sees Inactive status _(creates fresh mentor; skips if non-admin)_
@@ -521,7 +543,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ## Journey 26: Projects (17 checkpoints) — `journeys/26-projects.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/projects/page.tsx`, `app/platform/[tenantKey]/projects/[projectId]/[mentorId]/page.tsx`, `hooks/user-navigate.ts`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/welcome-chat-new.tsx`, `components/modals/no-mentor-selected-modal.tsx`
+**Source files:** `app/platform/[tenantKey]/projects/page.tsx`, `app/platform/[tenantKey]/projects/[projectId]/[mentorId]/page.tsx`, `hooks/user-navigate.ts`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/chat/sdk-chat.tsx`, `components/modals/no-mentor-selected-modal.tsx`
 
 - [x] A new project can be created from the sidebar
 - [x] Project landing page shows the assigned mentor list and action buttons
@@ -543,15 +565,17 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ---
 
-## Journey 27: User Invitations & Default Mentor (5 checkpoints) — `journeys/27-user-invitations-and-default-mentor.spec.ts`
+## Journey 27: User Invitations & Default Mentor (7 checkpoints; 2 pending) — `journeys/27-user-invitations-and-default-mentor.spec.ts`
 
-**Source files:** `components/modals/settings-modal.tsx`, `app/platform/[tenantKey]/[mentorId]/page.tsx`
+**Source files:** `components/modals/settings-modal.tsx`, `app/platform/[tenantKey]/[mentorId]/page.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
 
 - [x] Admin can invite a user via email from the Settings modal
 - [x] Invited user can sign up via the invite link (clean session)
 - [x] Accepted invite is reflected correctly for the admin
 - [x] Admin can set a default mentor in Advanced settings
 - [x] Newly invited and registered user lands on the configured default mentor
+- [ ] Invites in the sidebar opens the settings dialog on its own Invites tab, below Management in the menu: the "Organization settings" dialog opens with Invites current in its menu, directly below Management, the content shows the "Invites" heading, the email field and Send Invite with no "Invite Users" title of its own, and the small "Invite Users" dialog does not open on top _(pending: fails until the app moves to the `@iblai/iblai-js` release that adds the Invites tab to the Organization settings menu (`PlatformAccountSheet` tab `invites`); flip to covered once journey 27 runs green)_
+- [ ] Organization settings lists Onboarding as its own tab below Invites, and Management has no Onboarding tab: the menu reads Management, Invites, Onboarding in that order, opening Onboarding shows the "Onboarding" heading and the agent search box, and Management keeps Applications with no Onboarding tab beside it _(pending: fails until the app moves to the `@iblai/iblai-js` release that moves Onboarding out of Management into its own tab of the Organization settings menu (`PlatformAccountSheet` tab `onboarding`); flip to covered once journey 27 runs green)_
 
 ---
 
@@ -577,21 +601,21 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ---
 
-## Journey 29: Accessibility — WCAG 2.1 AA (28 checkpoints; 4 deprecated) — `journeys/29-accessibility-wcag.spec.ts`
+## Journey 29: Accessibility — WCAG 2.1 AA (28 checkpoints; 4 deprecated, 1 pending) — `journeys/29-accessibility-wcag.spec.ts`
 
-**Source files:** `components/accessibility/accessibility-toolbar.tsx`, `components/accessibility/floating-accessibility-button.tsx`, `components/chat/stop-streaming-button.tsx`, `components/chat/submit-message-button.tsx`, `components/auto-resize-text-area.tsx`, `components/chat/ai-message-copy.tsx`, `components/chat-input-form/voice-chat-button.tsx`, `components/chat-input-form/upload-menu.tsx`, all major modals and dialogs
+**Source files:** `components/accessibility/accessibility-toolbar.tsx`, `components/accessibility/floating-accessibility-button.tsx`, `components/chat/ai-message-copy.tsx`, `components/chat/sdk-chat.tsx`, all major modals and dialogs
 
 - [x] Homepage has no accessibility violations
 - [x] Mentors catalog (Explore page) has no accessibility violations
 - [x] Create Mentor modal meets accessibility guidelines
-- [x] Invite Users modal meets accessibility guidelines
+- [ ] Invites screen meets accessibility guidelines: Invites in the sidebar opens the "Organization settings" dialog on its own Invites tab, and the dialog (menu, "Invites" heading, invite form and list) has no violations _(pending: fails until the app moves to the `@iblai/iblai-js` release that adds the Invites tab to the Organization settings menu (`PlatformAccountSheet` tab `invites`); flip to covered once journey 29 runs green)_
 - [x] Settings modal meets accessibility guidelines
 - [x] Embed dialog is accessible
 - [x] Dataset dialog is accessible
 - [x] Mentor Settings dialog is accessible
 - [x] LLM provider dialog is accessible
 - [x] Prompts dialog is accessible
-- [x] Tools dialog is accessible
+- [x] Agent Capabilities (Settings > Capabilities) dialog is accessible
 - [x] Add Resources dialog is accessible
 - [x] History dialog is accessible
 - [x] Safety dialog is accessible
@@ -638,7 +662,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 - [x] Explore page title, description, and tabs display correctly on mobile
 - [x] Search and mentor cards work correctly on mobile
 - [x] Dataset upload and untrain/delete flow works on mobile
-- [x] Admin on mobile sees Admin/User labels (not Instructor/Learner) on the profile dropdown's learner-mode row, and the label flips correctly when the switch is toggled (#2592)
+- [x] Admin on mobile opens the account sheet and sees Admin/User labels (not Instructor/Learner) in its User or Admin group, and the pressed side flips when toggled (#2592, #2765)
 - [x] Issue #121: on an iPhone 14 viewport the chat page's html and body have `overscroll-behavior: none` (computed), so swiping up cannot scroll the app shell and leave a blank gap
 
 ---
@@ -673,7 +697,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ---
 
-## Journey 34: Workflows (67 checkpoints; 1 deprecated, 30 pending) — `journeys/34-workflows.spec.ts`
+## Journey 34: Workflows (73 checkpoints; 1 deprecated) — `journeys/34-workflows.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/workflows/[mentorId]/page.tsx`, `app/platform/[tenantKey]/workflows/[mentorId]/[id]/page.tsx`. The workflow builder itself — `WorkflowsList`, `WorkflowEditor`, `WorkflowCanvas`, `NodeConfigPanel`, `ClassifierPanel`, `WorkflowPreviewChat` and the definition helpers — lives in the SDK at `packages/web-containers/src/components/workflows/` and is imported from `@iblai/iblai-js/web-containers/next`; the two OS pages are thin route wrappers that pass the route ids, user identity, socket URL, RBAC / free-trial gate and dataset upload config, and turn its callbacks into navigation (back, the list after a delete, the edit-agent modal for an Agent step).
 
@@ -687,63 +711,69 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 - [x] New workflow shows Active status badge
 - [x] Workflow name can be renamed inline via the pencil button
 - [x] Workflow can be saved without errors
-- [x] Default nodes (Start and Agent) are visible with an edge connecting them
+- [x] Default nodes (Start, Agent and End) are visible with two connections between them (Start to Agent, Agent to End)
 - [x] The editor header offers Activate / Deactivate and Delete: as buttons while the header has room, otherwise in More workflow options
 - [x] Preview mode can be entered and exited; Close preview, New Chat, and Publish are visible
 - [x] Canvas and chat panel are visible in preview mode
-- [x] Publishing: a workflow with an End step after its Agent is published (200, with a `published_at`), Workflow published shows and the status is Active; without an End step the backend refuses it (400, an error about the missing End step, in either backend wording); a published workflow can be deactivated back to Draft
+- [x] Publishing: a new workflow (Start, Agent, End) is published as created (200, with a `published_at`), Workflow published shows and the status is Active; once its End step is deleted the backend refuses it (400, the error Add an End step...); a published workflow can be deactivated back to Draft
 - [x] ~~File Search node's dataset picker dialog (the SDK Datasets tab in picker mode, page/search kept in its own state): opening/searching/paging never touch the `datasetsPage`/`datasetsSearch` URL params; picking a row closes the dialog and shows the dataset name with a Change button; reopening highlights the previously selected row (self-seeded mentor)~~ _(deprecated in iblai/iblai-platform#2827 — File Search can't run in a workflow yet, so the step list no longer offers it)_
 - [x] Hovering a step and clicking its trash button removes it from the canvas and the saved workflow
 - [x] Step panel header Delete button removes the step and closes the panel
-- [x] The Agent step's trash button removes it and its connection
+- [x] The Agent step's trash button removes it along with both its connections (to Start and to End) from the canvas and the saved workflow, and End stays
 - [x] Selecting a connection and clicking Delete Connection removes it
 - [x] Pressing Delete with a connection selected removes only that connection
 - [x] Start step: Number and Boolean state variables are listed and saved with typed defaults
 - [x] Start step: Remove {name} asks to confirm in the Delete Variable dialog (Cancel keeps it, Delete removes it); an invalid or taken name keeps Save disabled
 - [x] Set State: To Variable lists Start variables (never Variable 1); New creates and selects a variable
-- [x] Set State saves data.assignments and the validate response has no message about the step's own settings (none tied to the step — by `error_details`/`warning_details` on backend #3218, by ` at nodes[<index>]` before it — however worded; messages about its connections are expected)
-- [x] Transform saves data.expressions and the validate response has no message about the step's own settings (none tied to the step — by `error_details`/`warning_details` on backend #3218, by ` at nodes[<index>]` before it; messages about its connections are expected)
-- [x] While: an invalid Max Iterations (0) shows the whole-number error; a valid Condition and Max Iterations are saved, and the validate response has no message about the step's own settings (none tied to the step — by `error_details`/`warning_details` on backend #3218, by ` at nodes[<index>]` before it; messages about its connections are expected)
+- [x] Set State: connected into the run, it saves data.assignments and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)
+- [x] Transform: connected into the run, it saves data.expressions and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)
+- [x] While: an invalid Max Iterations (0) shows the whole-number error; connected into the run (Loop and Done to End), a valid Condition and Max Iterations are saved, and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)
 - [x] While Loop and Done handles save edges with sourceHandle continue and done
-- [x] If / Else saves data.conditions[0].expression, and the validate response has no message about the step's own settings (none tied to the step — by `error_details`/`warning_details` on backend #3218, by ` at nodes[<index>]` before it; messages about its connections are expected)
+- [x] If / Else: connected into the run (condition and Else to End), it saves data.conditions[0].expression, and the validate response has no message about the step's own settings (the step is first connected Start → step → End, since the backend only checks a step a path from Start reaches)
 - [x] If / Else condition-0 and else handles save edges
 - [x] Legacy field names (including a two-way If / Else) open marked Unsaved with no auto-save; Save stores the new names and condition-0/else edges and clears Unsaved
 - [x] If / Else: rewiring the If output to a second step leaves a single connection from that output
 - [x] Start variable in use by a Set State step: Remove opens Variable In Use listing the step; Cancel keeps the variable
-- [x] Adding a Note: the validation banner never shows a line about the Note, whether the backend warns that it is not connected (#3163) or leaves Notes out (#3218), and the missing End step message (either backend wording) stays; the banner the editor shows on open is collapsed first, so the End message coming back proves the post-save validation is on screen
-- [ ] Once the backend's node types are on screen, the step list offers Classifier and leaves out every node type the backend marks planned (today File Search, Guardrails, MCP and User Approval) _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Classifier: a new one is saved with `answer_type` `choice`, model `iblai` and categories `category_1`/`category_2`; renaming Category 1 to Billing saves its id as `billing`; connecting its Fallback to an End saves an edge with sourceHandle `fallback` _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Agent step added from the step list is saved with no `mentor_id` and shows no Agent Settings button (it has no agent yet); clicking its card opens its panel like any other step, with an empty Instructions box, and its Output Variable is saved as `output_variable`; the banner says An Agent step has no agent selected. instead of the backend's mentor wording _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] If / Else: a new one is saved right away with one empty condition (`conditions [{caseName: '', expression: ''}]`) _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] While: Loop and Done show Not connected until each is connected _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Classifier Try (`classifier-test` mocked): the instructions are saved (by Try or the auto-save) before the answer shows; Try sends the step and the Sample Message, and shows the answer (Billing (0.90)) _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Preview: the Preview chat input is usable for the signed-in editor (never "You don't have permission to chat"), the whole message box stays on screen below the app's top bar even when the chat is taller than the page (checked in a 360px-tall window), and a message sent from it goes out on the socket with `preview: true` _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Unpublished changes shows beside the status only while a published copy exists: with the workflow GET mocked to `published_at` set and `has_unpublished_changes` true it shows; after a save refetches it with `published_at` null it is gone _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] A step with a result (here a Transform) has a Copy button just before Delete, on its card and in its settings header (Copy, Delete, Close, checked by position); both copy `{{steps.<id>}}`, the form an Agent's Instructions take, and the card's button copies without opening the step (Chromium only: the other browsers don't let a test read the clipboard) _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Cmd+S (Ctrl+S off a Mac) while typing in a step's field saves the workflow (the PATCH carries the new Key and the Workflow saved toast shows) and the keydown is default-prevented, so the browser's Save Page dialog never opens _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] At 1600px every editor header action (Delete, Deactivate, Preview, Save, Publish) is a 36px button with no More workflow options menu; at 900px Delete has moved into that menu and Publish is still a button (they move in that order: Delete, Activate / Deactivate, Preview, Save, Publish) _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Phone (393x852, touch; the phone checkpoints skip Firefox, which has no isMobile; the two that drag through CDP and the tap check run in Chromium only): a workflow created at phone size opens with its default steps fitted into view (the whole Start and Agent steps on screen); the step list is in the page but hidden beside the canvas, and the canvas's Add Step button opens a sheet (dialog named Add Step) listing the steps; tapping Transform there closes the sheet and the new step lands fully on screen _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Phone: a one-finger drag on bare canvas pans it (the step layer's transform changes) and a two-finger pinch outwards raises the zoom percentage in the canvas toolbar (touch sent through CDP `Input.dispatchTouchEvent`, since Playwright's touchscreen only taps, so Chromium only) _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Phone: every canvas toolbar button (Pan, Select, Undo, Redo, Zoom Out, Zoom In) is fully on screen, and tapping the Start step opens its settings panel fully inside the 393px screen _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Phone: pressing a While step's Done connection dot and dragging one finger onto the Agent step connects them (the auto-save carries an edge to `mentor-1` with sourceHandle `done`) and Done's Not connected note goes away (the drag goes through CDP, so Chromium only) _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Phone Preview: the canvas is hidden and the chat takes the whole width; its message box is editable, fully on screen and as wide as the screen apart from the chat's padding _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Phone: tapping the middle of the Start-to-Agent connection selects it (Delete Connection shows where the finger is) without deleting it, and tapping the top-right corner of the unselected Agent step on the outer part of the spot where its Delete button shows once the press selects the step (past the card, since a tap inside it goes to the Agent Settings button nearby), deletes neither the step nor the connection _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Cmd+Z (Ctrl+Z off a Mac) right after adding a Transform removes it (the auto-save no longer has it), Cmd+Shift+Z (Ctrl+Shift+Z) brings it back, and Delete after clicking the step, with its panel open, removes it _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Clicking the default Agent step opens its step settings panel (Instructions), like any other step; its gear, named Agent Settings, opens that agent's Edit Agent dialog and no step panel _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] The validation banner a new workflow shows on open has a header named Warnings and Errors followed by its counts (e.g. 1 error, 1 warning), matching the listed lines; the header carries no alert icon, and every listed line has its own error or warning icon; the backend's runtime check of each Agent step shows as The agent in each Agent step is checked when the workflow runs. _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Insert Variable or Step: the icon button on a Transform's Value opens a searchable picker; choosing the Start variable `counter` inserts `variables['counter']` at the caret (in front of the typed ` + 1`), returns focus to the field with the caret right after it, and the auto-save carries the expression; on the Agent step's Instructions the same picker inserts `{{variables.counter}}` at the caret and the auto-save carries it _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Copy and paste steps: with a Transform selected, Cmd+C then Cmd+V (Ctrl off a Mac) adds a copy with a new id that the next auto-save carries, and Cmd+Z (Ctrl+Z) removes the copy again _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Wheel over bare canvas: a plain wheel pans it (the step layer's transform changes, the zoom percentage does not), and the wheel with Cmd (Ctrl off a Mac) held, as a trackpad pinch arrives, raises the zoom percentage _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Canvas toolbar tooltips show the keyboard shortcut in brackets: hovering Undo (once there is a change) shows Undo (⌘Z) on a Mac and Undo (Ctrl+Z) elsewhere (the test decides Mac with the editor's own check of the browser's reported platform, so WebKit, whose Desktop Safari user agent claims a Mac, expects ⌘Z); its accessible name stays Undo and it carries `aria-keyshortcuts` _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Validation lines link to their step: after an unconnected Transform is added and saved, the banner line marked with that step's id (`data-step-id`, so a backend rewording of the message changes nothing) shows the tooltip Show Transform on hover, and clicking it opens that step's settings panel (Delete Transform) with the step on screen _(pending: fails until the app moves to the `@iblai/iblai-js` release with iblai/iblai-web-frontend#2241, which marks each banner line with `data-step-id` and links it by the `error_details`/`warning_details` `node_id`; 2.71.0 to 2.73.0 link a line only by an ` at nodes[i]` ending or a quoted step id, both gone since backend #3218; flip to covered once it passes)_
-- [ ] Undo in a text field is the field's own: in the Agent Instructions (resizable up and down) Cmd+Z or Ctrl+Z takes back a run of typing in one step and Cmd/Ctrl+Shift+Z brings it back, an insert from Insert Variable or Step is taken back in one step, and the keys never reach the canvas: a Transform added before stays, even after Cmd+Z in the still-empty field _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Add buttons sit with their rows: in the settings of a Transform, a Set State and an If / Else the Add button comes right under the rows it adds to, above the expression hint and the Step IDs list _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] A refused publish lists what to fix: publishing a new workflow (no End step) gets a 400, the toast Workflow has validation issues (never Failed to publish workflow) and the banner, collapsed beforehand, opens again with the line about the missing End step _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Choosing an agent: an Agent step's Select opens the Select Agent dialog, where searching for the last word of the workflow's name returns the workflow's own agent (named after the workflow) from the backend, yet the dialog lists no agents; picking the first agent closes the dialog, the auto-save carries its `mentor_id` and the card gets its Agent Settings gear _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [ ] Classifier answer types and chat history: choosing Answer Type Yes or No saves `answer_type` `noul` and shows true, false and fallback outputs (no category ones); under Advanced, turning on Include Chat History saves `include_history.enabled` true, and the switch shows on in the admin Users blue (Tailwind blue-500) _(pending: in `@iblai/iblai-js` 2.71.0, which the app now uses; flip to covered once journey 34 runs green)_
-- [x] Running a workflow in Preview: built in the editor as Start → If / Else (condition `'refund' in input`) → a Transform on each branch setting `output` to `'Refund path'` or `'General path'` → End, with the Agent step deleted, the saved workflow has no validation errors; in Preview, "I want a refund" gets exactly Refund path and then "hello" gets exactly General path (no model involved: End replies with the Transform's output)
-- [x] Running an Agent step in Preview: in a workflow of a freshly created agent (its virtual machine turned off, so it answers without starting one), the default Agent step keeps that agent's `mentor_id` and, connected to an End, saves with no validation errors; a message sent in Preview gets the agent's own reply, neither empty nor the workflow's "went wrong" apology
+- [x] Adding a Note: the validate response after its save has no error, warning or notice and none about the Note, and no banner shows (the banner never opens by itself while building)
+- [x] Once the backend's node types are on screen, the step list offers Classifier and leaves out every node type the backend marks planned (today File Search, Guardrails, MCP and User Approval)
+- [x] Classifier: a new one is saved with `answer_type` `choice`, model `iblai` and categories `category_1`/`category_2`; renaming Category 1 to Billing saves its id as `billing`; connecting its Fallback to an End saves an edge with sourceHandle `fallback`
+- [x] Agent step added from the step list is saved with no `mentor_id` and shows no Agent Settings button (it has no agent yet); once connected into the run, publishing it is refused (400) and the banner opens with an error line linked to the step (`data-step-id`) that says No agent selected; clicking its card opens its panel like any other step, with an empty Instructions box, and its Output Variable is saved as `output_variable`
+- [x] If / Else: a new one is saved right away with one empty condition (`conditions [{caseName: '', expression: ''}]`)
+- [x] While: Loop and Done show Not connected until each is connected
+- [x] Classifier Try (`classifier-test` mocked): the instructions are saved (by Try or the auto-save) before the answer shows; Try sends the step and the Sample Message, and shows the answer (Billing (0.90))
+- [x] Preview: the Preview chat input is usable for the signed-in editor (never "You don't have permission to chat"), the whole message box stays on screen below the app's top bar even when the chat is taller than the page (checked in a 360px-tall window), and a message sent from it goes out on the socket with `preview: true`
+- [x] Unpublished changes shows beside the status only while a published copy exists: with the workflow GET mocked to `published_at` set and `has_unpublished_changes` true it shows; after a save refetches it with `published_at` null it is gone
+- [x] A step with a result (here a Transform) has a Copy button just before Delete, on its card and in its settings header (Copy, Delete, Close, checked by position); both copy `{{steps.<id>}}`, the form an Agent's Instructions take, and the card's button copies without opening the step (Chromium only: the other browsers don't let a test read the clipboard)
+- [x] Cmd+S (Ctrl+S off a Mac) while typing in a step's field saves the workflow (the PATCH carries the new Key and the Workflow saved toast shows) and the keydown is default-prevented, so the browser's Save Page dialog never opens
+- [x] At 1600px every editor header action (Delete, Deactivate, Preview, Save, Publish) is a 36px button with no More workflow options menu; at 900px Delete has moved into that menu and Publish is still a button (they move in that order: Delete, Activate / Deactivate, Preview, Save, Publish)
+- [x] Phone (393x852, touch; the phone checkpoints skip Firefox, which has no isMobile; the two that drag through CDP and the tap check run in Chromium only): a workflow created at phone size opens with its default steps fitted into view (the whole Start, Agent and End steps on screen); the step list is in the page but hidden beside the canvas, and the canvas's Add Step button opens a sheet (dialog named Add Step) listing the steps; tapping Transform there closes the sheet and the new step lands fully on screen
+- [x] Phone: a one-finger drag on bare canvas pans it (the step layer's transform changes) and a two-finger pinch outwards raises the zoom percentage in the canvas toolbar (touch sent through CDP `Input.dispatchTouchEvent`, since Playwright's touchscreen only taps, so Chromium only)
+- [x] Phone: every canvas toolbar button (Pan, Select, Undo, Redo, Zoom Out, Zoom In) is fully on screen, and tapping the Start step opens its settings panel fully inside the 393px screen
+- [x] Phone: pressing a While step's Done connection dot and dragging one finger onto the Agent step connects them (the auto-save carries an edge to `mentor-1` with sourceHandle `done`) and Done's Not connected note goes away (the drag goes through CDP, so Chromium only)
+- [x] Phone Preview: the canvas is hidden and the chat takes the whole width; its message box is editable, fully on screen and as wide as the screen apart from the chat's padding
+- [x] Phone: tapping the middle of the Start-to-Agent connection selects it (Delete Connection shows where the finger is) without deleting it, and tapping the top-right corner of the unselected Agent step on the outer part of the spot where its Delete button shows once the press selects the step (past the card, since a tap inside it goes to the Agent Settings button nearby), deletes neither the step nor the connection
+- [x] Cmd+Z (Ctrl+Z off a Mac) right after adding a Transform removes it (the auto-save no longer has it), Cmd+Shift+Z (Ctrl+Shift+Z) brings it back, and Delete after clicking the step, with its panel open, removes it
+- [x] Clicking the default Agent step opens its step settings panel (Instructions), like any other step; its gear, named Agent Settings, opens that agent's Edit Agent dialog and no step panel
+- [x] The validation banner has a header named Warnings and Errors followed by its counts (e.g. 1 error, 1 step not connected), matching the listed lines; shown here by a refused publish of a workflow with its End deleted and an unconnected Transform added; the header carries no alert icon, and every listed line has the icon of its kind (`data-problem-kind` error, warning or notice)
+- [x] Insert Variable or Step: the icon button on a Transform's Value opens a searchable picker; choosing the Start variable `counter` inserts `variables['counter']` at the caret (in front of the typed ` + 1`), returns focus to the field with the caret right after it, and the auto-save carries the expression; on the Agent step's Instructions the same picker inserts `{{variables.counter}}` at the caret and the auto-save carries it
+- [x] Copy and paste steps: with a Transform selected, Cmd+C then Cmd+V (Ctrl off a Mac) adds a copy with a new id that the next auto-save carries, and Cmd+Z (Ctrl+Z) removes the copy again
+- [x] Wheel over bare canvas: a plain wheel pans it (the step layer's transform changes, the zoom percentage does not), and the wheel with Cmd (Ctrl off a Mac) held, as a trackpad pinch arrives, raises the zoom percentage
+- [x] Canvas toolbar tooltips show the keyboard shortcut in brackets: hovering Undo (once there is a change) shows Undo (⌘Z) on a Mac and Undo (Ctrl+Z) elsewhere (the test decides Mac with the editor's own check of the browser's reported platform, so WebKit, whose Desktop Safari user agent claims a Mac, expects ⌘Z); its accessible name stays Undo and it carries `aria-keyshortcuts`
+- [x] Validation lines link to their step: after an unconnected Transform is added and saved and the workflow is published (200, banner collapsed, opened from its header), the notice line marked with that step's id (`data-step-id`, so a backend rewording of the message changes nothing) shows the tooltip Show Transform on hover, and clicking it opens that step's settings panel (Delete Transform) with the step on screen
+- [x] Undo in a text field is the field's own: in the Agent Instructions (resizable up and down) Cmd+Z or Ctrl+Z takes back a run of typing in one step and Cmd/Ctrl+Shift+Z brings it back, an insert from Insert Variable or Step is taken back in one step, and the keys never reach the canvas: a Transform added before stays, even after Cmd+Z in the still-empty field
+- [x] Add buttons sit with their rows: in the settings of a Transform, a Set State and an If / Else the Add button comes right under the rows it adds to, above the expression hint and the Step IDs list
+- [x] A refused publish lists what to fix: publishing a workflow whose End step was deleted gets a 400, the toast Workflow has validation issues (never Failed to publish workflow) and the banner, absent until then, opens with the missing End step error line (`data-problem-kind` error)
+- [x] Choosing an agent: an Agent step's Select opens the Select Agent dialog, where searching for the last word of the workflow's name returns the workflow's own agent (named after the workflow) from the backend, yet the dialog lists no agents; picking the first agent closes the dialog, the auto-save carries its `mentor_id` and the card gets its Agent Settings gear
+- [x] Classifier answer types and chat history: choosing Answer Type Yes or No saves `answer_type` `noul` and shows true, false and fallback outputs (no category ones); under Advanced, turning on Include Chat History saves `include_history.enabled` true, and the switch shows on in the admin Users blue (Tailwind blue-500)
+- [x] Running a workflow in Preview: built in the editor as Start → If / Else (condition `'refund' in input`) → a Transform on each branch setting `output` to `'Refund path'` or `'General path'` → the default End, with the Agent step deleted, the saved workflow has no validation errors; in Preview, "I want a refund" gets exactly Refund path and then "hello" gets exactly General path (no model involved: End replies with the Transform's output)
+- [x] Running an Agent step in Preview: in a workflow of a freshly created agent (its virtual machine turned off, so it answers without starting one), the default Agent step, already connected to the default End, keeps that agent's `mentor_id` and saves with no validation errors; a message sent in Preview gets the agent's own reply, neither empty nor the workflow's "went wrong" apology
 - [x] A published workflow answers its own agent's chat: the If / Else workflow above publishes (200, returning the `entry_mentor_id` of the agent created with the workflow), and in a second tab that agent's normal chat answers "I want a refund" with exactly Refund path
+- [x] A new workflow opens with no Warnings and Errors banner: the validation the editor makes on open comes back with no errors or warnings
+- [x] Building shows no banner: adding an unconnected Agent step and waiting for its auto-save (and the check after it) shows no Warnings and Errors header or list
+- [x] The banner's X hides it: a refused publish (End deleted) opens it, the X in its header closes it, and the next refused publish shows it again
+- [x] A step no path from Start reaches gets a grey notice: publishing a workflow with an unconnected Transform succeeds (200) and shows the banner collapsed, titled Not Connected with 1 step; opened, it holds a grey notice line (`data-problem-kind` notice, info icon) linked to the Transform by `data-step-id`, with no error line
+- [x] End has only an input connection point on the canvas: the Agent step has one output dot and End has none, only its input dot
+- [x] Spare steps left unconnected do not stop a run: with an Agent step that has no agent and an empty Transform added beside the If / Else workflow of wf-65 and not connected, the validate response after their auto-save has no errors and a notice for each, Preview replies Refund path and General path exactly as in wf-65, and no banner opens
 
 ---
 
@@ -783,7 +813,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ## Journey 37: Voice Call and Screen Share in Canvas (9 checkpoints) — `journeys/37-voice-call-and-screen-share-in-canvas.spec.ts`
 
-**Source files:** `components/chat-input-form/screen-sharing-button.tsx`, `components/chat-input-form/voice-call-button.tsx`, `components/chat/index.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 - [x] Non-admin screen share button has `type="button"` and does not submit the chat form
 - [x] Non-admin clicking screen share activates screen sharing, not form submit
@@ -836,14 +866,14 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 **Source files:** `components/modals/edit-mentor-modal/tabs/access-tab/index.tsx`, `components/modals/edit-mentor-modal/tabs/access-tab/add-access.tsx`, `components/modals/edit-mentor-modal/tabs/access-tab/update-access.tsx`, `components/modals/edit-mentor-modal/tabs/access-tab/shared.ts`
 
 - [x] AC-41.1: Access tab label is visible in the Edit Mentor modal sidebar
-- [x] AC-41.2: Access control heading and description render correctly
+- [x] AC-41.2: Access Control heading and description render correctly
 - [x] AC-41.3: Access tab shows roles table or empty state — never a blank crash screen
 - [x] AC-41.4: Each policy row shows role name, user count badge, and edit button
-- [x] AC-41.5: Create role access dialog opens with role selector and can be cancelled
-- [x] AC-41.6: Pencil edit button opens "Manage \<Role\> access" dialog with RoleAccessPanel
+- [x] AC-41.5: Create Role Access dialog opens with role selector and can be cancelled
+- [x] AC-41.6: Pencil edit button opens "Manage \<Role\> Access" dialog with RoleAccessPanel
 - [x] AC-41.7: Selecting a role in Create dialog enables the Create button
 - [x] AC-41.8: Manage access dialog shows assigned users section or no-users placeholder
-- [x] AC-41.9: Error state Try again button is present when the error banner renders
+- [x] AC-41.9: Error state Try Again button is present when the error banner renders
 - [x] AC-41.10: Closing the manage dialog via Escape or click-outside clears editing state
 
 ---
@@ -869,7 +899,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ## Journey 43: Persistent Chat Input Label — WCAG 3.3.2 (10 checkpoints) — `journeys/43-persistent-chat-input-label.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Requires `DM_URL` env var. Tests are skipped when `DM_URL` is unset.
 
@@ -890,13 +920,13 @@ Requires `DM_URL` env var. Tests are skipped when `DM_URL` is unset.
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/sandbox-tab.tsx`, `components/modals/edit-mentor-modal/tabs/prompts-tab.tsx`, `hooks/use-mentor-segments.ts`
 
-The Sandbox tab used to wrap the SDK's `SandboxConfig` component in an app-level `CapabilityGate` around a single "Dedicated sandbox" (`enable_claw`) master toggle. That gate is gone — the tab now renders only a header and `SandboxConfig` (from `@iblai/iblai-js/web-containers`) directly, and the SDK component owns kind selection itself. `SandboxConfig` always renders a "Sandbox Type" card with three switches (`sandbox-kind-computational-runtime`, `sandbox-kind-virtual-machine`, `sandbox-kind-claw`). The three kinds are **mutually exclusive AND AT LEAST ONE IS ALWAYS ACTIVE** — "Only one sandbox type can be enabled at a time" per the card's own subheading: kinds change ONLY by selecting a different kind, which atomically deactivates whichever kind was previously active in the same PATCH. There is no "disable" operation — toggling the currently-active kind's own switch off (leaving none active) is not a supported flow, so this journey never asserts an all-off state. No kind switch ever gets a persistent disabled state — each is only briefly disabled while its own save is in flight, regardless of which kind is active. The claw connected/not-connected sections (instance table, connect, auto-push, push config) render **only** while Claw is enabled — not merely grayed out, absent from the DOM entirely. The Sandbox top-level tab remains **always mounted** for admins regardless of any kind's state — `hooks/use-mentor-segments.ts` doesn't gate the segment (unaffected by this SDK rewrite, predates it from feat/2040). The instance table's per-row **Connect** action is a dedicated button (`data-testid="connect-instance-<id>"`) next to the "Actions" three-dot menu (Run checks / Edit / Delete) — no longer a dropdown menu item. Agent Skills is fully independent of the sandbox and is covered **exclusively** by Journey 67 — this journey carries no skills assertions.
+The Sandbox tab used to wrap the SDK's `SandboxConfig` component in an app-level `CapabilityGate` around a single "Dedicated sandbox" (`enable_claw`) master toggle. That gate is gone — the tab now renders only a header and `SandboxConfig` (from `@iblai/iblai-js/web-containers`) directly, and the SDK component owns kind selection itself. `SandboxConfig` always renders a "Sandbox Type" card with three switches (`sandbox-kind-computational-runtime`, `sandbox-kind-virtual-machine`, `sandbox-kind-claw`). The three kinds are **mutually exclusive AND AT LEAST ONE IS ALWAYS ACTIVE** — "Only one sandbox type can be enabled at a time" per the card's own subheading: kinds change ONLY by selecting a different kind, which atomically deactivates whichever kind was previously active in the same PATCH. There is no "disable" operation — toggling the currently-active kind's own switch off (leaving none active) is not a supported flow, so this journey never asserts an all-off state. No kind switch ever gets a persistent disabled state — each is only briefly disabled while its own save is in flight, regardless of which kind is active. The claw connected/not-connected sections (instance table, connect, auto-push, push config) render **only** while Claw is enabled — not merely grayed out, absent from the DOM entirely. The Sandbox top-level tab remains **always mounted** for admins regardless of any kind's state — `hooks/use-mentor-segments.ts` doesn't gate the segment (unaffected by this SDK rewrite, predates it from feat/2040). The instance table's per-row **Connect** action is a dedicated button (`data-testid="connect-instance-<id>"`) next to the "Actions" three-dot menu (Run Checks / Edit / Delete) — no longer a dropdown menu item. Agent Skills is fully independent of the sandbox and is covered **exclusively** by Journey 67 — this journey carries no skills assertions.
 
-- [x] Admin opens the Sandbox tab and the three sandbox-kind switches (Computing Runtime / Virtual Machine Shell / Claw) are visible
+- [x] Admin opens the Sandbox tab and the three sandbox-kind switches (Calculator / Ephemeral Virtual Machine / Permanent Virtual Machine) are visible
 - [x] Computational-runtime and virtual-machine switches are interactable for admins while claw is off
 - [x] Selecting a sandbox kind auto-saves instantly; the three kinds are mutually exclusive and at least one is always active, so selecting one kind turns off whichever kind was previously active (no "disable" operation), and selection never affects Sandbox tab visibility — the tab is unconditionally mounted
-- [x] Selecting claw turns off whichever kind (computational-runtime or virtual-machine) was previously active in the same PATCH (mutual exclusivity); Integrations opens on Tools and Sandbox follows MCP
-- [x] Sandbox follows Tools and MCP in the Integrations category unconditionally (the sidebar is grouped into Setup / Policies / Integrations / Activity)
+- [x] Selecting claw turns off whichever kind (computational-runtime or virtual-machine) was previously active in the same PATCH (mutual exclusivity); Sandbox follows MCP
+- [x] Sandbox follows MCP in the Integrations category unconditionally (the sidebar is grouped into Setup / Policies / Integrations / Activity)
 - [x] Switching to computational-runtime while claw is active deactivates claw and hides its instance section, leaving computational-runtime as the sole active kind — never an all-off state — while all three switches remain interactable and the Sandbox tab stays visible
 - [x] Admin navigates to Sandbox tab: the sandbox-kind card always renders; the claw connected/not-connected instance sections render only while claw is enabled
 - [x] Admin selects claw then switches away from it (to the mentor's original kind) in one session, and the claw connected/not-connected instance sections mount and unmount accordingly both times
@@ -918,13 +948,13 @@ The Privacy tab is a thin wrapper around the SDK's `AgentPrivacyTab` (`@iblai/ib
 - [x] PR-01: Privacy tab label is visible in the Edit Agent modal sidebar
 - [x] PR-02: Privacy tab heading and description render correctly
 - [x] PR-03: Removed `privacy-capability-toggle` / `privacy-sub-tab-pii` no longer exist; no unneeded sub-tab strip
-- [x] PR-04: New agent shows both cards off (aria-checked, title, accessible names, "Off." summary); an open off card shows only its off hint
+- [x] PR-04: New agent shows both cards off (aria-checked, title, accessible names, summary saying the details reach the AI as typed); an open off card shows only its off hint
 - [x] PR-05: Turning PII on saves, opens its card, leaves PHI off; summary starts "On."
 - [x] PR-06: PII action dropdown lists Allow, Redact, Mask, Block in order
 - [x] PR-07: Block Message shown/editable only while action is Block
-- [x] PR-08: PII entity chips flip; "none selected = all" hint and "N kind selected" summary track them
-- [x] PR-09: PII settings persist across modal close/reopen; last kind off returns to "Off."
-- [x] PR-10: PHI shows 12 entity chips, "all 12 kinds" by default, "2 kinds selected" + Block after configuring
+- [x] PR-08: PII entity chips flip; "none selected = all" hint and "(N kind)" summary track them
+- [x] PR-09: PII settings persist across modal close/reopen; last kind off returns to the off summary
+- [x] PR-10: PHI shows 12 entity chips, a summary of all health details by default, "(2 kinds)" + the Block sentence after configuring
 - [x] PR-11: One card open at a time (PII on opens PII/closes PHI; chevron swaps back)
 - [x] PR-12: "Also Filter AI Responses" switch named exactly that, toggles on/off
 - [x] PR-13: Turning one kind off leaves the other on; the last off switches filtering off
@@ -954,30 +984,43 @@ The spec drives the tab through the semantic Tasks helpers from `@iblai/iblai-js
 
 ---
 
-## Journey 63: Mentor Evaluation Tab (18 checkpoints) — `journeys/63-mentor-evaluation-tab.spec.ts`
+## Journey 63: Mentor Evaluation Tab (25 checkpoints) — `journeys/63-mentor-evaluation-tab.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/evaluation-tab/index.tsx`, `hooks/use-mentor-segments.ts`
 
-Wraps the packaged `AgentEvaluationTab` from `@iblai/iblai-js/web-containers/next` with `AgentSettingsProvider`, `getLLMProviderDetails`, and `IblPagination`. All interactions go through the dedicated eval-tab Playwright helpers exported from `@iblai/iblai-js/playwright` (via the `EvaluationTab` page object — mirrors the `VoiceTab`/`TasksTab` thin-delegation pattern from journeys 47/49). Eval datasets ("benchmarks") are tenant-scoped, so the whole file runs serially against one dedicated mentor (created once in `beforeAll`, mirroring journey 14) and one throwaway benchmark created by EVAL-03. Checkpoints that depend on a run reaching `COMPLETED` (EVAL-11/EVAL-12) read the run's live status and skip gracefully instead of assuming either outcome — the real api.iblai.org backend's completion timing is not deterministic, and no test in this journey asserts that a run completes.
+Wraps the packaged `AgentEvaluationTab` from `@iblai/iblai-js/web-containers/next` with `AgentSettingsProvider`, `getLLMProviderDetails`, and `IblPagination`. All interactions go through the dedicated eval-tab Playwright helpers exported from `@iblai/iblai-js/playwright` (via the `EvaluationTab` page object — mirrors the `VoiceTab`/`TasksTab` thin-delegation pattern from journeys 47/49). Eval datasets ("benchmarks") are tenant-scoped, so the whole file runs serially against one dedicated mentor (created once in `beforeAll`, mirroring journey 14) and two throwaway benchmarks, both created in the two-step New Benchmark dialog (Details, Next, Q&A, Create): the shared one, which EVAL-03 creates together with its first Q&A pair and every later checkpoint reuses, and a second one that EVAL-19 creates with a name alone, since Q&A is optional there. EVAL-21 walks the dialog's steps and cancels, and EVAL-23 is refused on a name that is taken, so neither creates one. A benchmark with no Q&A cannot be evaluated; EVAL-19, EVAL-20 and EVAL-22 walk that state on the second benchmark (created empty, given Q&A from the tab, emptied again), so the shared one keeps its Q&A. Names are unique per run and per worker (clock, parallel index and a random part), because a name that is taken is now refused.
+
+What a run leaves behind: benchmarks cannot be deleted or renamed, so both stay in the organization, which is why there are only two. The primary evaluation run is deleted by EVAL-13 and by nothing else, so it stays when a checkpoint between EVAL-08 and EVAL-13 fails. The dedicated mentor is left to the mentor sweeper (globalTeardown, once it is 30 minutes old). The Manage Benchmarks list shows 10 benchmarks per page, newest first, and its search box filters only the page showing, so every lookup in it relies on the benchmark still being among the organization's 10 newest; EVAL-14 sits right after EVAL-04 for that reason.
+
+A run completes on the real api.iblai.org backend in its own time. EVAL-11 asks with Check Status for up to 3 minutes and then skips with the outcome as the reason; EVAL-12 skips unless the run has completed by then. No test in this journey fails because a run did not complete.
+
+The journey needs `@iblai/iblai-js` 3.9.0 or later: the page object imports helpers and labels that release added.
 
 - [x] EVAL-01: Evals tab heading, description, and the info box (`data-testid=evaluation-info-box`) all render when the modal is opened on the Evals tab
-- [x] EVAL-02: Benchmark combobox and both toolbar actions (New Evaluation, Manage benchmarks) render; New Evaluation's disabled/enabled state correctly reflects whether a benchmark is auto-selected
-- [x] EVAL-03: Admin creates a new benchmark via Manage benchmarks and selects it back on the Evals tab toolbar
-- [x] EVAL-04: Admin adds a Q&A pair to a benchmark via Manage benchmarks → View items → Add Q&A (Manual sub-tab)
+- [x] EVAL-02: Benchmark combobox and both toolbar actions (New Evaluation, Manage Benchmarks) render; New Evaluation is on exactly when the auto-selected benchmark can be evaluated — off with the New Benchmark empty state when the organization has no benchmarks, off with the Add Q&A prompt when the selected benchmark has no Q&A, on otherwise
+- [x] EVAL-03: Admin creates a benchmark together with its first Q&A pair in the New Benchmark dialog (Manage Benchmarks → New Benchmark: Name and Description on the Details step, Next, a Manual row on the Q&A step, Create), the toast says it was created with 1 Q&A pair, it is listed, and the Evals tab selects it by itself with New Evaluation on; a backend that cannot create the benchmark fails the checkpoint
+- [x] EVAL-04: The benchmark's Q&A dialog (Manage Benchmarks → View Q&A) lists the pair saved at creation with its answer, under the QUESTION / ANSWER / ACTIONS headers and the count "1 Q&A pair", and admin adds another pair there via Add Q&A (Manual sub-tab) which is listed next to the first and raises the count to "2 Q&A pairs"
 - [x] EVAL-05: With a fresh (zero-run) benchmark selected, the tab shows only the benchmark-specific empty state, with no runs table or headers
 - [x] EVAL-06: New Evaluation dialog shows the benchmark readback and name input, and Cancel dismisses it without creating a run
 - [x] EVAL-07: New Evaluation dialog can be dismissed via Escape without creating a run
-- [x] EVAL-08: Admin starts a new evaluation and it appears in the runs table, under all five column headers (Evaluation, Status, Initiated by, Created, Actions), with a valid status
-- [x] EVAL-09: A run's actions menu reflects its live status — Check status/Delete always enabled; View results/New review/Export CSV enabled once completed, otherwise disabled with the `notReadyHint` tooltip
-- [x] EVAL-10: Check status triggers a fresh fetch and surfaces an outcome toast (pending, completed, or failed)
-- [x] EVAL-11: Once a run has completed, admin can open View results and Export CSV _(opportunistic — skips gracefully while the run has not completed yet)_
-- [x] EVAL-12: Once a run has completed, the New review (LLM-judge) dialog keeps Evaluate disabled until criteria and score name are filled _(opportunistic — skips gracefully while the run has not completed yet)_
-- [x] EVAL-13: Admin can cancel a delete confirmation (row stays) and then delete a run for real (row is removed)
-- [x] EVAL-14: Manage benchmarks lists the created benchmark, and searching for its name filters down to it
+- [x] EVAL-08: Admin starts a new evaluation, the toast names it ("Evaluation started: <name>"), and it appears in the runs table, under all five column headers (EVALUATION, STATUS, INITIATED BY, CREATED, ACTIONS), with a valid status
+- [x] EVAL-09: A run's actions menu, with its items matched by their exact Title Case names (View Results, New Review, Check Status, Export CSV, Delete), reflects its live status — Check Status/Delete always enabled; View Results/New Review/Export CSV enabled once completed, otherwise disabled with the reason as their accessible description (`failedHint` for a failed run, `notReadyHint` for one still queued or running)
+- [x] EVAL-10: Check Status triggers a fresh fetch and surfaces an outcome toast (pending, completed, or failed)
+- [x] EVAL-11: Once a run has completed, admin can open View Results, close it with its Close button, and Export CSV _(asks with Check Status for up to 3 minutes for the run to complete; skips, naming the outcome, when it is still running by then or has failed)_
+- [x] EVAL-12: Once a run has completed, the New Review (LLM-judge) dialog, titled New Review, keeps Start Review disabled until criteria, score name and an LLM are provided _(skips when the run has not completed after the wait in EVAL-11)_
+- [x] EVAL-13: Admin can cancel a delete confirmation, which asks about the run by name (row stays), and then delete a run for real (row is removed)
+- [x] EVAL-14: Manage Benchmarks, titled Manage Benchmarks, lists the created benchmark, and searching for its name filters down to it
 - [x] EVAL-15: Evals tab has no axe-core accessibility violations on visible dialogs
 - [x] EVAL-16: Admin can leave the Evals tab and return without errors (wrapper re-mounts cleanly)
-- [x] EVAL-17: Non-admin does not see the Evals tab in the Edit Mentor modal (ADMIN-only segment in `use-mentor-segments.ts`)
-- [x] EVAL-18: Phone view (375x812, touch): the Edit Agent dialog fills the viewport, the info sheet opens and closes, a run shows as a card, tapping it opens the action sheet (Status plus View results, New review, Check status, Export CSV, Delete) that the backdrop closes, the benchmark picker opens as a sheet listing the benchmark and closes, and the page never scrolls sideways
+- [x] EVAL-17: Non-admin does not see Evals in the agent dropdown, which lists every Edit Agent tab they may open, nor, when the dropdown offers them Settings, in the Edit Agent dialog (ADMIN-only segment in `use-mentor-segments.ts`)
+- [x] EVAL-18: Phone view (375x812, touch): the Edit Agent dialog fills the viewport, the info sheet opens and closes, a run shows as a card, tapping it opens the action sheet (Status plus View Results, New Review, Check Status, Export CSV, Delete, with the reason written under each of the three options that are off until the run completes) that the backdrop closes, the benchmark picker opens as a sheet titled Select a Benchmark listing the benchmark and closes, and the page never scrolls sideways
+- [x] EVAL-19: Q&A is optional in the New Benchmark dialog, but a benchmark with none cannot be evaluated: admin creates a second benchmark with a name alone (Details, Next, Create on a blank Q&A step), the toast says to add Q&A before running an evaluation, the Evals tab selects it and says why with one Add Q&A button, and New Evaluation is disabled with the same sentence as its hover text
+- [x] EVAL-20: Add Q&A on the Evals tab opens the Add Q&A dialog for the selected benchmark (the one created without Q&A); saving a pair there removes the no-Q&A prompt, turns New Evaluation on and brings back the benchmark's regular empty state
+- [x] EVAL-21: The New Benchmark dialog is two steps with Details and Q&A tabs: on Details the Q&A tab and Next are disabled until Name has text, and Next refuses a name with a slash under Name and stays on Details; Next moves to the Q&A step with the cursor in the first Question, where a note on screen says Q&A can be added later and that an evaluation needs at least one question, and Create is enabled without any Q&A; on the CSV Upload tab a file whose first row has no "input" column is refused under CSV File and Create is disabled; the Details tab goes back with the name kept; Cancel closes the dialog and no benchmark is created
+- [x] EVAL-22: Deleting a benchmark's only Q&A pair in Manage Benchmarks → View Q&A (the dialog then loses its "1 Q&A pair" count, says the benchmark has no Q&A yet and offers Add Q&A) puts it back in the no-Q&A state: the Evals tab offers Add Q&A again and New Evaluation is disabled
+- [x] EVAL-23: The New Benchmark dialog refuses a name another benchmark already has: with the existing benchmark's name and a question typed on the Q&A step, Create goes back to Details with "A benchmark with this name already exists. Enter a different name." under Name, Name marked invalid and holding the cursor; after Cancel the existing benchmark's Q&A does not contain the typed question
+- [x] EVAL-24: Phone view (375x812, touch) of the benchmark surfaces: with a benchmark without Q&A selected the tab says why with an Add Q&A button and New Evaluation is disabled; a benchmark's Q&A dialog (Manage Benchmarks → View Q&A) shows each answer under its question with the ANSWER column hidden; and the page never scrolls sideways
+- [ ] EVAL-25: The pencil on a Q&A pair's row (Manage Benchmarks → View Q&A) opens Edit Q&A on that pair with its question and answer filled in and Save disabled; Cancel closes it; admin then changes both and saves, and the table shows the new question with its new answer in place of the old one, still "2 Q&A pairs" _(pending: in `@iblai/iblai-js` 3.9.0, which the app now uses; flip to covered once journey 63 runs green)_
 
 ---
 
@@ -985,24 +1028,24 @@ Wraps the packaged `AgentEvaluationTab` from `@iblai/iblai-js/web-containers/nex
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/human-support-tab.tsx`, `components/modals/edit-mentor-modal/tabs/index.ts`, `components/modals/edit-mentor-modal/index.tsx`, `hooks/use-mentor-segments.ts`
 
-The Support tab (Activity category) wraps the SDK's `AgentHumanSupportTab`: an admin-only support-ticket inbox with a user and status filter, a ticket list, and a ticket detail with a status select and reply composer. Tickets are filed by the agent during chat through its support tool, so the lifecycle checkpoints chat with a dedicated agent per test (created fresh, deleted by the residue teardown). This file shares the number 65 with Journey 65: Analytics Navbar Parity above. Checkpoints support-03..support-09 sit in one chat-driven lifecycle test and skip when the tenant has no human-support tool.
+The Support tab (Activity category) wraps the SDK's `AgentHumanSupportTab`: an admin-only support-ticket inbox with a user and status filter, a ticket list, and a ticket detail with a status select and reply composer. Tickets are filed by the agent during chat through its support tool, so the lifecycle checkpoints chat with a dedicated agent per test (created fresh, deleted by the residue teardown). This file shares the number 65 with Journey 65: Analytics Navbar Parity above. Checkpoints support-03..support-09 sit in one chat-driven lifecycle test and skip when the Support switch is not shown (the platform has no Human Support capability) or is locked (the agent's model cannot use it).
 
 - [x] support-01: Admin opens the Support tab and the ticket surface renders (heading, description, and either the ticket list or the empty state)
 - [x] support-02: Admin round-trips the status filter (Open, In Progress, Closed, All) and the surface keeps rendering a valid state after every change
-- [x] support-03: The Support availability toggle is turned on and the setting persists across a reload (skips when the tenant tool catalog has no human-support tool)
+- [x] support-03: The Support availability toggle is turned on and the setting persists across a reload (skips when the switch is not shown, or is locked because the agent's model cannot use Human Support)
 - [x] support-04: Admin asks the agent in chat to open a ticket and it appears in the Support list as Open
 - [x] support-05: Admin opens the ticket and its agent-authored description renders
 - [x] support-06: Admin replies from the ticket detail and the reply appears in the conversation
 - [x] support-07: Admin moves the ticket to In Progress and the list status updates
 - [x] support-08: Admin closes the ticket, the closed notice replaces the composer and the list status reflects Closed
 - [x] support-09: Phone view (375x812, touch) of a ticket: it shows as a card, tapping it opens the full-screen Support Ticket screen with the reply composer, Back returns to the list, the status filter sheet hides it under Closed and brings it back under All Statuses, and the page never scrolls sideways
-- [x] support-10: Phone view (375x812, touch) of an agent with no tickets: the Edit Agent dialog fills the viewport, the info sheet opens and closes, the Available to Users row shows, the status filter sheet lists its options, closes on the backdrop and applies a picked option, and the page never scrolls sideways
+- [x] support-10: Phone view (375x812, touch) of an agent with no tickets: the Edit Agent dialog fills the viewport, the info sheet opens and closes, the Human Support row shows, the status filter sheet lists its options, closes on the backdrop and applies a picked option, and the page never scrolls sideways
 
 ---
 
 ## Journey 9b: Voice-to-Text Dictation (4 checkpoints) — `journeys/09b-voice-to-text.spec.ts`
 
-**Source files:** `hooks/use-voice-chat.ts`, `hooks/use-timer.tsx`, `components/chat-input-form/voice-chat-button.tsx`, `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Chromium-only. Uses `--use-fake-device-for-media-stream` plus `--use-file-for-fake-audio-capture=e2e/files/testing_folder/speech.wav` to inject real audio, then exercises the real `/audio-to-text/` backend round-trip. Regression cover for [iblai-platform#1657](https://github.com/iblai/iblai-platform/issues/1657).
 
@@ -1017,7 +1060,7 @@ VTT-02, VTT-03 and VTT-04 are regression cover for [iblai-platform#2402](https:/
 
 ## Journey: Chat URL ?prompt= Auto-Injection (10 checkpoints) — `journeys/chat-url-prompt-injection.spec.ts`
 
-**Source files:** `components/chat/index.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Covers the feature introduced in [iblai/iblai-platform#1722](https://github.com/iblai/iblai-platform/issues/1722). When a mentor chat page loads with `?prompt=<text>` in the URL, the `useAdvancedChat` hook (from `@iblai/iblai-js`) reads `searchParams.get('prompt')?.trim()` and auto-submits that text as a user message exactly once per mount.
 
@@ -1046,7 +1089,7 @@ Also covers the prompt sanitization added in [iblai-platform#2164](https://githu
 
 ## Journey 46: Chat Upload — Camera Option & Image Display (10 checkpoints) — `journeys/46-chat-upload-camera-and-image-display.spec.ts`
 
-**Source files:** `components/chat-input-form/upload-menu.tsx`, `components/chat-input-form/camera-capture-dialog.tsx`, `components/chat-input-form.tsx`, `components/chat/chat-messages/image-message.tsx`, `components/chat/chat-messages/user-message-bubble.tsx`, `features/image-previews/image-previews-slice.ts`, `hooks/use-show-attachment.ts`, `hooks/use-is-mobile-os.ts`
+**Source files:** `components/chat/chat-messages/image-message.tsx`, `components/chat/chat-messages/user-message-bubble.tsx`, `features/image-previews/image-previews-slice.ts`, `components/chat/sdk-chat.tsx`
 
 Covers the two user-facing features added in [iblai-platform#1902](https://github.com/iblai/iblai-platform/issues/1902): the **Camera** option in the chat composer upload menu, and uploaded images rendering as `<img>` elements (not FileCard icons) in sent message bubbles.
 
@@ -1054,7 +1097,7 @@ Covers the two user-facing features added in [iblai-platform#1902](https://githu
 
 - [x] CAM-01: Upload menu shows both "Upload File" and "Camera" items when `show_attachment` is enabled on the mentor
 - [x] CAM-02: Disabling "Enable File Attachments" hides the entire `+` (Attach file) button (UploadMenu returns null)
-- [x] CAM-03: Hidden native camera `<input type="file" accept="image/*" capture="environment">` is present in the DOM (mobile-OS branch path in `chat-input-form.tsx`)
+- [x] CAM-03: Hidden native camera `<input type="file" accept="image/*" capture="environment">` is present in the DOM (mobile-OS branch path in the composer)
 - [x] CAM-04: Clicking "Camera" opens the `CameraCaptureDialog` ("Take a photo" title, `[data-testid="camera-video"]`, "Capture" button visible; Retake/Use Photo absent before capture) — Chromium-only
 - [x] CAM-05: Drag-dropping a PNG onto the chat area places the file in the pending attachments list by filename
 - [x] CAM-06: Sending a message with an image attachment renders the image as `<img class="cursor-pointer ...">` in the sent message bubble (not a FileCard icon); local object-URL preview from `image-previews-slice` is used
@@ -1067,26 +1110,32 @@ CAM-08/09 fail on pre-fix code: the drop/paste handlers were gated only on `feat
 
 ---
 
-## Journey 47: Mentor Voice Tab (12 checkpoints) — `journeys/47-mentor-voice-tab.spec.ts`
+## Journey 47: Mentor Voice Tab (18 checkpoints) — `journeys/47-mentor-voice-tab.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/voice-tab.tsx`, `components/modals/edit-mentor-modal/tabs/settings-tab.tsx`, `components/modals/edit-mentor-modal/tabs/index.ts`, `components/modals/edit-mentor-modal/index.tsx`, `hooks/use-mentor-segments.ts`, `lib/constants.ts`
 
 The Voice tab is a thin wrapper around the SDK's `AgentVoiceTab` (`@iblai/web-containers/next`). The wrapper forwards `tenantKey` / `mentorId` / `username` from URL params + the navigate hook so the SDK's `useGetMentorSettingsQuery`, `useEditMentorMutation`, and the new `useGet/Create/UpdateCallConfigurationMutation` hooks resolve correctly. Selectors come from the SDK's official Playwright helpers (`@iblai/iblai-js/playwright`) — never patch a selector in the spec; if labels are overridden via the `labels` prop, update the helper imports in the page object.
 
-The Settings tab also surfaces the smart-document-retrieval voice-call toggle (`use_function_calling_for_rag`) so admins can flip it without leaving the main configuration panel — save routes it through the same `/call-configurations/` endpoint the SDK's Voice tab uses. The "Enable Voice Calls" (`show_voice_call`) master toggle moved off Settings → Capabilities into an in-tab `CapabilityGate` at the top of the Voice tab itself (feat/2040) and auto-saves on click (optimistic local state) — no footer Save button involved. The Voice tab is now always mounted — `hooks/use-mentor-segments.ts` no longer gates it — and both sub-tabs render inside a grayed + inert `capability-gate-content` wrapper while the toggle is off. ("Enable screen sharing" moved off Settings too — it now lives on the Screen tab's own capability toggle, see journey 48.)
+The Voice call sub-tab carries the Smart Document Retrieval switch (`use_function_calling_for_rag`), saved by that section's own Save button through the `/call-configurations/` endpoint (it moved out of Settings > Capabilities in #2838). The Voice tab owns all four voice switches (`show_voice_call`, `embed_show_voice_call`, `show_voice_record`, `embed_show_voice_record`); Settings > Capabilities keeps only File Attachments. The tab is always mounted and has three always-usable sub-tabs under an info box: "Voice" (voice source, no switch), "Calls" and "Dictation". The last two each start with an In-App Chat and an Embed Widget switch that save on click, and their content is grayed + inert (`capability-gate-content`) only while both of that sub-tab's switches are off. ("Enable screen sharing" moved off Settings too — it now lives on the Screen tab's own capability toggle, see journey 48.)
 
 - [x] VO-01: Voice tab label is visible in the Edit Mentor modal sidebar (always mounted)
 - [x] VO-02: Voice tab heading renders correctly
-- [x] VO-03: Voice and Voice call sub-tab pills are both visible
+- [x] VO-03: The Voice, Calls and Dictation sub-tab pills are all visible
 - [x] VO-04: All three provider cards (Browser, OpenAI, Google) render on the Voice sub-tab
 - [x] VO-05: Selecting the OpenAI provider marks the card active and reveals the voice picker trigger
 - [x] VO-06: Selecting the Browser provider hides the voice picker trigger
 - [x] VO-07: Switching to the Voice call sub-tab renders the call configuration form
 - [x] VO-08: Switching between Realtime and Step-by-step call modes keeps the Voice call configuration form rendered (SDK no longer surfaces standalone TTS/STT selects)
-- [x] VO-09: Settings tab surfaces the smart-document-retrieval voice-call toggle
-- [x] VO-10: Flipping the smart-document-retrieval voice-call toggle in Settings and clicking Save persists to the CallConfiguration endpoint and shows the success toast
-- [x] VO-11: Voice tab stays visible (always mounted) and its content grays (`data-enabled="false"`) when the in-tab "Enable Voice Calls" capability toggle is off
-- [x] VO-12: Re-enabling the in-tab "Enable Voice Calls" capability toggle ungates the Voice tab's sub-tab content
+- [x] VO-09: The Voice call sub-tab shows the Smart Document Retrieval switch
+- [x] VO-10: Flipping the Smart Document Retrieval switch in the Voice call settings and clicking that section's Save shows the "Voice call settings saved" toast
+- [x] VO-11: Voice Calls In-App Chat switch turns off and on and saves on click; the call settings gray out (`data-enabled="false"`) only when both the In-App Chat and Embed Widget switches are off
+- [x] VO-12: Turning either Voice Calls switch (In-App Chat or Embed Widget) back on ungates the call settings
+- [ ] VO-13: Smart Document Retrieval is absent from Settings > Capabilities and its state persists in the Voice call settings after Save and reopen _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 47 runs green)_
+- [ ] VO-14: The Voice sub-tab and the pills stay usable while Voice Calls is off for both surfaces _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 47 runs green)_
+- [ ] VO-15: Dictation In-App Chat switch saves on click and keeps its state after a reload _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 47 runs green)_
+- [ ] VO-16: Voice Calls Embed Widget switch saves on click and keeps its state after a reload, independently of the In-App Chat switch _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 47 runs green)_
+- [ ] VO-17: Settings > Capabilities shows the File Attachments row and no voice rows _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 47 runs green)_
+- [ ] VO-18: Voice tab shows the info box and the Voice, Calls and Dictation pills _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 47 runs green)_
 
 ---
 
@@ -1160,7 +1209,7 @@ The **private chat round-trip** tests (cp-chat-\*) cover the end-to-end happy pa
 - [ ] cp-chat-05: Voice call dialog opens in incognito (empty-chat path, Chromium fake-media) and does NOT show `"Failed to initiate call"` error toast _(pending: backend must mint LiveKit credentials for `disable_chathistory` sessions)_
 - [ ] cp-chat-06: Multi-turn context retained in one private session — cached session id is stable across two sends (passes today); AI echoes back the code word from turn 1 _(skipped as flaky pending backend fix — tracked by [iblai/iblai-platform#2186](https://github.com/iblai/iblai-platform/issues/2186); backend must retain ephemeral in-session context for private sessions)_
 - [ ] cp-chat-07: File attachment (drag-drop) works in incognito — chip appears, message sends, assistant replies; pins that `selectSessionId` follows the private session id _(pending: expected to pass today; included as regression gate)_
-- [x] cp-chat-08: Memory button is hidden while `data-state="on"` and reappears when incognito is off _(frontend gate implemented — `chat-input-form.tsx` derives `chatPrivacyActive` from `useChatPrivacy` and passes `isPrivate` into `InsideButtons`; unit-tested in `inside-buttons.test.tsx`)_
+- [x] cp-chat-08: Memory button is hidden while `data-state="on"` and reappears when incognito is off _(frontend gate lives in the SDK composer, which reads `useChatPrivacy` and drops Memory from the "+" menu; this e2e is the coverage for it from this repo's side)_
 - [x] cp-chat-09: "Share this chat" button in the AI message bubble is hidden in incognito (temporary chat — no durable session to share) and visible in normal mode _(frontend gate implemented — `ai-message-bubble.tsx` gates `<AIMessageShare>` on `!chatPrivacyActive`; unit-tested in `ai-message-bubble.test.tsx`)_
 - [x] cp-chat-10: "Download this chat" button in the AI message bubble is hidden in incognito (same gate as cp-chat-09 — a private session has no durable record to export) and visible in normal mode _(frontend gate implemented — `ai-message-bubble.tsx` gates `<AIMessageDownload>` on `!chatPrivacyActive`, right after `<AIMessageShare>`)_
 
@@ -1178,7 +1227,7 @@ Covers the "Enable Prompt Caching" toggle added to the Capabilities sub-tab of t
 
 ## Journey 52: Tool Call Indicator & Reasoning Section (8 checkpoints) — `journeys/52-tool-call-indicator-and-reasoning.spec.ts`
 
-**Source files:** `components/chat/tool-call-item.tsx`, `components/chat/reasoning-section.tsx`, `components/chat/ai-message-bubble.tsx`, `components/chat/chat-messages/index.tsx`, `components/chat/index.tsx`, `hooks/use-mentors/use-mentor-settings.ts`
+**Source files:** `components/chat/tool-call-item.tsx`, `components/chat/reasoning-section.tsx`, `components/chat/ai-message-bubble.tsx`, `components/chat/chat-messages/index.tsx`, `components/chat/sdk-chat.tsx`, `hooks/use-mentors/use-mentor-settings.ts`
 
 - [x] Web Search tool pill appears during streaming with tool name and pulse animation
 - [x] Tool call pill is expandable and shows query detail
@@ -1193,7 +1242,7 @@ Covers the "Enable Prompt Caching" toggle added to the Capabilities sub-tab of t
 
 ## Journey 53: Recent Chats Refresh (3 checkpoints; 1 pending) — `journeys/53-recent-chats-refresh.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/chat/index.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/chat/sdk-chat.tsx`
 
 Regression guard for the `SidebarChatsSection` `useEffect` that calls `refetchRecent()` once streaming finishes on a brand-new chat (exactly 2 messages: user + first assistant reply). On `main` the effect was orphaned in an unrendered component; on `fix/1982` it lives inside the rendered `SidebarChatsSection`.
 
@@ -1205,7 +1254,7 @@ Regression guard for the `SidebarChatsSection` `useEffect` that calls `refetchRe
 
 ## Journey 54: Chat Paste-to-Attachment (4 checkpoints) — `journeys/54-chat-paste-to-attachment.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`, `lib/clipboard.ts`, `components/chat-input-form/file-attachments-list.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Covers the `handlePaste` → `extractFilesFromClipboard` → `processFiles` path added in issue #1993. When a user pastes into the chat composer, the app inspects the clipboard: file items are immediately routed through the existing upload flow; plain text over `NEXT_PUBLIC_MAXIMUM_CHARACTER_SIZE_TO_COPY` (default 2000 chars) is converted to a `pasted-<timestamp>.txt` File and uploaded the same way; text under the limit goes into the textarea as a normal paste. Validation (size limits) triggers a sonner toast and blocks the chip. Each test creates its own mentor via `createMentorPage.openAndCreate()`. Paste is simulated by dispatching a `ClipboardEvent` with a constructed `DataTransfer` on the focused `#chat-input-textarea`, which hits the exact `onPaste` → `e.clipboardData` → `extractFilesFromClipboard` path. The 2100-char over-limit string is hardcoded above the 2000-char default threshold.
 
@@ -1385,7 +1434,7 @@ Covers the `ChatSearchDialog` (issue #2053) opened from the sidebar's "Search ch
 
 ## Journey 64: Shareable Link RBAC Bypass (3 checkpoints) — `journeys/64-shareable-link-rbac-bypass.spec.ts`
 
-**Source files:** `components/chat-input-form.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`
 
 Issue #2155 — a shareable-link `?token=` must bypass the RBAC `#chat` gate once the
 backend has accepted it and returned a session (`hasChatPermission =
@@ -1399,8 +1448,8 @@ on the Embed tab — no `page.route` mocking. All three checkpoints were run
 and verified passing against a live `pnpm build && pnpm start` server.
 
 There is deliberately no anonymous-visitor checkpoint: `@iblai/web-utils`'s
-`MentorProvider` only loads the `rbacPermissions` Redux data (what
-`chat-input-form.tsx` reads) when the visitor `isLoggedIn`. For a never-
+`MentorProvider` only loads the `rbacPermissions` Redux data (what the
+composer reads) when the visitor `isLoggedIn`. For a never-
 authenticated visitor `rbacPermissions` is always `{}`, so the RBAC gate this fix
 touches structurally never applies — verified empirically: an anonymous visitor on
 an Administrators-only mentor got full enabled chat access with **no token at
@@ -1470,16 +1519,16 @@ The tab's RBAC is real: the backend exposes grader permissions as flat actions o
 
 All interactions go through the `GraderTab` page object, which delegates to the official Grader-tab Playwright helpers exported from `@iblai/iblai-js/playwright` (`GRADER_LABELS`, `isGraderTabVisible`, `switchToGraderSubTab`, `isGradingEnabled`, `setGradingEnabled`, `saveGraderConfig`, `addGraderCriterion`, `editGraderCriterion`, `deleteGraderCriterion`, `expectLastCriterionDeleteDisabled`, `expectGraderMisconfiguredWarning`, `expectGraderTotalPoints`, `filterGradeResultsByEmail`, `expectGradeResultRow`, `overrideGradeResult`, `clearGradeResultOverride`) — mirrors the Voice/Evals tab pattern.
 
-Because the toggle mutates the mentor's attached tools — the same fields Journey 6's "Admin can toggle tools on/off" (mgmt-04) exercises — this journey mirrors Journey 47's Voice tab isolation: the whole file runs serially in one worker and every test gets its own freshly-created, disposable mentor (tracked and deleted via `MentorTracker` in `afterAll`). Checkpoints that require the capability ON attempt the toggle via `GraderTab.tryEnableGrading` and skip gracefully (not a failure) when the tenant's tool catalogue has no "Grading" tool to attach — an environment gap, not an app bug.
+Because the toggle mutates the mentor's attached tools — the same fields Journey 6's "Admin can toggle tools on/off" (mgmt-04) exercises — this journey mirrors Journey 47's Voice tab isolation: the whole file runs serially in one worker and every test gets its own freshly-created, disposable mentor (tracked and deleted via `MentorTracker` in `afterAll`). Checkpoints that require the capability ON attempt the toggle via `GraderTab.tryEnableGrading` and skip gracefully (not a failure) when the agent's model cannot grade (the switch is locked, or the save is refused) — an environment gap, not an app bug.
 
 - [x] grd-01: Grader tab is visible in the Edit Mentor modal sidebar (Setup category, always mounted for an admin with standard mentor-owner permissions)
 - [x] grd-02: Grader tab renders heading, description, and tab body without getting stuck on the loading spinner
-- [x] grd-03: Gated content exposes the Grading Setup and Rubric sub-tabs — both consistently visible for the e2e admin — and switching between them renders the matching section (`grader-setup-section` / `grader-criteria-section`); the Results pill is checked separately in grd-04 since it's RBAC-gated (`view_grade_results`) and not granted to the e2e admin on the real tenant
+- [x] grd-03: Grading Setup and Rubric sub-tabs stay usable while Grading is off — both consistently visible for the e2e admin — and switching between them renders the matching section (`grader-setup-section` / `grader-criteria-section`); the Results pill is checked separately in grd-04 since it's RBAC-gated (`view_grade_results`) and not granted to the e2e admin on the real tenant
 - [x] grd-04: The Results sub-tab renders its own grade-results table and shows the zero-filters empty state ("No grades yet…") on a mentor with no graded submissions yet; independent of a saved config or rubric. Gracefully skips when the Results pill isn't granted — confirmed live that the e2e admin lacks `view_grade_results` on the real tenant
 - [x] grd-05: On a freshly created mentor, the Grading capability toggle defaults OFF and the gated config/rubric/results content is grayed (`capability-gate-content` `data-enabled="false"`) with the off-hint shown
-- [x] grd-06: Admin enables the Grading capability toggle and the misconfigured warning settles on "rubric is empty" (attaching the tool auto-provisions the grader config, which the SDK refetches after the toggle, so "not set up yet" is only a transient flash); gracefully skips if the tenant's tool catalogue has no "Grading" tool to attach
-- [x] grd-07: Admin fills in and saves the Grading setup form (instructions required for Save to enable; a PATCH since the config was auto-provisioned on attach); the "rubric is empty" misconfigured warning stays until a criterion exists
-- [x] grd-08: Admin adds a rubric criterion via the Add-criterion modal (name, criteria, points) — it appears in the criteria list, the misconfigured warning clears, and the running total reflects its points
+- [x] grd-06: Admin saves the Grading setup and adds a rubric criterion, then enables the Grading capability toggle and sees no misconfigured warning; gracefully skips if the agent's model cannot grade
+- [x] grd-07: Admin saves the Grading setup form; the Grading switch stays locked with "Add at least one rubric criterion first, then turn Grading on." until a criterion exists
+- [x] grd-08: Admin adds a rubric criterion via the Add-criterion modal (name, criteria, points) — it appears in the criteria list, the running total reflects its points, and the Grading switch can then be turned on with no warning
 - [x] grd-09: Admin edits an existing criterion's name and points via the row's three-dots menu → Edit modal, and the row + running total reflect the update
 - [x] grd-10: With two criteria present, admin cancels a delete confirmation modal (row untouched) then deletes a non-last criterion for real via the row menu → confirm modal
 - [x] grd-11: Deleting the last remaining criterion is refused — the row menu's Delete item is `aria-disabled` with an explanatory hint shown, rather than allowing the request to fail
@@ -1492,7 +1541,7 @@ Because the toggle mutates the mentor's attached tools — the same fields Journ
 
 ## Journey 67: Agent Skills (29 checkpoints, 1 pending) — `journeys/67-agent-skills.spec.ts`
 
-**Source files:** `hooks/use-mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/skills-tab.tsx`, `components/chat-input-form.tsx`, `components/auto-resize-text-area.tsx`
+**Source files:** `hooks/use-mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/skills-tab.tsx`
 
 Issue feat/2215 — ALL Agent Skills coverage lives here (Agent Skills is fully
 independent of the sandbox, so the sandbox journey carries none). Three
@@ -1534,7 +1583,7 @@ surfaces:
    duplicated here.
 3. The chat composer's `/` skill picker (`SlashSkillPicker` /
    `useSlashSkillPicker` from `@iblai/iblai-js/web-containers`, wired in
-   `components/chat-input-form.tsx` + `components/auto-resize-text-area.tsx`)
+   the SDK composer)
    opens when the composer holds a single `/`-prefixed token and the
    mentor's effective skills — resolved client-side from its ONLY skill
    source, the skill assignments (`GET .../agents/{uuid}/skills/`; the
@@ -1569,7 +1618,7 @@ surfaces:
 - [x] slash-12: Multiple skill invocations in one message are each highlighted; unknown or disabled slugs never highlight
 - [x] slash-13: Typing "/" while the assignments fetch (the composer's only skill source) is still in flight shows the "Loading skills…" popover (`slash-skill-loading`, `role=status`), which yields to the picker once the list resolves
 - [x] slash-16: Skills row inside the composer's "+" menu lists enabled skills as name stacked over `/slug` (column layout — full name, never truncated; geometry-asserted); selecting inserts the token AT THE CARET with context-aware spacing — no separate skill chip exists in the #2586 redesign, so the armed state shows only as the composer token, a checked row in the Skills menu, and a count badge on the menu trigger; removing (re-selecting the skill, or deleting its token text) clears all three; arming another replaces (single selection); `/`-picker arming marks the same skill checked in the Skills menu — one composer-text source of truth
-- [ ] slash-17: On a phone-width composer (360px) the Skills button collapses into the ••• menu like the other tool pills; its ••• entry expands the skills list in place (scrolling, inside the viewport), and picking a skill arms its `/slug` token _(pending: no route renders a Skills button that could collapse — the mentor route renders the SDK composer, where Skills sits inside the "+" menu at every width, and the workflow preview renders the OS composer in its compact form, which has no tool row and so no Skills; `test.fixme` until a route renders the OS composer's tool row. Covered meanwhile by the `inside-buttons` Vitest case "moves into the ••• menu when the row is too narrow, and expands its list there")_
+- [ ] slash-17: On a phone-width composer (360px) the Skills button collapses into the ••• menu like the other tool pills; its ••• entry expands the skills list in place (scrolling, inside the viewport), and picking a skill arms its `/slug` token _(pending: no route renders a Skills button that could collapse — every route renders the SDK composer, where Skills sits inside the "+" menu at every width. The OS composer that had a collapsing tool row no longer exists in this repo, so there is nothing here to cover; the behaviour belongs to the SDK)_
 - [x] slash-15: NON-ADMIN — with the assignments endpoint readable (mocked granted state; a 403 degrades to an inactive picker) the "/" picker offers skills; selecting completes the token and the sent invocation message receives a live AI reply — skips when the environment denies the non-admin CHAT permission entirely (composer disabled with a "you don't have permission to chat" placeholder): the picker rides on top of chat access
 - [x] slash-14: A "/" token typed after existing text (caret-adjacent, preceded by whitespace) opens the picker; selecting completes the invocation at that index keeping the sentence. A "/" glued inside a word (and/or, URLs) never triggers
 
@@ -1625,7 +1674,7 @@ tool calls actually mounts `AgentTodoList`.
 - [x] atl-05: An unrecognized todo status (e.g. "blocked") renders as pending rather than being dropped
 - [x] atl-06: A turn that never emits `write_todos` shows no affordance at all — no panel, no header, no skeleton
 - [x] atl-07: `write_todos` never appears in the generic "Used N tools" indicator or as its own raw tool card, even with a companion tool call present on the same turn
-- [x] atl-08: The in-progress row's text carries the `.todo-shimmer` left-to-right sweep class while the turn streams, and loses it once the turn is over
+- [x] atl-08: While the turn streams, the in-progress row reads "In progress" and its text carries the `.todo-shimmer` left-to-right sweep class; once the turn has ended (history), an unfinished row reads "To do" and stops shimmering
 - [x] atl-09: The sr-only `aria-live` announcer carries only the throttled "Step N of M complete" summary, never any todo row text
 - [x] atl-10: The task list survives a page reload, recovered from chat history
 - [x] atl-11: First fixture-backed validation of the LangChain-shape and OpenAI-shape `write_todos` history parsing, plus a malformed entry dropped without throwing
@@ -1843,13 +1892,13 @@ affected; only the internal preview could reach our storage.
 
 ## Journey 71: VM Sandbox File Artifact — Canvas Preview (2 checkpoints) — `journeys/71-vm-sandbox-txt-file-canvas.spec.ts`
 
-**Source files:** `lib/canvas-markdown-engine.ts` (the canvas itself — `CanvasView`, `CanvasComponent`, the rich-text editor, controls, export handlers, the binary viewer and `binary-artifact-utils` — lives in the SDK at `packages/web-containers/src/components/canvas/` and is imported from `@iblai/iblai-js/web-containers`; this app hands it the chat's markdown engine), `components/chat/chat-messages/canvas-message-preview.tsx`, `components/chat/chat-messages/message-preview.tsx`, `components/chat/index.tsx`, `components/modals/edit-mentor-modal/tabs/sandbox-tab.tsx`
+**Source files:** `lib/canvas-markdown-engine.ts` (the canvas itself — `CanvasView`, `CanvasComponent`, the rich-text editor, controls, export handlers, the binary viewer and `binary-artifact-utils` — lives in the SDK at `packages/web-containers/src/components/canvas/` and is imported from `@iblai/iblai-js/web-containers`; this app hands it the chat's markdown engine), `components/chat/chat-messages/canvas-message-preview.tsx`, `components/chat/chat-messages/message-preview.tsx`, `components/chat/sdk-chat.tsx`, `components/modals/edit-mentor-modal/tabs/sandbox-tab.tsx`
 
-LIVE-LLM coverage of the VM-sandbox file-sharing pipeline that Journey 10 (Canvas) and Journey 44 (CLAW Advanced Sandbox) can only reach at the unit-test / settings-toggle level. On a dedicated per-test mentor (selecting a sandbox kind is a destructive settings mutation — never run against the shared admin mentor, per the project's shared-mentor-isolation convention), this journey selects the "Virtual Machine Shell" sandbox kind via `SandboxTab.selectKind('virtual-machine')` (mutually exclusive with the other two kinds, and at least one kind is always active — see Journey 44), asks the agent over a real chat turn to create and share **hello.txt** with a known marker line, and verifies the agent replies with the file: the chat chip appears and the canvas shows the file's content. A .txt file was chosen deliberately over a binary format (pdf/xlsx) — the VM produces it reliably with plain shell tooling, so the journey verifies the sandbox→share_files→artifact pipeline without gambling on the LLM assembling valid binary bytes; since .txt is a TEXT artifact, the expected surface is the text canvas and the binary canvas is asserted absent (text/binary routing). The whole file runs in `test.describe.configure({ mode: 'serial' })` and uses `MentorTracker` + `afterAll` to delete its mentor, mirroring Journey 44's pattern. `test.slow()` accounts for VM boot + real generation time; the chip wait carries a multi-minute budget while unrelated assertions keep normal timeouts.
+LIVE-LLM coverage of the VM-sandbox file-sharing pipeline that Journey 10 (Canvas) and Journey 44 (CLAW Advanced Sandbox) can only reach at the unit-test / settings-toggle level. On a dedicated per-test mentor (selecting a sandbox kind is a destructive settings mutation — never run against the shared admin mentor, per the project's shared-mentor-isolation convention), this journey selects the "Ephemeral Virtual Machine" sandbox kind via `SandboxTab.selectKind('virtual-machine')` (mutually exclusive with the other two kinds, and at least one kind is always active — see Journey 44), asks the agent over a real chat turn to create and share **hello.txt** with a known marker line, and verifies the agent replies with the file: the chat chip appears and the canvas shows the file's content. A .txt file was chosen deliberately over a binary format (pdf/xlsx) — the VM produces it reliably with plain shell tooling, so the journey verifies the sandbox→share_files→artifact pipeline without gambling on the LLM assembling valid binary bytes; since .txt is a TEXT artifact, the expected surface is the text canvas and the binary canvas is asserted absent (text/binary routing). The whole file runs in `test.describe.configure({ mode: 'serial' })` and uses `MentorTracker` + `afterAll` to delete its mentor, mirroring Journey 44's pattern. `test.slow()` accounts for VM boot + real generation time; the chip wait carries a multi-minute budget while unrelated assertions keep normal timeouts.
 
-The binary-artifact surfaces themselves (binary chip gating, pdf/image preview, fallback and preview-error panels, binary stream orchestration) remain unit-covered only — see Journey 10's `cvs-12`/`cvs-13`/`cvs-14`/`cvs-15` for the exact gap wording.
+Real pdf, Word, Excel and html files from the virtual machine are Journey 111. The other binary-artifact surfaces (binary chip gating, image/video/audio preview, fallback and preview-error panels, the rest of the binary stream orchestration) remain unit-covered only — see Journey 10's `cvs-12`/`cvs-13`/`cvs-14`/`cvs-15` for the exact gap wording.
 
-- [x] vmc-01: Admin selects the Virtual Machine Shell sandbox kind on a dedicated mentor, enables the composer's Canvas tool (the artifact pipeline is inert without it), and asks the agent (live LLM) to create and share hello.txt with a known marker line (.txt chosen over pdf/xlsx so the VM produces it reliably with shell tooling); the agent replies with the file as an artifact and the chat chip (`canvas-message-preview`) appears with Open Canvas
+- [x] vmc-01: Admin selects the Ephemeral Virtual Machine sandbox kind on a dedicated mentor, enables the composer's Canvas tool (the artifact pipeline is inert without it), and asks the agent (live LLM) to create and share hello.txt with a known marker line (.txt chosen over pdf/xlsx so the VM produces it reliably with shell tooling); the agent replies with the file as an artifact and the chat chip (`canvas-message-preview`) appears with Open Canvas
 - [x] vmc-02: The canvas shows the shared file's content — the .txt artifact takes the TEXT canvas path (tolerant of auto-open at stream start vs. clicking `canvas-open-button`): the editable editor renders containing the marker line, and the binary canvas (`binary-canvas`) is asserted absent (text/binary routing picks the text path for text files)
 
 ## Journey 72: Sidebar Support Link & Help Center Resolution (#uat-9) (7 checkpoints; 4 deprecated) — `journeys/72-sidebar-support-link-and-help-center.spec.ts`
@@ -1918,7 +1967,7 @@ instead.
 
 ## Journey 73: Agent Working Indicator (11 checkpoints) — `journeys/73-agent-working-indicator.spec.ts`
 
-**Source files:** `components/chat/working-indicator.tsx`, `components/chat/ai-message-frame.tsx`, `components/chat/ai-message-bubble.tsx`, `components/chat/chat-messages/index.tsx`, `components/chat/index.tsx`, `components/chat/reasoning-section.tsx`, `lib/constants.ts`, `app/globals.css`, `components/markdown.tsx`, `components/chat/chat-messages/message-preview.tsx`
+**Source files:** `components/chat/working-indicator.tsx`, `components/chat/ai-message-frame.tsx`, `components/chat/ai-message-bubble.tsx`, `components/chat/chat-messages/index.tsx`, `components/chat/sdk-chat.tsx`, `components/chat/reasoning-section.tsx`, `lib/constants.ts`, `app/globals.css`, `components/markdown.tsx`, `components/chat/chat-messages/message-preview.tsx`
 
 Issue #2217 — a persistent "agent is working" indicator in chat, replacing a
 placeholder that used to vanish for good the instant any token rendered.
@@ -2050,7 +2099,7 @@ route.
 
 ## Journey 76: Show Additional Agents Toggle (7 checkpoints) — `journeys/76-show-additional-agents-toggle.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/settings-tab.tsx`, `components/welcome-chat-new.tsx`, `components/welcome-chat/explore-mentors.tsx`, `hooks/use-mentors/use-mentor-settings.ts`
+**Source files:** `components/modals/edit-mentor-modal/settings-tab.tsx`, `components/chat/sdk-chat.tsx`, `hooks/use-mentors/use-mentor-settings.ts`
 
 Covers issue #2544: a new `show_explore_mentors` mentor setting, exposed as a "Show Additional Agents" switch (`data-testid="settings-show-explore-mentors-switch"`) in the Edit Agent modal's Settings tab → Capabilities sub-tab → Advanced section. It gates the OS-specific "Explore Agents" section that renders on an agent's own (non-project) welcome screen. Note: the issue asks for the backend default to be `false` for new agents; as of this writing the backend actually defaults it to `true` in this environment, so every checkpoint below explicitly drives the toggle to a known state first rather than asserting a specific out-of-the-box default. sem-05 is a regression guard for a real bug found in manual QA: `use-mentor-settings.ts` used to read `effectiveSettings?.show_explore_mentors ?? effectivePublicSettings?.show_explore_mentors ?? false`, but field-level RBAC returns an unreadable field as `""` (not `null`/`undefined`) for a logged-in non-owner's `/settings/` GET — `"" ?? x` short-circuits to `""`, so non-owner viewers never saw the section even when the owner had it ON; the fix (`asBoolean`) only treats a real boolean as present. The project landing page's own "mentors in this project" list is a separate, SDK-owned feature that hard-codes its own `showExploreMentors` prop and never reads this setting — confirmed by reading `components/welcome-chat-new.tsx`'s `projectId` branch directly, so it is documented here rather than covered by a browser test. Journey 15's sw-06 checkpoint (home-page Explore section) was also fixed alongside this journey: it used to silently no-op ("not in explore-mentors state") whenever the ambient default mentor happened to have the section off; it now seeds its own throw-away mentor with the toggle explicitly ON so the checkpoint is deterministic.
 
@@ -2070,7 +2119,7 @@ Covers issue #2544: a new `show_explore_mentors` mentor setting, exposed as a "S
 
 **Source files:** `components/chat/sdk-chat.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`
 
-Covers issue #2586 Stage 1: the chat surface now renders the SDK `Chat` component (`@iblai/iblai-js/web-containers/next`) via `components/chat/sdk-chat.tsx`, instead of OS's own `components/chat/index.tsx` + `components/chat-input-form/*` (still present, but no longer rendered on this page). Live model replies are unavailable in this environment (the shared ibl.ai free-tier model new e2e agents use returns `TooManyRequestsResponseError: Rate limit exceeded`), so every test scripts the chat WebSocket via `ChatPage.mockChatWebSocket()` / the new `mockStopGenerationWebSocket()` rather than depending on a real reply — the same technique journeys 68/70/73 established. Frame shapes and endpoints were confirmed by reading `@iblai/web-utils`'s `use-chat-v2.ts` and `use-mentor-tools.ts` directly (source, not the bundled `dist/`): the outgoing WS frame is `{flow, session_id, token, prompt, file_references?, ...}` — session tools are NOT resent per message (session-scoped, read server-side from the `PUT .../sessions/{id}/` `{tools}` body instead); Stop opens a SEPARATE `wss://.../ws/langflow-stop-generation/` socket and only re-enables the composer once THAT socket replies; a mid-stream WS close (no eos/error frame) is handled the same way a real backend error surfaces, and does not require any `test.fixme`/skip to reproduce.
+Covers issue #2586 Stage 1: the chat surface now renders the SDK `Chat` component (`@iblai/iblai-js/web-containers/next`) via `components/chat/sdk-chat.tsx`, instead of OS's own `components/chat/index.tsx` (since removed) + `components/chat-input-form/*`. Live model replies are unavailable in this environment (the shared ibl.ai free-tier model new e2e agents use returns `TooManyRequestsResponseError: Rate limit exceeded`), so every test scripts the chat WebSocket via `ChatPage.mockChatWebSocket()` / the new `mockStopGenerationWebSocket()` rather than depending on a real reply — the same technique journeys 68/70/73 established. Frame shapes and endpoints were confirmed by reading `@iblai/web-utils`'s `use-chat-v2.ts` and `use-mentor-tools.ts` directly (source, not the bundled `dist/`): the outgoing WS frame is `{flow, session_id, token, prompt, file_references?, ...}` — session tools are NOT resent per message (session-scoped, read server-side from the `PUT .../sessions/{id}/` `{tools}` body instead); Stop opens a SEPARATE `wss://.../ws/langflow-stop-generation/` socket and only re-enables the composer once THAT socket replies; a mid-stream WS close (no eos/error frame) is handled the same way a real backend error surfaces, and does not require any `test.fixme`/skip to reproduce.
 
 Excludes issue #2536's session-recovery checkpoints — that fix has not yet been ported into the SDK Chat. Needed once it lands: (1) a dropped/expired session on reload falls back to a fresh session rather than showing a permanently broken composer; (2) an explicit "session expired" affordance (if any) is shown and actionable; (3) resuming after recovery does not resend or duplicate the last user message; (4) recovery does not clobber an unrelated, still-valid session for a different mentor tab.
 
@@ -2097,7 +2146,7 @@ Covers issue #2586's test infrastructure: `e2e/utils/embed-harness-server.mjs`, 
 
 ---
 
-## Journey 79: Composer Redesign (16 checkpoints, 1 pending) — `journeys/79-composer-redesign.spec.ts`
+## Journey 79: Composer Redesign (17 checkpoints, 1 pending, 1 not-reproducible) — `journeys/79-composer-redesign.spec.ts`
 
 **Source files:** `components/chat/sdk-chat.tsx`
 
@@ -2107,7 +2156,7 @@ Covers issue #2586's composer rebuild: the classic UploadMenu + always-visible I
 - [x] cr-02: On a phone-width viewport the empty-state composer is pinned to the bottom of the screen instead of centred with the name/welcome block
 - [x] cr-03: The composer's single "+" menu opens and exposes Upload File, Camera and (when the mentor has tools enabled) a Tools submenu trigger
 - [x] cr-04: Escape closes the "+" menu and returns focus to its trigger
-- [x] cr-05: Toggling tools from the "+" menu's Tools submenu renders them as chips, with 4+ active tools collapsing the overflow into a "+N" button that opens an active list ("Clear all" included)
+- [x] cr-05: Toggling tools from the "+" menu's Tools submenu renders each as a chip, and one click on a chip turns that tool off
 - [x] cr-06: The composer's file card renders every upload state — uploading, done, failed (with Retry) and too-large — via mocked upload responses
 - [x] cr-07: Screen share, dictate, voice call and Send remain independent composer controls, never nested inside the "+" menu
 - [x] cr-08: Guided prompts on the main chat stay visible while the user types, including a "/" skill command
@@ -2119,6 +2168,7 @@ Covers issue #2586's composer rebuild: the classic UploadMenu + always-visible I
 - [x] cr-15 (issue #2586): The Memory row in the "+" menu never shows a trailing chevron (unlike Tools and Skills, both of which open a sub-page/submenu) on desktop or mobile, and clicking it opens the Memory panel ("Your Memory")
 - [x] cr-16 (issue #2586): The composer in CONVERSATION state (after a mocked reply) still shows an active tool chip, the Canvas "Turn off Canvas" × pill, and the "/" skill picker positioned above the composer; a 320-390px viewport in that state has no horizontal overflow with Send visible
 - [ ] cr-17: Below 520px the composer's tool pills keep one line: Canvas off shows only its icon (its name kept as the accessible name), Canvas on alone shows its name and its "Turn off Canvas" ×; from 520px up the name shows on or off _(pending: `test.fixme`, never run — needs an authenticated session (PLAYWRIGHT_USERNAME / PLAYWRIGHT_PASSWORD), which no env it has run in had; the pinned SDK (web-containers 1.48.0) has the tool row it tests, and the SDK measures the row rather than the window, so its 390px step still needs checking on the first run; the two-pills-on case needs the desktop app's Code or Cowork pill. Covered meanwhile by the SDK's `composer-tool-row` and `chat-input-form` "tool pills on phone widths" Vitest cases and the OS `coding-mode-button` "in the SDK composer's tool row" cases)_
+- [ ] _(not-reproducible)_ cr-18: With four or more active tools the composer keeps two chips and collapses the rest into a "+N" button that opens the active list ("Clear all" included) — unit-covered in the SDK's `composer-tool-chips.test.tsx`; not e2e-reproducible since #2838: the overflow needs four active tools and the agent's capability switches turn on at most three composer tools (Web Search, Code, Image); the Google tools open a sign-in popup instead
 
 ---
 
@@ -2147,7 +2197,7 @@ Covers issue #2586's embed surface redesign: a new OS header (`EmbedNavBar` — 
 
 ## Journey 81: Project Page Redesign (5 checkpoints) — `journeys/81-project-page-redesign.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/projects/[projectId]/[mentorId]/page.tsx`, `components/welcome-chat-new.tsx`
+**Source files:** `app/platform/[tenantKey]/projects/[projectId]/[mentorId]/page.tsx`, `components/chat/sdk-chat.tsx`
 
 Covers issue #2586's project landing page redesign (SDK `ProjectLandingPage`, rendered by OS's `WelcomeChatNew` for the project chat route): the same composer as the main chat plus a redesigned header/context section — a small label with the project name above the gradient agent name (the main chat's heading), Files/Instructions cards with count badges (hidden for students), a "Project agents" list with a count badge, "Add agent", click-to-switch agent cards, a per-agent "…" menu with "Remove from project", and a "Cannot Remove Agent" guard when only one agent remains. Journey 26 already covers the Files/Instructions modal entry points and basic chat send; this journey covers the new layout and the agent-list interactions specifically. Uses the `testProject` fixture (a project created fresh per test with exactly one attached agent, via `ProjectPage.createFromSidebar`, which now skips any leftover "Test Workflow" mentor when picking the agent card).
 
@@ -2183,23 +2233,23 @@ Journeys 78/80 cover the second-origin harness infrastructure and the embed head
 
 **Source files:** `components/modals/edit-mentor-modal/settings-tab.tsx`, `e2e/page-objects/edit-mentor/settings.tab.ts` (UI lives in the SDK `AgentSettingsTab` → `WelcomeScreenSubTab`)
 
-The Welcome screen sub-tab (#2586) saves heading style, starter-prompt source and guided-prompt count with the agent (iblai/iblai-platform#2626) and drives a live preview built from the chat's own prompt chips/rows. wss-01..06 run on the tenant's default agent and never save to it (wss-06 aborts its save); wss-07..09 save Personal greeting on a throw-away agent and check the chat's new-chat heading (`data-testid="welcome-heading"`, SDK `WelcomeHeading` + `greetingFirstName`), mocking the profile's full name for the `#` cases.
+The Welcome screen sub-tab (#2586) saves heading style, starter-prompt source and guided-prompt count with the agent (iblai/iblai-platform#2626) and drives a live preview built from the chat's own prompt chips/rows. wss-01..06 run on the tenant's default agent and never save to it (wss-06 aborts its save); wss-07..09 save Personal Greeting on a throw-away agent and check the chat's new-chat heading (`data-testid="welcome-heading"`, SDK `WelcomeHeading` + `greetingFirstName`), mocking the profile's full name for the `#` cases.
 
 - [x] wss-01: The Settings tab shows a fourth Welcome screen sub-tab after Basic, Discovery and Capabilities; it opens on the main-app live preview with the agent's name as the heading
-- [x] wss-02: The Number of guided prompts control shows only when Guided prompts is picked; Suggested hides it and Off also empties the preview's prompts
-- [x] wss-03: Picking 10 guided prompts shows the first 4 plus View more (6); View more expands to all 10 and Show less folds back to 4
-- [x] wss-04: The Embed and Mobile previews show the prompts as stacked full-width rows, with the same View more expansion
-- [x] wss-05: Picking Personal greeting switches the preview heading to a time-of-day greeting, and Preview as a logged-out visitor shows Hi there
+- [x] wss-02: The Number of Guided Prompts control shows only when Guided Prompts is picked; Suggested hides it and Off also empties the preview's prompts
+- [x] wss-03: Picking 10 guided prompts shows the first 4 plus View More (6); View More expands to all 10 and Show Less folds back to 4
+- [x] wss-04: The Embed and Mobile previews show the prompts as stacked full-width rows, with the same View More expansion
+- [x] wss-05: Picking Personal Greeting switches the preview heading to a time-of-day greeting, and Preview as a Logged-Out Visitor shows Hi there
 - [x] wss-06: Save sends the Welcome screen choices (welcome_heading_style, guided_prompts_count) now that the backend stores them (iblai-platform#2626); on the tenant's default agent the save request is intercepted and aborted so the real agent is untouched
-- [x] wss-07: On a throw-away agent, Save sends welcome_heading_style=personal_greeting, Settings reopens on Personal greeting, and the new-chat heading greets the signed-in user by first name ("Good morning|afternoon|evening, <First name>")
-- [x] wss-08: The embed view of an agent with Personal greeting shows the same first-name greeting as its new-chat heading
+- [x] wss-07: On a throw-away agent, Save sends welcome_heading_style=personal_greeting, Settings reopens on Personal Greeting, and the new-chat heading greets the signed-in user by first name ("Good morning|afternoon|evening, <First name>")
+- [x] wss-08: The embed view of an agent with Personal Greeting shows the same first-name greeting as its new-chat heading
 - [x] wss-09: A full name that fails the first-name rule ("#12345", "user_8812") gets the nameless greeting, and "john#4821 Doe" is greeted as "John"; the heading never shows a # tag
-- [x] wss-10: Every Welcome screen control changes the preview: heading Personal greeting then back to the agent name, guided count 1/3/4/5/10 shows min(count,4) chips with a "View more (count-4)" button only above 4, Off removes every chip and Guided brings 4 back
-- [x] wss-11: On a throw-away agent, Save sends guided_prompts_count=3 with Agent name + Guided prompts; after a reload the three controls still show them and the preview has 3 chips (needs the #2626 SDK rebuild)
-- [x] wss-12: With Agent name + 3 guided prompts saved, both the admin's and a student's new chat show the agent name (no greeting) and at most 3 prompt chips (needs the #2626 SDK rebuild)
-- [x] wss-13: Admin saves Personal greeting + Off: both persist after a reload, then the new chat greets by first name, shows no prompt chips and fires no guided-prompts request (needs the #2626 SDK rebuild)
-- [x] wss-14: A student opening the same agent sees the admin's Personal greeting with the student's own first name and no prompt chips (needs the #2626 SDK rebuild)
-- [x] wss-15: Admin saves Suggested prompts (yours) with Agent name: both persist after a reload and the guided-prompt count select is hidden (needs the #2626 SDK rebuild)
+- [x] wss-10: Every Welcome screen control changes the preview: heading Personal Greeting then back to the agent name, guided count 1/3/4/5/10 shows min(count,4) chips with a "View More (count-4)" button only above 4, Off removes every chip and Guided brings 4 back
+- [x] wss-11: On a throw-away agent, Save sends guided_prompts_count=3 with Agent Name + Guided Prompts; after a reload the three controls still show them and the preview has 3 chips (needs the #2626 SDK rebuild)
+- [x] wss-12: With Agent Name + 3 guided prompts saved, both the admin's and a student's new chat show the agent name (no greeting) and at most 3 prompt chips (needs the #2626 SDK rebuild)
+- [x] wss-13: Admin saves Personal Greeting + Off: both persist after a reload, then the new chat greets by first name, shows no prompt chips and fires no guided-prompts request (needs the #2626 SDK rebuild)
+- [x] wss-14: A student opening the same agent sees the admin's Personal Greeting with the student's own first name and no prompt chips (needs the #2626 SDK rebuild)
+- [x] wss-15: Admin saves Suggested Prompts (Yours) with Agent Name: both persist after a reload and the guided-prompt count select is hidden (needs the #2626 SDK rebuild)
 
 ## Journey 84: In-chat Model Picker (14 checkpoints) — `journeys/84-in-chat-model-picker.spec.ts`
 
@@ -2224,7 +2274,7 @@ iblai/iblai-platform#2633: with the agent's `enable_in_chat_llm_change` on, a us
 
 ---
 
-## Journey 85: Stale Session Id Self-Heal (6 checkpoints) — `journeys/85-stale-session-id-self-heal.spec.ts`
+## Journey 85: Stale Session Id Self-Heal (10 checkpoints) — `journeys/85-stale-session-id-self-heal.spec.ts`
 
 **Source files:** `components/chat/sdk-chat.tsx`, `lib/utils.ts`, `hooks/user-navigate.ts`, `lib/logger.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/chats/use-recent-chats.ts`, `app/share/chat/[sessionId]/share-chat-redirect-content.tsx`, `e2e/page-objects/chat.page.ts` (the self-heal lives in the SDK Chat and `@iblai/web-utils` / `@iblai/data-layer`)
 
@@ -2236,6 +2286,10 @@ Regression guard for [iblai-platform#2536](https://github.com/iblai/iblai-platfo
 - [x] sess-04: In embed mode (`?embed=true`) a dead session id self-heals with no manual New chat, fetching the dead id exactly 4 times, all before the mint
 - [x] sess-05: A 403 `{error: "You do not have permission to chat with this agent."}` on the create-session POST (iblai-platform#2712) toasts exactly that sentence, with no raw JSON, `status`, `[object Object]` or "Failed to start new chat"; the logout redirect is held pending so the toast stays
 - [x] sess-06: A start-chat failure with no readable message (400 `{}`) toasts the fallback "We couldn't start a new chat. Please try again."
+- [x] sess-07: Embed (`?embed=true`): a WS 403 `{error: "Invalid session"}` frame (iblai-platform#2918: a stored login expired, the anonymous user reused the owned session id) mints exactly one new session, resends the same message once on the new session id, renders the reply, shows no toast, leaves one user bubble, and stores the new id in `session_id`; the chat socket is mocked
+- [x] sess-08: After that recovery a second message goes out on the new session with no further POST .../sessions/
+- [x] sess-09: Loop guard: when the resent message also gets 403 "Invalid session" there is no second mint and no second resend (two sends total) and the error toast shows once
+- [x] sess-10: Regular (non-embed) app: the same 403 "Invalid session" self-heal and single resend as sess-07
 
 ---
 
@@ -2261,19 +2315,19 @@ Issue #2611. The floating accessibility button can be dragged (mouse + touch), n
 
 ---
 
-## Journey 77: Mentor Tools Tab (7 checkpoints, 2 not-reproducible) — `journeys/77-mentor-tools-tab.spec.ts`
+## Journey 77: Mentor Tools Tab (7 checkpoints; deprecated in #2838) — `journeys/77-mentor-tools-tab.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/tabs/tools-tab.tsx`
+> **Deprecated in #2838.** The Tools tab was removed; each tool is now a capability switch (see Journey 108). The spec file is a stub (`test.describe.skip`) that exists only to satisfy `validateSpecFiles` in the journey-coverage script. The checkpoints below are kept in the ledger to preserve the pre-push regression baseline.
 
-The Tools tab was just moved onto the SDK: OS's `ToolsTab` wrapper now returns `null` until `tenantKey`/`agentId`/`username` are known, then renders the SDK's `AgentToolsTab` (`@iblai/iblai-js/web-containers/next`) inside an `AgentSettingsProvider`, passing no `labels` override — all copy (header, the new `data-testid="tools-info-box"` info box, per-tool info-icon/switch aria-labels, toggle toasts) comes straight from the SDK's i18n catalog. Toggling a tool mutates the mentor's `tool_slugs` — the same field Journey 6's mgmt-04 smoke test and the Grader tab's capability toggle (Journey 66) both touch — so, mirroring Journeys 47 and 66, this journey runs serially in one worker and every test gets its own freshly-created, disposable mentor (tracked and deleted via `MentorTracker` in `afterAll`), pinned to the cheap ibl.ai model. Checkpoints needing an existing tool row skip gracefully (not a failure) when the tenant's tool catalogue is empty.
+**Source files:** `components/modals/edit-mentor-modal/tabs/tools-tab.tsx` _(deleted)_
 
-- [x] tools-01: Admin opens the Tools tab and sees the header, description, and the `tools-info-box` copy
-- [x] tools-02: Admin toggles a tool on (`aria-checked` flips + "Agent updated successfully" toast) and it persists across a close + full page reload + reopen; toggling it back off persists the same way
-- [x] tools-03: A tool's info icon exposes `aria-label="More info about {name}"` and its Radix tooltip shows the tool's description on both hover and keyboard focus
-- [x] tools-04: A tool switch's accessible name flips between `"{name} disabled"` and `"{name} enabled"` as it is toggled
-- [x] tools-05: Non-admin does not see the Tools tab in the Edit Mentor modal
-- [ ] _(not-reproducible — RBAC off in default env)_ Read-only `mentor_tools` field permission (`WithFormPermissions`) disables every tool switch — `NEXT_PUBLIC_ENABLE_RBAC` is unset in this env (defaults `false`) and no fixture seeds a `permissions.field.mentor_tools` `write: false` response
-- [ ] _(not-reproducible — no e2e locale-switch mechanism)_ Tools tab copy renders correctly in a non-English locale (e.g. es) — no journey in this repo has an established, reliable way to switch the live app locale and assert on translated text (`ProfilePage.languageSelector`, Journey 4, only checks the selector is visible)
+- [x] ~~tools-01: Admin opens the Tools tab and sees the header, description, and the `tools-info-box` copy~~ _(deprecated in #2838)_
+- [x] ~~tools-02: Admin toggles a tool on and it persists across a close + full page reload + reopen; toggling it back off persists the same way~~ _(deprecated in #2838)_
+- [x] ~~tools-03: A tool's info icon exposes `aria-label="More info about {name}"` and its tooltip shows the description on hover and keyboard focus~~ _(deprecated in #2838; replaced by agc-09 in Journey 108)_
+- [x] ~~tools-04: A tool switch's accessible name flips between `"{name} disabled"` and `"{name} enabled"` as it is toggled~~ _(deprecated in #2838; replaced by agc-09 in Journey 108)_
+- [x] ~~tools-05: Non-admin does not see the Tools tab in the Edit Mentor modal~~ _(deprecated in #2838)_
+- [x] ~~Read-only `mentor_tools` field permission disables every tool switch~~ _(deprecated in #2838)_
+- [x] ~~Tools tab copy renders correctly in a non-English locale~~ _(deprecated in #2838)_
 
 ---
 
@@ -2300,7 +2354,7 @@ The API tab is rendered by the SDK's `AgentApiTab` (`@iblai/iblai-js/web-contain
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/sandbox-tab.tsx`
 
-An agent with Virtual Machine Shell turned on runs code in an isolated Linux VM. This journey covers the UI that lets an org admin decide what that VM can reach and which credentials it can use. Both surfaces are SDK-owned and reached through existing app entry points: the SDK `Account` rail of the User Profile dialog (More options → platform name, the route journey 38 takes to Advanced) lists an admin-only "Network" entry in its Integrations group, hosting the SDK `VirtualMachineAdminTab` (the policies table with its dialogs and the keyboard-driven chip input), the sidebar's Secrets footer row opens the SDK `SecretsTab` (one sub-tab per kind of key — LLMs, Services, Environment Variables — each with its own sentence, Add button and table, where Add LLM and Add Service start on a type-to-search box) and, inside Edit Agent → Sandbox while the Virtual Machine Shell kind is active, the SDK `VirtualMachineNetworkSection` (egress-profile radio group, policy picker, Environment Variables group, billing notice) which mirrors every backend rule before saving. Policies and secrets are org-level records that the run-level residue teardown does not reap, so every record the file creates carries a per-run stamp and is deleted again through the API in `afterEach` (`e2e/utils/virtual-machine-api.ts`); the agent-side flows use a dedicated mentor, and every test is self-contained, so the file is not serial.
+An agent with Ephemeral Virtual Machine turned on runs code in an isolated Linux VM. This journey covers the UI that lets an org admin decide what that VM can reach and which credentials it can use. Both surfaces are SDK-owned and reached through existing app entry points: the SDK `Account` rail of the User Profile dialog (More options → platform name, the route journey 38 takes to Advanced) lists an admin-only "Network" entry in its Integrations group, hosting the SDK `VirtualMachineAdminTab` (the policies table with its dialogs and the keyboard-driven chip input), the sidebar's Secrets footer row opens the SDK `SecretsTab` (one sub-tab per kind of key — LLMs, Services, Environment Variables — each with its own sentence, Add button and table, where Add LLM and Add Service start on a type-to-search box) and, inside Edit Agent → Sandbox while the Ephemeral Virtual Machine kind is active, the SDK `VirtualMachineNetworkSection` (egress-profile radio group, policy picker, Environment Variables group, billing notice) which mirrors every backend rule before saving. Policies and secrets are org-level records that the run-level residue teardown does not reap, so every record the file creates carries a per-run stamp and is deleted again through the API in `afterEach` (`e2e/utils/virtual-machine-api.ts`); the agent-side flows use a dedicated mentor, and every test is self-contained, so the file is not serial.
 
 - [x] vmn-01: Admin reaches Network through the User Profile dialog (More options → platform name → the admin-only "Network" entry in the SDK Account rail's Integrations group), which holds the info box and the policies table with its Add Network button and no sub-tabs; the group lists API, Secrets and Network Policies in that order and there is no Security group; the sidebar's Secrets footer row opens the Secrets page on its LLMs, Services and Environment Variables tabs, the last with Add Environment Variable
 - [x] vmn-02: Admin adds a network policy through the SDK dialog, whose title and save button read Add Network — hosts are entered with the keyboard-driven chip input (Enter commits, Backspace removes the last chip, every chip has a labelled Remove button, a pasted URL becomes its host) and the client-side check refuses a malformed entry and a reserved host inline via the `aria-live` line; saving shows "Network added" and the row lists the host without the standard port
@@ -2308,7 +2362,7 @@ An agent with Virtual Machine Shell turned on runs code in an isolated Linux VM.
 - [x] vmn-04: Admin adds an environment variable on the Secrets page's Environment Variables tab — Add Environment Variable opens straight on its form, with no search box, and asks Name, Key (password box, "Paste the key"), Allowed Hosts (an IP literal refused inline) and a Variable Name worked out from the name; the hidden copy of a key is refused before any request; saving shows "{name} added. Choose it on an agent's Sandbox tab to let that agent use it." and the row shows the name, the Variable Name and the Allowed Hosts, never the key
 - [x] vmn-05: Edit Environment Variable has the Variable Name locked, the Allowed Hosts listed and the Key box blank with the "Leave blank to keep the current key" hint, showing no masked value; Delete Environment Variable confirms every agent using it loses it, shows "Environment variable deleted" and removes the row
 - [x] vmn-06: Admin deletes a network policy they just created (bound to no agent) — the row is found on whichever page of the org-wide table it landed, the confirmation names the policy, Cancel keeps it, and confirming shows "Network deleted" and leaves no page listing it
-- [x] vmn-07: With the Virtual Machine Shell kind selected, the Sandbox tab renders the Network Access section with the billing notice ($1 per 10 minutes by default) and a labelled "Egress Profile" radio group of the four options; an agent set to No Network through the API shows it selected, with the policy picker hidden and Save disabled
+- [x] vmn-07: With the Ephemeral Virtual Machine kind selected, the Sandbox tab renders the Network Access section with the billing notice ($1 per 10 minutes by default) and a labelled "Egress Profile" radio group of the four options; an agent set to No Network through the API shows it selected, with the policy picker hidden and Save disabled
 - [x] vmn-08: The Environment Variables group renders under all four profiles with its Add Environment Variable button: under No Network and Package Registries its boxes are disabled with a line saying they need network access, under Public they can be ticked; adding one under No Network opens straight on its form, shows "Environment variable added" and leaves it unticked; the policy picker renders only under Custom
 - [x] vmn-09: Custom requires a policy — required message, Save disabled until one is chosen, the "Add Network" shortcut opens the SDK policy dialog in place, and picking a policy lists the hosts it allows
 - [x] vmn-10: Ticking an environment variable whose host the policy lacks lists the gap ("{name} is sent to {host}, which {policy} doesn't allow."), keeps Save disabled, and "Add Hosts to {policy} and Save" patches the policy and saves the settings in one go
@@ -2357,11 +2411,11 @@ Regression: the camera dialog opened from the "+" menu item left `<body style="p
 
 **Source files:** `components/modals/create-mentor-modal.tsx`
 
-Regression: the Category popover is portaled outside the Create Agent dialog, whose scroll lock swallowed wheel events. Page object: `page-objects/create-mentor.page.ts` (`categoryList`). Also covers the front-end-only Save button on the Create Agent prompt popups (issue #2758; `goToPromptsTab`, `openPromptPopupAndType`, `promptContent`).
+Regression: the Category popover is portaled outside the Create Agent dialog, whose scroll lock swallowed wheel events. Page object: `page-objects/create-mentor.page.ts` (`categoryList`). Also covers the Save button on the prompt popups of the wizard's Prompts step (issue #2758; `openPromptPopupAndType`, `promptContent` on the wizard page object).
 
-- [x] promptsave-01 (issue #2758): The System Prompt popup's Save closes it, the form shows the typed text and no non-GET request is sent
-- [x] promptsave-02 (issue #2758): Save in the Proactive and Guided popups closes them and keeps each text
-- [x] promptsave-03 (issue #2758): Escape in the System Prompt popup still closes it and keeps the text
+- [x] promptsave-01 (issue #2758): The System Prompt popup's Save then Close leaves the wizard step showing the typed text
+- [x] promptsave-02 (issue #2758): Save in the Proactive popup keeps the text in the step
+- [x] promptsave-03 (issue #2758): Escape in the System Prompt popup closes it and keeps the wizard open
 - [x] catscroll-01: Admin opens Create Agent, opens the Category picker and wheels the list: scrollTop increases and a lower category can be selected
 - [x] catscroll-02: Admin types a category name in the Category picker: the list narrows to matching categories at the same height, clearing the search brings back every category, and picking one closes the list and fills the field
 
@@ -2369,7 +2423,7 @@ Regression: the Category popover is portaled outside the Create Agent dialog, wh
 
 ## Journey 89: agent-ai Launcher Chat Download (2 checkpoints) — `journeys/89-agent-ai-launcher-chat-download.spec.ts`
 
-**Source files:** `extensions/chrome/public/vendor/agent-ai.umd.js`, `extensions/chrome/public/manifest.json`, `e2e/utils/embed-harness-server.mjs`
+**Source files:** `e2e/fixtures/agent-ai.umd.js`, `e2e/utils/embed-harness-server.mjs`
 
 Regression guard for [iblai-platform#2680](https://github.com/iblai/iblai-platform/issues/2680): Chrome silently blocks a download from a sandboxed iframe lacking `allow-downloads`, and the `<agent-ai>` web component rendered its chat iframe without it, so chat export did nothing in launcher embeds. The spec loads the VENDORED bundle through the harness's `/agent-ai` page (second origin, session taken from the host page's localStorage via `authrelyonhost`) with a mocked chat WebSocket on the tenant's default agent; nothing is created. The harness serves `e2e/fixtures/agent-ai.umd.js`, a copy pinned to the vendored file by `scripts/agent-ai-vendor-copy.test.ts`, because the CI e2e image carries only `e2e/`.
 
@@ -2436,15 +2490,20 @@ Tenant admins choose which models users may use ([iblai-platform#2675](https://g
 
 ---
 
-## Journey 93: Cowork in the Extension Panel (3 checkpoints) — `journeys/93-cowork-extension-panel.spec.ts`
+## Journey 93: Cowork in the Extension Panel (6 checkpoints) — `journeys/93-cowork-extension-panel.spec.ts`
 
-**Source files:** `hooks/use-in-extension-panel.ts`, `lib/embed-context.ts`, `hooks/use-browse-run.ts`, `lib/cowork-approvals.ts`, `components/chat/sdk-chat.tsx`, `messages/en.json`, `e2e/utils/embed-harness-client.ts`, `e2e/utils/embed-harness-server.mjs`
+**Source files:** `hooks/use-in-extension-panel.ts`, `lib/embed-context.ts`, `lib/cowork-approvals.ts`, `components/chat/sdk-chat.tsx`, `messages/en.json`, `e2e/utils/embed-harness-client.ts`, `e2e/utils/embed-harness-server.mjs`
 
-The app half of the Chrome extension's Cowork mode, without loading the extension: the panel declares itself with `enable-cowork=true` on the app's iframe URL (`<agent-ai enablecowork>`) and everything else goes over `postMessage`, so the harness's second-origin `/agent-ai` page (journey 89's) stands in for it — opened with that attribute, with an init script that records each `MENTOR:BROWSE_RUN` and posts worker frames back into the iframe the way `extensions/chrome/src/browse-bridge.ts` does; an extension older than the flag still gets the `MENTOR:BROWSE_HELLO`/`MENTOR:BROWSE_READY` handshake. The agent's Show reasoning setting is patched on, since the action list renders only then. Chrome-only. The service worker's own behaviour — the snapshot (focusable elements, on-screen ones first under the cap, masked secret fields, text that leaves out what a modal covers), the picture with numbered badges and the clicks and typing at a point of it, real clicks and double clicks through `chrome.debugger`, refused calls as rows, the agent's silence until its answer, several actions in one step, the retries of a failed page read, model call or malformed tool call, the time limit's wording, and the overlay it puts on the driven tab (the brand ring, the bar naming each action with a Stop in it, the ring on the element about to be touched, its closed shadow root and the watchdog that clears it if the worker dies, the tab-strip group, and the sweep that takes that group back when a worker was killed mid-run) — is unit-tested under `extensions/chrome/src/__tests__` and is not reproducible here: the harness loads no extension, so nothing on the `chrome.*` side of the panel exists in it.
+The app half of the Chrome extension's Cowork mode, without loading the extension: the panel declares itself with `enable-cowork=true` on the app's iframe URL (`<agent-ai enablecowork>`) and everything else goes over `postMessage`, so the harness's second-origin `/agent-ai` page (journey 89's) stands in for it — opened with that attribute, with an init script that records each frame it is sent and posts worker frames back into the iframe the way `extensions/chrome/src/browse-bridge.ts` does; an extension older than the flag still gets the `MENTOR:BROWSE_HELLO`/`MENTOR:BROWSE_READY` handshake. The agent's Show reasoning setting is patched on, since the action list renders only then. Chrome-only. The service worker's own behaviour — the snapshot (focusable elements, on-screen ones first under the cap, masked secret fields, text that leaves out what a modal covers), the picture with numbered badges and the clicks and typing at a point of it, real clicks and double clicks through `chrome.debugger`, refused calls as rows, the agent's silence until its answer, several actions in one step, the retries of a failed page read, model call or malformed tool call, the time limit's wording, and the overlay it puts on the driven tab (the brand ring, the bar naming each action with a Stop in it, the ring on the element about to be touched, its closed shadow root and the watchdog that clears it if the worker dies, the tab-strip group, and the sweep that takes that group back when a worker was killed mid-run) — is unit-tested under `extensions/chrome/src/__tests__` and is not reproducible here: the harness loads no extension, so nothing on the `chrome.*` side of the panel exists in it. The skill recorder is the same story from both ends — the watcher, the coalescing rules and the worker's recording path are unit-tested there, and the review screen that opens on Stop (`components/chat/skill-review.tsx`) is unit-tested in the app, because the harness has no way to put the app into "a recording is waiting" without the worker that produces one.
 
 - [x] cw-01: Declared the panel by `enable-cowork=true` on its iframe URL, the app shows the Cowork pill pressed; its popover holds the switch on, the disclosure note mentioning the picture of the tab, and Approvals = Automatic; it sends no `MENTOR:BROWSE_HELLO`
-- [x] cw-02: A goal becomes a `MENTOR:BROWSE_RUN` frame carrying `auto: true`; scripted worker frames (ack, three log rows — the page read, a typed field, a failed click — the reply, done with the time-limit note) render as one assistant turn whose "Used 3 tools" row expands to the rows numbered and named after their actions, whose body ends with the reply then the note, and after which Send is back
-- [x] cw-03: The mentor WebSocket closing mid-run (proxied to the real server and closed with the DM's idle code 4000) leaves the turn in flight — Stop stays and Send stays hidden — until the worker's done, after which Send is back
+- [x] cw-02: A panel turn carries the worker's own tools to the platform agent: the app asks the panel what it can run and the turn's socket payload declares exactly that in `client_tools`, alongside the rich-UI tools that ride along on every surface
+- [x] cw-03: One `client_tool_call` frame, end to end on the app's side: relayed to the panel as a `MENTOR:TOOL_RUN` carrying the call's own id and arguments, and the worker's answer POSTed to `/v1/chat/tool-results` with that generation and call id rather than sent back over the socket
+- [x] cw-04: An agent with Enable Cowork switched off (patched onto the real public-settings response) leaves the Cowork switch locked with the reason, and the pill reading off but still opening its popover — Approvals and Record a skill are behind it and need nothing Cowork needs; in the panel Cowork is the turn's client tools, so that one setting is what it reports
+- [x] cw-07: Stop reaches the extension: with a `client_tool_call` relayed to the panel, pressing Stop in the chat posts `MENTOR:BROWSE_STOP`, because the calls are in the extension and settling the chat's own promises tells the agent and nothing else
+- [ ] cw-08: A confirmation the worker raises (Approvals = Ask Me) is shown as the chat's own in-thread permission card, and Allow posts `MENTOR:BROWSE_CONFIRM` with that confirmation's id and `ok: true`
+- [ ] cw-05: An agent with client tools on can draw in the chat: ui_chart renders a chart under that turn's message, ui_table a scrollable table, ui_metrics a tile row, and ui_form a form whose submission is sent back to the agent and which then reads read-only
+- [ ] cw-06: A ui_form left unanswered when the user starts a new chat is settled rather than stranded: the panels clear and the agent is told it was dismissed
 
 ---
 
@@ -2469,9 +2528,9 @@ The app half of the Chrome extension's Cowork mode, without loading the extensio
 
 **Source files:** `components/modals/edit-mentor-modal/settings-tab.tsx`, `messages/en.json`
 
-Issue #2731. Settings → Discovery → "Who Can Use This Agent?": the help line says only admins can use it while Admins Only is picked, and saving a change from All Members to Admins Only asks "Limit this agent to administrators?" first. One throwaway agent (auto-deleted) is walked through the states by the serial checkpoints. The existing specs that pick Admins Only then save (journeys 13 and 64) confirm the prompt through `saveConfirmingAdminVisibility()`.
+Issue #2731. Settings → Discovery → "Who Can Use This Agent?": the help line says only admins can use it while Admins Only is picked, and saving a change from All Members to Admins Only asks "Limit this Agent to Administrators?" first. One throwaway agent (auto-deleted) is walked through the states by the serial checkpoints. The existing specs that pick Admins Only then save (journeys 13 and 64) confirm the prompt through `saveConfirmingAdminVisibility()`.
 
-- [x] avs-01: Picking Admins Only on an All Members agent shows the "only admins" help line, and Save opens the "Limit this agent to administrators?" confirmation instead of saving
+- [x] avs-01: Picking Admins Only on an All Members agent shows the "only admins" help line, and Save opens the "Limit this Agent to Administrators?" confirmation instead of saving
 - [x] avs-02: Cancel on the confirmation closes it, sends no visibility save, keeps Admins Only in the form, and the server still holds All Members
 - [x] avs-03: "Limit to Administrators" saves mentor_visibility=viewable_by_tenant_admins with the success toast; reopening shows Admins Only
 - [x] avs-04: Switching away from Admins Only saves without a prompt, and All Members to the public catalog also saves without a prompt
@@ -2496,7 +2555,7 @@ Issue #2528. Settings → Capabilities ends with a File Uploads group whose Allo
 
 ## Journey 97: Shareable-link chat frame token (3 checkpoints) — `journeys/97-shareable-link-chat-frame-token.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `components/chat/index.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `components/chat/sdk-chat.tsx`
 
 Issue iblai-platform#2743. A `?token=<share token>` link now rides in the chat frame's `shareable_link_token` while `token` stays the user's own credential (empty for anonymous) and `token_type` is no longer sent. One throwaway public agent with a real shareable link (auto-deleted) is shared by the serial checkpoints; only the chat WebSocket is mocked.
 
@@ -2508,7 +2567,7 @@ Issue iblai-platform#2743. A `?token=<share token>` link now rides in the chat f
 
 ## Journey 98: Chat MCP Servers (17 checkpoints, 2 pending) — `journeys/98-chat-mcp-servers.spec.ts`
 
-**Source files:** `components/chat/sdk-chat.tsx`, `components/chat-input-form/use-overflow-fit.ts`, `app/google-oauth-callback/page.tsx`
+**Source files:** `components/chat/sdk-chat.tsx`, `app/google-oauth-callback/page.tsx`
 
 Issue iblai-platform#2625, with the per-chat switch from #2725. The composer's "+" menu gains an MCP row after Memory with a count of the servers on for this chat; the row exists only while the agent uses at least one server, so an agent with none has no row at all. On desktop the row opens the MCP panel beside the menu, on phones as a page of the "+" bottom sheet. The panel lists only the servers the agent uses and gives each one switch, its on/off for this chat (the user's session preference; a server the organization requires shows a locked one). A per-user OAuth server the person has not signed in to shows its switch off, and turning it on opens the sign-in window, the first time after explaining whose account the sign-in becomes. Every admin test runs on its own fresh agent, creates a server and attaches it through the API (`ChatMcpMenuPage.createServer` / `attachServers`), and the `mcp` fixture deletes every server it created. The non-admin tests mock the server list and the agent's attachments, since a non-admin can neither create nor attach a server and a real sign-in cannot be completed here. The phone layout is the SDK's `max-width: 767px` media query, exercised with `page.setViewportSize`. chat-mcp-04 and chat-mcp-17 stay pending until the stg1 rerun after PR os#616 is green.
 
@@ -2540,7 +2599,7 @@ Issue #2788. Settings → Discovery: "Who Can Use This Agent?" (All Members / Ad
 
 - [x] dac-01: All six audience / List in Public Catalog / Allow Chat Without Signing In combinations save the mapped mentor_visibility and allow_anonymous, show the matching summary, and a reload restores the controls and summary
 - [x] dac-02: Admins Only disables and clears List in Public Catalog; switching back to All Members lands with the catalog off
-- [x] dac-03: Narrowing a publicly listed agent to Admins Only opens the "Limit this agent to administrators?" confirmation, and Cancel saves nothing
+- [x] dac-03: Narrowing a publicly listed agent to Admins Only opens the "Limit this Agent to Administrators?" confirmation, and Cancel saves nothing
 - [x] dac-04: The Discovery sub-tab never shows the tenant name or key
 
 ---
@@ -2564,10 +2623,10 @@ Issue #2809. After a successful light logo upload the SDK stores `tenant_logo_ve
 
 Issue iblai-platform#2766. Opening Create Agent asks the DM backend which fields of the form the caller may write (`GET <DM base>/v1/agents/settings/field-permissions`, header `iblai-org` = tenant key, answer `{ "<field>": { "write": boolean } }`). A field answered `write: false` is not rendered and not sent, a hidden field no longer counts toward the Next / Save gating, and a form with no writable prompt drops the Prompts tab and saves from the Settings tab. While the answer is unknown (403, 404, network error) every field is writable. The agent name is always shown and sent. cafp-01 runs against the real backend; cafp-02..04 mock only the field-permissions answer (the real one grants an admin everything) with `page.route`, registered before the dialog opens and removed in a `finally`, and every mocked absence is checked only after the name input is enabled, i.e. once the permissions settled. cafp-02 and cafp-03 each create one throwaway agent (registered by the page object for the run-level residue teardown, tracked with `MentorTracker`); they are not pinned to the default LLM since nothing chats with them. The create request is read through `CreateMentorPage.createRequestFields` (multipart part names).
 
-- [x] cafp-01: Real backend: opening Create Agent issues the field-permissions GET at the DM root (not under /api/ai-mentor/) with `iblai-org` equal to the tenant key; the answer is 200 with a `{write: boolean}` entry per field; with the admin's default roles the Settings tab shows the name, description, category, visibility and image upload
-- [x] cafp-02: Answer mocked with `mentor_visibility` write:false: the Visibility combobox is absent while description, category, image upload and the Prompts tab stay; creating through Next and Save sends a `mentor-with-settings` POST with name, description, template and prompt parts but no `mentor_visibility` part, and the agent is created
-- [x] cafp-03: Answer mocked with `system_prompt`, `proactive_prompt` and `guided_prompt_instructions` write:false: the Prompts tab and Next are absent and the Settings tab shows Save; saving from it creates the agent and the POST has none of the three prompt parts but still carries `mentor_visibility`
-- [x] cafp-04: Answer mocked as 404 (older backend): the dialog fails open and shows every field, the Prompts tab and Next
+- [x] cafp-01: Real backend: opening Create Agent issues the field-permissions GET at the DM root (not under /api/ai-mentor/) with `iblai-org` equal to the tenant key; the answer is 200 with a `{write: boolean}` entry per field; with the admin's default roles wizard step 1 shows the name, description and category and no Visibility field (a new agent is Admins Only, iblai-platform#2853)
+- [x] cafp-02: Answer mocked with `mentor_visibility` write:false: step 1 shows name, description and category and no Visibility field; Next creates the agent and the `mentor-with-settings` POST has name and template parts but no `mentor_visibility` part
+- [x] cafp-03: Answer mocked with `system_prompt`, `proactive_prompt` and `guided_prompt_instructions` write:false: step 1 still shows its fields, Next creates the agent and the POST has none of the three prompt parts
+- [x] cafp-04: Answer mocked as 404 (older backend): the wizard fails open and shows every step 1 field and Next
 
 ---
 
@@ -2582,3 +2641,153 @@ Issue iblai-platform#2855. After an answer the chat lists its sources under "Ret
 - [x] rdp-03: A YouTube source's preview shows an iframe on `youtube-nocookie.com/embed/<id>` with `referrerpolicy=strict-origin-when-cross-origin` and no Open Page link
 
 ---
+
+## Journey 103: Flagged Prompts for All Users (8 checkpoints) — `journeys/103-flagged-prompts-all-users.spec.ts`
+
+**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-mentor-modal/tabs/safety-tab/flagged-prompts/*`
+
+Issue iblai-platform#2885. Safety › View Flagged Prompts used to send `username=<admin>` as an exact filter, used `users/undefined/` in its path and never read `safety-logs`, so an admin only saw their own Moderation blocks. The Type select now has exactly Moderation (default) and Safety, one list at a time with plain server paging. The Moderation checkpoints use REAL blocks on iblai.org: the admin creates an agent (pinned to the cheap ibl.ai model) with a codeword Moderation prompt, then a second user and a guest chat with prompts that trip them, and the admin finds them in the dialog. iblai.org never writes Safety logs, so the Safety rows (fp-04, fp-06, fp-07) are `page.route` stubs of `GET safety-logs/`. Serial: one agent is shared by every test.
+
+- [x] fp-01: Issue #2885: admin creates an agent, sets Who Can View to all members and guest chat on, then writes a codeword Moderation prompt and turns Moderation and Safety on
+- [x] fp-02: Issue #2885: a second user and a guest (no sign-in) each send a codeword prompt on the admin's agent and get the blocked reply (real Moderation blocks)
+- [x] fp-03: Issue #2885: View Flagged Prompts opens on Moderation and lists the other user's row and the guest's row ("Unknown User") from moderation-logs only (`page=1&page_size=5`); the Type select offers exactly Moderation and Safety; no request carries `username=` or `users/undefined`
+- [x] fp-04: Issue #2885: (Safety list stubbed) switching Type to Safety requests only safety-logs and shows only the Safety row, changing the type clears the open detail, and switching back to Moderation shows only Moderation rows
+- [x] fp-05: Issue #2885: after closing the dialog and a new block by another user, reopening it shows the new row with no wait (refetch on every open)
+- [x] fp-06: Issue #2885: deleting a Safety row sends `DELETE .../safety-logs/<id>/` and the row disappears
+- [x] fp-07: Issue #2885 (Safety list stubbed): paging within one type shows 5 rows then the rest, and page 2 requests `page=2&page_size=5` from that list only
+- [x] fp-08: Issue #2885: deleting a real Moderation row sends `DELETE .../moderation-logs/<id>/` and the row disappears
+
+---
+
+## Journey 104: Blocked Message Shows Saved Response (5 checkpoints) — `journeys/104-blocked-message-shows-saved-response.spec.ts`
+
+**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`
+
+Issue iblai-platform#2883. When moderation or safety blocks a prompt the server sends one websocket frame (`error` = the agent's saved response, `kind` `innappropriate_prompt`, `target_system`, `reason`) and closes the socket; the chat must show the saved text as a normal agent reply, never a toast, never `reason`. The responses are saved through the real Safety tab on a throwaway agent (tracked with `MentorTracker`); only the chat websocket is mocked (`page.routeWebSocket`, counting connections). Needs the SDK `@iblai/web-utils` fix.
+
+- [x] sfr-01: Admin saves a Moderation Response and a Safety Response on a new agent and the Safety tab shows both
+- [x] sfr-02: A moderation block frame shows the saved Moderation Response as the agent reply, no toast, no reason text
+- [x] sfr-03: A safety block frame (list-wrapped error) shows the saved Safety Response as the agent reply, no toast, no reason text
+- [x] sfr-04: After a block the next message goes out on a new socket and is answered normally
+- [x] sfr-05: A block arriving mid-stream replaces the partial answer with the saved response
+
+---
+
+## Journey 105: Create Agent Wizard (7 checkpoints) — `journeys/105-create-agent-wizard.spec.ts`
+
+**Source files:** `components/modals/create-agent-wizard-dialog.tsx`, `components/modals/create-mentor-modal.tsx`
+
+Issue iblai-platform#2853. Create Agent is a wizard (the only create flow); Finish opens the new agent, there is no summary screen. Page objects: `page-objects/create-agent-wizard.page.ts` and `page-objects/create-mentor.page.ts`, whose `createWithName` / `openAndCreate` fill step 1, click Next and close the wizard so the new agent's chat is open. Agents are registered for the run-level residue teardown by id (`registerMentor(page, name, mentorId)`) and tracked for `afterAll`.
+
+- [x] caw-01: Wizard happy path: Next gating, create stays on the page agent, skip LLM, save a prompt, skip Skills, Datasets and MCP, Finish opens the new agent whose Prompts tab holds the saved prompt
+- [x] caw-02: A wizard-created agent is Admins Only with the public catalog, guest chat and featured switches off (Edit Agent > Settings > Discovery)
+- [x] caw-03: Regression: the wizard's tabs edit the NEW agent (prompt saved there), not the agent the page is on
+- [x] caw-04: Close on step 1 creates nothing and does not navigate; close after step 1 opens the new agent's chat
+- [x] caw-05: Skip on every step, including the last, opens the new agent's chat
+- [x] caw-06: No Back on step 2, Back from step 3 on, and Back returns to the previous step
+- [x] caw-07: The Skills step (between Prompts and Datasets) shows the agent and available skills tabs and the last step says Finish; the step count follows the tabs the admin may use
+
+## Journey 106: Assistant (14 checkpoints) — `journeys/106-master-agent.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `lib/constants.ts`, `app/platform/[tenantKey]/layout.tsx`, `app/platform/_components/app-layout.tsx`
+
+A Bot button in the header (`Assistant`) opens the organization's main agent (its Default Agent, else the user's starred agent, else their most recently used one) in a column docked beside the page content, flush to the window's right edge under the nav bar; its left edge is a resize handle (width remembered in `ibl-master-agent-width`). The panel holds the existing `<agent-ai>` embed, pointed at this app's own embed route. Inside the embed, Full screen turns the panel into a centered popup over a dimmed page and Close chat hides it. The component ships in the SDK (`@iblai/iblai-js` 2.85.0). The Assistant is a frame on the app's own origin and shares the page's localStorage, so its chat saves its session under `session_id:framed`; ma-07 and ma-08 chat for real and pin that an agent embedded on another website (a different-origin parent) keeps `session_id` and that the panel never changes the page's saved conversation. ma-01..06 create nothing; ma-07 and ma-08 each create an agent pinned to ibl.ai Fast (the test account's starred agent can take minutes to start), reaped by the run's sweeper. ma-09..14 open the Assistant from every other page that shows the header and get a real reply there, one test per page (22 in all), sharing one ibl.ai Fast agent per worker made the Default Agent; pages that need an existing record (a notification, project or workflow) and the unlinked Job Scout and Profile pages are left out.
+
+- [x] ma-01: The header shows an Assistant button (`aria-expanded` false)
+- [x] ma-02: Tapping it opens the side panel, docked beside the page content (next sibling of main, flush right, under the nav bar, main ending where the panel starts), with the embed on `/platform/<tenant>/...` (`embed`, `show-close-button` and `allow-fullscreen` true); the embed's Full screen and Close chat buttons load
+- [x] ma-03: Full screen turns the panel into a popup with the dimmed backdrop; Exit full screen returns to the side view and removes the backdrop
+- [x] ma-04: Close chat hides the panel; tapping the header button shows it again in the side view with the embed frame present
+- [x] ma-05: Tapping the header button while the panel is open hides it (`aria-expanded` false)
+- [x] ma-06: Dragging the Resize Assistant separator 120px left widens the docked panel and narrows the page content by about 120px; the width is kept after closing and reopening
+- [x] ma-07: On a new agent embedded on another website (the harness's `<agent-ai>` page, a different origin), a message gets a real reply; the chat is saved under `session_id` (no `session_id:framed`) and the conversation comes back after a reload
+- [x] ma-08: With a new agent as the Default Agent, the page and the Assistant each get a real reply; the page keeps `session_id` and the Assistant `session_id:framed` after New chat, neither shows the other's message, and both conversations come back after a reload
+- [x] ma-09: From Explore (the organization's and an agent's), the Assistant opens on the Default Agent and a message gets a real reply, without leaving the page
+- [x] ma-10: From every organization Analytics tab (Overview, Users, Topics, Transcripts, Financial, Reports, Audit, Memory), the Assistant opens and a message gets a real reply, without leaving the page
+- [x] ma-11: From every Analytics tab of an agent (same eight tabs), the Assistant opens and a message gets a real reply, without leaving the page
+- [x] ma-12: From Notifications (the organization's and an agent's), the Assistant opens and a message gets a real reply, without leaving the page
+- [x] ma-13: From Projects, the Assistant opens and a message gets a real reply, without leaving the page
+- [x] ma-14: From Workflows, the Assistant opens and a message gets a real reply, without leaving the page
+
+---
+
+## Journey 107: Retry Only On The Newest Answer (1 checkpoints) — `journeys/107-retry-latest-answer.spec.ts`
+
+**Source files:** `components/chat/index.tsx`
+
+Issue iblai-platform#2975. "Retry for a new response" used to render on every answer; on an earlier one it re-asked the newest question and appended the reply at the end. It now renders only on the latest answer and re-sends the question that answer replied to as a new pair at the bottom (SDK `@iblai/iblai-js` 2.87.1). Real chat on a throwaway ibl.ai Fast agent, tracked with `MentorTracker`.
+
+- [x] rla-01: With two Q/A pairs only one Retry button exists (on the newest answer); clicking it adds a new copy of the newest question and a new answer at the bottom, the first question is not re-asked, and only the newest answer then has Retry
+
+---
+
+## Journey 108: Agent Capabilities (11 checkpoints, 11 pending) — `journeys/108-agent-capabilities.spec.ts`
+
+**Source files:** `components/modals/edit-mentor-modal/index.tsx`, `components/modals/edit-mentor-modal/tabs/datasets-tab/agent-datasets-tab.tsx`, `components/modals/edit-mentor-modal/tabs/grader-tab.tsx`, `components/modals/edit-mentor-modal/tabs/human-support-tab.tsx`, `components/modals/edit-mentor-modal/tabs/mcp-tab/index.tsx`, `components/modals/edit-mentor-modal/tabs/screenshare-tab.tsx`, `hooks/use-mentor-segments.ts`
+
+Issue iblai-platform#2838. The Tools tab is gone; what an agent can do is a set of switches that each save one `capability_*` flag on the click: Settings > Capabilities > Agent Capabilities, the Grader tab (Grading and Lesson Completion), the Support tab, the Screen tab and the MCP tab's header switch (the connector list is inert while it is off). Runs serially on one agent the first test creates. Page objects: `page-objects/edit-mentor/capabilities.section.ts`, plus the Lesson Completion row on `grader.tab.ts` and the Advanced Document Search card on `datasets.tab.ts`.
+
+- [ ] agc-01: A new agent's Edit Agent dialog has no Tools tab, in Setup or in Integrations _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+- [ ] agc-02: Settings > Capabilities opens on an Agent Capabilities block that is one flat list of five switches (Web Search, Image Generation, Video Generation, Code Interpreter, Plan, in that order) with no group headings and no Enhanced Document Retrieval _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+- [ ] agc-03: Turning Web Search on saves `capability_web_search` true in the settings PUT with a "Web Search turned on" toast; the state survives a reload; turning it off saves false and also survives a reload _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+- [ ] agc-04: Plan turns on and off from the same block, each saving `capability_subagents` _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+- [ ] agc-05: The Grader tab's Lesson Completion row saves `capability_lesson_completion` while Grading is off, and the Grading switch saves `capability_grading`; both survive a reload _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+- [ ] agc-06: The Support tab switch saves `capability_human_support` and survives a reload _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+- [ ] agc-07: The Screen tab switch saves `capability_screen_share` and survives a reload _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+- [ ] agc-08 (regression): An old link that opens Edit Agent on the removed Tools tab (`?modal=[{"name":"edit_mentor","tab":"tools"}]`) lands on the Settings tab, active with its panel shown, instead of a blank panel _(pending: not run yet; flip to covered once journey 108 runs green)_
+- [ ] agc-09: A capability row's "More info about {name}" button shows its tooltip on hover (Web Search) and on keyboard focus (Plan), and the switch's accessible name is the capability label ("Web Search") — replaces tools-03 and tools-04 of the removed Tools tab _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+- [ ] agc-10: The MCP tab's header switch (`mcp-capability-toggle`, named "MCP") is off on a new agent with the connector list greyed; turning it on saves `tool_slugs` containing `mcp` with the toast "MCP turned on" and the list becomes usable; turning it off saves without `mcp` ("MCP turned off") and greys the list again _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+- [ ] agc-11: The Datasets tab shows an Enhanced Document Retrieval switch in a box under the info box and above the search row, named "Enhanced Document Retrieval"; turning it on saves `capability_advanced_document_search` and `enable_multi_query_rag` true in the same request with the toast "Enhanced Document Retrieval turned on", turning it off saves both false _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+
+---
+
+## Journey 109: Your Activity (8 checkpoints) — `journeys/109-your-activity.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`
+
+Issue iblai-platform#2765. A trophy button in the header, left of Incognito, opens the user's activity: their current chat streak in a ring beside their best one, and three numbers for the last 30 days (SDK `YourActivityButton`). Days come from llm-usage (`trace_name=chat`, one row per day); Messages and Tokens load on first open from every my-chat-history page and llm-usage (`total_tokens`). All requests are mocked so the streak and numbers are exact.
+
+- [x] ya-01: Trophy button sits immediately left of Incognito, 40×40, 8px from it, top-aligned
+- [x] ya-02: Trophy is named "Your Activity" and shows that tooltip on hover
+- [x] ya-03: Opening it shows Current Streak ("16 Days", "Today Is Counted", marked Best with its tooltip) and Last 30 Days: Active Days "N / 30", Messages, Tokens, never a cost
+- [x] ya-04: The 30-day numbers (my-chat-history pages, tokens) load only on first open with placeholders, and are instant on reopen
+- [x] ya-05: A streak under the best shows "Best Streak N Days" beside it; with no streak running only the best shows, never "0 Days"
+- [x] ya-06: Escape closes the panel and returns focus to the trophy; a click outside closes it
+- [x] ya-07: No trophy when the user has no chat in the last 30 days
+- [x] ya-08: Every visible button in the header row is the same distance from its neighbour
+
+---
+
+## Journey 110: Phone header and Account sheet (12 checkpoints) — `journeys/110-phone-header-account-sheet.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`
+
+Issue iblai-platform#2765. Below 768px the header keeps only the sidebar button, model selector, agent picker and account picture; credits, Assistant and the bell moved into the Account bottom sheet. Counts that move daily are never asserted; pas-07, pas-08 and pas-09 skip (with a reason) on tenants without the Assistant, Admin switch or Credits row.
+
+- [x] pas-01: At 390px the header holds Open sidebar, LLM Model Selector, the agent picker and the account picture, with no sideways scroll
+- [x] pas-02: On a phone the notification bell, credit balance and Assistant buttons are gone from the header
+- [x] pas-03: The picture opens the Account sheet (dialog named Account, no dropdown); Close and Escape close it
+- [x] pas-04: View Profile closes the sheet and opens the profile modal
+- [x] pas-05: Your Activity row opens the activity numbers inside the sheet; Back returns to Account
+- [x] pas-06: Notifications row closes the sheet and opens the notifications page
+- [x] pas-07: Assistant row closes the sheet and opens the Assistant panel (where the tenant shows it)
+- [x] pas-08: User | Admin group switches both directions with aria-pressed, the sheet stays open, and the Credits row and model selector follow
+- [x] pas-09: Credits row closes the sheet and opens a second sheet named Credits (paywalled tenants)
+- [x] pas-10: Organizations, Help (new-tab link, absent when the organization hides it) and Log Out are in the sheet, Log Out last
+- [x] pas-11: After every sheet or modal closes, body has no pointer-events none and no data-scroll-locked (asserted in pas-03 to pas-10)
+- [x] pas-12: At 834px the picture opens the old dropdown (role menu) and there is no account-sheet
+
+---
+
+## Journey 111: Files from the Ephemeral Virtual Machine — Preview (7 checkpoints, 7 pending) — `journeys/111-vm-shared-file-previews.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`, `components/modals/edit-mentor-modal/tabs/sandbox-tab.tsx`, `app/api/html-preview/route.ts`, `lib/html-preview-frame.ts`, `lib/save-file.ts`, `middleware.ts` (the file viewer itself lives in the SDK, `packages/web-containers/src/components/canvas/`)
+
+Issue iblai-platform#3000, live. Each test creates its own agent, selects the Ephemeral Virtual Machine in its Sandbox tab (read back after reopening the tab), allows package registries by API so the machine can install the Python package a file needs, switches the composer's Canvas tool off, and asks over a real chat turn for one file that the agent makes and shares from the machine: files the virtual machine shares reach the chat without the Canvas tool. Each prompt names the Python package that writes the file, because the backend stores a shared file whose bytes read as UTF-8 as a text artifact, and a pdf written by hand in plain text would open in the text editor. The Word and Excel previews read the file's bytes from storage, so they also need CORS on the media bucket. Page objects: the file viewer locators and `exportFromFileViewer()` on `page-objects/chat.page.ts`, `page-objects/edit-mentor/sandbox.tab.ts`.
+
+- [ ] vmf-01: A one-page pdf (`e2e-report.pdf`, reportlab) opens in the file viewer with its name in the header and shows: drawn in the app (`binary-canvas-pdf-pages`, a page named "Page 1 of 1") when the media bucket lets the app read its bytes, framed (`binary-canvas-pdf`) from a storage link or a `blob:` of its bytes when it does not, with no preview error or no-preview message, and Export is enabled _(pending: needs the `@iblai/iblai-js` release that carries iblai/iblai-platform#3000; flip to covered once journey 111 runs green)_
+- [ ] vmf-02: A Word document (`e2e-notes.docx`, python-docx) is drawn in the file viewer (`binary-canvas-docx`) showing its one paragraph, with no preview error or no-preview message; Export downloads `e2e-notes.docx` whose bytes start with `PK` _(pending: needs that SDK release and CORS on the media bucket; flip to covered once journey 111 runs green)_
+- [ ] vmf-03: An Excel workbook (`e2e-fruit.xlsx`, openpyxl) shows its table (`binary-canvas-xlsx`) with a Fruit column header and an Apples cell, with no preview error or no-preview message; Export downloads `e2e-fruit.xlsx` whose bytes start with `PK` _(pending: needs that SDK release and CORS on the media bucket; flip to covered once journey 111 runs green)_
+- [ ] vmf-04: An html file (`e2e-page.html`, given content) runs as a page: the viewer's frame (`binary-canvas-html`) loads the app's `/api/html-preview` page, and in the file's own page one frame further in the button's script changes the text from off to on; no preview error or no-preview message, and Export downloads `e2e-page.html` with the page's markup _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
+- [ ] vmf-05 (regression, user-reported): In each reply above the file viewer opens by itself with the shared file, never the text editor (the bug showed the file as a text document until the person closed and reopened the canvas), the reply has exactly one card (`canvas-message-preview`), all with the Canvas tool switched off before the message is sent _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
+- [ ] vmf-06: A Python file (`e2e-script.py`, given content) opens by itself in the code view (`binary-canvas-code`), not the editor, showing the comment line with its `#`, the indented line and the `__main__` line, with line numbers and no preview problem; the reply's card says "Python file"; Export downloads `e2e-script.py` with the script as written _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
+- [ ] vmf-07: The html file of vmf-04 shows Preview and Code tabs: Preview is selected first and the page runs; Code shows the page's source with a Copy button; Preview again shows the same running page, its text still on after the click _(pending: needs that SDK release; flip to covered once journey 111 runs green)_

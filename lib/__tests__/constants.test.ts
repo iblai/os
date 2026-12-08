@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
   LOCAL_STORAGE_KEYS,
   QUERY_PARAMS,
@@ -85,7 +85,9 @@ describe('mentor constants', () => {
       expect(MODALS.EDIT_MENTOR.tabs.llm).toBe('llm');
       expect(MODALS.EDIT_MENTOR.tabs.prompts).toBe('prompts');
       expect(MODALS.EDIT_MENTOR.tabs.mcp).toBe('mcp');
-      expect(MODALS.EDIT_MENTOR.tabs.tools).toBe('tools');
+      expect(
+        (MODALS.EDIT_MENTOR.tabs as Record<string, string>).tools,
+      ).toBeUndefined();
       expect(MODALS.EDIT_MENTOR.tabs.safety).toBe('safety');
       expect(MODALS.EDIT_MENTOR.tabs.privacy).toBe('privacy');
       expect(MODALS.EDIT_MENTOR.tabs.tasks).toBe('tasks');
@@ -253,5 +255,47 @@ describe('mentor constants', () => {
         'chat-welcome-button',
       );
     });
+  });
+});
+
+describe('LOCAL_STORAGE_KEYS.SESSION_ID in a frame', () => {
+  const originalParent = window.parent;
+
+  afterEach(() => {
+    Object.defineProperty(window, 'parent', {
+      value: originalParent,
+      configurable: true,
+    });
+    vi.resetModules();
+  });
+
+  async function sessionIdKeyUnder(parent: unknown) {
+    Object.defineProperty(window, 'parent', {
+      value: parent,
+      configurable: true,
+    });
+    vi.resetModules();
+    return (await import('../constants')).LOCAL_STORAGE_KEYS.SESSION_ID;
+  }
+
+  it('uses its own key inside a same-origin frame of the app', async () => {
+    expect(
+      await sessionIdKeyUnder({ location: { origin: window.location.origin } }),
+    ).toBe('session_id:framed');
+  });
+
+  it('keeps the shared key under a parent on another origin', async () => {
+    expect(
+      await sessionIdKeyUnder({
+        location: { origin: 'https://elsewhere.example.com' },
+      }),
+    ).toBe('session_id');
+    expect(
+      await sessionIdKeyUnder({
+        get location(): Location {
+          throw new DOMException('Blocked a frame', 'SecurityError');
+        },
+      }),
+    ).toBe('session_id');
   });
 });

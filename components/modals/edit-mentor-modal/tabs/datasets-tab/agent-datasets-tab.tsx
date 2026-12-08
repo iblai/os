@@ -37,10 +37,14 @@ const parsePageParam = (value: string | null): number => {
 interface AgentDatasetsTabWrapperProps {
   /** Mentor whose datasets are listed; defaults to the active/route mentor. */
   mentorId?: string;
+  /** Tenant of `mentorId`, for routes without a tenant param. */
+  tenantKey?: string;
   /** Picker mode: called when a dataset row is clicked. */
   onSelect?: (dataset: Dataset) => void;
   /** Picker mode: highlights the row with this id. */
   selectedDatasetId?: string;
+  /** False where the agent is still being set up (Create Agent). */
+  showCapabilitySwitch?: boolean;
   /**
    * Drive page/search from the URL (default). Pass `false` when embedded
    * outside the edit-mentor modal (e.g. a picker dialog) so the SDK keeps
@@ -65,16 +69,19 @@ interface AgentDatasetsTabWrapperProps {
  */
 export function AgentDatasetsTabWrapper({
   mentorId: mentorIdOverride,
+  tenantKey: tenantKeyOverride,
   onSelect,
   selectedDatasetId,
   syncToUrl = true,
+  showCapabilitySwitch,
 }: AgentDatasetsTabWrapperProps = {}) {
-  const { tenantKey, mentorId } = useParams<TenantKeyMentorIdParams>();
+  const params = useParams<TenantKeyMentorIdParams>();
+  const tenantKey = tenantKeyOverride || params.tenantKey;
   const username = useUsername();
   const { getMentorId, navigateWithSearchParams } = useNavigate();
   // An explicit `mentorId` (picker mode) wins; otherwise the active modal
   // mentor via `getMentorId()`, falling back to the route param.
-  const activeMentorId = mentorIdOverride || getMentorId() || mentorId;
+  const activeMentorId = mentorIdOverride || getMentorId() || params.mentorId;
   const rbacPermissions = useAppSelector(selectRbacPermissions);
   const { executeWithTrialCheck } = useShowFreeTrialDialog();
 
@@ -122,6 +129,7 @@ export function AgentDatasetsTabWrapper({
           : {})}
         onSelect={onSelect}
         selectedDatasetId={selectedDatasetId}
+        showCapabilitySwitch={showCapabilitySwitch}
         disabledResourceTypes={disabledDatasetResourceTypes()}
         maxUploadSizeMb={maxDatasetFileSizeInMegaBytes()}
       />

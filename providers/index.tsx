@@ -1,5 +1,7 @@
 'use client';
 
+// First, for its side effect: it must run before this file's listeners exist.
+import '@/lib/html-preview-frame';
 import {
   useParams,
   usePathname,
@@ -70,6 +72,7 @@ import {
 import { Spinner } from '@/components/spinner';
 import { useIsPreviewMode } from '@/hooks/use-is-preview-mode';
 import { ANONYMOUS_USERNAME, MENTOR_VISIBILITY_VALUES } from '@/lib/constants';
+import { useInChromeExtension } from '@/hooks/use-in-chrome-extension';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import {
   embedContextQuery,
@@ -269,6 +272,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   };
 
   const embed = useEmbedMode();
+  const inExtensionPanel = useInChromeExtension();
 
   useEffect(() => {
     if (typeof window.__ENV__ !== 'undefined') {
@@ -444,6 +448,13 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   }
 
   async function handleMentorNotFound() {
+    // The error page hides its home button in an embed, so in the panel a
+    // deleted or revoked agent would be a dead end. The platform root is the
+    // picker, which the panel can now use.
+    if (inExtensionPanel) {
+      const tKey = tenantKeyParams || tenantKey;
+      if (tKey) return router.push(`/platform/${tKey}${embedContextQuery()}`);
+    }
     const existingParams = searchParams.toString();
     const errorUrl = `/error/404?errorType=${customErrorMessages.mentorNotFound.key}`;
     const finalUrl = existingParams

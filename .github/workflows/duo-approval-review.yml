@@ -1,0 +1,21 @@
+name: Duo approval review
+
+# Approving a pull request in GitHub's review starts this. It holds no secrets and does nothing itself,
+# because a review runs the pull request's own copy of this file. When it finishes, duo-approval.yml
+# runs from the default branch and asks iblai/duo-approvals to send the reviewer a Duo push. The
+# canonical copy is templates/duo-approval-review.yml in iblai/duo-approvals.
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  approved:
+    if: github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Hand over to Duo approval request
+        run: echo "duo-approval.yml now asks iblai/duo-approvals for the Duo push."

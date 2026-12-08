@@ -21,8 +21,12 @@ describe('lib/error', () => {
       });
     });
 
-    it('should have exactly 2 custom error messages', () => {
-      expect(Object.keys(customErrorMessages)).toHaveLength(2);
+    it('names every message by its own key', () => {
+      // A count would just need bumping; what matters is that the key a URL
+      // carries finds its message.
+      for (const [name, message] of Object.entries(customErrorMessages)) {
+        expect(message.key).toBe(name);
+      }
     });
   });
 

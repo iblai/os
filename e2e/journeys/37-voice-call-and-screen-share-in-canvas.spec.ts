@@ -18,17 +18,22 @@ async function createMentorAndEnableTools(
   await createMentorPage.openAndCreate();
   await waitForPageReady(page);
 
-  // Enable screen sharing (Tools tab auto-saves on toggle)
-  await editMentorPage.open('Tools');
+  // Enable screen sharing (the Screen tab switch auto-saves on toggle)
+  await editMentorPage.open('Screen');
   await waitForPageReady(page);
-  await editMentorPage.tools.enableTool('Screen Sharing');
+  await editMentorPage.screenshare.setCapabilityEnabled(true);
 
-  // Enable voice call — the "Enable Voice Calls" master toggle now lives
-  // in-tab on the Voice tab itself (feat/2040 — moved off Settings →
-  // Capabilities) and auto-saves on click.
+  // Voice Calls for In-App Chat saves on click on the Voice tab.
   await editMentorPage.navigateToTab('Voice');
   await waitForPageReady(page);
   await editMentorPage.voice.setCapabilityEnabled(true);
+
+  // New agents are Admins Only (iblai-platform#2853); the non-admin tests open
+  // this agent, so open it to members.
+  await editMentorPage.navigateToTab('Settings');
+  await waitForPageReady(page);
+  await editMentorPage.settings.setVisibility('Users');
+  await editMentorPage.settings.saveConfirmingAdminVisibility();
 
   await editMentorPage.close();
   await waitForPageReady(page);

@@ -1,5 +1,651 @@
 # Changelog
 
+## [1.4.5](https://github.com/iblai/os/compare/v1.4.4...v1.4.5) (2026-12-07)
+
+### Bug Fixes
+
+* guard the Drive scope against the bundle that actually loads ([bcfdaa6](https://github.com/iblai/os/commit/bcfdaa6e24f05bd970c102a9dd499d24a6adbc58))
+
+### Chores
+
+* move to @iblai/iblai-js 4.0.2 ([e166d05](https://github.com/iblai/os/commit/e166d0590b2dca3a76756e14914db342b3766d60))
+
+### Tests
+
+* close the holes in the Drive scope guard ([025dd8f](https://github.com/iblai/os/commit/025dd8f84c6ef8d43ee68404dc51638bc8686802))
+* name the Drive guard for what it checks ([f231dcf](https://github.com/iblai/os/commit/f231dcf1c20c763830b1e040f40cb6eb1ed1711d))
+* point the Drive guard at the package that holds the loader ([fe424c2](https://github.com/iblai/os/commit/fe424c2f83fe6b87c6e77558367946fff5f2f0b3))
+
+## [1.4.4](https://github.com/iblai/os/compare/v1.4.3...v1.4.4) (2026-12-06)
+
+### Chores
+
+* drop the composer's dependency island ([4ffad8e](https://github.com/iblai/os/commit/4ffad8ead4f50a0eed43c7e6ca4a9bf23ec69b38))
+
+## [1.4.3](https://github.com/iblai/os/compare/v1.4.2...v1.4.3) (2026-12-06)
+
+### Chores
+
+* drop the OS composer, which nothing renders any more ([21d258e](https://github.com/iblai/os/commit/21d258e8e2ab0db856891874f378b770d9bc8cf4))
+
+### Documentation
+
+* finish the composer citations the first pass missed ([6b14d2c](https://github.com/iblai/os/commit/6b14d2c93ad91fd760be651c288dd67e18d1cf31))
+* stop the rules contradicting the skill they point at ([58e6fb1](https://github.com/iblai/os/commit/58e6fb1329e087e2827723f1025b46405a119094))
+
+### Tests
+
+* put back the query guards the hook rename dropped ([68095ef](https://github.com/iblai/os/commit/68095efdc7dcc6198d2f83ad4102407bb1497bdb))
+
+## [1.4.2](https://github.com/iblai/os/compare/v1.4.1...v1.4.2) (2026-12-05)
+
+### Chores
+
+* **ext:** build the panel from @iblai/chrome-panel instead of vendoring it ([43a13dd](https://github.com/iblai/os/commit/43a13dd9552e9533b878737b8f696f2b1ca12243)), closes [iblai-web-frontend#2309](https://github.com/iblai/iblai-web-frontend/issues/2309) [#2308](https://github.com/iblai/os/issues/2308)
+* **ext:** take the panel release that answers Stop in words ([4fc8e79](https://github.com/iblai/os/commit/4fc8e79dd810d0a77b8dabe6943f913fdad5b681)), closes [iblai/iblai-web-frontend#2311](https://github.com/iblai/iblai-web-frontend/issues/2311)
+* **ext:** take the panel release that asks before a click it never read ([e087d1d](https://github.com/iblai/os/commit/e087d1d4a70de09e994d46d7db23fbbc0723472e)), closes [iblai/iblai-web-frontend#2315](https://github.com/iblai/iblai-web-frontend/issues/2315) [#2317](https://github.com/iblai/os/issues/2317)
+
+### Tests
+
+* **e2e:** mock both settings the client-tools gate now reads ([7114d09](https://github.com/iblai/os/commit/7114d09c8a9a833e697be10f33f0a2192354c172)), closes [#724](https://github.com/iblai/os/issues/724)
+* **explore:** stop clicking inside a retried waitFor ([24d30b1](https://github.com/iblai/os/commit/24d30b18b33b0e32c0b3de38ea6e91251e2abcb7))
+
+## [1.4.1](https://github.com/iblai/os/compare/v1.4.0...v1.4.1) (2026-12-05)
+
+### Bug Fixes
+
+* **product-tour:** start on the chat box step once it has loaded ([4f6887a](https://github.com/iblai/os/commit/4f6887a91d7b0ec3684fc8a4ad78331749d2fa1e))
+
+### Tests
+
+* **e2e:** chat with a real agent in the agent-ai launcher download journey ([6f01b18](https://github.com/iblai/os/commit/6f01b1847cef10fafed7ac4479ef6318260d4fa8))
+* **e2e:** close the eval run menu with a click outside, not Escape ([48ec2db](https://github.com/iblai/os/commit/48ec2dbe67235260825a578c8f937f6ff0f4b51f))
+* **e2e:** find the journey 79 chat box whether it is a textbox or a combobox ([1197ce4](https://github.com/iblai/os/commit/1197ce475e3dbf0cda31c059d733f222712f2e00))
+* **e2e:** settle on the crawler dataset row instead of waiting for it to train ([16801b3](https://github.com/iblai/os/commit/16801b315e65a1e7f9bd305b7e8a94da5df966d6))
+* **e2e:** wait for the Create Agent dialog before the journey 29 axe scan ([b9c5a00](https://github.com/iblai/os/commit/b9c5a00a4bf55953dc322cb564ba3b0d99033691))
+* **e2e:** wait for the incognito confirm or toggle in journey 82 ([38e313d](https://github.com/iblai/os/commit/38e313d553b5315f82a2cdd31ad2e96c9521e595))
+* **e2e:** wait for the settings refetch after saving voice call settings ([e64575e](https://github.com/iblai/os/commit/e64575ea55a8fc96f3029e36f5302f7aa447d78f))
+
+## [1.4.0](https://github.com/iblai/os/compare/v1.3.0...v1.4.0) (2026-12-04)
+
+### Features
+
+* **chat:** gate Cowork on the agent, and offer the agent rich UI tools ([7353789](https://github.com/iblai/os/commit/735378954671cd9db8c9557b3307d666367f910b))
+* **cowork:** hand the panel's turns to the platform agent ([90618c6](https://github.com/iblai/os/commit/90618c649663cbfa5f25224d10dbd4316b2a8823))
+* **ext:** build the panel for any deployment from one profile file ([bc89167](https://github.com/iblai/os/commit/bc891673b9395cc028f3db52989ba6797348f0a2))
+* **ext:** give up on a call when the agent does ([b2c3c90](https://github.com/iblai/os/commit/b2c3c90e0edee991324f8983ed3ee71bf5ef4ecf))
+* **ext:** take a call's clock from when it was posted, and cover Stop ([51e689a](https://github.com/iblai/os/commit/51e689a7bb07f591cde4a930203d5763bc94892d))
+
+### Bug Fixes
+
+* **chat:** post tool results to the DM base URL ([25caa1c](https://github.com/iblai/os/commit/25caa1c3fed45501cf54e27c9af8a46d5a03f801))
+* **chat:** send client tools on the agent flag alone ([f6fe955](https://github.com/iblai/os/commit/f6fe9558f1514413036652b05a5ba215086e4fd0))
+* **chat:** supply the agent's client-tools flag to the chat ([9fee898](https://github.com/iblai/os/commit/9fee898c6ded2bd5b2b0337f911fea399aab192c))
+* **cowork:** do not offer client tools to an agent that cannot run them ([aecb1fc](https://github.com/iblai/os/commit/aecb1fcaac04a6a02627bdc6c0de0706ea6a557a))
+* **ext:** check Stop again after the tab lookup a call waits on ([74440e6](https://github.com/iblai/os/commit/74440e66c272da550810dcc5f2223899b59d14ba))
+* **ext:** clear the relay's give-up timer once the lookup has answered ([dad8c2f](https://github.com/iblai/os/commit/dad8c2f3cc389a54d8fd117e17960752df6d68d1))
+* **ext:** give a suppressed run an ending, and stop testing nothing ([3adb942](https://github.com/iblai/os/commit/3adb942fe917a9166b1ab2450e5df21d2cef48d5))
+* **ext:** hold the page for no longer than the agent waits ([cd7b892](https://github.com/iblai/os/commit/cd7b8928f76a0549845cdf187b33a27fb66fdf49))
+* **ext:** keep one tool set per turn, and attach before driving the page ([8292e34](https://github.com/iblai/os/commit/8292e341b27cb6e8316bbf6b67db62578282cc02))
+* **ext:** let Stop reach the calls still waiting in the panel ([36e4ec6](https://github.com/iblai/os/commit/36e4ec6753dedccd802e7675edfbcd5fed5fa0af))
+* **ext:** name what was given up on by the call, not by its turn ([ba336ef](https://github.com/iblai/os/commit/ba336ef9dd84dc3ee2211502b77a260fb3127325))
+* **ext:** never let one tool call hold the panel session ([9f3e6a3](https://github.com/iblai/os/commit/9f3e6a339ade14c7b2e9f902adbb00d74bf19565))
+* **ext:** re-check Stop before starting a run, and test what was untested ([5221ff3](https://github.com/iblai/os/commit/5221ff3ca94c2bba2a33fa88fbd05734574f3ad0))
+* **ext:** run the agent's tool calls against the page one at a time ([6f7f635](https://github.com/iblai/os/commit/6f7f6355ddddc32bf5ada0627949b974906e5263))
+* **ext:** say when the worker is gone, not just that something failed ([de9a0dc](https://github.com/iblai/os/commit/de9a0dc30261a4460380ca4524abc7fb8b5b7625))
+* **ext:** take the overlay down when a paint was still in flight ([87fb88c](https://github.com/iblai/os/commit/87fb88c97195b7dd3dc47d511a8cac5e2d9e599c))
+* **ext:** tell one step's calls from the next turn's ([38a5d3c](https://github.com/iblai/os/commit/38a5d3c5a90b3b0b3f5181f8e167ec671c61b014))
+* **ext:** wait for the paint, and stop a run that was already stopped ([0f41d49](https://github.com/iblai/os/commit/0f41d49a3ed72cc04f27f5047b88496f36905255))
+* **test:** clear the held console per test, and stop restoring it mid-test ([fa71640](https://github.com/iblai/os/commit/fa7164028ff437cd6764a8552a67c4ba8ac6f241))
+
+### Reverts
+
+* **ext:** take another session's brand refactor back out of this branch ([334d11f](https://github.com/iblai/os/commit/334d11fd0001b530b179aa4cf8b414bf193b8e77))
+
+### Chores
+
+* **deps:** raise the dompurify floor past the nested-form bypass ([677ce24](https://github.com/iblai/os/commit/677ce24bfae30b182847c956dc94cb0b6ed7eb42))
+* **deps:** take the iblai-js release that carries the panel's turns ([020c276](https://github.com/iblai/os/commit/020c276f59a96d95c17dedcb60f7ba0adf7b6482)), closes [iblai/iblai-web-frontend#2300](https://github.com/iblai/iblai-web-frontend/issues/2300)
+* **ext:** drop the half-landed brand files from this branch ([f4e7792](https://github.com/iblai/os/commit/f4e7792ec5bee299a7e6ec85b330458190a91a94)), closes [#726](https://github.com/iblai/os/issues/726) [#726](https://github.com/iblai/os/issues/726)
+* **ext:** ship 1.1.24, and stop the new test leaking its session ([979dae0](https://github.com/iblai/os/commit/979dae0d96d231da07ba8ba827a29d9082501777))
+* point .iblai-js-version at the version package.json pins ([3e4c225](https://github.com/iblai/os/commit/3e4c22575ba339d378ea9100736bb612f66acb53))
+
+### Documentation
+
+* **sdk:local:** warn that a package you have not rebuilt is copied stale ([8e71edc](https://github.com/iblai/os/commit/8e71edca75f0d588b9c668d3a5f512550a7215cc))
+
+### Tests
+
+* **e2e:** carry the session id through cw-08's scripted turn ([607eade](https://github.com/iblai/os/commit/607eadee597e277884a33dea94af0f289898159c))
+* **e2e:** check the Cowork pill the panel actually renders (cw-04) ([9e9a0fd](https://github.com/iblai/os/commit/9e9a0fd0d796277d511b9485581e728ca23af66f))
+* **e2e:** cover the Cowork pill a blocked agent leaves disabled (cw-04) ([b5bfa23](https://github.com/iblai/os/commit/b5bfa23fe10d5b1a003b98c2b213e3ce6f8f6279))
+* **e2e:** give cw-08's turn a word of content ([ea2a766](https://github.com/iblai/os/commit/ea2a7665aaad023dac47f54b68e4de0ccebd3f1f))
+* **e2e:** give journey 93's agent the client tools its panel needs ([b779eac](https://github.com/iblai/os/commit/b779eac7e00094c955b9106dbbccc403fb2a6de5))
+* **e2e:** park cw-08, with what is known about it ([5f9114e](https://github.com/iblai/os/commit/5f9114e4431e3157e23247a813748e69ee889a79))
+* **explore:** do not click inside a retried waitFor ([8fd37a3](https://github.com/iblai/os/commit/8fd37a3b166654f06bd72c5eff57ecdc09a384f9))
+* **ext:** cover the panel's half of the client-tools contract ([48a08c1](https://github.com/iblai/os/commit/48a08c10097b0c668b82697de01da828b159eb4f))
+* **ext:** cover what the turn's debugger session does ([95b0833](https://github.com/iblai/os/commit/95b0833bf5ff5c65aa54aa186852cf2ac9973e51))
+* **ext:** do not assert a grouping that is a race by design ([9b01237](https://github.com/iblai/os/commit/9b01237c1cbc7704cf022b8d387ff812768cf0c2))
+* **ext:** make the tab go away, and put the ungroup check back ([80c4cc8](https://github.com/iblai/os/commit/80c4cc8753695e1ea5787e5b13cf612f5635f9d1))
+* **ext:** match the mock fetch's host by origin, and stop clicking in a waitFor ([8c2e9a9](https://github.com/iblai/os/commit/8c2e9a9563b13b21469585c7fcf2525e20b6e4e4))
+* **ext:** wait for the overlay to come down rather than assume it has ([ac2f194](https://github.com/iblai/os/commit/ac2f194559187a2e831b45b42966064ed5a23ee6))
+* **latex:** give the cache test room for the work it does ([81e1377](https://github.com/iblai/os/commit/81e137738e9117ba90929b55881ba851bf84aeab))
+* **os:** expect the Cowork copy the settings tab actually renders ([ab5a386](https://github.com/iblai/os/commit/ab5a3866657a75b539d7bffdb34378c24303896b))
+* **settings-modal:** hold console for the file, not one test ([8b9406d](https://github.com/iblai/os/commit/8b9406d054a972f4148507a2c236eb681578674b))
+* **settings-tab:** follow the Cowork rename in the label assertion ([f5dbe0b](https://github.com/iblai/os/commit/f5dbe0bcf5fed0d043df0e0d693e3ab8a94b2343))
+* **sidebar:** give this suite the room its 179 renders need ([1e58be9](https://github.com/iblai/os/commit/1e58be9e7c4fd005b5c26e01e9b64157fc5090ba))
+
+### Build
+
+* **deps:** add mermaid so the agent's diagrams can draw ([6112cae](https://github.com/iblai/os/commit/6112caeb236f5f5ce659f6c593d84b76678df29d))
+
+## [1.3.0](https://github.com/iblai/os/compare/v1.2.2...v1.3.0) (2026-12-04)
+
+### Features
+
+* **panel:** open the extension for every organization and any agent ([20da859](https://github.com/iblai/os/commit/20da859f7d5cf6a3575f89c436247e9d54e01090))
+
+### Bug Fixes
+
+* **panel:** give a dead agent a way out, and pin what the change depends on ([06519e0](https://github.com/iblai/os/commit/06519e00836ac05ddb1319b3e09586218e5b44dd))
+
+### Tests
+
+* **e2e:** give journey 89's negative control a 300s budget ([e6c1778](https://github.com/iblai/os/commit/e6c1778784d3cc9e56253f871334ccc6ab2d72cf))
+* **e2e:** make journey 89's reload guard fail closed ([e1af9a0](https://github.com/iblai/os/commit/e1af9a0f32608d3dc94e677cf259fbffc1ffb171))
+* **e2e:** mark journey 89's chat document, not its about:blank ([19596b0](https://github.com/iblai/os/commit/19596b0acd8671474a40d803c16e1d6533cb938c))
+* **e2e:** wait for journey 89's forced reload to commit ([dc5f3fd](https://github.com/iblai/os/commit/dc5f3fd2710aa137be48b2dcdce19275923b5189))
+* **explore:** take every click out of a retried waitFor ([2c801d6](https://github.com/iblai/os/commit/2c801d61e3323cdc2d39edd0d9b8def98bf5474e))
+* **latex:** give the cache test room for the work it does ([05f999f](https://github.com/iblai/os/commit/05f999f687d73c77a0bba45906fcad2633a718ae))
+
+## [1.2.2](https://github.com/iblai/os/compare/v1.2.1...v1.2.2) (2026-12-04)
+
+### Bug Fixes
+
+* **tenants:** keep a bad stored tenants list from taking the app down ([50f05d5](https://github.com/iblai/os/commit/50f05d5d040aa210f6a7f54e8372bb835d6ae6f6))
+
+## [1.2.1](https://github.com/iblai/os/compare/v1.2.0...v1.2.1) (2026-12-03)
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.9.0 ([c361717](https://github.com/iblai/os/commit/c361717baf36e97ceb01f2749d559c1de56680e7)), closes [iblai-web-frontend#2301](https://github.com/iblai/iblai-web-frontend/issues/2301)
+
+### Tests
+
+* **e2e:** cover editing a Q&A pair from its pencil (EVAL-25) ([36f2a2b](https://github.com/iblai/os/commit/36f2a2b8ecff7a9c9fd656e1748b09c5b057330f))
+* **e2e:** state journey 63's iblai-js 3.9.0 floor in the spec header ([9a38bf6](https://github.com/iblai/os/commit/9a38bf640c7e5ed81f8bcdfa4f10b1fb0b308d7f))
+
+## [1.2.0](https://github.com/iblai/os/compare/v1.1.2...v1.2.0) (2026-12-03)
+
+### Features
+
+* **canvas:** open shared files from their link, run html pages safely and show code files as files ([a4cb63f](https://github.com/iblai/os/commit/a4cb63f7102895b4082b84bde5e6102fb12a10b5)), closes [iblai/iblai-platform#3000](https://github.com/iblai/iblai-platform/issues/3000)
+
+### Tests
+
+* **e2e:** make the virtual machine file journey reliable and number it 111 ([a33fd1b](https://github.com/iblai/os/commit/a33fd1bf7a27821b00016e6d61f2d8b7886d0d76))
+
+### CI
+
+* approving a pull request in GitHub sends the Duo push ([15b510d](https://github.com/iblai/os/commit/15b510dc427d51e9ccb54e066a215f0bc6959221))
+
+## [1.1.2](https://github.com/iblai/os/compare/v1.1.1...v1.1.2) (2026-12-02)
+
+### Chores
+
+* **sdk:** a working loop for testing an unreleased SDK locally ([92b8f05](https://github.com/iblai/os/commit/92b8f05222a3c58c5babe744fa83fe6cc58a78c4))
+
+## [1.1.1](https://github.com/iblai/os/compare/v1.1.0...v1.1.1) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** raise cross-spawn to 7.1 for GHSA-ghv9-86vm-4v8m ([46f94f8](https://github.com/iblai/os/commit/46f94f8970c52d20cf7f4b5ee816e59d6124da4c))
+* **deps:** raise minimatch to 11.0.7+ and ws to 8.23+ for the audit gate ([1af901e](https://github.com/iblai/os/commit/1af901ea61965455b59d217110af72c743c6537b))
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.6.0 ([8bb4620](https://github.com/iblai/os/commit/8bb46201010368902d15270e0e833696427f8080)), closes [#2993](https://github.com/iblai/os/issues/2993)
+
+### Tests
+
+* **e2e:** check spare unconnected steps leave the Preview run alone (wf-73) ([16a0812](https://github.com/iblai/os/commit/16a0812710d8324c4891a5f828177a8d0b001fce))
+* **e2e:** cover the quieter workflow builder in the Workflows journey ([#2993](https://github.com/iblai/os/issues/2993)) ([9b2138b](https://github.com/iblai/os/commit/9b2138bafb07573c6e9852ada420a28b66e0f104))
+* **e2e:** mark the Workflows journey covered on iblai-js 3.6.0 ([510801b](https://github.com/iblai/os/commit/510801bd01904479bf02f6a2aa60a257af478b28))
+* **e2e:** use gpt-6-luna-pro for the journey 52 reasoning + tool call test ([186008e](https://github.com/iblai/os/commit/186008ec7a86d82ed82c0643f68330a9ab22532a))
+
+### CI
+
+* request a Duo approval with /approve [skip ci] ([2ed8c0e](https://github.com/iblai/os/commit/2ed8c0ea2d5646db3486b48360d4f0bd61b61519))
+
+## [1.1.0](https://github.com/iblai/os/compare/v1.0.1...v1.1.0) (2026-12-01)
+
+### Features
+
+* **nav-bar:** add the Your Activity trophy and the phone Account sheet ([dcaf378](https://github.com/iblai/os/commit/dcaf378bf61332dcb36e9d2ca58a7d1593b719bd)), closes [iblai/iblai-platform#2765](https://github.com/iblai/iblai-platform/issues/2765)
+
+### Bug Fixes
+
+* **nav-bar:** keep the header buttons evenly spaced without Incognito ([bb22484](https://github.com/iblai/os/commit/bb224849fdb2730d03af70994113925c5e23e1b0))
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 3.3.0 ([4255c7d](https://github.com/iblai/os/commit/4255c7de75d49612ad43e05bb9e577b0a4eb1780))
+
+### Tests
+
+* **e2e:** cover the header spacing and steady three stg1 failures ([8cab8d0](https://github.com/iblai/os/commit/8cab8d02655c96b8e6585591aa1db9c43050b38e))
+* **e2e:** cover the Your Activity trophy and the phone Account sheet ([f2826f2](https://github.com/iblai/os/commit/f2826f2b0ac6c0fd88d80c050c8b1feb77700b7b)), closes [iblai/iblai-platform#2765](https://github.com/iblai/iblai-platform/issues/2765)
+
+## [1.0.1](https://github.com/iblai/os/compare/v1.0.0...v1.0.1) (2026-11-27)
+
+### CI
+
+* add a release-candidate tag and image build for a PR ([ea8fa9f](https://github.com/iblai/os/commit/ea8fa9f3fef6a374ff1624b97600b1ccbf7bd04d))
+* remove workflows unused for two months ([74efd57](https://github.com/iblai/os/commit/74efd57f31cec29330314c9ef2670a6cab4596bc))
+
+## [1.0.0](https://github.com/iblai/os/compare/v0.211.0...v1.0.0) (2026-11-26)
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** upgrade @iblai/iblai-js to 3.0.3 and drop the Tools tab
+
+### Features
+
+* **deps:** upgrade @iblai/iblai-js to 3.0.3 and drop the Tools tab ([c8e263b](https://github.com/iblai/os/commit/c8e263b3fc03451b299424a8c71c20f3d3add039))
+
+### Bug Fixes
+
+* **auth:** stop handing the edX JWT to the auth app on the URL ([7087403](https://github.com/iblai/os/commit/7087403640f8b6efa3bbc68121eeac69db20c25c))
+
+## [0.211.0](https://github.com/iblai/os/compare/v0.210.1...v0.211.0) (2026-11-25)
+
+### Features
+
+* **os:** switch agent capabilities one by one and drop the Tools tab ([3bc1e73](https://github.com/iblai/os/commit/3bc1e73705c0802f6e500b967d1eb2c7f919375f)), closes [iblai/iblai-platform#2838](https://github.com/iblai/iblai-platform/issues/2838)
+
+### Chores
+
+* **deps:** take @iblai/iblai-js 3.0.0 for the agent capability switches ([869bc97](https://github.com/iblai/os/commit/869bc973ae1a996f735590105ff2d9032704d2fc)), closes [iblai/iblai-web-frontend#2274](https://github.com/iblai/iblai-web-frontend/issues/2274)
+
+### Tests
+
+* **e2e:** judge the MCP switch and grader setup saves by their responses ([d013a9c](https://github.com/iblai/os/commit/d013a9c1afd031d3cc67329c5d3f61decba06f2b))
+* **e2e:** make journeys 66, 98 and 107 pass on the capability switches ([280cbcc](https://github.com/iblai/os/commit/280cbcc4152bb3ec62dd1becb035e1031723ba22))
+
+## [0.210.1](https://github.com/iblai/os/compare/v0.210.0...v0.210.1) (2026-11-25)
+
+### Documentation
+
+* **e2e:** add journey 107 to the coverage map ([417b5e0](https://github.com/iblai/os/commit/417b5e019169b744726f70f66c32eb10b6f9c0c6))
+
+### Tests
+
+* **e2e:** show retry only on the newest answer, re-asking its question ([31c5bc3](https://github.com/iblai/os/commit/31c5bc309dfafcc1e1a7ca329365f88e215149ff))
+
+## [0.210.0](https://github.com/iblai/os/compare/v0.209.2...v0.210.0) (2026-11-25)
+
+### Features
+
+* iblai-js bump to 3.1.0 ([88082f7](https://github.com/iblai/os/commit/88082f7829f6e9a7bd8ab6d95413a48acac65a5e))
+
+## [0.209.2](https://github.com/iblai/os/compare/v0.209.1...v0.209.2) (2026-11-25)
+
+### Chores
+
+* **deps:** take @iblai/iblai-js 2.87.1 so Retry re-asks the right question ([cb12123](https://github.com/iblai/os/commit/cb12123b9fa27f5b5562981f73be814d6964f204))
+
+## [0.209.1](https://github.com/iblai/os/compare/v0.209.0...v0.209.1) (2026-11-24)
+
+### Chores
+
+* remove OS chat files replaced by the SDK chat ([f5fda7a](https://github.com/iblai/os/commit/f5fda7a79dd78c5f6271ad30314a558a9f916951)), closes [#566](https://github.com/iblai/os/issues/566)
+
+### Tests
+
+* **e2e:** expect a finished turn's unfinished task to read "To do" ([1c3d42d](https://github.com/iblai/os/commit/1c3d42db0d60469f97f7c4eb0dcdbeef96d3c028))
+* **e2e:** wait for the anonymous-access save in journey 82's setup ([3a18158](https://github.com/iblai/os/commit/3a181583e28c0d20a2a817780a0d65108c066d43))
+
+## [0.209.0](https://github.com/iblai/os/compare/v0.208.0...v0.209.0) (2026-11-24)
+
+### Features
+
+* **ext:** a pointer that travels, and a tab group named after the run ([7b964b4](https://github.com/iblai/os/commit/7b964b406b63a3fb192337a9dc177f765ca59f3f))
+
+### Bug Fixes
+
+* **ext:** keep the overlay self-contained, and the ring honest ([80c4dc5](https://github.com/iblai/os/commit/80c4dc5060abf415e753ba022258c8c612c3471b))
+* **ext:** keep the press count level, and ring where the pointer lands ([294cd5f](https://github.com/iblai/os/commit/294cd5ff7a41a2f35e7dd0a901bff83e15e52e6f))
+* **ext:** make the pointer actually travel, and press only once it lands ([bfdb2fb](https://github.com/iblai/os/commit/bfdb2fbd256a85236791f20e11d39a0668b797ac))
+
+### Tests
+
+* **ext:** cover the page recorder ([7b7913f](https://github.com/iblai/os/commit/7b7913f974cce8489f50dea5630a80df2c878f4d))
+
+## [0.208.0](https://github.com/iblai/os/compare/v0.207.3...v0.208.0) (2026-11-24)
+
+### Features
+
+* **panel:** name a tab switch in the review, not just in the skill ([b708968](https://github.com/iblai/os/commit/b708968389bdef14b2874f31b7cc62ee98fcb0ea))
+* **recorder:** let a recording follow the person across tabs ([184d788](https://github.com/iblai/os/commit/184d788a77e1b4b55656f58b090f559d7bfd0b89))
+
+### Tests
+
+* **recorder:** cover the seven lines the gate found bare ([754686c](https://github.com/iblai/os/commit/754686c896e4d357f9da5055fa00b18e418702a5))
+
+## [0.207.3](https://github.com/iblai/os/compare/v0.207.2...v0.207.3) (2026-11-24)
+
+### Bug Fixes
+
+* **panel:** stop the support link replacing the panel with a broken page ([d8f2fd8](https://github.com/iblai/os/commit/d8f2fd874be85a6247f92363e81f857b4d94e8c3))
+
+### Chores
+
+* **deps:** take @iblai/iblai-js 2.86.1 for the panel's support links ([a28b40e](https://github.com/iblai/os/commit/a28b40ec40a0211232dafbd57dc9b2b271d19a9a)), closes [iblai/iblai-web-frontend#2272](https://github.com/iblai/iblai-web-frontend/issues/2272)
+
+## [0.207.2](https://github.com/iblai/os/compare/v0.207.1...v0.207.2) (2026-11-24)
+
+### Bug Fixes
+
+* open every remaining support link away from the panel ([6d7e827](https://github.com/iblai/os/commit/6d7e8270e777862153d43fbf77a506f497d5013c)), closes [#583](https://github.com/iblai/os/issues/583)
+
+## [0.207.1](https://github.com/iblai/os/compare/v0.207.0...v0.207.1) (2026-11-23)
+
+### Documentation
+
+* lowercase demonstratives in UI Title Case ([cb5bb42](https://github.com/iblai/os/commit/cb5bb42dde77925ad51ae9bac60dcf63feaaa19e))
+
+## [0.207.0](https://github.com/iblai/os/compare/v0.206.3...v0.207.0) (2026-11-23)
+
+### Features
+
+* **os:** open the Default Agent as the Assistant beside the page ([6139c0d](https://github.com/iblai/os/commit/6139c0d64fe4a4ca92358d71eddbfc0a60b121b8))
+
+### Tests
+
+* **e2e:** chat with the Assistant from every page that shows the header ([e3bd927](https://github.com/iblai/os/commit/e3bd9274ae37d1e8f9b2ce0c13dadd22d9633345))
+
+## [0.206.3](https://github.com/iblai/os/compare/v0.206.2...v0.206.3) (2026-11-23)
+
+### Bug Fixes
+
+* **deps:** bump @iblai/iblai-js to 2.85.2 to recover from "Invalid session" ([990a851](https://github.com/iblai/os/commit/990a851773599fad98eb4cc117994031b0ea45b5))
+
+### Tests
+
+* **e2e:** cover the "Invalid session" recovery in journey 85 ([7845405](https://github.com/iblai/os/commit/78454051a6d715a45c561f533560da5e3c6f1f65))
+* **e2e:** retry Escape until the Account dialog closes in journey 28 ([9fcc62d](https://github.com/iblai/os/commit/9fcc62de583fdaa46335d81841317ca52dd85e56))
+* **e2e:** wait for the transcript, not the mic label, in voice-to-text ([0ba202a](https://github.com/iblai/os/commit/0ba202a9a5b4fd3648ad6fa17329c0b795c8f7fe))
+
+## [0.206.2](https://github.com/iblai/os/compare/v0.206.1...v0.206.2) (2026-11-23)
+
+### Bug Fixes
+
+* **panel:** tell an admin when the platform refuses the browsing agent ([e2ad1bf](https://github.com/iblai/os/commit/e2ad1bfd785f614c470ccbf876f9b359ba44c083))
+
+## [0.206.1](https://github.com/iblai/os/compare/v0.206.0...v0.206.1) (2026-11-23)
+
+### Bug Fixes
+
+* **panel:** correct what the unsupported screen claims, and measure the page ([6aea194](https://github.com/iblai/os/commit/6aea194fa992840f948219357e1a168e4bc8ede1)), closes [#699](https://github.com/iblai/os/issues/699)
+* **panel:** tell an organization the browsing assistant cannot run there ([4ae79c4](https://github.com/iblai/os/commit/4ae79c443aa982b0009c3551b9397f09d2500c26))
+
+### Tests
+
+* **e2e:** say where the unsupported screen is tested, and why not here ([8720354](https://github.com/iblai/os/commit/872035458d5ffaca0b05c46f86d1d271d9dcd8e2))
+* **panel:** measure the error page that picks between the panel screens ([d3d9ae0](https://github.com/iblai/os/commit/d3d9ae0da64127fb63d80bc1f162b31e002f089c))
+
+## [0.206.0](https://github.com/iblai/os/compare/v0.205.3...v0.206.0) (2026-11-22)
+
+### Features
+
+* **ext:** sign out of the panel, and offer the button when sign-in stalls ([fc4bcb1](https://github.com/iblai/os/commit/fc4bcb1fb25033ad8e786665976b406a6fe68486))
+
+### Bug Fixes
+
+* **ext:** stop an abandoned sign-in from undoing the sign-out ([d097b51](https://github.com/iblai/os/commit/d097b51d3ea5672e498be4bda7f4b02053cca773)), closes [#698](https://github.com/iblai/os/issues/698)
+
+### Tests
+
+* **ext:** cover the two sign-in failures that are not this attempt's news ([eef9c45](https://github.com/iblai/os/commit/eef9c45f37de6ec57c4a76b067f2c4481851ac2d))
+
+## [0.205.3](https://github.com/iblai/os/compare/v0.205.2...v0.205.3) (2026-11-22)
+
+### Bug Fixes
+
+* **panel:** give the review the app's own title and primary button ([989497f](https://github.com/iblai/os/commit/989497f0ba656a2b377c91889146b809a1e4194b))
+* **panel:** keep a recorded step inside the panel, and ask nothing of an empty value ([12f4da0](https://github.com/iblai/os/commit/12f4da044d7e8970b15432194c68ffcbfdbdd4b7))
+* **panel:** use the app's own checkbox, bin and heading casing in the review ([fefd417](https://github.com/iblai/os/commit/fefd4179170aa1ba61b08a93ae8d96d78e3950c3))
+
+## [0.205.2](https://github.com/iblai/os/compare/v0.205.1...v0.205.2) (2026-11-20)
+
+### Bug Fixes
+
+* **deps:** bump @iblai/iblai-js to 2.84.1 for even Capabilities spacing ([bf8ec8c](https://github.com/iblai/os/commit/bf8ec8c749c54f663be2a2504933f846dda94da5)), closes [iblai/iblai-web-frontend#2267](https://github.com/iblai/iblai-web-frontend/issues/2267)
+
+### Chores
+
+* **claude:** add ui-review skill for measured before/after UI previews ([b4f8e32](https://github.com/iblai/os/commit/b4f8e3229036d5de2cb1d6ce0748bef0e58e6afb))
+
+## [0.205.1](https://github.com/iblai/os/compare/v0.205.0...v0.205.1) (2026-11-19)
+
+### Bug Fixes
+
+* **safety:** delete Safety rows through safety-logs ([2f9ca9a](https://github.com/iblai/os/commit/2f9ca9a364ca4d1a1511a71ab737b4104ed37fad))
+* **safety:** list every user's flagged prompts and Safety blocks ([a206d02](https://github.com/iblai/os/commit/a206d0261de3dc7cf3f0fbd78dc66bbdfaa1f9e5))
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 2.74.0 ([071fc85](https://github.com/iblai/os/commit/071fc859a1c0007cec462a82ae5be5e38ee84baa))
+
+### Documentation
+
+* **e2e:** add journey 103 to coverage ([6affe10](https://github.com/iblai/os/commit/6affe109d178f0429be75d7bade0e0f66273672a))
+* **e2e:** add journey 104 to the coverage map ([5692519](https://github.com/iblai/os/commit/5692519748a3e0d63ce141093bb7591877429656))
+
+### Tests
+
+* **e2e:** add saved-response helpers to the Safety tab page object ([fdff482](https://github.com/iblai/os/commit/fdff482ced8f300a1dc0658bc6fcadb2e0e87426))
+* **e2e:** blocked messages show the saved response (journey 104) ([f93b258](https://github.com/iblai/os/commit/f93b2580d810d62461151659a1e7482a1b0b666f))
+* **e2e:** drop the stale bindReopen call from the Edit Agent page object ([061261e](https://github.com/iblai/os/commit/061261eabfc7ef763def5ae47da7a4a2bbc747df))
+* **e2e:** fix the moderation prompt locator and the cp-chat-02 session race ([9549b76](https://github.com/iblai/os/commit/9549b76dca142bdd0cc39463152a1e8d2ce15cd6))
+* **e2e:** journey 103 flagged prompts from every user ([e8868aa](https://github.com/iblai/os/commit/e8868aa910f133c279325bb61326722400c94cc7))
+* **safety:** cover flagged prompts requests, filter and delete routing ([9d60c6c](https://github.com/iblai/os/commit/9d60c6c9951736c255f9ddb814d438ba50aaa2d0))
+
+## [0.205.0](https://github.com/iblai/os/compare/v0.204.2...v0.205.0) (2026-11-19)
+
+### Features
+
+* **panel:** offer Record a skill in the Cowork panel people actually see ([34188e3](https://github.com/iblai/os/commit/34188e331165aa0a1ececf274597768d985babbd)), closes [iblai/ibl-frontend#2265](https://github.com/iblai/ibl-frontend/issues/2265)
+
+## [0.204.2](https://github.com/iblai/os/compare/v0.204.1...v0.204.2) (2026-11-19)
+
+### Chores
+
+* **deps:** take @iblai/iblai-js 2.82.1 for the redirect-crumb fix ([4a54b5f](https://github.com/iblai/os/commit/4a54b5f396146bffe685f04cdb7596082ea45470))
+
+## [0.204.1](https://github.com/iblai/os/compare/v0.204.0...v0.204.1) (2026-11-19)
+
+### Bug Fixes
+
+* **panel:** name the organization that is not set up, and offer the way out ([fe2f892](https://github.com/iblai/os/commit/fe2f89242a28078fbe78845214a2f99b41ae638b))
+
+### Chores
+
+* **ext:** ship the skill recorder as 1.1.19 ([77c0b71](https://github.com/iblai/os/commit/77c0b71074009aa96f62cc1bc014ade479ab9624)), closes [#685](https://github.com/iblai/os/issues/685)
+
+## [0.204.0](https://github.com/iblai/os/compare/v0.203.2...v0.204.0) (2026-11-19)
+
+### Features
+
+* **recorder:** capture what a person does, and shape it into a skill ([6aa8193](https://github.com/iblai/os/commit/6aa81932bca58068f78f14873c898c7e9b7b30ad))
+* **recorder:** record what happens on the tab, through the panel's bridge ([ef05c5f](https://github.com/iblai/os/commit/ef05c5f010928b29a4e38171fab16ca81605b837))
+* **recorder:** review a recording, then save it as the agent's skill ([b5bc8b6](https://github.com/iblai/os/commit/b5bc8b64f88165a20c989b337916fc5aa4e4bfce))
+* **recorder:** start and stop a recording from the Cowork popover ([4f0fa03](https://github.com/iblai/os/commit/4f0fa03eef8e70eb4f21e8746f09bd7403172ea2))
+
+### Documentation
+
+* **e2e:** say where the recorder is tested, and why not here ([59167f7](https://github.com/iblai/os/commit/59167f72127421e4d3d29ffe4867446ce60a7e55))
+
+## [0.203.2](https://github.com/iblai/os/compare/v0.203.1...v0.203.2) (2026-11-18)
+
+## [0.203.1](https://github.com/iblai/os/compare/v0.203.0...v0.203.1) (2026-11-18)
+
+## [0.203.0](https://github.com/iblai/os/compare/v0.202.2...v0.203.0) (2026-11-18)
+
+### Features
+
+* **os:** fit Code and Cowork to the models on this computer ([bc1a7db](https://github.com/iblai/os/commit/bc1a7db5dfb1d8f74a3a3a74b06f9ef6247a7c57))
+* **os:** give the Code agent the screen when Cowork is on, and stream the local model for Cowork ([fd71a48](https://github.com/iblai/os/commit/fd71a48a78561ac7cbcae75c5b2941ed50beb13e)), closes [iblai/os#594](https://github.com/iblai/os/issues/594)
+
+### Bug Fixes
+
+* **ext:** type the extraparams attribute the panel passes to agent-ai ([d912421](https://github.com/iblai/os/commit/d9124213b0e07e40a41acbfcb01ba0a057cf8b40))
+* **os:** adding fix for the cowork permissions ([d4d488d](https://github.com/iblai/os/commit/d4d488d95adff7c467e01e54bd69abdcc13ab624))
+* **os:** bound a pending Cowork setup to ten minutes from the user's last step ([992589b](https://github.com/iblai/os/commit/992589bcafbcc046f9648b12e6f7231f7b3cb549)), closes [iblai/iblai-web-frontend#2170](https://github.com/iblai/iblai-web-frontend/issues/2170)
+* **os:** fixes for the cowork permissions ([459a175](https://github.com/iblai/os/commit/459a175dcc83f33571e99286365f284f32aab7df))
+* **os:** hide the Code pill in the phone apps for now ([8a04cb3](https://github.com/iblai/os/commit/8a04cb30aed2e3d9bf3a2d187038ae9bfaf8b9ce))
+* **os:** keep Code answering with Cowork on, drop the "Cowork answers instead" toasts ([fe3baeb](https://github.com/iblai/os/commit/fe3baeb64a3373293c004b8d70182548b7bada00)), closes [iblai/iblai-web-frontend#2170](https://github.com/iblai/iblai-web-frontend/issues/2170) [iblai/iblai-web-frontend#2165](https://github.com/iblai/iblai-web-frontend/issues/2165)
+* **os:** show a sign-in page in the iPhone app the way a browser does ([a65b8a3](https://github.com/iblai/os/commit/a65b8a30fc7cfabbf60485a63f8c58ebd8c3aec0))
+
+### Chores
+
+* **os:** move to @iblai/iblai-js 2.81.0 ([dcbdbb5](https://github.com/iblai/os/commit/dcbdbb5fe08f45ba8547bb7858d6249cf33ae88a))
+* **tauri:** release app-v0.95.36 ([5da0392](https://github.com/iblai/os/commit/5da0392b8eff1ec83e63cd3b434a36a46aecfcd5))
+
+### Documentation
+
+* **e2e-tauri:** cowork-05 names the ten-minute resume window and its gates ([77cff76](https://github.com/iblai/os/commit/77cff76821ea5ee31dab6a5986fb42c3ca7f67a7))
+* **e2e-tauri:** ledger checkpoints for on-device models and the phone sign-in page ([febc9e2](https://github.com/iblai/os/commit/febc9e24f212836b7fbb571881ae76ce41a6e0f7))
+* **os:** an on-device model gets eleven screen tools, not ten ([90b24f0](https://github.com/iblai/os/commit/90b24f04ed4a12279e0f170ea85dec0301326076))
+
+### Tests
+
+* **os:** cover isTauriPhone outside the app, per platform, and without the OS plugin ([e020b65](https://github.com/iblai/os/commit/e020b65ba7b2e464071ba8155c40494c734b83bc))
+
+## [0.202.2](https://github.com/iblai/os/compare/v0.202.1...v0.202.2) (2026-11-18)
+
+### Bug Fixes
+
+* **ext:** correct the recovery advice, and actually remove the local-build line ([3ee59ed](https://github.com/iblai/os/commit/3ee59eda3869bd4c57fc0aee7f4d9f0f8f2877b1))
+* **ext:** document a recovery recipe that was actually run ([4ba8fa8](https://github.com/iblai/os/commit/4ba8fa804cff67aaa184b848a16c267520ac7840))
+
+### Documentation
+
+* **ext:** correct why the recovery recipe needs HEAD ([1cb738c](https://github.com/iblai/os/commit/1cb738c396b7b5aeff632565fa6fdee417e509ec))
+
+## [0.202.1](https://github.com/iblai/os/compare/v0.202.0...v0.202.1) (2026-11-18)
+
+### Chores
+
+* iblai-js bumped to 2.82.0 ([6e4ffa2](https://github.com/iblai/os/commit/6e4ffa23a7a710fcda5c3d5b2e61de2ea38392da))
+
+## [0.202.0](https://github.com/iblai/os/compare/v0.201.1...v0.202.0) (2026-11-18)
+
+### Features
+
+* **panel:** create the browsing agent on ibl.ai Pro ([a415e4e](https://github.com/iblai/os/commit/a415e4ea500249fb3bbb3bdbe872f8523b1470e9))
+* **panel:** let the organization change, and follow it to its agent ([b955deb](https://github.com/iblai/os/commit/b955deb3ec286f00186413900547e328ede306db)), closes [#678](https://github.com/iblai/os/issues/678)
+* **panel:** open the agent the organization chose for the browser ([11b58e2](https://github.com/iblai/os/commit/11b58e2306855eb35dfbed925b6a6fc4430225ab))
+* **panel:** tell a member the panel needs setting up, instead of hiding it ([e2c6dd4](https://github.com/iblai/os/commit/e2c6dd49a8209648f6f0ddd2ad467ce673f8ce74))
+
+### Bug Fixes
+
+* **panel:** name the client, survive a deleted agent, and heed the review ([5227510](https://github.com/iblai/os/commit/5227510dff23a5eef335f813c5767f1421b2c374))
+
+### Tests
+
+* **e2e:** cover the panel offering no organization switch ([f449926](https://github.com/iblai/os/commit/f449926b784aa2279e2a5c8f68fc7a3c7d6e989a))
+* **e2e:** prove the panel's profile menu opened, not that Log Out is in it ([4f734ad](https://github.com/iblai/os/commit/4f734ade05989d69a997f22d87d0f2d12e4cc24d))
+
+## [0.201.1](https://github.com/iblai/os/compare/v0.201.0...v0.201.1) (2026-11-18)
+
+### Bug Fixes
+
+* **ext:** record the vendored version, and guard what has actually broken ([5b61857](https://github.com/iblai/os/commit/5b61857de06369bcf86ea50bfd0be216ab9a1b4a)), closes [iblai-platform#2680](https://github.com/iblai/iblai-platform/issues/2680)
+
+### Chores
+
+* **ext:** vendor agent-ai 2.15.1, built from main at last ([e683121](https://github.com/iblai/os/commit/e68312117f617de481420943e46e1e6cf5a6477e)), closes [iblai-web-frontend#2257](https://github.com/iblai/iblai-web-frontend/issues/2257)
+
+### Tests
+
+* **ext:** pin what the panel actually breaks on, and vendor from a release ([96a5b94](https://github.com/iblai/os/commit/96a5b94e7beb10902dc3726b76d555fd10e429c2)), closes [#ibl-chat-widget-container](https://github.com/iblai/os/issues/ibl-chat-widget-container)
+* **ext:** tie the vendored bundle to a release, and to the behaviour ([d4ec10e](https://github.com/iblai/os/commit/d4ec10ee210c12c0daab48ce28c5c4167b1164f2))
+
+## [0.201.0](https://github.com/iblai/os/compare/v0.200.1...v0.201.0) (2026-11-18)
+
+### Features
+
+* **create-agent:** open the create agent wizard ([49f7cfc](https://github.com/iblai/os/commit/49f7cfc66845cc8e5b90f591cfde0d5b5a8d7942))
+
+### Bug Fixes
+
+* **config:** point the latest-features banner at ibl.ai/updates ([bf54925](https://github.com/iblai/os/commit/bf54925c11178ecfee39c2eb2c5f74e95e659330))
+
+### Refactors
+
+* **edit-mentor:** let the agent tabs take an explicit agent id ([534126b](https://github.com/iblai/os/commit/534126bf7cc4eaf83d2a9b5925e8a51fda42b72d))
+
+### Chores
+
+* **deps:** take @iblai/iblai-js 2.78.0 ([e1c63c3](https://github.com/iblai/os/commit/e1c63c3e49ad1d875f7133003ec335f07bc3dbbb)), closes [iblai-web-frontend#2243](https://github.com/iblai/iblai-web-frontend/issues/2243)
+* **deps:** take @iblai/iblai-js 2.79.0 ([37caf31](https://github.com/iblai/os/commit/37caf318869dbef87ca6ad232dff1d81ebd36554))
+
+### Documentation
+
+* **e2e:** update coverage ([2846e07](https://github.com/iblai/os/commit/2846e077f750fe31803de0d24821c3ca37a97761))
+
+### Tests
+
+* **e2e:** cover the banner link and the tenant row cursor ([c380ec4](https://github.com/iblai/os/commit/c380ec491336a06c0955b27ce6b8e09b23495313))
+* **e2e:** drive agent creation through the wizard ([cd41e94](https://github.com/iblai/os/commit/cd41e94947363d845c62668f848eff73a8363911))
+* **e2e:** follow the wizard's skills step and admins-only default ([1cb56cb](https://github.com/iblai/os/commit/1cb56cb05101de07005e6834fb1ba57a1dac5d79))
+* **e2e:** target fields exactly after the SDK's new info buttons ([93a3af8](https://github.com/iblai/os/commit/93a3af856da0b9bc30afe971865973ded2a44f22))
+* **e2e:** target the rich text editor's single textbox ([0e44e15](https://github.com/iblai/os/commit/0e44e1500ba5396a7e4b3788ec142db5136c93fd))
+
+## [0.200.1](https://github.com/iblai/os/compare/v0.200.0...v0.200.1) (2026-11-18)
+
+### Chores
+
+* **ci:** add cargo-deny supply-chain gate for the Rust app (F4) ([b108423](https://github.com/iblai/os/commit/b108423677723d9683723c218c4e8869e49f91d2))
+* **tauri:** release app-v0.95.35 ([09cd312](https://github.com/iblai/os/commit/09cd31212fc52a17d81e9fbad9079df150122492))
+
+## [0.200.0](https://github.com/iblai/os/compare/v0.199.2...v0.200.0) (2026-11-18)
+
+### Features
+
+* **ext:** make the picker the auth app's chooser, with search ([2f706fb](https://github.com/iblai/os/commit/2f706fb6f45128202125bc3217daf5c07778d077)), closes [#F5F8FF](https://github.com/iblai/os/issues/F5F8FF)
+* **ext:** pick the organization in the panel, not in a browser tab ([16ebc0c](https://github.com/iblai/os/commit/16ebc0cbf7b4222302057c6e36cea4c110593059))
+
+### Bug Fixes
+
+* **ext:** a failed page is a failure, and prove the copy timer ([6325632](https://github.com/iblai/os/commit/632563200c44b981f7734f71ddf27f57c17911ae))
+* **ext:** a switch only counts when the chat actually moved there ([e7fbdbf](https://github.com/iblai/os/commit/e7fbdbf0a22f2dc20b2ddc36f5f7d0ca5ea00848))
+* **ext:** a switch that did not land must not read as one that did ([f6bc6cb](https://github.com/iblai/os/commit/f6bc6cb8a8246f337416eb4777a26175b5b2414d))
+* **ext:** focus the dialog, and name the organization it landed in ([e059d96](https://github.com/iblai/os/commit/e059d967692ef93226ea070341f1e5aa3ec6fdb8))
+* **ext:** install the session before judging it, and tell empty from unreadable ([b05eeec](https://github.com/iblai/os/commit/b05eeec64505cbc6bb45948d9a0c8ce05e01e88d))
+* **ext:** let "Setting…" be seen, and let the key speak for itself ([5b05da1](https://github.com/iblai/os/commit/5b05da191284019ec1506294cd706613d0a5d00a))
+* **ext:** make the default control visible, and keep the keyboard in the dialog ([8b2d9ee](https://github.com/iblai/os/commit/8b2d9ee0550cecd7146130662d963dc6a96e1eb8)), closes [#e5e7eb](https://github.com/iblai/os/issues/e5e7eb)
+* **ext:** say where a switch actually landed ([2f3c33f](https://github.com/iblai/os/commit/2f3c33fd12803ea6df293439a3c28505c66ab41c))
+* **ext:** take the picker's review findings ([2732bdd](https://github.com/iblai/os/commit/2732bdd0b4f49757e1519e0634cd9aaa885cd6f5))
+
+### Tests
+
+* **ext:** cover the focus trap's own branches ([7b62f92](https://github.com/iblai/os/commit/7b62f92f65c716ff3614668e51eb08b228db14ca))
+
+## [0.199.2](https://github.com/iblai/os/compare/v0.199.1...v0.199.2) (2026-11-17)
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 2.77.0 for the reworked evals screens ([5fad8da](https://github.com/iblai/os/commit/5fad8dae9d6e75a21aed600cd1e77c9b8e736933)), closes [iblai/iblai-web-frontend#2250](https://github.com/iblai/iblai-web-frontend/issues/2250)
+* **security:** ignore the unpatched picomatch advisory in pnpm audit ([bca734f](https://github.com/iblai/os/commit/bca734f8ca9419ea1125b13e093e9376ff74ffc0))
+
+### Tests
+
+* **e2e:** follow the reworked evals tab and benchmarks screens in journey 63 ([95279f7](https://github.com/iblai/os/commit/95279f7fa386acff13ac314af9157bf33e7e49d2))
+* **e2e:** type into the prompt editor's textbox directly ([de060e1](https://github.com/iblai/os/commit/de060e179fdba500b517571fb548f7cec8fce89b))
+* **e2e:** wait for both connector list refetches in mcp-05 ([1ee2fa4](https://github.com/iblai/os/commit/1ee2fa414eb07bc3e8886cb38f52155a992ea43f))
+
 ## [0.199.1](https://github.com/iblai/os/compare/v0.199.0...v0.199.1) (2026-11-17)
 
 ### Bug Fixes

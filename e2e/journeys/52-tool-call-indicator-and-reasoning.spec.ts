@@ -60,12 +60,11 @@ test.describe('Journey 52: Tool Call Indicator and Reasoning Section', () => {
     );
     tracker52.add((await getPlatformContext(page)).mentorId);
 
-    // Enable Web Search via Tools tab
+    // Enable Web Search via Settings > Capabilities
     // Enable Verbose Reasoning gates the tool-call indicator — enable it first.
     await editMentorPage.open('Settings');
     await editMentorPage.settings.setVerboseReasoning(true);
-    await editMentorPage.navigateToTab('Tools');
-    await editMentorPage.tools.enableTool('Web Search');
+    await editMentorPage.capabilities.openAndSet('web-search', true);
     await editMentorPage.close();
 
     // Activate Web Search in session and send message. A direct current-info
@@ -144,8 +143,7 @@ test.describe('Journey 52: Tool Call Indicator and Reasoning Section', () => {
     // Enable Verbose Reasoning gates the tool-call indicator — enable it first.
     await editMentorPage.open('Settings');
     await editMentorPage.settings.setVerboseReasoning(true);
-    await editMentorPage.navigateToTab('Tools');
-    await editMentorPage.tools.enableTool('Web Search');
+    await editMentorPage.capabilities.openAndSet('web-search', true);
     await editMentorPage.close();
 
     await chatPage.activateWebSearch();
@@ -220,8 +218,7 @@ test.describe('Journey 52: Tool Call Indicator and Reasoning Section', () => {
     // Enable Verbose Reasoning gates the tool-call indicator — enable it first.
     await editMentorPage.open('Settings');
     await editMentorPage.settings.setVerboseReasoning(true);
-    await editMentorPage.navigateToTab('Tools');
-    await editMentorPage.tools.enableTool('Web Search');
+    await editMentorPage.capabilities.openAndSet('web-search', true);
     await editMentorPage.close();
 
     await chatPage.activateWebSearch();
@@ -286,12 +283,12 @@ test.describe('Journey 52: Tool Call Indicator and Reasoning Section', () => {
     // `isToolAvailable` opens/closes that menu itself to check).
     expect(await chatPage.isToolAvailable('Web Search')).toBe(false);
 
-    // Confirm Web Search is off in the Tools tab
-    await editMentorPage.open('Tools');
-    await expect(editMentorPage.tools.toolToggles.first()).toBeVisible({
-      timeout: 15_000,
-    });
-    expect(await editMentorPage.tools.isToolEnabled('Web Search')).toBe(false);
+    // Confirm Web Search is off in Settings > Capabilities
+    await editMentorPage.open('Settings');
+    await editMentorPage.capabilities.open();
+    expect(await editMentorPage.capabilities.isEnabled('web-search')).toBe(
+      false,
+    );
     await editMentorPage.close();
 
     // Web Search is still absent everywhere in the composer.
@@ -315,8 +312,7 @@ test.describe('Journey 52: Tool Call Indicator and Reasoning Section', () => {
     // Enable Verbose Reasoning gates the tool-call indicator — enable it first.
     await editMentorPage.open('Settings');
     await editMentorPage.settings.setVerboseReasoning(true);
-    await editMentorPage.navigateToTab('Tools');
-    await editMentorPage.tools.enableTool('Web Search');
+    await editMentorPage.capabilities.openAndSet('web-search', true);
     await editMentorPage.close();
 
     // Verify the tool is offered (enabled-but-inactive lives in the "+" menu's
@@ -507,13 +503,13 @@ test.describe('Journey 52: Tool Call Indicator and Reasoning Section', () => {
     await editMentorPage.settings.setVerboseReasoning(true);
 
     // The ibl.ai models emit no reasoning tokens on a web-search turn, so no
-    // "Thought" row renders; gpt-5 reasons before the tool call.
+    // "Thought" row renders. gpt-5 stopped streaming reasoning on DM 5.0.0+;
+    // gpt-6-luna-pro runs in pro reasoning mode and reasons before the tool call.
     await editMentorPage.navigateToTab('LLM');
-    await editMentorPage.llm.selectProviderAndModel('OpenAI', 'gpt-5');
+    await editMentorPage.llm.selectProviderAndModel('OpenAI', 'gpt-6-luna-pro');
 
     // Enable Web Search
-    await editMentorPage.navigateToTab('Tools');
-    await editMentorPage.tools.enableTool('Web Search');
+    await editMentorPage.capabilities.openAndSet('web-search', true);
     await editMentorPage.close();
 
     // Activate Web Search in session
@@ -611,8 +607,7 @@ test.describe('Journey 52: Tool Call Indicator and Reasoning Section', () => {
     expect(await editMentorPage.settings.isVerboseReasoningEnabled()).toBe(
       false,
     );
-    await editMentorPage.navigateToTab('Tools');
-    await editMentorPage.tools.enableTool('Web Search');
+    await editMentorPage.capabilities.openAndSet('web-search', true);
     await editMentorPage.close();
 
     await chatPage.activateWebSearch();

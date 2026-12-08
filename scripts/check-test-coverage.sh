@@ -30,6 +30,9 @@ SKIP_COVERAGE_FILES=(
   "explore/_components/search-section.tsx"
   "job-scout/page.tsx"
   "stripe/callback/[launch_id]/page.tsx"
+  # Under app/platform/**, which vitest.config.ts excludes from coverage
+  # wholesale, so it can only ever read 0% here however well it is tested.
+  "projects/[projectId]/[mentorId]/page.tsx"
   # Thin client wrapper around the SDK's <SsoLogin>; the small inline
   # resolveRedirectPath glue is exercised via the SSO/login E2E flow.
   "app/sso-login-complete/page.tsx"
@@ -42,15 +45,6 @@ SKIP_COVERAGE_FILES=(
   "[sessionId]/[tenantKey]/[mentorId]/page.tsx"
   "[sessionId]/page.tsx"
   "[sessionId]/share-chat-redirect-content.tsx"
-  # Third-party vendored bundle, the chrome extension's service worker, its
-  # React mount and its Vite config: no logic of their own. Everything under
-  # extensions/chrome/src is unit-tested against a chrome.* stub.
-  "extensions/chrome/src/background.ts"
-  "extensions/chrome/public/vendor/agent-ai.umd.js"
-  "extensions/chrome/src/main.tsx"
-  "extensions/chrome/vite.config.ts"
-  # Matching is a substring test, so the worker's config needs its own entry.
-  "extensions/chrome/vite.worker.config.ts"
   # i18n/locale runtime glue (server-only request config, cookie helpers).
   "i18n/config.ts"
   "i18n/request.ts"

@@ -32,6 +32,8 @@ let mockRouter = { push: mockPush, replace: mockReplace };
 // "Cannot load … after the environment was torn down". Registration itself is
 // covered by lib/__tests__/canvas-markdown-engine.test.ts.
 vi.mock('@/lib/canvas-markdown-engine', () => ({}));
+// Registers the SDK's HTML preview page at load; the SDK is mocked here.
+vi.mock('@/lib/html-preview-frame', () => ({}));
 
 vi.mock('../agent-settings-launcher', () => ({
   AgentSettingsLauncher: ({ children }: { children: React.ReactNode }) => (
@@ -399,6 +401,13 @@ vi.mock('@iblai/iblai-js/web-utils', () => ({
 vi.mock('@/features/utils', () => ({
   getUserId: () => 'user-id',
   getUserName: () => 'user-name',
+  // The panel's agent lookup pulls the mentors api-slice into this graph.
+  iblFetchBaseQuery: vi.fn(),
+}));
+
+let mockInExtensionPanel = false;
+vi.mock('@/hooks/use-in-chrome-extension', () => ({
+  useInChromeExtension: () => mockInExtensionPanel,
 }));
 
 vi.mock('@/components/spinner', () => ({
@@ -438,6 +447,7 @@ import { toast } from 'sonner';
 
 function resetState() {
   mockParams = { tenantKey: 'tenant123', mentorId: 'mentor456' };
+  mockInExtensionPanel = false;
   mockPathname = '/';
   mockSearchParams = new URLSearchParams();
   mockRouter = { push: mockPush, replace: mockReplace };
@@ -1120,6 +1130,32 @@ describe('Providers', () => {
     // Workflow pages skip the mentor check, so MentorProvider loads no mentor's
     // permissions there; a reset left the Preview chat's input disabled with
     // "You don't have permission to chat" for the editor.
+    // Any agent, any organization: the panel no longer resolves one of its
+    // own, so it opens what it was asked for like every other surface.
+    it('in the side panel, opens the agent it was asked for', () => {
+      mockInExtensionPanel = true;
+      renderProviders();
+
+      const fn = capturedMentorProviderProps.redirectToMentor as Function;
+      fn('t1', 'm1');
+
+      expect(mockPush).toHaveBeenCalledWith('/platform/t1/m1');
+    });
+
+    // The error page hides its home button in an embed, so without this a
+    // deleted agent is a dead end with no way to pick another.
+    it('in the side panel, a dead agent lands on the picker, not the 404', async () => {
+      mockInExtensionPanel = true;
+      renderProviders();
+
+      await (capturedMentorProviderProps.handleMentorNotFound as Function)();
+
+      expect(mockPush).toHaveBeenCalledWith('/platform/tenant123');
+      expect(mockPush).not.toHaveBeenCalledWith(
+        expect.stringContaining('/error/404'),
+      );
+    });
+
     it('on a workflow page, marks mentor permissions loaded for a signed-in user', () => {
       mockUsername = 'testuser';
       mockPathname = '/platform/test-tenant/workflows/entry-agent/workflow-1';

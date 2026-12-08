@@ -1,3 +1,6 @@
+# Refuse a local SDK reference (yalc / link: / file:) before it is committed.
+sh scripts/fix-yalc.sh --check || exit 1
+
 # Format entire codebase with prettier
 pnpm prettier --write .
 

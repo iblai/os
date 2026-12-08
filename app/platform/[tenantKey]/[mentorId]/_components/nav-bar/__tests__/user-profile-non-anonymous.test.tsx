@@ -26,6 +26,9 @@ vi.mock('next/navigation', () => ({
   }),
   usePathname: () => '/platform/new-tenant/mentor-1',
 }));
+vi.mock('@/hooks/use-in-chrome-extension', () => ({
+  useInChromeExtension: () => false,
+}));
 
 vi.mock('@/hooks/use-user', () => ({
   useUsername: () => 'testuser',
@@ -41,6 +44,10 @@ vi.mock('@/hooks/use-user', () => ({
     saveUserTenants: mockSaveUserTenants,
   }),
   useVisitingTenant: () => ({ visitingTenant: null }),
+  useLearnerMode: () => ({
+    isInstructorMode: true,
+    toggleLearnerMode: vi.fn(),
+  }),
 }));
 
 vi.mock('@/lib/hooks', () => ({
