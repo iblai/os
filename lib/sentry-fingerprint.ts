@@ -84,6 +84,22 @@ function parseObject(text: string): Json | undefined {
   }
 }
 
+const RTK_ERROR_KEYS = new Set(['status', 'data']);
+
+/**
+ * RTK Query `console.error`s whatever a base query throws, so a failed SDK
+ * request also arrives as a bare `{status, data}` line with no address, next
+ * to the base query's own line that has it.
+ */
+function isBareRtkError(body: string): boolean {
+  const json = body.startsWith('{') ? parseObject(body) : undefined;
+  if (!json) return false;
+  const keys = Object.keys(json);
+  return (
+    keys.includes('status') && keys.every((key) => RTK_ERROR_KEYS.has(key))
+  );
+}
+
 function statusOf(json: Json): unknown {
   const error = isJson(json.error) ? json.error : undefined;
   return json.statusCode ?? json.status_code ?? json.status ?? error?.status;
@@ -142,7 +158,7 @@ export function extractLogTags(
   );
 }
 
-export function sentryBeforeSend(event: ErrorEvent): ErrorEvent {
+export function sentryBeforeSend(event: ErrorEvent): ErrorEvent | null {
   if (
     event.logger !== 'console' ||
     typeof event.message !== 'string' ||
@@ -151,6 +167,7 @@ export function sentryBeforeSend(event: ErrorEvent): ErrorEvent {
     return event;
   }
   const args = event.extra?.arguments;
+  if (isBareRtkError(splitLoggerLine(event.message, args).body)) return null;
   return {
     ...event,
     fingerprint: fingerprintFor(event.message, args),
