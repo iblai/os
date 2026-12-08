@@ -97,8 +97,9 @@ export function normalizeConsoleMessage(
 }
 
 /**
- * Same endpoint and status (or same `[label] text:` and status) group together
- * whoever hit it and whatever was sent; the payload never joins the key.
+ * Same endpoint and status (or same `[label] text:`, chat failure `kind` and
+ * status) group together whoever hit it and whatever was sent; the rest of the
+ * payload never joins the key.
  */
 export function fingerprintFor(message: string, args?: unknown): string[] {
   const { body } = splitLoggerLine(message, args);
@@ -115,9 +116,13 @@ export function fingerprintFor(message: string, args?: unknown): string[] {
   const labelled = LABELLED_JSON.exec(body);
   const payload = labelled ? parseObject(labelled[2]) : undefined;
   if (labelled && payload) {
+    const kind = isJson(payload.fullMessage)
+      ? payload.fullMessage.kind
+      : undefined;
     const status = statusOf(payload);
     return [
       normalizeText(labelled[1]),
+      ...(kind === undefined ? [] : [String(kind)]),
       ...(status === undefined ? [] : [String(status)]),
     ];
   }
