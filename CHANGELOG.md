@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.5.0](https://github.com/iblai/os/compare/v1.4.5...v1.5.0) (2026-12-08)
+
+### Features
+
+* certificates display page + profile component integration ([cff157e](https://github.com/iblai/os/commit/cff157e883cf0f8aae068da3acafd1efdc402c95))
+* iblai-js bump 3.8.0 ([e400c4a](https://github.com/iblai/os/commit/e400c4a3170f320f0c5d0eac247db4d55f9fe98c))
+* monetization on OS on progress ([d6b9353](https://github.com/iblai/os/commit/d6b93530f4686265e40d4488651dc3ae98473a90))
+* monetization on OS on progress ([62160a7](https://github.com/iblai/os/commit/62160a7bc38844c6ba1d272c9ddb7a3917720db4))
+* playwright tests update ([5cbe8bb](https://github.com/iblai/os/commit/5cbe8bb3fa1adbd8d34ecfb1bc8bcecb03c75486))
+* **settings:** add Monetization sub-tab to agent settings ([a35c966](https://github.com/iblai/os/commit/a35c966bdde26c9891d9dad9ac0f7e5cce8d4fb0))
+* **settings:** finance tab — Monetization, Billing and Cost for agent settings ([02723a7](https://github.com/iblai/os/commit/02723a7aaa0f5419a451a3b0ad9eed8965b89097))
+* **ui:** show the SDK WorkspaceLoader skyline at app load ([215249a](https://github.com/iblai/os/commit/215249a2651f63d8dd872e29ccebc3eae65d7ba6))
+* **ui:** show the SDK WorkspaceLoader skyline at app load > test coverage ([51b80fe](https://github.com/iblai/os/commit/51b80fe45bbf43b59ec6187ee157fd3638f77200))
+
+### Bug Fixes
+
+* **e2e:** e2e tests updated to say Starter plan rather than free plan ([05cc649](https://github.com/iblai/os/commit/05cc64909951c9af45287d58e9f3e2d35a68f8e4))
+* **settings:** follow the SDK's move of in-chat model change to the LLM tab ([1129a5e](https://github.com/iblai/os/commit/1129a5eb0f1a334faac59bc87dd55b1e926d9ca1))
+* **settings:** pass the Enable Cowork labels iblai-js 3.8.0 requires ([275f411](https://github.com/iblai/os/commit/275f4116aa0b35b43bfece2380b37014c74437d6))
+
+### Chores
+
+* **coverage:** skip the credentials re-export layout like its siblings ([03c2f8e](https://github.com/iblai/os/commit/03c2f8eb1c7d886a1d1517521529dea9c6ae64c8))
+* cross-spawn vulnerability issue fixed ([c31f29b](https://github.com/iblai/os/commit/c31f29b3ecdce3d20f61679e5fef40dba1d4e6ca))
+
+### Tests
+
+* **config:** expect the skillsai host skillsUrl defaults to ([381429e](https://github.com/iblai/os/commit/381429e1733097d149f6f8d66b2fe316e93674b4))
+
 ## [1.4.5](https://github.com/iblai/os/compare/v1.4.4...v1.4.5) (2026-12-07)
 
 ### Bug Fixes
