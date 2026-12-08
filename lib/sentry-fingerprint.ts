@@ -77,6 +77,15 @@ function isJson(value: unknown): value is Json {
   return typeof value === 'object' && value !== null;
 }
 
+/**
+ * The data layer logs its `ApiError` whole; `request.url` is the endpoint's
+ * template (`/orgs/{org}/…`), `url` the address it called.
+ */
+function endpointOf(json: Json): string | undefined {
+  const url = (isJson(json.request) && json.request.url) || json.url;
+  return typeof url === 'string' ? normalizeUrl(url) : undefined;
+}
+
 /** `text` always opens with `{`, so whatever parses is an object. */
 function parseObject(text: string): Json | undefined {
   try {
@@ -134,12 +143,18 @@ export function fingerprintFor(message: string, args?: unknown): string[] {
   const labelled = LABELLED_JSON.exec(body);
   const payload = labelled ? parseObject(labelled[2]) : undefined;
   if (labelled && payload) {
+    // `fn=anonymous` is any service call wrapped in an arrow function, so the
+    // label alone would merge different endpoints.
+    const anonymous = /\bfn=anonymous\b/.test(labelled[1]);
+    const endpoint = anonymous ? endpointOf(payload) : undefined;
+    if (anonymous && !endpoint) return [normalizeText(body)];
     const kind = isJson(payload.fullMessage)
       ? payload.fullMessage.kind
       : undefined;
     const status = statusOf(payload);
     return [
       normalizeText(labelled[1]),
+      ...(endpoint === undefined ? [] : [endpoint]),
       ...(kind === undefined ? [] : [String(kind)]),
       ...(status === undefined ? [] : [String(status)]),
     ];
