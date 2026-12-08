@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -58,5 +59,12 @@ describe('SignInAgainPrompt', () => {
 
     act(() => clearSignInRequired());
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  // The server knows nothing of this tab's sign-in, so the first paint never
+  // shows the dialog and hydration matches.
+  it('renders nothing on the server, even with the sign-in expired', () => {
+    requireSignIn();
+    expect(renderToString(<SignInAgainPrompt />)).not.toContain('signIn');
   });
 });

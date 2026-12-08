@@ -40,6 +40,7 @@ afterEach(async () => {
   resolveAuthRecovery(false);
   await vi.runAllTimersAsync();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('refreshSessionFromHost', () => {
@@ -122,5 +123,24 @@ describe('refreshSessionFromHost', () => {
 
     await expect(refresh).resolves.toBe(false);
     expect(isSignInRequired()).toBe(false);
+  });
+
+  // Some embedded frames get no storage at all; the prompt must still show.
+  it('still asks the user to sign in when storage is blocked', async () => {
+    const storage = Object.getPrototypeOf(sessionStorage) as Storage;
+    const blocked = () => {
+      throw new DOMException('blocked', 'SecurityError');
+    };
+    vi.spyOn(storage, 'setItem').mockImplementation(blocked);
+    vi.spyOn(storage, 'getItem').mockImplementation(blocked);
+
+    const refresh = refreshSessionFromHost();
+    await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
+
+    await expect(refresh).resolves.toBe(false);
+    expect(isSignInRequired()).toBe(true);
+    expect(
+      isDeadHostSession({ axd_token: 'axd-1', dm_token: 'dead-token' }),
+    ).toBe(false);
   });
 });
