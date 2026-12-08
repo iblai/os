@@ -10,6 +10,7 @@ import {
 import { readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { ErrorEvent } from '@sentry/nextjs';
+import { ApiError } from '@iblai/iblai-api';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
 import {
   extractLogTags,
@@ -168,6 +169,33 @@ describe('sentry-fingerprint', () => {
       );
     });
 
+    it('replaces edX course and block keys, also URL-encoded', () => {
+      expect(
+        normalizeConsoleMessage(
+          '/api/course_home/progress/course-v1:Org+CS101+2024_T1 ' +
+            '/courses/course-v1%3AOrg%2BCS101%2B2024_T1/about ' +
+            'block-v1:Org+CS101+2024_T1+type@html+block@8f2a9c ' +
+            'block-v1%3AOrg%2BCS101%2B2024_T1%2Btype%40problem%2Bblock%40ab12',
+        ),
+      ).toBe(
+        '/api/course_home/progress/:course /courses/:course/about :block :block',
+      );
+    });
+
+    it('replaces short integer ids only as a whole path segment', () => {
+      expect(
+        normalizeConsoleMessage(
+          '/api/ai-mentor/orgs/acme/projects/12/ /api/user/v1/x/3/y',
+        ),
+      ).toBe('/api/ai-mentor/orgs/:org/projects/:n/ /api/user/v1/x/:n/y');
+    });
+
+    it('leaves ordinary words and numbers alone', () => {
+      const text =
+        'Retry 2 of 3 failed: course v1 is closed, see course-v1 docs and 2/3 blocks';
+      expect(normalizeConsoleMessage(text)).toBe(text);
+    });
+
     it('leaves endpoints named like a person alone', () => {
       expect(
         normalizeConsoleMessage(
@@ -254,6 +282,83 @@ describe('sentry-fingerprint', () => {
       expect(fingerprintFor(failed.message, failed.args)).not.toEqual(
         fingerprintFor(alice.message, alice.args),
       );
+    });
+
+    describe('data-layer API errors from an unnamed function', () => {
+      // How the data layer logs a failed call (buildEndpointFromService).
+      const apiError = (error: unknown) =>
+        logged(
+          '[data-layer] API error:',
+          'service=AXD, fn=anonymous',
+          JSON.stringify(error, Object.getOwnPropertyNames(error)),
+        );
+      const failed = (template: string, user: string, status: number) => {
+        const path = { org: 'acme', user_id: user, id: 12 };
+        const url = template.replace(
+          /\{(\w+)\}/g,
+          (_, key: keyof typeof path) => String(path[key]),
+        );
+        return apiError(
+          new ApiError(
+            { method: 'GET', url: template, path },
+            {
+              url: `https://axd.example.com${url}?user=${user}`,
+              ok: false,
+              status,
+              statusText: 'Not Found',
+              body: { detail: `Nothing for ${user}` },
+            },
+            'Not Found',
+          ),
+        );
+      };
+      const projects =
+        '/api/ai-mentor/orgs/{org}/users/{user_id}/projects/{id}/';
+
+      it('keys them by the endpoint they called', () => {
+        const alice = failed(projects, 'alice', 404);
+        const bob = failed(projects, 'bob', 404);
+        const other = failed(
+          '/api/ai-mentor/orgs/{org}/users/{user_id}/mentors/',
+          'alice',
+          404,
+        );
+
+        expect(fingerprintFor(alice.message, alice.args)).toEqual([
+          '[data-layer] API error: service=AXD, fn=anonymous',
+          '/api/ai-mentor/orgs/:org/users/:user/projects/{id}/',
+          '404',
+        ]);
+        expect(fingerprintFor(bob.message, bob.args)).toEqual(
+          fingerprintFor(alice.message, alice.args),
+        );
+        expect(fingerprintFor(other.message, other.args)).not.toEqual(
+          fingerprintFor(alice.message, alice.args),
+        );
+      });
+
+      it('falls back to the address when the request is not logged', () => {
+        const line = apiError({
+          url: 'https://axd.example.com/api/ai-mentor/orgs/acme/users/alice/projects/12/?x=1',
+          status: 500,
+        });
+        expect(fingerprintFor(line.message, line.args)).toEqual([
+          '[data-layer] API error: service=AXD, fn=anonymous',
+          'https://axd.example.com/api/ai-mentor/orgs/:org/users/:user/projects/:n/',
+          '500',
+        ]);
+      });
+
+      it('keys them by the whole line when nothing names the endpoint', () => {
+        const line = apiError(
+          new TypeError('Failed to fetch for bob@example.com'),
+        );
+        const key = fingerprintFor(line.message, line.args);
+        expect(key).toHaveLength(1);
+        expect(key[0]).toMatch(
+          /^\[data-layer\] API error: service=AXD, fn=anonymous \{.*"message":"Failed to fetch for :email"/,
+        );
+      });
     });
 
     it('groups chat error frames whatever the reply and payloads were', () => {
@@ -417,6 +522,48 @@ describe('sentry-fingerprint', () => {
           fingerprintFor(line.message, line.args),
         );
       }
+    });
+
+    it('fingerprints a console message carrying a synthetic stack', () => {
+      // What attachStacktrace adds: @sentry/browser eventFromString, then
+      // captureConsole's own mechanism merged in.
+      const line = logged(fetchError(spendCapUrl, 401));
+      const sent = sentryBeforeSend({
+        ...consoleEvent(line),
+        exception: {
+          values: [
+            {
+              value: line.message,
+              stacktrace: { frames: [] },
+              mechanism: {
+                type: 'auto.core.capture_console',
+                handled: true,
+                synthetic: true,
+              },
+            },
+          ],
+        },
+      });
+      expect(sent?.fingerprint).toEqual(
+        fingerprintFor(line.message, line.args),
+      );
+    });
+
+    it('leaves a console event with a real error untouched', () => {
+      const line = logged(new TypeError('x is undefined'));
+      const event: ErrorEvent = {
+        ...consoleEvent(line),
+        exception: {
+          values: [
+            {
+              type: 'TypeError',
+              value: 'x is undefined',
+              mechanism: { type: 'auto.core.capture_console', handled: true },
+            },
+          ],
+        },
+      };
+      expect(sentryBeforeSend(event)).toBe(event);
     });
 
     it('leaves every other event untouched', () => {
