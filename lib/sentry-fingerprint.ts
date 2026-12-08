@@ -178,11 +178,22 @@ export function extractLogTags(
   );
 }
 
+/**
+ * With `attachStacktrace` on, Sentry gives a console message a stack as an
+ * exception marked `mechanism.synthetic`; only an unmarked one is a real error.
+ */
+function hasRealException(event: ErrorEvent): boolean {
+  return (
+    event.exception?.values?.some((value) => !value.mechanism?.synthetic) ??
+    false
+  );
+}
+
 export function sentryBeforeSend(event: ErrorEvent): ErrorEvent | null {
   if (
     event.logger !== 'console' ||
     typeof event.message !== 'string' ||
-    event.exception
+    hasRealException(event)
   ) {
     return event;
   }
