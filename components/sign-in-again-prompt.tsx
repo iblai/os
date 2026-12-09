@@ -15,6 +15,7 @@ import {
   isSignInRequired,
   subscribeSignInRequired,
 } from '@/lib/auth-recovery-lock';
+import { hideInitialLoader } from '@/lib/initial-loader';
 import { handOffSignIn, signInAgain } from '@/lib/sign-in-again';
 
 /**
@@ -34,6 +35,12 @@ export function SignInAgainPrompt() {
   useEffect(() => {
     handOffSignIn();
   }, []);
+
+  // A sign-in that was already dead on load stops every page from loading, so
+  // nothing lifts the startup loader, which sits above every dialog.
+  useEffect(() => {
+    if (required) hideInitialLoader();
+  }, [required]);
 
   if (!required) return null;
 

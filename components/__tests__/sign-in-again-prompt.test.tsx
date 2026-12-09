@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
@@ -20,6 +20,10 @@ import { SignInAgainPrompt } from '../sign-in-again-prompt';
 beforeEach(() => {
   vi.clearAllMocks();
   clearSignInRequired();
+});
+
+afterEach(() => {
+  document.getElementById('initial-loader')?.remove();
 });
 
 describe('SignInAgainPrompt', () => {
@@ -50,6 +54,19 @@ describe('SignInAgainPrompt', () => {
   it('finishes a sign-in window when it loads in one', () => {
     render(<SignInAgainPrompt />);
     expect(mockHandOffSignIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('lifts the startup loader so the dialog is not hidden under it', () => {
+    const loader = document.createElement('div');
+    loader.id = 'initial-loader';
+    document.body.append(loader);
+    render(<SignInAgainPrompt />);
+    expect(loader).not.toHaveClass('hidden');
+
+    act(() => requireSignIn());
+
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(loader).toHaveClass('hidden');
   });
 
   it('closes on its own when new tokens arrive late', () => {

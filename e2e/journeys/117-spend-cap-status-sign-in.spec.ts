@@ -100,6 +100,12 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button')).toHaveCount(1);
     await expect(dialog.getByRole('button', { name: 'Sign In' })).toBeVisible();
+    // toBeVisible ignores what covers the dialog, and a click passes through
+    // the startup loader (the open dialog turns off pointer events on the rest
+    // of the page), so check the loader itself.
+    await expect(
+      page.frameLocator('#app').locator('#initial-loader'),
+    ).toBeHidden();
 
     await page.clock.runFor(THREE_MINUTES);
     expect(reads).toHaveLength(1);
