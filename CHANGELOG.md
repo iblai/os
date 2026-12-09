@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.2](https://github.com/iblai/os/compare/v1.6.1...v1.6.2) (2026-12-09)
+
+### Bug Fixes
+
+* **cowork:** let Enable Cowork alone decide ([0beb5d5](https://github.com/iblai/os/commit/0beb5d59443fdf6e57e6abc532c779296d14c84d))
+* **cowork:** never offer client tools to a workflow's own agent ([b91c5b7](https://github.com/iblai/os/commit/b91c5b7b9620f9b66854deead229b058c765f243))
+
 ## [1.6.1](https://github.com/iblai/os/compare/v1.6.0...v1.6.1) (2026-12-09)
 
 ### Bug Fixes
