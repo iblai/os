@@ -2044,6 +2044,11 @@
     "updating": "Actualizando…",
     "later": "Más tarde"
   },
+  "signInAgainPrompt": {
+    "title": "Vuelve a iniciar sesión",
+    "description": "Tu sesión ha caducado. Vuelve a iniciar sesión para continuar.",
+    "signIn": "Iniciar sesión"
+  },
   "productTour": {
     "back": "Atrás",
     "close": "Cerrar recorrido",

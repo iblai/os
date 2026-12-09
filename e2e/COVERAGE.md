@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-07 | 1277 checkpoints (1173 covered, 61 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 121 journeys (119 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-09 | 1280 checkpoints (1173 covered, 64 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 122 journeys (120 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2805,3 +2805,15 @@ A certificate earned on the platform has a page anyone with the link can open an
 - [x] cpg-01: A profile Credentials card links to the certificate's page (/certificates/<id>); someone signed in who opens it is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>) with the Verified certificate badge, the tenant's platform name as "Issued by" and on the certificate (not when it is a generated 32-character key), an Add to LinkedIn Profile link and the app's navbar around it
 - [x] cpg-02: A visitor gets the certificate as a page of its own (also at the /credentials/<id> alias, which keeps its own path): Verified certificate, the organisation logo on the certificate, Share on LinkedIn/Facebook/X links but no LinkedIn profile button, the verify line without its protocol, the course linked to its LMS (SkillsAI) page in a new tab, a canonical link to /certificates/<id>, an og:title naming the achievement and a 1200x630 PNG opengraph-image
 - [x] cpg-03: An unknown or revoked certificate shows Certificate not found and carries a noindex robots tag
+
+---
+
+## Journey 117: Spend-Limit Status and Expired Sign-In (3 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
+
+**Source files:** `components/sign-in-again-prompt.tsx`, `lib/sign-in-again.ts`, `lib/host-session-refresh.ts`, `lib/handlers.ts`, `lib/utils.ts`, `lib/auth-recovery-lock.ts`, `lib/chat-auth-recovery.ts`, `providers/index.tsx`, `app/layout.tsx` (the status read itself lives in the SDK: `useSpendCapStatus` in web-containers, `getSpendCapStatus` in data-layer)
+
+Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds; with a refused sign-in every read failed forever, and an embedded chat whose page never answered its request for new tokens left the user stuck with no way to sign in again. `page.clock` runs the minutes forward; the embedding page is served by `page.route` on the app's own origin.
+
+- [ ] scs-01: Opening a chat reads the spend-limit status once; three minutes on the page clock read nothing more; a finished reply reads it once more _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
+- [ ] scs-02: Embedded, with the status read refused (401) and a page that never answers: one status read, one request to the page for new tokens, then a "Sign In Again" dialog with one Sign In button after 10 seconds; three more minutes read nothing _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
+- [ ] scs-03: With the status read failing as a 502, opening a chat reads it once and three minutes on the page clock make no retry _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_

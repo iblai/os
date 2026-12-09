@@ -7,6 +7,11 @@ import {
   vi,
   type MockInstance,
 } from 'vitest';
+import {
+  clearSignInRequired,
+  isSignInRequired,
+  requireSignIn,
+} from '@/lib/auth-recovery-lock';
 import { renderHook } from '@testing-library/react';
 
 // Hoist mocks before imports
@@ -348,10 +353,66 @@ describe('useIframeHandlers', () => {
     });
   });
 
+  describe('ibl:sign-in-complete handler', () => {
+    afterEach(() => clearSignInRequired());
+
+    it('installs the session from the sign-in window and closes the sign-in prompt', () => {
+      requireSignIn();
+      const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
+      const { result } = renderHook(() => useIframeHandlers());
+      const payload = {
+        axd_token: 'axd-2',
+        dm_token: 'dm-2',
+        tenant: 'test-tenant',
+      };
+
+      result.current['ibl:sign-in-complete'](payload, {
+        origin: window.location.origin,
+      } as MessageEvent);
+
+      expect(mockSaveUserObjectToLocalStorage).toHaveBeenCalledWith(payload);
+      expect(isSignInRequired()).toBe(false);
+      expect(
+        dispatchSpy.mock.calls.some(
+          ([e]) => e.type === 'ibl:auth-tokens-updated',
+        ),
+      ).toBe(true);
+    });
+
+    it('ignores a session sent from another site', () => {
+      requireSignIn();
+      const { result } = renderHook(() => useIframeHandlers());
+
+      result.current['ibl:sign-in-complete'](
+        { axd_token: 'axd-evil', dm_token: 'dm-evil', tenant: 'test-tenant' },
+        { origin: 'https://evil.example' } as MessageEvent,
+      );
+
+      expect(mockSaveUserObjectToLocalStorage).not.toHaveBeenCalled();
+      expect(isSignInRequired()).toBe(true);
+    });
+  });
+
   describe('MENTOR:AUTH_UPDATE handler', () => {
     const authUpdatedDispatched = (
       spy: MockInstance<typeof window.dispatchEvent>,
     ) => spy.mock.calls.some(([e]) => e.type === 'ibl:auth-tokens-updated');
+
+    it('closes the sign-in prompt when the host sends new tokens', () => {
+      requireSignIn();
+      const { result } = renderHook(() => useIframeHandlers());
+      const authData = JSON.stringify({
+        axd_token: 'axd-3',
+        dm_token: 'dm-3',
+        tenant: 'test-tenant',
+      });
+
+      result.current['MENTOR:AUTH_UPDATE'](undefined, {
+        data: { authData },
+      } as MessageEvent);
+
+      expect(isSignInRequired()).toBe(false);
+    });
 
     it('saves auth reactively and re-checks in place without reloading', () => {
       const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
