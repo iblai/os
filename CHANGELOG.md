@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.3](https://github.com/iblai/os/compare/v1.6.2...v1.6.3) (2026-12-09)
+
+### Chores
+
+* move to @iblai/chrome-panel 1.3.0 ([41e3fbe](https://github.com/iblai/os/commit/41e3fbeff451db092f95cfa2f22b571c933aa7af))
+
 ## [1.6.2](https://github.com/iblai/os/compare/v1.6.1...v1.6.2) (2026-12-09)
 
 ### Bug Fixes
