@@ -7060,6 +7060,11 @@
           "id": "cw-06",
           "description": "A ui_form left unanswered when the user starts a new chat is settled rather than stranded: the panels clear and the agent is told it was dismissed",
           "status": "pending"
+        },
+        {
+          "id": "cw-11",
+          "description": "The Cowork pill is on for an agent with Enable Cowork on and can_use_tools off — the flag has no switch of its own, so gating on it locked agents out while their settings read on",
+          "status": "covered"
         }
       ]
     },
