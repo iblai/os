@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-07 | 1277 checkpoints (1173 covered, 61 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 121 journeys (119 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-08 | 1279 checkpoints (1175 covered, 61 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 122 journeys (120 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2805,3 +2805,14 @@ A certificate earned on the platform has a page anyone with the link can open an
 - [x] cpg-01: A profile Credentials card links to the certificate's page (/certificates/<id>); someone signed in who opens it is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>) with the Verified certificate badge, the tenant's platform name as "Issued by" and on the certificate (not when it is a generated 32-character key), an Add to LinkedIn Profile link and the app's navbar around it
 - [x] cpg-02: A visitor gets the certificate as a page of its own (also at the /credentials/<id> alias, which keeps its own path): Verified certificate, the organisation logo on the certificate, Share on LinkedIn/Facebook/X links but no LinkedIn profile button, the verify line without its protocol, the course linked to its LMS (SkillsAI) page in a new tab, a canonical link to /certificates/<id>, an og:title naming the achievement and a 1200x630 PNG opengraph-image
 - [x] cpg-03: An unknown or revoked certificate shows Certificate not found and carries a noindex robots tag
+
+---
+
+## Journey 118: Chat maths while a reply streams (2 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+While an AI reply streams, a formula is cut at any character (`\df`, `\dfr`). The SDK's chat Markdown no longer reports those partial tokens to Sentry (`MarkdownLatexResidueError` / `MarkdownMathRenderError`), reasoning text never reports, and common model slips (double-escaped `\\(...\\)`, a `$` price inside a formula) are repaired and render as maths. The chat socket is mocked (no model quota) and Sentry envelope requests are intercepted locally.
+
+- [x] cmst-01: A reply streamed in small chunks, cut inside `\[\displaystyle\dfrac{a}{b}\]` and `\(v=\dfrac{d}{t}\)` and with reasoning text streaming too, ends with both formulas rendered as maths (no KaTeX error, no raw LaTeX) and no Sentry report of MarkdownLatexResidueError or MarkdownMathRenderError, during or after the stream
+- [x] cmst-02: A finished reply with a dollar price inside a formula (`\($1,080 \times 2\)`) and a double-escaped formula (`\\(\\dfrac{1}{2}\\)`) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry

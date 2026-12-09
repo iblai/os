@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-07",
+  "lastUpdated": "2026-12-08",
   "summary": {
-    "totalCheckpoints": 1277,
-    "coveredCheckpoints": 1173,
+    "totalCheckpoints": 1279,
+    "coveredCheckpoints": 1175,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 61,
     "percent": 100,
-    "totalJourneys": 121,
-    "activeJourneys": 119
+    "totalJourneys": 122,
+    "activeJourneys": 120
   },
   "journeys": [
     {
@@ -7960,6 +7960,24 @@
         {
           "id": "cpg-03",
           "description": "An unknown or revoked certificate shows Certificate not found and carries a noindex robots tag",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "chat-math-streaming-telemetry",
+      "name": "Chat maths while a reply streams",
+      "spec": "118-chat-math-streaming-telemetry.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "cmst-01",
+          "description": "A reply streamed in small chunks, cut inside \\[\\displaystyle\\dfrac{a}{b}\\] and \\(v=\\dfrac{d}{t}\\) and with reasoning text streaming too, ends with both formulas rendered as maths (no KaTeX error, no raw LaTeX) and no Sentry report of MarkdownLatexResidueError or MarkdownMathRenderError, during or after the stream",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-02",
+          "description": "A finished reply with a dollar price inside a formula (\\($1,080 \\times 2\\)) and a double-escaped formula (\\\\(\\\\dfrac{1}{2}\\\\)) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry",
           "status": "covered"
         }
       ]
