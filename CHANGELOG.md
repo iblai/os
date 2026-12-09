@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.6.1](https://github.com/iblai/os/compare/v1.6.0...v1.6.1) (2026-12-09)
+
+### Bug Fixes
+
+* **chat:** lift the startup loader when Sign In Again opens ([1f78c56](https://github.com/iblai/os/commit/1f78c56893a25404a342271c5ca185de45a11e36))
+* **chat:** spend-limit status without a timer, Sign In Again when an embed's sign-in expires ([5c6271b](https://github.com/iblai/os/commit/5c6271ba35c238bccb82eda641b7d38084a1d334)), closes [iblai/iblai-web-frontend#2326](https://github.com/iblai/iblai-web-frontend/issues/2326) [iblai/iblai-platform#3074](https://github.com/iblai/iblai-platform/issues/3074) [iblai/iblai-platform#3079](https://github.com/iblai/iblai-platform/issues/3079)
+
+### Tests
+
+* **chat:** cover Sign In Again's server render and a frame with blocked storage ([a4836c3](https://github.com/iblai/os/commit/a4836c381c5463ecb7f0c62cc1591bee3484f197))
+
 ## [1.6.0](https://github.com/iblai/os/compare/v1.5.0...v1.6.0) (2026-12-08)
 
 ### Features
