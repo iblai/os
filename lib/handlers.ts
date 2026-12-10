@@ -19,7 +19,8 @@ import {
   sendMessageToParentWebsite,
   saveUserObjectToLocalStorage,
 } from './utils';
-import { clearAuthRecovery } from './auth-recovery-lock';
+import { clearAuthRecovery, clearSignInRequired } from './auth-recovery-lock';
+import { acceptSignIn, SIGN_IN_COMPLETE } from './sign-in-again';
 import {
   enableChatActionsPopup,
   setAutoplayLastAiMessage,
@@ -128,6 +129,7 @@ export function useIframeHandlers() {
 
     // New tokens installed — release the recovery lock so a later 401 can recover.
     clearAuthRecovery();
+    clearSignInRequired();
 
     // Save reactively: saveUserObjectToLocalStorage dispatches `local-storage`
     // events per key, which the reactive auth hooks (useUsername, useUserData,
@@ -172,6 +174,11 @@ export function useIframeHandlers() {
     'MENTOR:PROMPT_FOCUS': () => {
       handleFocusPrompt();
     },
+
+    [SIGN_IN_COMPLETE]: (
+      payload: Record<string, string>,
+      event: MessageEvent,
+    ) => acceptSignIn(payload, event.origin),
 
     // Token authentication handler
     'MENTOR:AUTH_UPDATE': (_payload: unknown, event: MessageEvent) => {

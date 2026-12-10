@@ -2044,6 +2044,11 @@
     "updating": "Updating…",
     "later": "Later"
   },
+  "signInAgainPrompt": {
+    "title": "Sign In Again",
+    "description": "Your sign-in has expired. Sign in again to keep going.",
+    "signIn": "Sign In"
+  },
   "productTour": {
     "back": "Back",
     "close": "Close tour",

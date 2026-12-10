@@ -36,13 +36,17 @@ import {
 import { redirectToAuthSpa } from '@/lib/utils';
 import { tokenRefreshUrl } from '@/lib/token-refresh';
 import {
-  beginAuthRecoveryRoundTrip,
   clearAuthRecovery,
+  clearSignInRequired,
   isAuthRecoveryInProgress,
   isAuthRecoveryPending,
   markAuthRecovery,
   resolveAuthRecovery,
 } from '@/lib/auth-recovery-lock';
+import {
+  isDeadHostSession,
+  refreshSessionFromHost,
+} from '@/lib/host-session-refresh';
 import AppProvider from './app-provider';
 import { useEffect, useMemo, useState } from 'react';
 import Script from 'next/script';
@@ -174,13 +178,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         getAuthItem('axd_token') === payload.axd_token &&
         getAuthItem('dm_token') === payload.dm_token &&
         getAuthItem('tenant') === payload.tenant;
-      if (unchanged) {
+      if (unchanged || isDeadHostSession(payload)) {
+        // The host has nothing newer, so waiting out the timeout only delays
+        // the sign-in prompt (iblai/iblai-platform#3079).
+        if (isAuthRecoveryPending()) resolveAuthRecovery(false);
         return;
       }
 
       // A new session arrived (e.g. the host's answer to our `authExpired`) —
       // release the recovery lock so a later expiry can recover again.
       clearAuthRecovery();
+      clearSignInRequired();
       saveUserObjectToLocalStorage(payload);
 
       // Fresh tokens just landed in THIS window. The browser's `storage` event
@@ -251,10 +259,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       () => {
         // Embedded: ask the host and await the reply, so the data layer
         // replays the failed request instead of the page reloading under it.
-        if (isInIframe()) {
-          sendMessageToParentWebsite({ authExpired: true });
-          return beginAuthRecoveryRoundTrip();
-        }
+        if (isInIframe()) return refreshSessionFromHost();
         // Standalone: the auth app re-mints and returns us to this page with
         // the session intact. Resolving false abandons the replay, which is
         // right — we are leaving, and the request goes out again on the way

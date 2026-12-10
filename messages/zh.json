@@ -2044,6 +2044,11 @@
     "updating": "正在更新…",
     "later": "稍后"
   },
+  "signInAgainPrompt": {
+    "title": "请重新登录",
+    "description": "您的登录已过期。请重新登录以继续。",
+    "signIn": "登录"
+  },
   "productTour": {
     "back": "上一步",
     "close": "关闭导览",

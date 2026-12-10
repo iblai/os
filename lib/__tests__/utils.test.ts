@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { clearSignInRequired, requireSignIn } from '@/lib/auth-recovery-lock';
 import {
   cn,
   hasCoarsePointer,
@@ -340,6 +341,48 @@ describe('redirectToAuthSpa function', () => {
         forceRedirect: true,
       }),
     );
+  });
+
+  // iblai/iblai-platform#3079: the redirect cleared the frame's tokens and the
+  // host sent the same dead ones back, every ~11 s.
+  describe('embedded, with the sign-in prompt open', () => {
+    beforeEach(() => {
+      Object.defineProperty(window, 'self', {
+        value: {},
+        writable: true,
+        configurable: true,
+      });
+      Object.defineProperty(window, 'top', {
+        value: { framing: true },
+        writable: true,
+        configurable: true,
+      });
+      requireSignIn();
+    });
+
+    afterEach(() => {
+      clearSignInRequired();
+      Object.defineProperty(window, 'self', {
+        value: window,
+        writable: true,
+        configurable: true,
+      });
+      Object.defineProperty(window, 'top', {
+        value: window,
+        writable: true,
+        configurable: true,
+      });
+    });
+
+    it('leaves the frame as it is instead of redirecting', async () => {
+      await redirectToAuthSpa(undefined, undefined, true);
+      expect(sdkRedirectMock).not.toHaveBeenCalled();
+    });
+
+    it('still redirects when the user asks to', async () => {
+      await redirectToAuthSpa(undefined, undefined, true, true, true);
+      expect(sdkRedirectMock).toHaveBeenCalledTimes(1);
+    });
   });
 });
 
