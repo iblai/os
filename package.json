@@ -116,7 +116,6 @@
     "jwt-decode": "4.0.0",
     "katex": "0.18.2",
     "livekit-client": "2.9.9",
-    "load-script": "2.0.0",
     "lucide-react": "0.488.0",
     "mermaid": "12.4.0",
     "mitt": "3.0.1",
