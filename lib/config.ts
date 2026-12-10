@@ -3,6 +3,7 @@ const env = {
   NEXT_PUBLIC_AUTH_URL: process.env.NEXT_PUBLIC_AUTH_URL,
   NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
   NEXT_PUBLIC_LEGACY_LMS_URL: process.env.NEXT_PUBLIC_LEGACY_LMS_URL,
+  NEXT_PUBLIC_SKILLS_URL: process.env.NEXT_PUBLIC_SKILLS_URL,
   NEXT_PUBLIC_MAIN_TENANT_KEY: process.env.NEXT_PUBLIC_MAIN_TENANT_KEY,
   NEXT_PUBLIC_IBL_TEMPLATE_MENTOR: process.env.NEXT_PUBLIC_IBL_TEMPLATE_MENTOR,
   NEXT_PUBLIC_EXTERNAL_PRICING_PAGE_URL:
@@ -116,6 +117,9 @@ export const config = {
     if (apiBase) return `${apiBase}/lms`;
     return `https://learn.${domain()}`;
   },
+  // The LMS app (SkillsAI), where courses have their pages; not the edX LMS above.
+  skillsUrl: () =>
+    getEnv('NEXT_PUBLIC_SKILLS_URL', `https://skillsai.${domain()}`),
   legacyLmsUrl: () =>
     getEnv('NEXT_PUBLIC_LEGACY_LMS_URL', 'https://learn.iblai.app'),
   dmUrl: () => {

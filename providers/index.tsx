@@ -36,13 +36,17 @@ import {
 import { redirectToAuthSpa } from '@/lib/utils';
 import { tokenRefreshUrl } from '@/lib/token-refresh';
 import {
-  beginAuthRecoveryRoundTrip,
   clearAuthRecovery,
+  clearSignInRequired,
   isAuthRecoveryInProgress,
   isAuthRecoveryPending,
   markAuthRecovery,
   resolveAuthRecovery,
 } from '@/lib/auth-recovery-lock';
+import {
+  isDeadHostSession,
+  refreshSessionFromHost,
+} from '@/lib/host-session-refresh';
 import AppProvider from './app-provider';
 import { useEffect, useMemo, useState } from 'react';
 import Script from 'next/script';
@@ -69,7 +73,7 @@ import {
   selectShowingSharedChat,
   isJSON,
 } from '@iblai/iblai-js/web-utils';
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 import { useIsPreviewMode } from '@/hooks/use-is-preview-mode';
 import { ANONYMOUS_USERNAME, MENTOR_VISIBILITY_VALUES } from '@/lib/constants';
 import { useInChromeExtension } from '@/hooks/use-in-chrome-extension';
@@ -174,13 +178,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         getAuthItem('axd_token') === payload.axd_token &&
         getAuthItem('dm_token') === payload.dm_token &&
         getAuthItem('tenant') === payload.tenant;
-      if (unchanged) {
+      if (unchanged || isDeadHostSession(payload)) {
+        // The host has nothing newer, so waiting out the timeout only delays
+        // the sign-in prompt (iblai/iblai-platform#3079).
+        if (isAuthRecoveryPending()) resolveAuthRecovery(false);
         return;
       }
 
       // A new session arrived (e.g. the host's answer to our `authExpired`) —
       // release the recovery lock so a later expiry can recover again.
       clearAuthRecovery();
+      clearSignInRequired();
       saveUserObjectToLocalStorage(payload);
 
       // Fresh tokens just landed in THIS window. The browser's `storage` event
@@ -251,10 +259,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       () => {
         // Embedded: ask the host and await the reply, so the data layer
         // replays the failed request instead of the page reloading under it.
-        if (isInIframe()) {
-          sendMessageToParentWebsite({ authExpired: true });
-          return beginAuthRecoveryRoundTrip();
-        }
+        if (isInIframe()) return refreshSessionFromHost();
         // Standalone: the auth app re-mints and returns us to this page with
         // the session intact. Resolving false abandons the replay, which is
         // right — we are leaving, and the request goes out again on the way
@@ -368,10 +373,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const isTenantAnalyticsPage = /^\/platform\/[^/]+\/analytics(\/|$)/.test(
     pathname,
   );
+  // A certificate inside the app (/platform/<tenant>/credentials/<id>) belongs
+  // to the tenant, not to an agent, so it carries no mentor in the URL either.
+  const isTenantCredentialPage =
+    /^\/platform\/[^/]+\/credentials\/[^/]+\/?$/.test(pathname);
   // Pages that own their mentor context and must not be redirected away when the
   // URL has no mentorId segment.
   const skipMentorCheck =
-    isWorkflowPage || isProjectsIndexPage || isTenantAnalyticsPage;
+    isWorkflowPage ||
+    isProjectsIndexPage ||
+    isTenantAnalyticsPage ||
+    isTenantCredentialPage;
 
   // Use the same offline check (already computed above)
   const isTauriOffline = isTauriOfflineEarly;
@@ -600,6 +612,12 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       return false;
     });
 
+    // allow anyone with the link to view a certificate without auth
+    map.set(
+      new RegExp('^\/(certificates|credentials)\/[^/]+\/?$'),
+      async () => false,
+    );
+
     // allow user to go to oauth page without auth
     map.set(new RegExp('^\/uploads\/?'), async () => false);
 
@@ -708,15 +726,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             // mirrors the write-side guard in saveUserObjectToLocalStorage.
             !isInIframe()
           }
-          fallback={
-            isPreviewMode ? null : (
-              <div className="flex h-dvh w-screen items-center justify-center">
-                <div className="space-y-3">
-                  <Spinner />
-                </div>
-              </div>
-            )
-          }
+          fallback={isPreviewMode ? null : <AppLoader />}
         >
           <LanguagePreferenceSync />
           <TenantLock />
@@ -745,15 +755,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             saveUserTokens={saveUserTokens}
             saveTenant={saveTenant}
             username={username}
-            fallback={
-              isPreviewMode || isTauriOffline ? null : (
-                <div className="flex h-dvh w-screen items-center justify-center">
-                  <div className="space-y-3">
-                    <Spinner />
-                  </div>
-                </div>
-              )
-            }
+            fallback={isPreviewMode || isTauriOffline ? null : <AppLoader />}
             redirectToAuthSpa={(
               redirectTo,
               platformKey,
@@ -846,13 +848,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                   })
                 }
                 fallback={
-                  isPreviewMode || isTauriOffline ? null : (
-                    <div className="flex h-dvh w-screen items-center justify-center">
-                      <div className="space-y-3">
-                        <Spinner />
-                      </div>
-                    </div>
-                  )
+                  isPreviewMode || isTauriOffline ? null : <AppLoader />
                 }
                 handleMentorNotFound={async () => {
                   // Don't show mentor not found when in Tauri offline mode

@@ -1,5 +1,64 @@
 # Changelog
 
+## [1.6.3](https://github.com/iblai/os/compare/v1.6.2...v1.6.3) (2026-12-09)
+
+### Chores
+
+* move to @iblai/chrome-panel 1.3.0 ([41e3fbe](https://github.com/iblai/os/commit/41e3fbeff451db092f95cfa2f22b571c933aa7af))
+
+## [1.6.2](https://github.com/iblai/os/compare/v1.6.1...v1.6.2) (2026-12-09)
+
+### Bug Fixes
+
+* **cowork:** let Enable Cowork alone decide ([0beb5d5](https://github.com/iblai/os/commit/0beb5d59443fdf6e57e6abc532c779296d14c84d))
+* **cowork:** never offer client tools to a workflow's own agent ([b91c5b7](https://github.com/iblai/os/commit/b91c5b7b9620f9b66854deead229b058c765f243))
+
+## [1.6.1](https://github.com/iblai/os/compare/v1.6.0...v1.6.1) (2026-12-09)
+
+### Bug Fixes
+
+* **chat:** lift the startup loader when Sign In Again opens ([1f78c56](https://github.com/iblai/os/commit/1f78c56893a25404a342271c5ca185de45a11e36))
+* **chat:** spend-limit status without a timer, Sign In Again when an embed's sign-in expires ([5c6271b](https://github.com/iblai/os/commit/5c6271ba35c238bccb82eda641b7d38084a1d334)), closes [iblai/iblai-web-frontend#2326](https://github.com/iblai/iblai-web-frontend/issues/2326) [iblai/iblai-platform#3074](https://github.com/iblai/iblai-platform/issues/3074) [iblai/iblai-platform#3079](https://github.com/iblai/iblai-platform/issues/3079)
+
+### Tests
+
+* **chat:** cover Sign In Again's server render and a frame with blocked storage ([a4836c3](https://github.com/iblai/os/commit/a4836c381c5463ecb7f0c62cc1591bee3484f197))
+
+## [1.6.0](https://github.com/iblai/os/compare/v1.5.0...v1.6.0) (2026-12-08)
+
+### Features
+
+* **embed:** relay credit exhaustion to the host page instead of opening a modal in the iframe ([5742462](https://github.com/iblai/os/commit/574246276760c91e14b5b6ac9a037540e966a088))
+
+## [1.5.0](https://github.com/iblai/os/compare/v1.4.5...v1.5.0) (2026-12-08)
+
+### Features
+
+* certificates display page + profile component integration ([cff157e](https://github.com/iblai/os/commit/cff157e883cf0f8aae068da3acafd1efdc402c95))
+* iblai-js bump 3.8.0 ([e400c4a](https://github.com/iblai/os/commit/e400c4a3170f320f0c5d0eac247db4d55f9fe98c))
+* monetization on OS on progress ([d6b9353](https://github.com/iblai/os/commit/d6b93530f4686265e40d4488651dc3ae98473a90))
+* monetization on OS on progress ([62160a7](https://github.com/iblai/os/commit/62160a7bc38844c6ba1d272c9ddb7a3917720db4))
+* playwright tests update ([5cbe8bb](https://github.com/iblai/os/commit/5cbe8bb3fa1adbd8d34ecfb1bc8bcecb03c75486))
+* **settings:** add Monetization sub-tab to agent settings ([a35c966](https://github.com/iblai/os/commit/a35c966bdde26c9891d9dad9ac0f7e5cce8d4fb0))
+* **settings:** finance tab — Monetization, Billing and Cost for agent settings ([02723a7](https://github.com/iblai/os/commit/02723a7aaa0f5419a451a3b0ad9eed8965b89097))
+* **ui:** show the SDK WorkspaceLoader skyline at app load ([215249a](https://github.com/iblai/os/commit/215249a2651f63d8dd872e29ccebc3eae65d7ba6))
+* **ui:** show the SDK WorkspaceLoader skyline at app load > test coverage ([51b80fe](https://github.com/iblai/os/commit/51b80fe45bbf43b59ec6187ee157fd3638f77200))
+
+### Bug Fixes
+
+* **e2e:** e2e tests updated to say Starter plan rather than free plan ([05cc649](https://github.com/iblai/os/commit/05cc64909951c9af45287d58e9f3e2d35a68f8e4))
+* **settings:** follow the SDK's move of in-chat model change to the LLM tab ([1129a5e](https://github.com/iblai/os/commit/1129a5eb0f1a334faac59bc87dd55b1e926d9ca1))
+* **settings:** pass the Enable Cowork labels iblai-js 3.8.0 requires ([275f411](https://github.com/iblai/os/commit/275f4116aa0b35b43bfece2380b37014c74437d6))
+
+### Chores
+
+* **coverage:** skip the credentials re-export layout like its siblings ([03c2f8e](https://github.com/iblai/os/commit/03c2f8eb1c7d886a1d1517521529dea9c6ae64c8))
+* cross-spawn vulnerability issue fixed ([c31f29b](https://github.com/iblai/os/commit/c31f29b3ecdce3d20f61679e5fef40dba1d4e6ca))
+
+### Tests
+
+* **config:** expect the skillsai host skillsUrl defaults to ([381429e](https://github.com/iblai/os/commit/381429e1733097d149f6f8d66b2fe316e93674b4))
+
 ## [1.4.5](https://github.com/iblai/os/compare/v1.4.4...v1.4.5) (2026-12-07)
 
 ### Bug Fixes

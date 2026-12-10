@@ -4,6 +4,9 @@ import React from 'react';
 import {
   beginAuthRecoveryRoundTrip,
   clearAuthRecovery,
+  clearSignInRequired,
+  isSignInRequired,
+  requireSignIn,
   resolveAuthRecovery,
 } from '@/lib/auth-recovery-lock';
 
@@ -410,8 +413,8 @@ vi.mock('@/hooks/use-in-chrome-extension', () => ({
   useInChromeExtension: () => mockInExtensionPanel,
 }));
 
-vi.mock('@/components/spinner', () => ({
-  Spinner: () => <div>Spinner</div>,
+vi.mock('@/components/app-loader', () => ({
+  AppLoader: () => <div role="status" aria-label="Loading your workspace…" />,
 }));
 
 vi.mock('@/components/sentry-init', () => ({
@@ -440,6 +443,7 @@ vi.mock('sonner', () => ({
 
 // ── import component after mocks ────────────────────────────────────────────
 
+import { refreshSessionFromHost } from '@/lib/host-session-refresh';
 import Providers from '../index';
 import { toast } from 'sonner';
 
@@ -554,6 +558,33 @@ describe('Providers', () => {
       renderProviders();
       const call = mockInitializeDataLayer.mock.calls.at(-1)!;
       expect(call[6]).toEqual(expect.any(Function));
+    });
+
+    // iblai/iblai-platform#3074: the host never answered, and the user was
+    // left on a token every request refused.
+    it('asks the user to sign in again when the host never answers an iframed refresh', async () => {
+      vi.useFakeTimers();
+      localStorage.setItem('dm_token', 'dead-token');
+      try {
+        mockIsInIframe.mockReturnValue(true);
+        renderProviders();
+        const refreshAuthToken = mockInitializeDataLayer.mock.calls.at(
+          -1,
+        )![6] as () => Promise<boolean>;
+
+        const refresh = refreshAuthToken();
+        expect(mockSendMessageToParentWebsite).toHaveBeenCalledWith({
+          authExpired: true,
+        });
+        await vi.advanceTimersByTimeAsync(10_000);
+
+        await expect(refresh).resolves.toBe(false);
+        expect(isSignInRequired()).toBe(true);
+      } finally {
+        vi.useRealTimers();
+        localStorage.removeItem('dm_token');
+        clearSignInRequired();
+      }
     });
 
     // Standalone it goes to the auth app, which re-mints and returns the user
@@ -866,6 +897,60 @@ describe('Providers', () => {
       expect(eventSpy).toHaveBeenCalledTimes(1);
       await expect(roundTrip).resolves.toBe(true);
       window.removeEventListener('ibl:auth-tokens-updated', eventSpy);
+    });
+
+    it('default handler ends a pending round-trip at once when the host re-sends the same tokens', async () => {
+      localStorage.setItem('axd_token', 'dead-axd');
+      localStorage.setItem('dm_token', 'dead-dm');
+      localStorage.setItem('tenant', 'acme');
+      try {
+        const roundTrip = beginAuthRecoveryRoundTrip();
+        pendingIframeMessages = [
+          { axd_token: 'dead-axd', dm_token: 'dead-dm', tenant: 'acme' },
+        ];
+        renderProviders();
+        await expect(roundTrip).resolves.toBe(false);
+        expect(mockSaveUserObjectToLocalStorage).not.toHaveBeenCalled();
+      } finally {
+        localStorage.removeItem('axd_token');
+        localStorage.removeItem('dm_token');
+        localStorage.removeItem('tenant');
+      }
+    });
+
+    // The Kaplan host answers every `ready` with the session it could not
+    // refresh; after the user signed in themselves, that must not replace theirs.
+    it('default handler ignores the host re-sending a session it could not refresh', async () => {
+      vi.useFakeTimers();
+      localStorage.setItem('axd_token', 'dead-axd');
+      localStorage.setItem('dm_token', 'dead-dm');
+      try {
+        const refresh = refreshSessionFromHost();
+        await vi.advanceTimersByTimeAsync(10_000);
+        await refresh;
+        localStorage.setItem('axd_token', 'new-axd');
+        localStorage.setItem('dm_token', 'new-dm');
+        clearSignInRequired();
+
+        pendingIframeMessages = [
+          { axd_token: 'dead-axd', dm_token: 'dead-dm', tenant: 'acme' },
+        ];
+        renderProviders();
+
+        expect(mockSaveUserObjectToLocalStorage).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+        localStorage.removeItem('axd_token');
+        localStorage.removeItem('dm_token');
+        sessionStorage.clear();
+      }
+    });
+
+    it('default handler closes the sign-in prompt when the host answers late', () => {
+      requireSignIn();
+      pendingIframeMessages = [{ axd_token: 'test-token' }];
+      renderProviders();
+      expect(isSignInRequired()).toBe(false);
     });
 
     it('default handler does nothing when axd_token is absent', () => {
@@ -1261,6 +1346,17 @@ describe('Providers', () => {
       expect(capturedMentorProviderProps.requestedMentorId).toBeUndefined();
     });
 
+    it('does not redirect to a default agent on an in-app certificate', () => {
+      mockPathname = '/platform/test-tenant/credentials/abc-123';
+      renderProviders();
+
+      (capturedMentorProviderProps.redirectToMentor as Function)('t', 'm');
+      (capturedMentorProviderProps.redirectToNoMentorsPage as Function)();
+
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(capturedMentorProviderProps.requestedMentorId).toBeUndefined();
+    });
+
     it('does not redirect on a tenant analytics tab', () => {
       mockPathname = '/platform/test-tenant/analytics/users';
       renderProviders();
@@ -1399,6 +1495,20 @@ describe('Providers', () => {
       const fn = getMiddlewareFn('share');
       expect(fn).toBeDefined();
       expect(await fn!()).toBe(false);
+    });
+
+    it('certificate pages are open to anyone with the link', async () => {
+      renderProviders();
+      const fn = getMiddlewareFn('certificates|credentials');
+      expect(fn).toBeDefined();
+      expect(await fn!()).toBe(false);
+      const mw = capturedAuthProviderProps.middleware as Map<RegExp, Function>;
+      const pattern = Array.from(mw.keys()).find((r) =>
+        r.source.includes('certificates|credentials'),
+      )!;
+      expect(pattern.test('/certificates/abc-123')).toBe(true);
+      expect(pattern.test('/credentials/abc-123/')).toBe(true);
+      expect(pattern.test('/platform/t/credentials/abc-123')).toBe(false);
     });
 
     it('uploads middleware returns false', async () => {

@@ -9,8 +9,10 @@ onlyBuiltDependencies:
 overrides:
   flatted: '3.4.2'
   glob: '>=14.0.2'
-  # GHSA-cf2h-pxjq-68xw (quadratic compile time for long wildcards), <=11.0.6.
-  minimatch: '>=11.0.7'
+  # Floor raised to 11.0.9 for GHSA-cf2h-pxjq-68xw (quadratic compile time for
+  # long wildcard patterns, >=11.0.0 <=11.0.6). Dev-only reach: @wdio/cli >
+  # @wdio/config > glob.
+  minimatch: '>=11.0.9'
   # ...except for eslint's own two consumers. minimatch dropped its default
   # export after the 9.x line, and both of these do `import minimatch from
   # 'minimatch'`, so the global floor above makes eslint fail to load its
@@ -203,7 +205,9 @@ overrides:
   # arbitrary .map files when `from` is unset. package.json declares 8.5.24 to match,
   # so Dependabot stops flagging the manifest as vulnerable.
   postcss: '>=8.5.23'
-  # GHSA-37g9-w4hg-h9qr (memory exhaustion via unbounded automatic pongs), <8.23.0.
+  # Floor raised to 8.23.0 for GHSA-37g9-w4hg-h9qr (memory exhaustion from
+  # unbounded automatic pong responses, >=8.0.0 <8.23.0). Dev-only reach:
+  # @next/bundle-analyzer > webpack-bundle-analyzer's local report server.
   ws: '>=8.23.0'
   # Floor lifted to 6.16.0 for GHSA-x5fp-wj9c-mxmx + GHSA-4mjr-xmp4-gh2g
   # (parameter-parsing DoS), reached through the MCP SDK's express.

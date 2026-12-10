@@ -48,7 +48,7 @@ import {
 //            dropdown ("Trial" badge, positive balance, "Upgrade" as the one
 //            action), the profile dropdown (exactly Profile/Help/Log Out),
 //            the collapsed sidebar's visible items, the "Choose Your Plan"
-//            picker on every gated sidebar entry (Free / Pro / Max / Ultra
+//            picker on every gated sidebar entry (Starter / Pro / Max / Ultra
 //            cards, "Choose <name>" each, Pro marked "Most Popular"), and a
 //            working chat.
 //   Flow 1 — three long agent conversations, each asserted to deduct
@@ -57,14 +57,14 @@ import {
 //   Flow 2 — zero credits on the "main" tenant blocks chat: the trial 402
 //            toast ("You've run out of your free trial credits. Pick a plan
 //            to continue.") and the same plan picker instead of a reply.
-//   Flow 3 — choosing the Free plan redirects to a Stripe-hosted,
+//   Flow 3 — choosing the Starter plan redirects to a Stripe-hosted,
 //            zero-cost checkout (email pre-filled, no card required).
 //   Flow 4 — the checkout's SSO redirect chain lands back on the app under a
-//            REAL platform id (not "main") with a fresh Free-plan balance;
+//            REAL platform id (not "main") with a fresh Starter-plan balance;
 //            chat works again.
 //   Flow 5 — the profile dropdown's "Account" item opens the "User Profile"
-//            dialog; its Billing tab (?profileTab=billing) shows the Free
-//            plan ("You're on the Free plan…", Change Plan + Add Credits; no
+//            dialog; its Billing tab (?profileTab=billing) shows the Starter
+//            plan ("You're on the Starter plan…", Change Plan + Add Credits; no
 //            Auto Recharge section since no card is on file yet) and a
 //            positive credit balance.
 //   Flow 6 — three more long conversations, each asserted to deduct credits,
@@ -80,7 +80,7 @@ import {
 //            card inside the portal is NOT automated; the journey confirms
 //            the redirect and returns to the workspace without a card.
 //   Flow 9 — "Change Plan" in the credit dropdown opens the "Change Your
-//            Plan" picker with Free marked "Current Plan" and Pro / Max /
+//            Plan" picker with Starter marked "Current Plan" and Pro / Max /
 //            Ultra as upgrades. With no card on file "Upgrade to Pro" leaves
 //            for a real Stripe test-mode checkout; the 4242 test card (Uruguay
 //            billing country) completes it and the SSO chain lands back on
@@ -275,20 +275,20 @@ async function converseAndExpectCreditsDeducted(
  */
 const subscribeDialog = planPickerDialog;
 
-/** The free plan's button in the picker: "Choose Free". */
-function chooseFreeButton(page: Page): Locator {
+/** The Starter plan's button in the picker: "Choose Starter". */
+function chooseStarterButton(page: Page): Locator {
   return planCardButton(page, 'free');
 }
 
 /**
- * Asserts the gated-feature plan picker is visible with its "Choose Free"
+ * Asserts the gated-feature plan picker is visible with its "Choose Starter"
  * button, then closes it via the dialog's Close button and waits for it to
  * detach. Used for every gated sidebar entry point, which all render the same
  * shared modal (the first entry verifies the whole picker).
  */
 async function expectSubscribeModalAndClose(page: Page): Promise<void> {
   await expect(subscribeDialog(page)).toBeVisible({ timeout: 15_000 });
-  await expect(chooseFreeButton(page)).toHaveText('Choose Free', {
+  await expect(chooseStarterButton(page)).toHaveText('Choose Starter', {
     timeout: 15_000,
   });
   await closePlanPicker(page);
@@ -301,7 +301,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   test.setTimeout(1_500_000);
 
-  test('new user signs up for a free trial, exhausts credits, starts the Free plan via Stripe, exhausts credits again, is sent to add a payment method, upgrades to Pro with a test card, moves to Max in place, tops up, and schedules a downgrade', async ({
+  test('new user signs up for a free trial, exhausts credits, starts the Starter plan via Stripe, exhausts credits again, is sent to add a payment method, upgrades to Pro with a test card, moves to Max in place, tops up, and schedules a downgrade', async ({
     browser,
     step,
   }) => {
@@ -322,7 +322,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
     const chatPage = new ChatPage(page);
     let platformKey = '';
     let mentorId = '';
-    /** The app's origin once the Free checkout returned to the workspace. */
+    /** The app's origin once the Starter checkout returned to the workspace. */
     let appOrigin = '';
     let proBalance = 0;
     let maxBalance = 0;
@@ -502,7 +502,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
           // <name>" button, the "Most Popular" chip); the rest only need the
           // same picker to open.
           const planKeys = await expectTrialPlanPicker(page);
-          expect(planKeys, 'expected the Free plan to be offered').toContain(
+          expect(planKeys, 'expected the Starter plan to be offered').toContain(
             'free',
           );
           await closePlanPicker(page);
@@ -554,7 +554,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
       );
 
       await step(
-        'Flow 0: chat responds normally with Free-plan credits',
+        'Flow 0: chat responds normally with free-trial credits',
         async () => {
           await sendMessageAndAwaitNewResponse(
             chatPage,
@@ -607,15 +607,15 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
             ),
           ).toBeVisible({ timeout: 15_000 });
           await expect(subscribeDialog(page)).toBeVisible({ timeout: 15_000 });
-          await expect(chooseFreeButton(page)).toBeVisible({
+          await expect(chooseStarterButton(page)).toBeVisible({
             timeout: 15_000,
           });
         },
       );
 
-      // ── Flow 3: choose the Free plan in the picker → Stripe ───────────
+      // ── Flow 3: choose the Starter plan in the picker → Stripe ────────
       await step(
-        'Flow 3: choosing the Free plan redirects to a zero-cost Stripe checkout',
+        'Flow 3: choosing the Starter plan redirects to a zero-cost Stripe checkout',
         async () => {
           await pickPlanExpectingCheckout(page, 'free');
 
@@ -624,7 +624,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
             { timeout: 60_000 },
           );
           logger.info(
-            `[ecommerce] free-plan upgrade redirected to ${page.url()}`,
+            `[ecommerce] Starter plan checkout redirected to ${page.url()}`,
           );
 
           const submitButton = page.getByTestId('hosted-payment-submit-button');
@@ -635,7 +635,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
 
       // ── Flow 4: back on the app with a real platform id + credits ─────
       await step(
-        'Flow 4: lands on a real platform id with a Free-plan balance',
+        'Flow 4: lands on a real platform id with a Starter-plan balance',
         async () => {
           await safeWaitForURL(
             page,
@@ -666,14 +666,14 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
           ).toBeVisible({ timeout: 60_000 });
 
           const panel = await openCreditBalanceDropdown(page);
-          await expect(creditBalancePlanBadge(page)).toHaveText('Free', {
+          await expect(creditBalancePlanBadge(page)).toHaveText('Starter', {
             timeout: 10_000,
           });
           const remaining = await getCreditBalanceRemaining(page);
           expect(remaining).not.toBeNull();
           expect(remaining!).toBeGreaterThan(0);
           logger.info(
-            `[ecommerce] real tenant: Free plan, ${remaining} credits`,
+            `[ecommerce] real tenant: Starter plan, ${remaining} credits`,
           );
           // A brand-new workspace has no card on file yet: still one
           // "Add Credits" button (its dialog collects the card on Stripe
@@ -703,7 +703,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
 
       // ── Flow 5: billing via the account modal ──────────────────────────
       await step(
-        'Flow 5: account modal Billing tab shows the Free plan + credits',
+        'Flow 5: account modal Billing tab shows the Starter plan + credits',
         async () => {
           const navbarPage = new NavbarPage(page);
           await navbarPage.openProfileDropdown();
@@ -733,6 +733,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
           await waitForBillingTabReady(page);
           const billingPage = new BillingPage(page);
           const plan = await getBillingPlanLabel(page);
+          // The SDK helper reads every plan as 'Free'; the sentence below names it.
           expect(plan).toBe('Free');
           await expect(
             billingPage.creditsSection.getByRole('button', {
@@ -745,7 +746,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
           });
           await expect(billingPage.upgradeButton).toHaveCount(0);
           expect(await billingPage.getCreditsDescription()).toMatch(
-            /^You're on the Free plan\. Add credits whenever you need more\./,
+            /^You're on the Starter plan\. Add credits whenever you need more\./,
           );
           await expect(
             billingPage.creditsSection.getByText(/^Available$/i),
@@ -754,7 +755,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
           expect(creditsBefore).not.toBeNull();
           expect(creditsBefore!).toBeGreaterThan(0);
           logger.info(
-            `[ecommerce] Billing tab: Free plan, ${creditsBefore} credits`,
+            `[ecommerce] Billing tab: Starter plan, ${creditsBefore} credits`,
           );
 
           await accountDialog.getByRole('button', { name: 'Close' }).click();
@@ -883,7 +884,7 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
         },
       );
 
-      // ── Flow 9: Free → Pro through the Stripe card checkout ────────────
+      // ── Flow 9: Starter → Pro through the Stripe card checkout ─────────
       await step(
         'Flow 9: Change Plan offers Pro as an upgrade and leaves for the Stripe checkout',
         async () => {
