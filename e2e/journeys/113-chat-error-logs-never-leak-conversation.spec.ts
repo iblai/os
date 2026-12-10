@@ -24,24 +24,53 @@ const SENTINEL_PROMPT = 'SENTINEL_PROMPT_3075';
 const SENTINEL_REPLY = 'SENTINEL_REPLY_3075';
 const SENTINEL_PAGE = 'SENTINEL_PAGE_3075';
 
-/** Every console message as one string: its text plus each argument's JSON. */
-function collectConsole(page: Page): { type: string; text: string }[] {
+/**
+ * Every console message as one string: its text plus each argument's JSON.
+ * `settled()` resolves once every argument has been read, so the scan never
+ * runs over a message whose arguments are still on their way.
+ */
+function collectConsole(page: Page) {
   const entries: { type: string; text: string }[] = [];
+  const pending: Promise<void>[] = [];
   page.on('console', (msg) => {
     const entry = { type: msg.type(), text: msg.text() };
     entries.push(entry);
-    void Promise.all(
-      msg.args().map((arg) =>
-        arg
-          .jsonValue()
-          .then((value) => JSON.stringify(value))
-          .catch(() => ''),
-      ),
-    ).then((parts) => {
-      entry.text += ` ${parts.join(' ')}`;
-    });
+    pending.push(
+      Promise.all(
+        msg.args().map((arg) =>
+          arg
+            .jsonValue()
+            .then((value) => JSON.stringify(value))
+            // A value JSON cannot carry (a cycle, a DOM node) is read in the
+            // page instead, so its contents are still searched.
+            .catch(() =>
+              arg
+                .evaluate((value) => {
+                  const seen = new WeakSet();
+                  try {
+                    return JSON.stringify(value, (_key, v) => {
+                      if (typeof v === 'object' && v !== null) {
+                        if (seen.has(v)) return '[circular]';
+                        seen.add(v);
+                      }
+                      return v;
+                    });
+                  } catch {
+                    return String(value);
+                  }
+                })
+                .catch(() => 'UNREADABLE_CONSOLE_ARGUMENT'),
+            ),
+        ),
+      ).then((parts) => {
+        entry.text += ` ${parts.join(' ')}`;
+      }),
+    );
   });
-  return entries;
+  return {
+    entries,
+    settled: () => Promise.all(pending),
+  };
 }
 
 test.describe('Chat error logs never carry the conversation', () => {
@@ -54,13 +83,16 @@ test.describe('Chat error logs never carry the conversation', () => {
     chatPage,
   }) => {
     const { tenantKey, mentorId } = await getPlatformContext(page);
-    const consoleEntries = collectConsole(page);
     const ws = await chatPage.mockChatWebSocket();
     await chatPage.gotoChat(MENTOR_NEXTJS_HOST, tenantKey, mentorId);
     await expect(
       page.getByRole('button', { name: 'Selected agent dropdown button' }),
     ).toBeVisible({ timeout: 30_000 });
     await chatPage.startNewChat();
+    // After every navigation, so no message loses its arguments to a page
+    // that is gone.
+    const consoleLog = collectConsole(page);
+    const consoleEntries = consoleLog.entries;
 
     // The host page's context, as an embedding site posts it; it rides on
     // every outbound payload as `page_content`.
@@ -105,8 +137,13 @@ test.describe('Chat error logs never carry the conversation', () => {
         { timeout: 15_000 },
       )
       .toBeGreaterThan(0);
-    // Argument values resolve asynchronously after each message arrives.
-    await page.waitForTimeout(1_000);
+    await consoleLog.settled();
+    expect(
+      consoleEntries.filter((e) =>
+        e.text.includes('UNREADABLE_CONSOLE_ARGUMENT'),
+      ),
+      'console arguments that could not be read',
+    ).toEqual([]);
 
     for (const sentinel of [SENTINEL_PROMPT, SENTINEL_REPLY, SENTINEL_PAGE]) {
       const leaks = consoleEntries.filter((e) => e.text.includes(sentinel));
