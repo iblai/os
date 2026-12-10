@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-09",
+  "lastUpdated": "2026-12-10",
   "summary": {
-    "totalCheckpoints": 1283,
+    "totalCheckpoints": 1298,
     "coveredCheckpoints": 1176,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 64,
+    "pendingCheckpoints": 79,
     "percent": 100,
-    "totalJourneys": 123,
-    "activeJourneys": 121
+    "totalJourneys": 124,
+    "activeJourneys": 122
   },
   "journeys": [
     {
@@ -8020,6 +8020,109 @@
           "id": "cmst-02",
           "description": "A finished reply with a dollar price inside a formula (\\($1,080 \\times 2\\)) and a double-escaped formula (\\\\(\\\\dfrac{1}{2}\\\\)) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry",
           "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "chat-approvals",
+      "name": "Chat Approvals — Paused Turns and Approvals Tab",
+      "spec": "115-chat-approvals.spec.ts",
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx",
+        "components/modals/edit-mentor-modal/tabs/approvals-tab.tsx",
+        "hooks/use-mentor-segments.ts",
+        "lib/constants.ts"
+      ],
+      "checkpoints": [
+        {
+          "id": "hitl-01",
+          "description": "Issue iblai-platform#3062: on a new agent, the admin opens the Approvals tab (Policies) in the Edit Agent modal: the grey info box (data-testid=\"approvals-info-box\") and the Approvals select (data-testid=\"approvals-mode-select\") show Automatic; choosing Ask Me saves at once (the agent's settings read tool_permission_mode manual by API) and the tab shows Ask Me after the modal is closed and reopened",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green."
+        },
+        {
+          "id": "hitl-02",
+          "description": "The Let Users Choose Automatic switch (data-testid=\"approvals-allow-user-change\") is off on a new agent; after choosing Ask Me the help line under the mode says users can't switch a chat to Automatic; turning the switch on saves at once (allow_user_tool_permission_change true by API) and the help line then says they can",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green."
+        },
+        {
+          "id": "hitl-03",
+          "description": "Allowed Without Asking: with the agent's Virtual Machine turned on by API, Add Action picks Save a File from the Action list and adds a write_file row that applies to \"Any Use\"; Add Action picks Run a Command with the command pattern pytest * and adds an execute row showing the pattern; both are saved in tool_permission_rules and nothing is added to tool_permission_exempt_tools; deleting the Save a File row (bin button named Delete) opens a Delete Action confirmation (data-testid=\"approvals-delete-modal\"), and confirming (data-testid=\"approvals-delete-confirm\") removes it from the table and from the rules while the Run a Command row stays",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green."
+        },
+        {
+          "id": "hitl-04",
+          "description": "Chat: the composer's Approvals control (data-testid=\"chat-approvals-button\") is absent when the agent's settings report human_in_the_loop_enabled false and shown when they report true (the settings responses are patched, so no backend flag is needed), and choosing Ask Me then Automatic updates its accessible name (Approvals: Ask Me / Approvals: Automatic)",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green."
+        },
+        {
+          "id": "hitl-05",
+          "description": "Live: on a new agent in Ask Me with the Ephemeral Virtual Machine and the composer's Approvals control reading Ask Me, asking for a command that prints a new random id (cat /proc/sys/kernel/random/uuid) pauses the turn with an approval card (data-testid=\"interrupt-cards\") headed \"needs your permission\" that shows the exact command and an Always Allow this Command button; Allow lets it run (any further request in the turn is allowed too) and the reply holds a random id, which the agent can only know by running the command",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-06",
+          "description": "Live: Always Allow this Command on the approval card lets the command run (the reply holds a random id); asking for the same command again in the same chat runs it without a card and the reply holds a different id, so it really ran again",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-07",
+          "description": "Live: Deny on the approval card opens a message field (data-testid=\"interrupt-deny-message\"); with a message typed, the confirm button (data-testid=\"interrupt-deny-confirm\") sends the denial, the cards go away (any further request is denied too), and the turn ends with a reply that holds no random id, so the command never ran",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-08",
+          "description": "Live: asking the agent to use ask_user for a colour (Teal, Amber or Violet) shows a question card (data-testid starting interrupt-question-); Send (data-testid=\"interrupt-send\") is disabled until an option is picked, then sends the answer, the turn ends without another card and the reply names the picked colour and neither of the others",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-09",
+          "description": "Live: while a command waits for approval the composer says the agent is waiting for an answer (data-testid=\"composer-awaiting-input\"); the stop button cancels the waiting turn: the cards and that line go away and the composer can send again",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-10",
+          "description": "Live: reloading the page while a command waits for approval brings the approval card back with the same command and the composer's waiting line, and Allow then finishes the turn with a reply that holds a random id",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off). Red on iblai.org until the backend fixes GET /v1/sessions/<id>/interrupts, which answers 500 for every session (2026-12-09), so a reloaded chat cannot get its waiting card back."
+        },
+        {
+          "id": "hitl-11",
+          "description": "Live: while a command waits for approval, text typed in the composer stays (the draft is kept), Enter does not send it and the approval card stays",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-12",
+          "description": "Live: on an Ask Me agent that lets users choose Automatic, the user switches the chat's Approvals control to Automatic before the first message; the command then runs without any card and the reply holds a random id",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-13",
+          "description": "Live: on an Automatic agent that does not let users choose Automatic, the chat's control reads Automatic and the command runs without any card (the reply holds a random id); after the user switches the chat to Ask Me (always allowed, since it is stricter), the same command pauses with an approval card, and Allow runs it again with a different id",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-14",
+          "description": "Live: on an Ask Me agent, the admin adds Run a Command with the pattern cat /proc/sys/kernel/random/* in the Approvals tab (saved in tool_permission_rules); in the chat the matching command runs without any card (the reply holds a random id), while a different command (echo <marker>) still pauses with an approval card",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-15",
+          "description": "Live: on an Ask Me agent that does not let users choose Automatic, the chat's Automatic option (data-testid=\"chat-approvals-option-auto\") is locked (aria-disabled) with the reason This agent always asks first, picking it leaves the chat on Ask Me, and the approval card offers no Always Allow button",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
         }
       ]
     }

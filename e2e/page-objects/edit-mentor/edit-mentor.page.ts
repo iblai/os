@@ -54,6 +54,7 @@ const TAB_CATEGORY: Record<
   Billing: 'Policies',
   Privacy: 'Policies',
   Safety: 'Policies',
+  Approvals: 'Policies',
   Disclaimers: 'Policies',
   // Integrations
   Sandbox: 'Integrations',
