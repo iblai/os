@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-10",
   "summary": {
-    "totalCheckpoints": 1305,
-    "coveredCheckpoints": 1183,
+    "totalCheckpoints": 1306,
+    "coveredCheckpoints": 1184,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 79,
@@ -8168,6 +8168,11 @@
         {
           "id": "ccd-03",
           "description": "An idle socket drop shows no toast and logs no [ws-error]/[ws-close] console error; the next send opens a new socket and its answer renders",
+          "status": "covered"
+        },
+        {
+          "id": "ccd-04",
+          "description": "A chat message the server fails on is never written to the console log (which goes to Sentry); the [ws-message] error is still logged (iblai-platform#3075)",
           "status": "covered"
         }
       ]

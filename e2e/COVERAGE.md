@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1305 checkpoints (1183 covered, 79 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 124 journeys (122 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-10 | 1306 checkpoints (1184 covered, 79 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 124 journeys (122 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2867,5 +2867,6 @@ Issue iblai-platform#3106 (SDK `use-chat-v2.ts`, `@iblai/iblai-js` 4.3.2). The c
 - [x] ccd-01: A drop while an answer streams keeps the partial answer and shows the "Connection lost. Send your message again." toast
 - [x] ccd-02: After that drop the composer is free; the next message opens a new socket and its answer renders (not refused as busy)
 - [x] ccd-03: An idle drop shows no toast and logs no `[ws-error]` / `[ws-close]` console error; the next send opens a new socket and its answer renders
+- [x] ccd-04: A chat message the server fails on is never written to the console log, which goes to Sentry (iblai-platform#3075, `@iblai/iblai-js` 4.4.0)
 
 **Desktop-only, not reachable from web e2e:** `lib/tauri-command-errors.ts` (`isUnsupportedCommand`, used by save-file, use-model-download, use-tauri-offline, use-opencode-learner and coding-mode-button) only runs inside the Tauri desktop app. It is covered by its vitest unit tests; the Tauri suite (`e2e-tauri/`) is the place for an end-to-end checkpoint.

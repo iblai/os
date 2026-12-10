@@ -16,7 +16,8 @@ import { navigateToMentorApp } from '../utils/auth';
  * Checkpoints: ccd-01 a drop mid-answer keeps the partial answer and shows the
  * "Connection lost" toast, ccd-02 the next message opens a new socket and its
  * answer renders, ccd-03 an idle drop shows no toast, logs no `[ws-error]`/`[ws-close]`
- * console error and the next send works.
+ * console error and the next send works, ccd-04 a message the server fails on
+ * never appears in a console log (iblai-platform#3075).
  */
 
 const SERVER_DROP = { code: 1011, reason: 'e2e server drop' };
@@ -118,5 +119,41 @@ test.describe('Journey 119: Chat connection drop', () => {
     ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Connection lost/i)).toHaveCount(0);
     expect(wsErrors).toEqual([]);
+  });
+
+  test('ccd-04 user whose message fails on the server never has that message written to the console log (iblai-platform#3075)', async ({
+    page,
+    chatPage,
+  }) => {
+    // Every console.error goes to Sentry, so the user's words must not be in one.
+    const secret = `private words ${Date.now()}`;
+    const logged: string[] = [];
+    page.on('console', async (msg: ConsoleMessage) => {
+      const args = await Promise.all(
+        msg.args().map((a) => a.jsonValue().catch(() => '')),
+      );
+      logged.push(`${msg.text()} ${JSON.stringify(args)}`);
+    });
+    const ws = await chatPage.mockChatWebSocket();
+    await navigateToMentorApp(page);
+
+    await chatPage.sendMessage(secret);
+    const first = await ws.waitForClientMessage(30_000);
+    expect(JSON.stringify(first)).toContain(secret);
+    ws.send({
+      error: 'e2e server failure',
+      status_code: 500,
+      session_id: sessionOf(first),
+    });
+
+    await expect
+      .poll(
+        () => logged.some((l) => l.includes('[ws-message] Error received')),
+        {
+          timeout: 15_000,
+        },
+      )
+      .toBe(true);
+    expect(logged.filter((l) => l.includes(secret))).toEqual([]);
   });
 });
