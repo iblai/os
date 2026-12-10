@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-09 | 1280 checkpoints (1173 covered, 64 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 122 journeys (120 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-09 | 1283 checkpoints (1176 covered, 64 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 123 journeys (121 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2818,3 +2818,14 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 - [ ] scs-01: Opening a chat reads the spend-limit status once; three minutes on the page clock read nothing more; a finished reply reads it once more _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [ ] scs-02: Embedded, with the status read refused (401) and a page that never answers: one status read, one request to the page for new tokens, then a "Sign In Again" dialog with one Sign In button after 10 seconds; three more minutes read nothing _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [ ] scs-03: With the status read failing as a 502, opening a chat reads it once and three minutes on the page clock make no retry _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
+
+---
+
+## Journey 118: Chat maths while a reply streams (2 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+While an AI reply streams, a formula is cut at any character (`\df`, `\dfr`). The SDK's chat Markdown no longer reports those partial tokens to Sentry (`MarkdownLatexResidueError` / `MarkdownMathRenderError`), reasoning text never reports, and common model slips (double-escaped `\\(...\\)`, a `$` price inside a formula) are repaired and render as maths. The chat socket is mocked (no model quota) and Sentry envelope requests are intercepted locally.
+
+- [x] cmst-01: A reply streamed in small chunks, cut inside `\[\displaystyle\dfrac{a}{b}\]` and `\(v=\dfrac{d}{t}\)` and with reasoning text streaming too, ends with both formulas rendered as maths (no KaTeX error, no raw LaTeX) and no Sentry report of MarkdownLatexResidueError or MarkdownMathRenderError, during or after the stream
+- [x] cmst-02: A finished reply with a dollar price inside a formula (`\($1,080 \times 2\)`) and a double-escaped formula (`\\(\\dfrac{1}{2}\\)`) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry
