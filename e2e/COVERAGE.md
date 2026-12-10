@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1295 checkpoints (1173 covered, 79 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 123 journeys (121 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-10 | 1296 checkpoints (1173 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 124 journeys (122 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2842,3 +2842,13 @@ Issue iblai-platform#3062 (backend iblai-dm-pro#3298, DM 6.6.0). A turn can paus
 - [ ] hitl-13: Live: on an Automatic agent that does not let users choose Automatic, the chat's control reads Automatic and the command runs without any card (the reply holds a random id); after the user switches the chat to Ask Me (always allowed, since it is stricter), the same command pauses with an approval card, and Allow runs it again with a different id _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
 - [ ] hitl-14: Live: on an Ask Me agent, the admin adds Run a Command with the pattern `cat /proc/sys/kernel/random/*` in the Approvals tab (saved in `tool_permission_rules`); in the chat the matching command runs without any card (the reply holds a random id), while a different command (`echo <marker>`) still pauses with an approval card _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
 - [ ] hitl-15: Live: on an Ask Me agent that does not let users choose Automatic, the chat's Automatic option (data-testid="chat-approvals-option-auto") is locked (aria-disabled) with the reason This agent always asks first, picking it leaves the chat on Ask Me, and the approval card offers no Always Allow button _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+
+---
+
+## Journey 113: Chat Error Logs Never Carry The Conversation (1 checkpoints, 1 pending) — `journeys/113-chat-error-logs-never-leak-conversation.spec.ts`
+
+**Source files:** `lib/handlers.ts`, `providers/index.tsx`
+
+The app forwards `console.error` to Sentry, and the SDK's chat socket used to log the last message it sent, so a user's message and the host page's HTML reached the error tracker on every chat error (iblai-platform#3075). The SDK now logs only a summary (ids, lengths). Runs over the mocked chat socket, so no chat quota is spent.
+
+- [ ] cel-01: A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075) _(pending: flip to covered once journey 113 runs green)_
