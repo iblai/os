@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1306 checkpoints (1184 covered, 79 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 124 journeys (122 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-10 | 1307 checkpoints (1184 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 125 journeys (123 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2870,3 +2870,13 @@ Issue iblai-platform#3106 (SDK `use-chat-v2.ts`, `@iblai/iblai-js` 4.3.2). The c
 - [x] ccd-04: A chat message the server fails on is never written to the console log, which goes to Sentry (iblai-platform#3075, `@iblai/iblai-js` 4.4.0)
 
 **Desktop-only, not reachable from web e2e:** `lib/tauri-command-errors.ts` (`isUnsupportedCommand`, used by save-file, use-model-download, use-tauri-offline, use-opencode-learner and coding-mode-button) only runs inside the Tauri desktop app. It is covered by its vitest unit tests; the Tauri suite (`e2e-tauri/`) is the place for an end-to-end checkpoint.
+
+---
+
+## Journey 113: Chat Error Logs Never Carry The Conversation (1 checkpoints, 1 pending) — `journeys/113-chat-error-logs-never-leak-conversation.spec.ts`
+
+**Source files:** `lib/handlers.ts`, `providers/index.tsx`
+
+The app forwards `console.error` to Sentry, and the SDK's chat socket used to log the last message it sent, so a user's message and the host page's HTML reached the error tracker on every chat error (iblai-platform#3075). The SDK now logs only a summary (ids, lengths). Runs over the mocked chat socket, so no chat quota is spent.
+
+- [ ] cel-01: A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075) _(pending: flip to covered once journey 113 runs green)_

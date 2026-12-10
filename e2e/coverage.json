@@ -2,14 +2,14 @@
   "version": 2,
   "lastUpdated": "2026-12-10",
   "summary": {
-    "totalCheckpoints": 1306,
+    "totalCheckpoints": 1307,
     "coveredCheckpoints": 1184,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 79,
+    "pendingCheckpoints": 80,
     "percent": 100,
-    "totalJourneys": 124,
-    "activeJourneys": 122
+    "totalJourneys": 125,
+    "activeJourneys": 123
   },
   "journeys": [
     {
@@ -8174,6 +8174,19 @@
           "id": "ccd-04",
           "description": "A chat message the server fails on is never written to the console log (which goes to Sentry); the [ws-message] error is still logged (iblai-platform#3075)",
           "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "chat-error-logs-no-conversation",
+      "name": "Chat Error Logs Never Carry The Conversation",
+      "spec": "113-chat-error-logs-never-leak-conversation.spec.ts",
+      "sourceFiles": ["lib/handlers.ts", "providers/index.tsx"],
+      "checkpoints": [
+        {
+          "id": "cel-01",
+          "description": "A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075)",
+          "status": "pending"
         }
       ]
     }
