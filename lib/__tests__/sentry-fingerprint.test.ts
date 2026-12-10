@@ -386,6 +386,32 @@ describe('sentry-fingerprint', () => {
       ]);
     });
 
+    it('groups the SDK 4.4 chat error log, which carries no failure kind', () => {
+      const frame = (error: string, promptLength: number) =>
+        logged('[ws-message] Error received:', {
+          error,
+          statusCode: 400,
+          type: 'error',
+          lastPayload: {
+            agentId: 'a1b2',
+            tenant: 'acme',
+            sessionId: `s-${Math.random()}`,
+            promptLength,
+            hasPageContent: promptLength > 10,
+          },
+        });
+      const a = frame('Not that topic.', 5);
+      const b = frame('Policy says no, Bob.', 40);
+
+      expect(fingerprintFor(a.message, a.args)).toEqual([
+        '[ws-message] Error received:',
+        '400',
+      ]);
+      expect(fingerprintFor(b.message, b.args)).toEqual(
+        fingerprintFor(a.message, a.args),
+      );
+    });
+
     it('keys chat error frames by their failure kind', () => {
       const frame = (kind: string | undefined, error: string) =>
         logged('[ws-message] Error received:', {
