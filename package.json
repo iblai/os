@@ -1,6 +1,6 @@
 {
   "name": "ibl-web-nextjs-mentor-spa",
-  "version": "1.6.0",
+  "version": "1.6.3",
   "private": false,
   "packageManager": "pnpm@10.11.1",
   "engines": {
@@ -48,7 +48,7 @@
   "dependencies": {
     "@iblai/agent-ai": "2.15.3",
     "@iblai/iblai-api": "4.166.0-ai",
-    "@iblai/iblai-js": "4.1.0",
+    "@iblai/iblai-js": "4.2.2",
     "@iblai/iblai-web-mentor": "1.3.4",
     "@livekit/components-react": "2.8.1",
     "@livekit/components-styles": "1.1.4",
@@ -169,7 +169,7 @@
     "@commitlint/cli": "20.5.0",
     "@commitlint/config-conventional": "20.5.0",
     "@eslint/eslintrc": "3.3.5",
-    "@iblai/chrome-panel": "1.2.5",
+    "@iblai/chrome-panel": "1.3.0",
     "@next/bundle-analyzer": "15.5.4",
     "@playwright/test": "1.64.1",
     "@release-it/conventional-changelog": "10.0.6",

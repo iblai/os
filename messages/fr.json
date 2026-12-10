@@ -2044,6 +2044,11 @@
     "updating": "Mise à jour…",
     "later": "Plus tard"
   },
+  "signInAgainPrompt": {
+    "title": "Reconnectez-vous",
+    "description": "Votre session a expiré. Reconnectez-vous pour continuer.",
+    "signIn": "Se connecter"
+  },
   "productTour": {
     "back": "Retour",
     "close": "Fermer la visite",
