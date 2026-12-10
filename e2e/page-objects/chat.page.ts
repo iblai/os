@@ -1266,14 +1266,17 @@ export class ChatPage {
       timeoutMs?: number,
     ) => Promise<Record<string, unknown>>;
     send: (frame: Record<string, unknown>) => void;
-    close: () => void;
+    close: (options?: { code?: number; reason?: string }) => void;
+    connectionCount: () => number;
   }> {
+    let connections = 0;
     let capturedWs: WebSocketRoute | undefined;
     const pendingMessages: Record<string, unknown>[] = [];
     const pendingWaiters: Array<(msg: Record<string, unknown>) => void> = [];
 
     await this.page.routeWebSocket(urlPattern, (ws) => {
       capturedWs = ws;
+      connections += 1;
       ws.onMessage((raw) => {
         let parsed: Record<string, unknown>;
         try {
@@ -1315,9 +1318,10 @@ export class ChatPage {
         }
         capturedWs.send(JSON.stringify(frame));
       },
-      close: () => {
-        capturedWs?.close();
+      close: (options) => {
+        capturedWs?.close(options);
       },
+      connectionCount: () => connections,
     };
   }
 
@@ -1326,7 +1330,8 @@ export class ChatPage {
       timeoutMs?: number,
     ) => Promise<Record<string, unknown>>;
     send: (frame: Record<string, unknown>) => void;
-    close: () => void;
+    close: (options?: { code?: number; reason?: string }) => void;
+    connectionCount: () => number;
   }> {
     return this.mockWebSocketRoute('**/ws/langflow/**');
   }
