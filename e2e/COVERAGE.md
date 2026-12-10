@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1295 checkpoints (1173 covered, 79 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 123 journeys (121 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-10 | 1302 checkpoints (1180 covered, 79 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 124 journeys (122 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -689,11 +689,12 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ---
 
-## Journey 33: UI Render Console Errors (1 checkpoint) — `journeys/33-ui-render-console-errors.spec.ts`
+## Journey 33: UI Render Console Errors (2 checkpoints) — `journeys/33-ui-render-console-errors.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `lib/register-sw.ts`
 
 - [x] Non-admin goes to the platform URL and sees no render failures or console errors
+- [x] ui-err-02: With `sw.js` blocked (`context.route` abort; `page.route` does not see service-worker script fetches) the app still loads and the failed registration logs a `[SW Registration]` `console.warn`, never a `console.error` (iblai-platform#3106). Uses the admin `page`, since the check is role-independent.
 
 ---
 
@@ -2078,7 +2079,7 @@ Uploads a real fixture file (or submits a real link/crawl) for every resource ty
 
 ---
 
-## Journey 76: Tenant-wide Analytics (8 checkpoints) — `journeys/76-tenant-analytics.spec.ts`
+## Journey 76: Tenant-wide Analytics (11 checkpoints) — `journeys/76-tenant-analytics.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/analytics/page.tsx`, `app/platform/[tenantKey]/analytics/users/page.tsx`, `app/platform/[tenantKey]/analytics/topics/page.tsx`, `app/platform/[tenantKey]/analytics/transcripts/page.tsx`, `app/platform/[tenantKey]/analytics/memory/page.tsx`, `app/platform/[tenantKey]/analytics/financial/page.tsx`, `app/platform/[tenantKey]/analytics/audit/page.tsx`, `app/platform/[tenantKey]/analytics/reports/page.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
 
@@ -2096,6 +2097,7 @@ route.
 - [x] tanl-06: Tenant-wide Audit page loads — with no agent to check `view_audit_logs` against, the API is the authority and the container renders its own no-permission card on a 403
 - [x] tanl-07: Sidebar Analytics entry opens the tenant-wide section whether or not an agent is in the URL — the per-agent section is reached from the navbar agent dropdown instead
 - [x] tanl-08: Navbar on the tenant-wide section drops the chat-only chrome (LLM Model Selector, agent dropdown, privacy chip) and shows the "Analytics" section title instead; the per-agent analytics page keeps full parity (Journey 65)
+- [x] tanl-usage-502 / tanl-usage-429 / tanl-usage-503: With `**/analytics/llm-usage/**` fulfilled with 502, 429 or 503, Costs > Usage & latency shows the amber "Token and latency data is temporarily unavailable." notice and "Data temporarily unavailable" in the charts, with no page error (iblai-platform#3106: these statuses log as warnings and 503/504 count as unavailable)
 
 ---
 
@@ -2842,3 +2844,17 @@ Issue iblai-platform#3062 (backend iblai-dm-pro#3298, DM 6.6.0). A turn can paus
 - [ ] hitl-13: Live: on an Automatic agent that does not let users choose Automatic, the chat's control reads Automatic and the command runs without any card (the reply holds a random id); after the user switches the chat to Ask Me (always allowed, since it is stricter), the same command pauses with an approval card, and Allow runs it again with a different id _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
 - [ ] hitl-14: Live: on an Ask Me agent, the admin adds Run a Command with the pattern `cat /proc/sys/kernel/random/*` in the Approvals tab (saved in `tool_permission_rules`); in the chat the matching command runs without any card (the reply holds a random id), while a different command (`echo <marker>`) still pauses with an approval card _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
 - [ ] hitl-15: Live: on an Ask Me agent that does not let users choose Automatic, the chat's Automatic option (data-testid="chat-approvals-option-auto") is locked (aria-disabled) with the reason This agent always asks first, picking it leaves the chat on Ask Me, and the approval card offers no Always Allow button _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+
+---
+
+## Journey 119: Chat Connection Drop (3 checkpoints) — `journeys/119-chat-connection-drop.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`
+
+Issue iblai-platform#3106 (SDK `use-chat-v2.ts`, `@iblai/iblai-js` 4.3.2). The chat socket is mocked with `ChatPage.mockChatWebSocket()` (`page.routeWebSocket`); `close({code: 1011})` and `connectionCount()` drive and observe the drops. A mocked server close reaches the page as a `close` event only, so the SDK's `[ws-error]` warning (logged from the socket `error` event) cannot be provoked here; ccd-03 asserts the absence of errors and of the toast instead. The reconnect on `visibilitychange` / `online` and the offline / zero-count time-tracking skip are not covered (the latter needs an anonymous embed).
+
+- [x] ccd-01: A drop while an answer streams keeps the partial answer and shows the "Connection lost. Send your message again." toast
+- [x] ccd-02: After that drop the composer is free; the next message opens a new socket and its answer renders (not refused as busy)
+- [x] ccd-03: An idle drop shows no toast and logs no `[ws-error]` / `[ws-close]` console error; the next send opens a new socket and its answer renders
+
+**Desktop-only, not reachable from web e2e:** `lib/tauri-command-errors.ts` (`isUnsupportedCommand`, used by save-file, use-model-download, use-tauri-offline, use-opencode-learner and coding-mode-button) only runs inside the Tauri desktop app. It is covered by its vitest unit tests; the Tauri suite (`e2e-tauri/`) is the place for an end-to-end checkpoint.

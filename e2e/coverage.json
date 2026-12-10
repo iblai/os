@@ -2545,11 +2545,19 @@
       "id": "ui-render-console-errors",
       "name": "UI Render Console Errors",
       "spec": "33-ui-render-console-errors.spec.ts",
-      "sourceFiles": ["app/platform/[tenantKey]/[mentorId]/page.tsx"],
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/page.tsx",
+        "lib/register-sw.ts"
+      ],
       "checkpoints": [
         {
           "id": "ui-err-01",
           "description": "Authenticated user goes to the platform URL and sees no render failures or console errors",
+          "status": "covered"
+        },
+        {
+          "id": "ui-err-02",
+          "description": "A blocked sw.js (route abort) still loads the app and logs a [SW Registration] console.warn for the failed registration, never a console.error",
           "status": "covered"
         }
       ]
@@ -5720,6 +5728,21 @@
           "id": "tanl-08",
           "description": "Navbar on the tenant-wide section drops the chat-only chrome (LLM Model Selector, agent dropdown, privacy chip) and shows the \"Analytics\" section title instead; the per-agent analytics page keeps full parity (Journey 65)",
           "status": "covered"
+        },
+        {
+          "id": "tanl-usage-502",
+          "description": "Tenant-wide Costs > Usage & latency shows the unavailable notice and charts' \"Data temporarily unavailable\" (no crash, no page error) when the LLM usage API answers 502 (SDK quietErrors + 503/504 = unavailable, iblai-platform#3106)",
+          "status": "covered"
+        },
+        {
+          "id": "tanl-usage-429",
+          "description": "Tenant-wide Costs > Usage & latency shows the unavailable notice and charts' \"Data temporarily unavailable\" (no crash, no page error) when the LLM usage API answers 429 (SDK quietErrors + 503/504 = unavailable, iblai-platform#3106)",
+          "status": "covered"
+        },
+        {
+          "id": "tanl-usage-503",
+          "description": "Tenant-wide Costs > Usage & latency shows the unavailable notice and charts' \"Data temporarily unavailable\" (no crash, no page error) when the LLM usage API answers 503 (SDK quietErrors + 503/504 = unavailable, iblai-platform#3106)",
+          "status": "covered"
         }
       ]
     },
@@ -8105,6 +8128,29 @@
           "description": "Live: on an Ask Me agent that does not let users choose Automatic, the chat's Automatic option (data-testid=\"chat-approvals-option-auto\") is locked (aria-disabled) with the reason This agent always asks first, picking it leaves the chat on Ask Me, and the approval card offers no Always Allow button",
           "status": "pending",
           "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        }
+      ]
+    },
+    {
+      "id": "chat-connection-drop",
+      "name": "Chat connection drop",
+      "spec": "119-chat-connection-drop.spec.ts",
+      "sourceFiles": ["app/platform/[tenantKey]/[mentorId]/page.tsx"],
+      "checkpoints": [
+        {
+          "id": "ccd-01",
+          "description": "A chat socket drop mid-answer keeps the partial answer and shows the \"Connection lost. Send your message again.\" toast",
+          "status": "covered"
+        },
+        {
+          "id": "ccd-02",
+          "description": "After a mid-answer drop the composer is free and the next message goes out on a new socket and its answer renders (not refused as busy)",
+          "status": "covered"
+        },
+        {
+          "id": "ccd-03",
+          "description": "An idle socket drop shows no toast and logs no [ws-error]/[ws-close] console error; the next send opens a new socket and its answer renders",
+          "status": "covered"
         }
       ]
     }
