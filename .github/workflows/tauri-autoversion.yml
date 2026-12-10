@@ -1,10 +1,14 @@
 name: Tauri Auto Version
 
 # On every src-tauri change merged to main, bump the independent macOS/Tauri app
-# version (its own `app-v<X>` line, separate from the web app's package.json),
-# record the download, and tag `app-v<X>` — which triggers Release macOS DMG to
-# build + ship the DMG. Mirrors release.yml (web app), using the same GIT_TOKEN
-# PAT to push to protected main.
+# version (its own `app-v<X>` line, separate from the web app's package.json)
+# and tag `app-v<X>` — which triggers Release macOS DMG and Release Windows to
+# build + ship the installers. Mirrors release.yml (web app), using the same
+# GIT_TOKEN PAT to push to protected main.
+#
+# This job does NOT write the download links. It runs before anything is built,
+# so it cannot know whether a release will exist; Record App Download writes
+# them afterwards from the release's real assets.
 on:
   push:
     branches: [main]
@@ -71,7 +75,10 @@ jobs:
           TAG: ${{ steps.bump.outputs.tag }}
         run: |
           set -euo pipefail
-          git add src-tauri/tauri.conf.json docs/DOWNLOADS.md README.md
+          # Only the version. The download links are written after a release
+          # actually publishes, by Record App Download — a tag whose build fails
+          # must not leave the README pointing at installers nobody can get.
+          git add src-tauri/tauri.conf.json
           git commit -m "chore(tauri): release $TAG"
           # Push the commit to main, rebasing if the web release (release.yml)
           # raced us — they touch disjoint files, so the rebase is clean.
