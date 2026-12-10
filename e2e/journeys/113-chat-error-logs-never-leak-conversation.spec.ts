@@ -24,52 +24,72 @@ const SENTINEL_PROMPT = 'SENTINEL_PROMPT_3075';
 const SENTINEL_REPLY = 'SENTINEL_REPLY_3075';
 const SENTINEL_PAGE = 'SENTINEL_PAGE_3075';
 
+const UNREADABLE = 'UNREADABLE_CONSOLE_ARGUMENT';
+
 /**
- * Every console message as one string: its text plus each argument's JSON.
- * `settled()` resolves once every argument has been read, so the scan never
- * runs over a message whose arguments are still on their way.
+ * Every console message as one string: its text plus each argument, read in
+ * the page by a serializer that keeps what JSON drops (an Error's message and
+ * stack, a node's HTML, Map and Set entries, BigInts, cycles). An argument
+ * that cannot be read becomes UNREADABLE, so the scan can fail on it instead
+ * of passing over it.
  */
 function collectConsole(page: Page) {
   const entries: { type: string; text: string }[] = [];
   const pending: Promise<void>[] = [];
+  let lastMessageAt = Date.now();
   page.on('console', (msg) => {
+    lastMessageAt = Date.now();
     const entry = { type: msg.type(), text: msg.text() };
     entries.push(entry);
-    pending.push(
-      Promise.all(
-        msg.args().map((arg) =>
-          arg
-            .jsonValue()
-            .then((value) => JSON.stringify(value))
-            // A value JSON cannot carry (a cycle, a DOM node) is read in the
-            // page instead, so its contents are still searched.
-            .catch(() =>
-              arg
-                .evaluate((value) => {
-                  const seen = new WeakSet();
-                  try {
-                    return JSON.stringify(value, (_key, v) => {
-                      if (typeof v === 'object' && v !== null) {
-                        if (seen.has(v)) return '[circular]';
-                        seen.add(v);
-                      }
-                      return v;
-                    });
-                  } catch {
-                    return String(value);
-                  }
-                })
-                .catch(() => 'UNREADABLE_CONSOLE_ARGUMENT'),
-            ),
-        ),
-      ).then((parts) => {
-        entry.text += ` ${parts.join(' ')}`;
-      }),
-    );
+    const read = Promise.all(
+      msg.args().map((arg) =>
+        Promise.race([
+          arg.evaluate((value) => {
+            const seen = new WeakSet();
+            return JSON.stringify(value, (_key, v) => {
+              if (typeof v === 'bigint') return `${v}n`;
+              if (v instanceof Error) {
+                return {
+                  name: v.name,
+                  message: v.message,
+                  stack: v.stack,
+                  cause: v.cause,
+                };
+              }
+              if (typeof Node !== 'undefined' && v instanceof Node) {
+                return v instanceof Element ? v.outerHTML : v.textContent;
+              }
+              if (v instanceof Map) return Array.from(v.entries());
+              if (v instanceof Set) return Array.from(v.values());
+              if (typeof v === 'object' && v !== null) {
+                if (seen.has(v)) return '[circular]';
+                seen.add(v);
+              }
+              return v;
+            });
+          }),
+          new Promise<string>((resolve) =>
+            setTimeout(() => resolve(UNREADABLE), 5_000),
+          ),
+        ]).catch(() => UNREADABLE),
+      ),
+    ).then((parts) => {
+      entry.text += ` ${parts.join(' ')}`;
+    });
+    pending.push(read);
   });
   return {
     entries,
-    settled: () => Promise.all(pending),
+    /**
+     * Waits until no message has arrived for `quietMs`, then until every
+     * message seen by then has had its arguments read.
+     */
+    async settle(quietMs = 1_500) {
+      await expect
+        .poll(() => Date.now() - lastMessageAt, { timeout: 30_000 })
+        .toBeGreaterThan(quietMs);
+      await Promise.all(pending);
+    },
   };
 }
 
@@ -137,11 +157,9 @@ test.describe('Chat error logs never carry the conversation', () => {
         { timeout: 15_000 },
       )
       .toBeGreaterThan(0);
-    await consoleLog.settled();
+    await consoleLog.settle();
     expect(
-      consoleEntries.filter((e) =>
-        e.text.includes('UNREADABLE_CONSOLE_ARGUMENT'),
-      ),
+      consoleEntries.filter((e) => e.text.includes(UNREADABLE)),
       'console arguments that could not be read',
     ).toEqual([]);
 
