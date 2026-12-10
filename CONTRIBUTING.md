@@ -22,7 +22,7 @@ Thank you for your interest in contributing to iblai/os! This guide will help yo
 
 | Tool    | Version | Install                                          |
 | ------- | ------- | ------------------------------------------------ |
-| Node.js | 25.3.0+ | [nvm](https://github.com/nvm-sh/nvm) recommended |
+| Node.js | 26.15.0+ | [nvm](https://github.com/nvm-sh/nvm) recommended |
 | pnpm    | 10+     | `npm install -g pnpm`                            |
 | Git     | 2.30+   | [git-scm.com](https://git-scm.com)               |
 
