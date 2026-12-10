@@ -90,6 +90,7 @@ describe('mentor constants', () => {
       ).toBeUndefined();
       expect(MODALS.EDIT_MENTOR.tabs.safety).toBe('safety');
       expect(MODALS.EDIT_MENTOR.tabs.privacy).toBe('privacy');
+      expect(MODALS.EDIT_MENTOR.tabs.approvals).toBe('approvals');
       expect(MODALS.EDIT_MENTOR.tabs.tasks).toBe('tasks');
       expect(MODALS.EDIT_MENTOR.tabs.disclaimer).toBe('disclaimer');
       expect(MODALS.EDIT_MENTOR.tabs.access).toBe('access');

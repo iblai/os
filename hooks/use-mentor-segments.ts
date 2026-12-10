@@ -28,6 +28,7 @@ import {
   MonitorPlay,
   LineChart,
   CircleDollarSign,
+  Hand,
   type LucideIcon,
 } from 'lucide-react';
 import { MentorVisibilityEnum } from '@iblai/iblai-api';
@@ -397,6 +398,26 @@ export const MENTOR_SEGMENTS: MentorSegment[] = [
     // Always visible. The "PII filtering" (`enable_privacy_router`) master
     // toggle now lives inline at the top of the Privacy tab; turning it off
     // grays out the PII rules below instead of hiding the whole tab.
+    navCategory: 'policies',
+  },
+  {
+    value: MODALS.EDIT_MENTOR.tabs.approvals,
+    label: 'Approvals',
+    labelKey: 'approvals',
+    // The Ask Me icon of the chat's Approvals control; Privacy already uses
+    // ShieldCheck right above it.
+    icon: Hand,
+    userTypes: [UserType.FREE_TRIAL, UserType.ADMIN],
+    // Gated like Privacy. Listing `tool_permission_mode` here would hide the
+    // tab under RBAC wherever the settings response doesn't describe it yet;
+    // the SDK tab locks each field on an explicit `write: false` instead.
+    permissionFieldsCheck: [],
+    mentorVisibility: [
+      MentorVisibilityEnum.VIEWABLE_BY_TENANT_ADMINS,
+      MentorVisibilityEnum.VIEWABLE_BY_TENANT_STUDENTS,
+    ],
+    // Always visible, also while the organization's human-in-the-loop flag is
+    // off: the SDK tab says the settings have no effect yet.
     navCategory: 'policies',
   },
   {
