@@ -76,6 +76,7 @@ export const MODALS = {
       mcp: 'mcp',
       safety: 'safety',
       privacy: 'privacy',
+      approvals: 'approvals',
       tasks: 'tasks',
       disclaimer: 'disclaimer',
       access: 'access',
