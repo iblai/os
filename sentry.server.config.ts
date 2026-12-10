@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { getEnv } from './lib/config';
 import { sentryBeforeSend } from './lib/sentry-fingerprint';
+import { SERVER_IGNORED_ERRORS } from './lib/sentry-server-filters';
 
 Sentry.init({
   dsn: getEnv(
@@ -9,6 +10,7 @@ Sentry.init({
   ),
   integrations: [Sentry.captureConsoleIntegration({ levels: ['error'] })],
   beforeSend: sentryBeforeSend,
+  ignoreErrors: SERVER_IGNORED_ERRORS,
   tracesSampleRate: 1.0,
   normalizeDepth: 3,
   environment: process.env.NODE_ENV,
