@@ -4020,23 +4020,16 @@ fn add_named_skills(root: &mut serde_json::Map<String, Value>, vibe_dir: &Path, 
     if named.is_empty() {
         return;
     }
-    let mut found: Vec<Value> = Vec::new();
-    for family in sorted_dirs(vibe_dir) {
-        let skills = if family.join("SKILL.md").is_file() {
-            vec![family]
-        } else {
-            sorted_dirs(&family)
-        };
-        for skill in skills {
-            let is_named = skill
+    let mut found: Vec<Value> = vibe_skill_dirs(vibe_dir)
+        .into_iter()
+        .filter(|skill| {
+            skill
                 .file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| named.contains(name));
-            if is_named && skill.join("SKILL.md").is_file() {
-                found.push(json!(skill.to_string_lossy()));
-            }
-        }
-    }
+                .is_some_and(|name| named.contains(name))
+        })
+        .map(|skill| json!(skill.to_string_lossy()))
+        .collect();
     if found.is_empty() {
         return;
     }
@@ -4049,6 +4042,38 @@ fn add_named_skills(root: &mut serde_json::Map<String, Value>, vibe_dir: &Path, 
         // Ahead of the agent's own skills, which win a name clash by coming last.
         found.append(paths);
         *paths = found;
+    }
+}
+
+/// The vibe checkout's skill folders: `<family>/<name>`, or a family that is itself a skill.
+fn vibe_skill_dirs(vibe_dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for family in sorted_dirs(vibe_dir) {
+        if family.join("SKILL.md").is_file() {
+            out.push(family);
+        } else {
+            out.extend(
+                sorted_dirs(&family)
+                    .into_iter()
+                    .filter(|skill| skill.join("SKILL.md").is_file()),
+            );
+        }
+    }
+    out
+}
+
+/// The guidance naming the skills as the synced copy does: `iblai-vibe-*` before iblai/base v3.
+pub(crate) fn synced_skill_names(guidance: &str, vibe_dir: &Path) -> String {
+    let dirs = vibe_skill_dirs(vibe_dir);
+    let has = |prefix: &str| {
+        dirs.iter()
+            .filter_map(|dir| dir.file_name()?.to_str())
+            .any(|name| name.starts_with(prefix))
+    };
+    if has("iblai-vibe-") && !has("iblai-ui-") {
+        guidance.replace("iblai-ui-", "iblai-vibe-")
+    } else {
+        guidance.to_string()
     }
 }
 
@@ -10612,5 +10637,68 @@ done
         assert!(login_dir_present(Backend::Claude, &home));
         assert!(!login_dir_present(Backend::Opencode, &home));
         let _ = std::fs::remove_dir_all(&home);
+    }
+
+    /// A `SKILL.md` in each `<family>/<name>` of `vibe`.
+    fn write_vibe_skills(vibe: &Path, skills: &[&str]) {
+        for skill in skills {
+            std::fs::create_dir_all(vibe.join(skill)).unwrap();
+            std::fs::write(vibe.join(skill).join("SKILL.md"), "vibe").unwrap();
+        }
+    }
+
+    /// A copy synced before iblai/base v3 has `iblai-vibe-*` skills: the guidance
+    /// names those, and an on-device session keeps the three it names.
+    #[test]
+    fn the_guidance_names_a_pre_v3_copys_skills() {
+        let vibe = Scratch::new("skill-names-v2");
+        write_vibe_skills(
+            vibe.path(),
+            &[
+                "start/iblai-vibe-ops-init",
+                "start/iblai-vibe-auth",
+                "ship/iblai-vibe-ops-deploy",
+                "monetization/iblai-vibe-monetization-app-paywall",
+            ],
+        );
+        let text = crate::opencode_proxy::IBLAI_INSTRUCTIONS;
+        let guidance = synced_skill_names(text, vibe.path());
+        assert_eq!(guidance, text.replace("iblai-ui-", "iblai-vibe-"));
+
+        let mut root = serde_json::Map::new();
+        add_named_skills(&mut root, vibe.path(), &guidance);
+        let kept: Vec<String> = root["skills"]["paths"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| {
+                let name = Path::new(p.as_str().unwrap()).file_name().unwrap();
+                name.to_string_lossy().into_owned()
+            })
+            .collect();
+        assert_eq!(
+            kept,
+            [
+                "iblai-vibe-monetization-app-paywall",
+                "iblai-vibe-ops-deploy",
+                "iblai-vibe-ops-init",
+            ]
+        );
+    }
+
+    /// A v3 copy already has the guidance's names, and no copy has none to follow.
+    #[test]
+    fn the_guidance_keeps_its_names_for_a_v3_copy_or_none() {
+        let text = crate::opencode_proxy::IBLAI_INSTRUCTIONS;
+        let vibe = Scratch::new("skill-names-v3");
+        assert_eq!(synced_skill_names(text, vibe.path()), text, "empty");
+        assert_eq!(synced_skill_names(text, &vibe.path().join("missing")), text);
+        write_vibe_skills(
+            vibe.path(),
+            &["start/iblai-ui-ops-init", "ship/iblai-ui-ops-deploy"],
+        );
+        assert_eq!(synced_skill_names(text, vibe.path()), text, "v3");
+        write_vibe_skills(vibe.path(), &["start/iblai-vibe-ops-init"]);
+        assert_eq!(synced_skill_names(text, vibe.path()), text, "both prefixes");
     }
 }
