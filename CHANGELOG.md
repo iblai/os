@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.7.0](https://github.com/iblai/os/compare/v1.6.3...v1.7.0) (2026-12-10)
+
+### Features
+
+* **chat:** add the Approvals tab to agent settings on iblai-js 4.3.0 ([3aad844](https://github.com/iblai/os/commit/3aad8445a008c59b5c8adf9b42be09a5d9d931c9))
+
+### Tests
+
+* **chat:** add ApprovalsTab to the edit agent modal's tabs mock ([35e9dc4](https://github.com/iblai/os/commit/35e9dc4174443a6533190a4c4f661eea56457b5e))
+
 ## [1.6.3](https://github.com/iblai/os/compare/v1.6.2...v1.6.3) (2026-12-09)
 
 ### Chores
