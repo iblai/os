@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-10",
+  "lastUpdated": "2026-12-12",
   "summary": {
-    "totalCheckpoints": 1307,
-    "coveredCheckpoints": 1184,
+    "totalCheckpoints": 1310,
+    "coveredCheckpoints": 1187,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 80,
     "percent": 100,
-    "totalJourneys": 125,
-    "activeJourneys": 123
+    "totalJourneys": 126,
+    "activeJourneys": 124
   },
   "journeys": [
     {
@@ -8187,6 +8187,35 @@
           "id": "cel-01",
           "description": "A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075)",
           "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "canvas-export-in-embedded-frames",
+      "name": "Canvas Export in Embedded Frames",
+      "spec": "120-canvas-export-in-embedded-frames.spec.ts",
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx",
+        "app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "fde-01",
+          "description": "Issue iblai-platform#2680: in a frame with our launcher's sandbox (allow-downloads), exporting a canvas document as Markdown downloads the file with its text and says it was exported",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
+        },
+        {
+          "id": "fde-02",
+          "description": "Issue iblai-platform#2680: in a frame without allow-downloads (our launcher before October 2026), exporting as PDF, Word and Markdown downloads each file through a small window, and each window closes on its own",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
+        },
+        {
+          "id": "fde-03",
+          "description": "Issue iblai-platform#2680: in a frame whose new windows stay sandboxed, Export downloads nothing and the app says downloads are (or may be) blocked, never that the document was exported",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
         }
       ]
     }
