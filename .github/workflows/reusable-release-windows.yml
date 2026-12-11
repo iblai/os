@@ -29,7 +29,7 @@ on:
         description: 'Node.js version (tauri-action uses it to resolve the package manager)'
         required: false
         type: string
-        default: '25.3.0'
+        default: '26.15.0'
       allow_in_app_purchase:
         description: 'Compile-time IBL_ALLOW_IN_APP_PURCHASE flag (read via option_env! in Rust)'
         required: false

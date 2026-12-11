@@ -4,8 +4,8 @@ WORKDIR /app
 
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 
-# Install Node 25.3.0 via n
-RUN npm install -g n && n 25.3.0 && hash -r
+# Install Node 26.15.0 via n
+RUN npm install -g n && n 26.15.0 && hash -r
 
 # Enable Corepack and activate pnpm
 RUN corepack enable && corepack prepare pnpm@latest --activate
@@ -66,9 +66,9 @@ RUN pnpm run build
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Install Node 25.3.0 (download official musl binary for Alpine)
+# Install Node 26.15.0 (download official musl binary for Alpine)
 RUN apk add --no-cache libstdc++ \
-    && wget -qO- https://unofficial-builds.nodejs.org/download/release/v25.3.0/node-v25.3.0-linux-x64-musl.tar.gz | tar xz -C /usr/local --strip-components=1 \
+    && wget -qO- https://unofficial-builds.nodejs.org/download/release/v26.15.0/node-v26.15.0-linux-x64-musl.tar.gz | tar xz -C /usr/local --strip-components=1 \
     && node --version
 
 # Copy standalone output (includes minimal node_modules)
