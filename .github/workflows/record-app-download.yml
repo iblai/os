@@ -1,0 +1,82 @@
+name: Record App Download
+
+# Writes the app download links in README.md + docs/DOWNLOADS.md — after a
+# release exists, from the assets it actually has.
+#
+# Tauri Auto Version used to write them itself, before tagging. That claimed
+# downloads nothing had built yet: when notarization expired and the Windows
+# build hit a Tauri version mismatch, app-v0.95.34 .. .36 were tagged and
+# linked while no release was ever published, and every download button 404'd
+# until someone noticed by clicking one.
+#
+# Runs after either release workflow succeeds. Both may run for one tag, so it
+# is idempotent: the DOWNLOADS row is added once, and a README link already at
+# this version is replaced with itself. A platform that did not ship is left
+# alone, so its link keeps pointing at the last version users can download.
+on:
+  workflow_run:
+    workflows: ['Release macOS DMG', 'Release Windows']
+    types: [completed]
+
+concurrency:
+  group: record-app-download
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    # Only a successful build can have published assets. A failed one must
+    # leave the docs exactly as they are.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'app-v')
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          token: ${{ secrets.GIT_TOKEN }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '25.3.0'
+
+      - name: Record what the release actually shipped
+        id: record
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          # No release yet (the build succeeded but published nothing) — leave
+          # the docs alone rather than guessing.
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::warning::$TAG has no release — docs left unchanged"
+            exit 0
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[].name' \
+            | node scripts/tauri-record-download.mjs "$TAG"
+
+      - name: Commit the links
+        env:
+          HUSKY: '0'
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- README.md docs/DOWNLOADS.md; then
+            echo "nothing to commit for $TAG"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add README.md docs/DOWNLOADS.md
+          git commit -m "chore(tauri): record $TAG downloads"
+          n=0
+          until git push origin HEAD:main; do
+            n=$((n + 1))
+            [ "$n" -ge 5 ] && { echo "push to main failed"; exit 1; }
+            git fetch origin main && git rebase origin/main
+          done
