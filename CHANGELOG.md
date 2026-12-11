@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.1](https://github.com/iblai/os/compare/v1.7.0...v1.7.1) (2026-12-11)
+
+### Bug Fixes
+
+* **release:** stop the app docs promising downloads that never shipped ([a56b1e3](https://github.com/iblai/os/commit/a56b1e3a9f6b225ea71a71e93f87c62d55ed52ff))
+
 ## [1.7.0](https://github.com/iblai/os/compare/v1.6.3...v1.7.0) (2026-12-10)
 
 ### Features
