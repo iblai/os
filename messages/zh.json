@@ -1843,7 +1843,11 @@
       "duplicateError": "{ext} 已在列表中。",
       "invalidError": "只能使用字母和数字，例如 json。",
       "clearAll": "全部清除",
-      "done": "完成"
+      "done": "完成",
+      "unsupportedTooltip": "此智能体的模型无法读取 .{ext} 文件。请在 LLM 选项卡中选择能读取它们的模型，然后在这里允许它们。",
+      "savedUnsupportedTooltip": "此智能体的模型无法读取 .{ext} 文件。移除后，在智能体使用能读取它们的模型之前，无法再添加回来。",
+      "savedUnsupportedNote": "此智能体的模型无法读取部分允许的文件类型，因此用户无法附加它们：{types}。",
+      "noFileUploads": "此智能体的模型无法读取文件，因此用户无法附加任何文件。请在 LLM 选项卡中选择能读取文件的模型。"
     },
     "enableDedicatedSandboxLabel": "启用专用沙盒",
     "enableDedicatedSandboxInfoAriaLabel": "关于启用专用沙盒的更多信息",

@@ -246,6 +246,14 @@ export function SettingsTab() {
       invalidError: tFileTypes('invalidError'),
       clearAll: tFileTypes('clearAll'),
       done: tFileTypes('done'),
+      unsupportedTooltip: tFileTypes('unsupportedTooltip', { ext: '{ext}' }),
+      savedUnsupportedTooltip: tFileTypes('savedUnsupportedTooltip', {
+        ext: '{ext}',
+      }),
+      savedUnsupportedNote: tFileTypes('savedUnsupportedNote', {
+        types: '{types}',
+      }),
+      noFileUploads: tFileTypes('noFileUploads'),
     },
     discoveryAccess: {
       audienceLabel: tDiscovery('audienceLabel'),
