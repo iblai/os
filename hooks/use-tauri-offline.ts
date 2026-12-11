@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { isUnsupportedCommand } from '@/lib/tauri-command-errors';
 import { isTauriApp } from '@/types/tauri';
 
 // localStorage keys for Tauri offline mode
@@ -163,6 +164,7 @@ async function saveMentorRouteToTauri(route: string): Promise<void> {
     await invoke('save_last_mentor_route', { route });
     console.log('[TauriOffline] Saved route to Tauri:', route);
   } catch (error) {
+    if (isUnsupportedCommand(error)) return;
     console.error('[TauriOffline] Failed to save route to Tauri:', error);
   }
 }
@@ -206,6 +208,7 @@ async function triggerPrecache(route: string): Promise<void> {
       `[TauriOffline] Image cache complete: ${imageResult.cached_count} cached, ${imageResult.failed_count} failed`,
     );
   } catch (error) {
+    if (isUnsupportedCommand(error)) return;
     console.error('[TauriOffline] Pre-cache failed:', error);
   }
 }

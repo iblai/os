@@ -11,6 +11,7 @@ import {
   LOCAL_LLM_ENABLED_KEY,
   LOCAL_LLM_MODEL_KEY,
 } from '@/lib/local-llm-flags';
+import { isUnsupportedCommand } from '@/lib/tauri-command-errors';
 import {
   DownloadProgress,
   DiskSpaceError,
@@ -383,7 +384,14 @@ export function useModelDownload() {
       );
       const foundryStatusResult = await invoke<any>(
         TAURI_COMMANDS.CHECK_FOUNDRY_STATUS,
-      );
+      ).catch((error) => {
+        if (!isUnsupportedCommand(error)) throw error;
+        console.debug(
+          '[useModelDownload] Foundry status unsupported, using Ollama:',
+          error,
+        );
+        return null;
+      });
       console.log(
         '[useModelDownload] ✓ Foundry status received:',
         JSON.stringify(foundryStatusResult),

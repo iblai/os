@@ -3,7 +3,7 @@ import { test, expect } from '../fixtures/mentor-test';
 import { navigateToMentorApp, checkAdminStatus } from '../utils/auth';
 
 /**
- * Journey 118 — Canvas Export inside an embedded frame
+ * Journey 120 — Canvas Export inside an embedded frame
  * (iblai/iblai-platform#2680).
  *
  * A frame whose `sandbox` lacks `allow-downloads` drops every download
@@ -125,7 +125,7 @@ async function readBytes(download: Download): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-test.describe('Journey 118: Canvas Export in Embedded Frames', () => {
+test.describe('Journey 120: Canvas Export in Embedded Frames', () => {
   test.beforeEach(async ({ page }) => {
     await navigateToMentorApp(page);
     const isAdmin = await checkAdminStatus(page);

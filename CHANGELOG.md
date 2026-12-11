@@ -1,5 +1,74 @@
 # Changelog
 
+## [1.8.0](https://github.com/iblai/os/compare/v1.7.1...v1.8.0) (2026-12-11)
+
+### Features
+
+* **edit-agent:** give the System Prompt card the full width ([5646f7e](https://github.com/iblai/os/commit/5646f7e4c39b5fe7278a084d12c9b30b6c3778d5))
+* **edit-agent:** remove the Study Prompt section from Edit Agent › Prompts ([1c531c2](https://github.com/iblai/os/commit/1c531c2cb51174cb1ec43bfbe608f01485e9d3a5))
+* **sentry:** tag console errors with the username ([f9efaf0](https://github.com/iblai/os/commit/f9efaf0bb1ed42725e977a7f81bc94e0f519b554))
+
+### Bug Fixes
+
+* **api:** log a failed request once, with its status ([54df773](https://github.com/iblai/os/commit/54df7738313da9493f370f92f92f245e606d5909))
+* **chat:** bump @iblai/iblai-js to 4.2.3 for streaming-safe chat maths ([2300e09](https://github.com/iblai/os/commit/2300e092203a4cc385549cf44f00d27e28ec61d1))
+* **sentry:** add a fingerprint for console-captured errors ([b048213](https://github.com/iblai/os/commit/b0482133e1d19046746536a58e410b75ed55590b))
+* **sentry:** drop the bare duplicate of a logged request error ([31ef572](https://github.com/iblai/os/commit/31ef57277edab20026b7a25c0c735e3c804db79c))
+* **sentry:** group chat errors by failure kind ([745a7f8](https://github.com/iblai/os/commit/745a7f85e86c2fb646576535c376ccc24e0554e0))
+* **sentry:** group fn=anonymous API errors by endpoint ([92daee3](https://github.com/iblai/os/commit/92daee3c0769e313a3e9e993fc26476968709dac))
+* **sentry:** ignore the web-streams error a cancelled page load logs ([aa8ea5e](https://github.com/iblai/os/commit/aa8ea5e0b7a5fa0fd81094011be3289f45cb758e))
+* **sentry:** keep grouping console messages with a synthetic stack ([9df315d](https://github.com/iblai/os/commit/9df315d2a52b5cfd5fed92219ddc04a53e0036fc))
+* **sentry:** replace course keys and short path ids with placeholders ([e068060](https://github.com/iblai/os/commit/e068060b695bf003437d7cfef2678b126c4f2e0e))
+* **sentry:** set the fingerprint in every Sentry init ([993c4ab](https://github.com/iblai/os/commit/993c4ab2c29b3e244e09a403dfc43bb9cce0e9b3))
+* **sw:** log expected service-worker failures as warnings ([1970d64](https://github.com/iblai/os/commit/1970d64af5039624d2f0d707e31c5e9f19fc7006)), closes [iblai/iblai-platform#3119](https://github.com/iblai/iblai-platform/issues/3119)
+* **tauri:** fall back quietly when the desktop build lacks a command ([2812acd](https://github.com/iblai/os/commit/2812acd0c075f5553ee547d24edfc7e9e631edff)), closes [iblai/iblai-platform#3119](https://github.com/iblai/iblai-platform/issues/3119)
+* **tauri:** share an unsupported-command check, use it in save-file ([5f66d3f](https://github.com/iblai/os/commit/5f66d3f0c825784cb7fefa15e065f476c16b0064)), closes [iblai/iblai-platform#3119](https://github.com/iblai/iblai-platform/issues/3119)
+
+### Refactors
+
+* delete unused GlobalFileDrop and FileDropZone ([c78c499](https://github.com/iblai/os/commit/c78c499f4e2b75a1824029f8a6dc9b2f8c4ff363))
+* **edit-agent:** drop study_mode_prompt from the edit prompt modal ([d456e61](https://github.com/iblai/os/commit/d456e6142a56d780b9b161cb11c38ca70b98c2a6))
+* **icons:** remove unused OpenFolderIcon and test every icon ([b9dfda5](https://github.com/iblai/os/commit/b9dfda58a5b960c3b4e8fd8f1c1c9b26ee336441))
+
+### Chores
+
+* bump iblai-js to 4.3.2 for the chat connection and console-noise fixes ([8cf8bf5](https://github.com/iblai/os/commit/8cf8bf5f5bc2dc28268703b6e432f48e98d37ffd)), closes [iblai/iblai-platform#3106](https://github.com/iblai/iblai-platform/issues/3106) [iblai/iblai-platform#3119](https://github.com/iblai/iblai-platform/issues/3119)
+* bump iblai-js to 4.4.0 so chat error logs carry no conversation ([#3075](https://github.com/iblai/os/issues/3075)) ([b327a98](https://github.com/iblai/os/commit/b327a98fc389a991ea1958eae3c2ed75d9762f0f))
+* bump iblai-js to 4.4.0 to keep chat messages out of error logs ([f1e9e4b](https://github.com/iblai/os/commit/f1e9e4ba02ba1bd4c587863d55ebd3fa7f9c8ff8)), closes [iblai/iblai-platform#3075](https://github.com/iblai/iblai-platform/issues/3075)
+* **deps:** bump @iblai/iblai-js to 4.0.0 and drop the Google Drive picker packages ([cc41873](https://github.com/iblai/os/commit/cc4187323ac264a10bc4e4bead4073ff54897200))
+
+### Documentation
+
+* drop stale Drive picker and deleted-hook notes ([30b11c6](https://github.com/iblai/os/commit/30b11c6b55dabea69578748d8c48bd61a013e4c7))
+* **e2e:** add journey 118 to the coverage map ([c94b054](https://github.com/iblai/os/commit/c94b054200cecc811b5b966aa7d43e36dfb75109))
+* **e2e:** coverage for journey 113 (chat error logs) ([95caea3](https://github.com/iblai/os/commit/95caea32868811a44ec919226936bbfbd3d21a86))
+* **e2e:** coverage for the connection drop, LLM usage and service-worker checks ([18ca4df](https://github.com/iblai/os/commit/18ca4df99f26976cc75e75a912e907e4af982dfd)), closes [iblai/iblai-platform#3106](https://github.com/iblai/iblai-platform/issues/3106) [iblai/iblai-platform#3119](https://github.com/iblai/iblai-platform/issues/3119)
+
+### Tests
+
+* **api:** pin one log with status per failed request ([8c6758e](https://github.com/iblai/os/commit/8c6758e5ab2c96ef342eebbb1e3c83abe6cf141e))
+* **e2e:** a blocked service worker only warns ([28eaa24](https://github.com/iblai/os/commit/28eaa2411044f404ea9637b892a46d8e98b37f5d)), closes [iblai/iblai-platform#3119](https://github.com/iblai/iblai-platform/issues/3119)
+* **e2e:** a failed chat message never reaches the console log ([e86c61d](https://github.com/iblai/os/commit/e86c61deb815a758f598419ca16bfee6d5afaa8f)), closes [iblai/iblai-platform#3075](https://github.com/iblai/iblai-platform/issues/3075)
+* **e2e:** close the Connection lost toast before journey 77 sends again ([ba048a6](https://github.com/iblai/os/commit/ba048a691a7de517c659228c7d82754c5de18e6d))
+* **e2e:** create journey 106's agent from Projects, not an agent page ([5193885](https://github.com/iblai/os/commit/5193885b89576c7988517974ccd24680ff8a686d))
+* **e2e:** fix the Prompts tab Edit index and two timing flakes ([71a1485](https://github.com/iblai/os/commit/71a148517ec0628f9d1680a8b15166a33f2b6955))
+* **e2e:** journey 113 reads every console argument before scanning it ([b3e94a7](https://github.com/iblai/os/commit/b3e94a7332d15ca448366b4fbdb9d9c96ba0c06f))
+* **e2e:** journey 113 scans console arguments only once the console is quiet ([141ff28](https://github.com/iblai/os/commit/141ff2870ed8cf9f2e391199b389890d3bff1763))
+* **e2e:** journey 113, chat error logs never carry the user's message, reply or page ([8b9e848](https://github.com/iblai/os/commit/8b9e8481820342f44b2df3ced24ed256681d776d))
+* **e2e:** journey 118, chat maths reports nothing to Sentry while a reply streams ([8ae64c2](https://github.com/iblai/os/commit/8ae64c294007a442f152b626f3a5f736dd588e79))
+* **e2e:** journey 119, a dropped chat connection keeps the answer and recovers ([8c1375e](https://github.com/iblai/os/commit/8c1375ed07abffba3f950aa25d1fe8f2bcadbdae)), closes [iblai/iblai-platform#3106](https://github.com/iblai/iblai-platform/issues/3106)
+* **e2e:** reopen mcp-05's Configure form until it shows the saved value ([52fdb87](https://github.com/iblai/os/commit/52fdb87d850d931a16114afd0a1762f2e69b4433))
+* **e2e:** show the unavailable state when LLM usage returns 502, 429 or 503 ([632e2a9](https://github.com/iblai/os/commit/632e2a99ba973e2c342a4bcdf32c93fd865fb846)), closes [iblai/iblai-platform#3119](https://github.com/iblai/iblai-platform/issues/3119)
+* **edit-agent:** cover the Prompts tab without a Study Prompt ([9f1ae8e](https://github.com/iblai/os/commit/9f1ae8e611ca2220890d5d8a4eade0e473a8c889))
+* **extension:** end each test's open runs so no overlay heartbeat leaks ([6048fa8](https://github.com/iblai/os/commit/6048fa814f562ae381496baa51df49c24643746e))
+* **sentry:** assert beforeSend is wired in both client inits ([dff8c11](https://github.com/iblai/os/commit/dff8c11e7d9430301226a25437d4ebab0ce64fe7))
+* **sentry:** cover anonymous fn, synthetic stacks and course keys ([2cae429](https://github.com/iblai/os/commit/2cae429533f6579c490a03669043f76fd4b6381e))
+* **sentry:** cover chat failure kind and the dropped duplicate ([44129b8](https://github.com/iblai/os/commit/44129b8e4c3619428ebb29caf87c5f8ecad0974d))
+* **sentry:** cover the console-error fingerprint ([cb47fe0](https://github.com/iblai/os/commit/cb47fe075617b9c95e8b4279605a52a377c04b32))
+* **sentry:** cover the edge config's fingerprint hook and console capture ([9c27945](https://github.com/iblai/os/commit/9c279453d120523444bee3b9a0f5601bc0a8abef))
+* **sentry:** fail when the SDK adds a fixed word after users/ ([4d0be3d](https://github.com/iblai/os/commit/4d0be3d507dc2538e8dc112891d27a2d78c37e37))
+* **sentry:** pin the ignored stream error and its wiring ([6ee9ad3](https://github.com/iblai/os/commit/6ee9ad35b209c0da695d014a574aeb9bcf652d60))
+
 ## [1.7.1](https://github.com/iblai/os/compare/v1.7.0...v1.7.1) (2026-12-11)
 
 ### Bug Fixes
