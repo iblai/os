@@ -1,12 +1,7 @@
 import { saveAs } from 'file-saver';
 
+import { isUnsupportedCommand } from '@/lib/tauri-command-errors';
 import { isTauriApp, TAURI_COMMANDS } from '@/types/tauri';
-
-// The WebView runs the deployed web app, so it can face a desktop build that
-// predates `save_chat_file`; Tauri then reports the command unknown or not
-// granted.
-const isMissingCommand = (err: unknown) =>
-  /not found|not allowed/i.test(String(err));
 
 async function saveWithNativeDialog(blob: Blob, filename: string) {
   const { invoke } = await import('@tauri-apps/api/core');
@@ -17,7 +12,7 @@ async function saveWithNativeDialog(blob: Blob, filename: string) {
       contents,
     });
   } catch (err) {
-    if (!isMissingCommand(err)) throw err;
+    if (!isUnsupportedCommand(err)) throw err;
     saveAs(blob, filename);
   }
 }
