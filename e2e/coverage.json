@@ -7171,12 +7171,12 @@
         },
         {
           "id": "aft-02",
-          "description": "The Allowed File Types dialog lists the 12 common types and a footer count; typing .JSON adds json under \"Added by You\"; a duplicate shows \"json is already in the list.\", js-on shows \"Use letters and numbers only, like json.\"; Clear All unticks everything",
+          "description": "The Allowed File Types dialog lists the 12 common types and a footer count; typing .JPEG adds jpeg under \"Added by You\"; a duplicate shows \"jpeg is already in the list.\", js-on shows \"Use letters and numbers only, like json.\"; Clear All unticks everything",
           "status": "covered"
         },
         {
           "id": "aft-03",
-          "description": "Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, json]; saving an unrelated setting does not resend it; reload and reopen shows the saved list",
+          "description": "Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, jpeg]; saving an unrelated setting does not resend it; reload and reopen shows the saved list",
           "status": "covered"
         },
         {
@@ -7196,7 +7196,32 @@
         },
         {
           "id": "aft-07",
-          "description": "Refusing report.exe toasts with a \"See allowed types\" link; clicking it dismisses the toast and opens \"File Types This Agent Accepts\" listing pdf, docx, png, json with the count of 4; searching .png filters to png, \"exe\" shows \".exe isn't one of them.\", Got It closes it; report.exe + notes.zip in one pick give one \"2 files can't be added: report.exe and notes.zip.\" toast",
+          "description": "Refusing report.exe toasts with a \"See allowed types\" link; clicking it dismisses the toast and opens \"File Types This Agent Accepts\" listing pdf, docx, png, jpeg with the count of 4; searching .png filters to png, \"exe\" shows \".exe isn't one of them.\", Got It closes it; report.exe + notes.zip in one pick give one \"2 files can't be added: report.exe and notes.zip.\" toast",
+          "status": "covered"
+        },
+        {
+          "id": "aft-08",
+          "description": "On a model that reads files (iblai-fast), md and mp3 are aria-disabled with the tooltip \"This agent's model can't read .md files. Choose a model that reads them in the LLM tab, then allow them here.\" and pdf is enabled; clicking md does not tick it; typing mp3 shows allowed-file-types-error with the same sentence and adds no chip; typing jpeg still adds a chip",
+          "status": "covered"
+        },
+        {
+          "id": "aft-09",
+          "description": "Grandfather rule: a settings PUT seeds [pdf, md]; the row note says \"...can't read some of the allowed file types, so users can't attach them: .md.\"; md is ticked and enabled with the once-removed tooltip; untick then re-tick works before Save; untick + Done + Save sends [pdf]; after reopen the note is gone and md is locked",
+          "status": "covered"
+        },
+        {
+          "id": "aft-10",
+          "description": "Chat with md allowed+saved on iblai-fast: accept has .pdf but not .md; notes.md toasts \"Your agent's model can't read .md files.\" and makes no upload-url request; pack.zip keeps the \".zip files aren't accepted by this agent.\" refusal; report.pdf attaches (S3 mocked)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-11",
+          "description": "With an empty allow-list the chat file input's accept lists the model's types and contains neither .md nor .mp3",
+          "status": "covered"
+        },
+        {
+          "id": "aft-12",
+          "description": "After switching the agent to deepseek-v3.2 (reads no files) with [pdf] saved: the row shows allowed-file-types-model-note \"This agent's model can't read files, so users can't attach any. Choose a model that reads them in the LLM tab.\"; saved pdf stays enabled and removable, docx/png are locked; Done + Save sends []; chat shows no composer plus button",
           "status": "covered"
         }
       ]

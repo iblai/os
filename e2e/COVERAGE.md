@@ -2540,19 +2540,24 @@ Issue #2731. Settings → Discovery → "Who Can Use This Agent?": the help line
 
 ---
 
-## Journey 96: Allowed File Types (7 checkpoints) — `journeys/96-allowed-file-types.spec.ts`
+## Journey 96: Allowed File Types (12 checkpoints) — `journeys/96-allowed-file-types.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/settings-tab.tsx`, `messages/en.json`
 
 Issue #2528. Settings → Capabilities ends with a File Uploads group whose Allowed File Types dialog sets the agent's `allowed_file_upload_extensions`; chat then limits the composer's file input and refuses other files with a toast. One throwaway agent (auto-deleted) is shared by the serial checkpoints. Only the S3 upload leg (and the 400 in aft-06) is mocked. The server's `file_error` WebSocket frame is not covered.
 
 - [x] aft-01: Admin opens Settings > Capabilities on a fresh agent: the last group is File Uploads (after Context Limits) with the "File Types Users Can Attach" row, its info tooltip and the Allowed File Types button, no count text
-- [x] aft-02: The Allowed File Types dialog lists the 12 common types and a footer count; typing .JSON adds json under "Added by You"; a duplicate shows "json is already in the list.", js-on shows "Use letters and numbers only, like json."; Clear All unticks everything
-- [x] aft-03: Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, json]; saving an unrelated setting does not resend it; reload and reopen shows the saved list
-- [x] aft-04: In chat the composer's file input accept is .pdf,.docx,.png,.json; report.exe and the extension-less README are refused with the toasts ".exe files aren't accepted by this agent." and "README has no file type, so this agent can't accept it." and not attached; report.pdf attaches (S3 leg mocked)
+- [x] aft-02: The Allowed File Types dialog lists the 12 common types and a footer count; typing .JPEG adds jpeg under "Added by You"; a duplicate shows "jpeg is already in the list.", js-on shows "Use letters and numbers only, like json."; Clear All unticks everything
+- [x] aft-03: Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, jpeg]; saving an unrelated setting does not resend it; reload and reopen shows the saved list
+- [x] aft-04: In chat the composer's file input accept is .pdf,.docx,.png,.jpeg; report.exe and the extension-less README are refused with the toasts ".exe files aren't accepted by this agent." and "README has no file type, so this agent can't accept it." and not attached; report.pdf attaches (S3 leg mocked)
 - [x] aft-05: Clear All + Save sends an empty list (everything allowed) and a csv then attaches with no refusal toast
 - [x] aft-06: Upload-URL 400 {"error":"This file type is not allowed for this mentor."} (mocked): the chip shows Retry and the toast says "<name> can't be used with this agent"
-- [x] aft-07: Refusing report.exe toasts with a "See allowed types" link; clicking it dismisses the toast and opens "File Types This Agent Accepts" listing pdf, docx, png, json with the count of 4; searching .png filters to png, "exe" shows ".exe isn't one of them.", Got It closes it; report.exe + notes.zip in one pick give one "2 files can't be added: report.exe and notes.zip." toast
+- [x] aft-07: Refusing report.exe toasts with a "See allowed types" link; clicking it dismisses the toast and opens "File Types This Agent Accepts" listing pdf, docx, png, jpeg with the count of 4; searching .png filters to png, "exe" shows ".exe isn't one of them.", Got It closes it; report.exe + notes.zip in one pick give one "2 files can't be added: report.exe and notes.zip." toast
+- [x] aft-08: On a model that reads files (iblai-fast), md and mp3 are `aria-disabled` with the tooltip "This agent's model can't read .md files. Choose a model that reads them in the LLM tab, then allow them here." and pdf is enabled; typing mp3 shows the same sentence in `allowed-file-types-error` and adds no chip (#3139)
+- [x] aft-09: Grandfather rule: a seeded saved md stays ticked and enabled with the once-removed tooltip and the row note "...can't read some of the allowed file types, so users can't attach them: .md."; untick/re-tick works before Save; untick + Save locks md after reopen (#3139)
+- [x] aft-10: Chat with md saved: accept excludes .md, notes.md toasts "Your agent's model can't read .md files." with no upload-url request, pack.zip keeps the allow-list refusal, report.pdf attaches (#3139)
+- [x] aft-11: Empty allow-list: the file input's accept has neither .md nor .mp3 (#3139)
+- [x] aft-12: Model that reads no files (deepseek-v3.2): `allowed-file-types-model-note` says users can't attach any; a saved pdf stays removable, other types are locked; chat shows no plus button (#3139)
 
 ---
 
