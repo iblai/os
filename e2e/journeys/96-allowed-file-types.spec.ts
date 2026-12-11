@@ -28,6 +28,7 @@ import {
   getPlatformContext,
 } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
+import { putMentorSettings } from '../utils/mentor-settings-api';
 
 const COMMON = [
   'pdf',
@@ -57,6 +58,14 @@ function writeFile(dir: string, name: string, content = 'e2e'): string {
 
 const TYPE_REFUSAL = (type: string) =>
   `.${type} files aren't accepted by this agent.`;
+const LOCKED_TIP = (type: string) =>
+  `This agent's model can't read .${type} files. Choose a model that reads them in the LLM tab, then allow them here.`;
+const SAVED_TIP = (type: string) =>
+  `This agent's model can't read .${type} files. Once you remove them, you can't add them back until the agent uses a model that reads them.`;
+const MODEL_CANT_READ = (type: string) =>
+  `Your agent's model can't read .${type} files.`;
+const NO_FILES_NOTE =
+  "This agent's model can't read files, so users can't attach any. Choose a model that reads them in the LLM tab.";
 const NO_TYPE_REFUSAL = (name: string) =>
   `${name} has no file type, so this agent can't accept it.`;
 
@@ -112,7 +121,7 @@ test.describe.serial('Journey 96: Allowed file types', () => {
     await editMentorPage.close();
   });
 
-  test('aft-02: the dialog lists 12 common types, adds .JSON as json, and shows the duplicate and invalid errors', async ({
+  test('aft-02: the dialog lists 12 common types, adds .JPEG as jpeg, and shows the duplicate and invalid errors', async ({
     page,
     editMentorPage,
   }) => {
@@ -133,13 +142,13 @@ test.describe.serial('Journey 96: Allowed file types', () => {
     ).toHaveCount(COMMON.length);
     await expect(settings.allowedFileTypesDraftCount).toBeVisible();
 
-    await settings.addAllowedFileType('.JSON');
-    await expect(settings.allowedFileTypesCustom).toContainText('json');
+    await settings.addAllowedFileType('.JPEG');
+    await expect(settings.allowedFileTypesCustom).toContainText('jpeg');
     await expect(settings.allowedFileTypesDialog).toContainText('Added by You');
 
-    await settings.addAllowedFileType('json');
+    await settings.addAllowedFileType('jpeg');
     await expect(settings.allowedFileTypesError).toHaveText(
-      'json is already in the list.',
+      'jpeg is already in the list.',
     );
 
     await settings.addAllowedFileType('js-on');
@@ -173,12 +182,12 @@ test.describe.serial('Journey 96: Allowed file types', () => {
     for (const ext of ['pdf', 'docx', 'png']) {
       await settings.allowedFileTypeToggle(ext).click();
     }
-    await settings.addAllowedFileType('.JSON');
+    await settings.addAllowedFileType('.JPEG');
     await settings.doneAllowedFileTypes();
 
     const saved = await settings.saveAllowedFileTypes();
     expect(saved.ok).toBe(true);
-    expect(saved.extensions).toEqual(['pdf', 'docx', 'png', 'json']);
+    expect(saved.extensions).toEqual(['pdf', 'docx', 'png', 'jpeg']);
 
     // A save of something else must not resend the unchanged list.
     const resent: string[] = [];
@@ -211,7 +220,7 @@ test.describe.serial('Journey 96: Allowed file types', () => {
       'aria-pressed',
       'false',
     );
-    await expect(settings.allowedFileTypesCustom).toContainText('json');
+    await expect(settings.allowedFileTypesCustom).toContainText('jpeg');
     await settings.allowedFileTypesDialog
       .getByRole('button', { name: /close|cancel/i })
       .first()
@@ -238,7 +247,7 @@ test.describe.serial('Journey 96: Allowed file types', () => {
     });
 
     const input = chatPage.getFileUploadInput();
-    await expect(input).toHaveAttribute('accept', '.pdf,.docx,.png,.json');
+    await expect(input).toHaveAttribute('accept', '.pdf,.docx,.png,.jpeg');
 
     await chatPage.attachFile(exe);
     await expect(page.getByText(TYPE_REFUSAL('exe')).first()).toBeVisible({
@@ -292,7 +301,7 @@ test.describe.serial('Journey 96: Allowed file types', () => {
     await expect(
       dialog.getByText('You can attach any of these 4 file types.'),
     ).toBeVisible();
-    for (const ext of ['pdf', 'docx', 'png', 'json']) {
+    for (const ext of ['pdf', 'docx', 'png', 'jpeg']) {
       await expect(dialog.getByText(ext, { exact: true })).toBeVisible();
     }
 
@@ -301,7 +310,7 @@ test.describe.serial('Journey 96: Allowed file types', () => {
     await search.fill('.png');
     await expect(dialog.getByText('png', { exact: true })).toBeVisible();
     await expect(dialog.getByText('pdf', { exact: true })).toBeHidden();
-    await expect(dialog.getByText('json', { exact: true })).toBeHidden();
+    await expect(dialog.getByText('jpeg', { exact: true })).toBeHidden();
     await expect(noMatch).toBeHidden();
 
     await search.fill('exe');
@@ -395,5 +404,263 @@ test.describe.serial('Journey 96: Allowed file types', () => {
         .first(),
     ).toBeVisible({ timeout: 15_000 });
     await expect(chatPage.getRetryFileButton()).toBeVisible();
+  });
+
+  // ---- iblai-platform#3139: allow-list vs what the agent's model can read ----
+  // The throwaway agent is on iblai-fast, which reads pdf/docx/xlsx/pptx/txt/
+  // csv/images but not md or mp3. State the UI can no longer produce (a saved
+  // md) is seeded with a settings PUT, then page reload so the SDK refetches.
+
+  test('aft-08: on a model that reads files, md and mp3 are locked with the tooltip, pdf is enabled, and typing mp3 shows the error and adds no chip', async ({
+    page,
+    editMentorPage,
+  }) => {
+    test.skip(!mentorUrl, 'aft-01 setup did not run');
+    await navigateToMentorApp(page, mentorUrl);
+    await skipIfNotAdmin(page);
+    const { mentorId } = await getPlatformContext(page);
+    await putMentorSettings(page, mentorId, {
+      allowed_file_upload_extensions: [],
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    const settings = editMentorPage.settings;
+    await editMentorPage.open('Settings');
+    await waitForPageReady(page);
+    await expect(settings.allowedFileTypesModelNote).toBeHidden();
+    await settings.openAllowedFileTypes();
+
+    for (const ext of ['md', 'mp3']) {
+      await expect(settings.allowedFileTypeToggle(ext)).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+      await expect(settings.allowedFileTypeToggle(ext)).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+    }
+    await expect(settings.allowedFileTypeToggle('pdf')).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await settings.expectTooltip(
+      settings.allowedFileTypeToggle('md'),
+      LOCKED_TIP('md'),
+    );
+
+    // A locked type does not tick when clicked.
+    await settings.allowedFileTypeToggle('md').click({ force: true });
+    await expect(settings.allowedFileTypeToggle('md')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    await settings.addAllowedFileType('mp3');
+    await expect(settings.allowedFileTypesError).toHaveText(LOCKED_TIP('mp3'));
+    await expect(settings.allowedFileTypesCustom).toBeHidden();
+    await expect(settings.allowedFileTypeCustomChip('mp3')).toHaveCount(0);
+
+    // A readable type typed in is still accepted.
+    await settings.addAllowedFileType('jpeg');
+    await expect(settings.allowedFileTypeCustomChip('jpeg')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await editMentorPage.close();
+  });
+
+  test("aft-09: a saved md the model can't read stays ticked and enabled with a once-removed warning; re-ticking before Save works; unticking and saving locks it; the row note names it while saved", async ({
+    page,
+    editMentorPage,
+  }) => {
+    test.skip(!mentorUrl, 'aft-01 setup did not run');
+    await navigateToMentorApp(page, mentorUrl);
+    await skipIfNotAdmin(page);
+    const { mentorId } = await getPlatformContext(page);
+    await putMentorSettings(page, mentorId, {
+      allowed_file_upload_extensions: ['pdf', 'md'],
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    const settings = editMentorPage.settings;
+    await editMentorPage.open('Settings');
+    await waitForPageReady(page);
+    await settings.selectSubTab('Capabilities');
+    await expect(settings.allowedFileTypesModelNote).toHaveText(
+      "This agent's model can't read some of the allowed file types, so users can't attach them: .md.",
+    );
+
+    await settings.openAllowedFileTypes();
+    const md = settings.allowedFileTypeToggle('md');
+    await expect(md).toHaveAttribute('aria-pressed', 'true');
+    await expect(md).not.toHaveAttribute('aria-disabled', 'true');
+    await settings.expectTooltip(md, SAVED_TIP('md'));
+
+    await md.click();
+    await expect(md).toHaveAttribute('aria-pressed', 'false');
+    await expect(md).not.toHaveAttribute('aria-disabled', 'true');
+    await md.click();
+    await expect(md).toHaveAttribute('aria-pressed', 'true');
+
+    await md.click();
+    await expect(md).toHaveAttribute('aria-pressed', 'false');
+    await settings.doneAllowedFileTypes();
+    const saved = await settings.saveAllowedFileTypes();
+    expect(saved.ok).toBe(true);
+    expect(saved.extensions).toEqual(['pdf']);
+    await editMentorPage.close();
+
+    await navigateToMentorApp(page, mentorUrl);
+    await editMentorPage.open('Settings');
+    await waitForPageReady(page);
+    await settings.selectSubTab('Capabilities');
+    await expect(settings.allowedFileTypesModelNote).toBeHidden();
+    await settings.openAllowedFileTypes();
+    await expect(settings.allowedFileTypeToggle('md')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await expect(settings.allowedFileTypeToggle('pdf')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.keyboard.press('Escape');
+    await editMentorPage.close();
+  });
+
+  test('aft-10: in chat a saved md is refused with the model message and never requests an upload URL, while pdf attaches and an unlisted .zip keeps the allow-list refusal', async ({
+    page,
+    chatPage,
+  }, testInfo) => {
+    test.skip(!mentorUrl, 'aft-01 setup did not run');
+    await navigateToMentorApp(page, mentorUrl);
+    await skipIfNotAdmin(page);
+    const { mentorId } = await getPlatformContext(page);
+    await putMentorSettings(page, mentorId, {
+      allowed_file_upload_extensions: ['pdf', 'md'],
+    });
+
+    const dir = testInfo.outputPath('files');
+    const md = writeFile(dir, 'notes.md', '# e2e');
+    const zip = writeFile(dir, 'pack.zip');
+    const pdf = writeFile(dir, 'report.pdf', '%PDF-1.4 e2e');
+
+    await chatPage.mockFileUpload('success', 0);
+    const uploadUrlRequests: string[] = [];
+    page.on('request', (req) => {
+      if (req.url().includes('/chat/files/upload-url/')) {
+        uploadUrlRequests.push(req.url());
+      }
+    });
+    await page.goto(mentorUrl, { waitUntil: 'domcontentloaded' });
+    await expect(chatPage.getComposerTextarea()).toBeVisible({
+      timeout: 30_000,
+    });
+
+    const accept = await chatPage.getFileUploadInput().getAttribute('accept');
+    expect(accept).toContain('.pdf');
+    expect(accept).not.toContain('.md');
+
+    await chatPage.attachFile(md);
+    await expect(page.getByText(MODEL_CANT_READ('md')).first()).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(chatPage.attachmentChip).toHaveCount(0);
+    expect(
+      uploadUrlRequests,
+      'a refused md must never start an upload',
+    ).toEqual([]);
+
+    await chatPage.attachFile(zip);
+    await expect(page.getByText(TYPE_REFUSAL('zip')).first()).toBeVisible({
+      timeout: 10_000,
+    });
+    expect(uploadUrlRequests).toEqual([]);
+
+    await chatPage.attachFile(pdf);
+    await expect(chatPage.attachmentChip.first()).toBeVisible({
+      timeout: 15_000,
+    });
+    expect(uploadUrlRequests.length).toBeGreaterThan(0);
+  });
+
+  test("aft-11: with an empty allow-list the chat file input's accept lists only what the model reads (no .md)", async ({
+    page,
+    chatPage,
+  }) => {
+    test.skip(!mentorUrl, 'aft-01 setup did not run');
+    await navigateToMentorApp(page, mentorUrl);
+    await skipIfNotAdmin(page);
+    const { mentorId } = await getPlatformContext(page);
+    await putMentorSettings(page, mentorId, {
+      allowed_file_upload_extensions: [],
+    });
+    await page.goto(mentorUrl, { waitUntil: 'domcontentloaded' });
+    await expect(chatPage.getComposerTextarea()).toBeVisible({
+      timeout: 30_000,
+    });
+    const input = chatPage.getFileUploadInput();
+    await expect(input).toHaveAttribute('accept', /pdf/);
+    const accept = (await input.getAttribute('accept')) ?? '';
+    expect(accept).not.toContain('.md');
+    expect(accept).not.toContain('.mp3');
+  });
+
+  test('aft-12: on a model that reads no files the row says so, a saved type stays removable and nothing else can be ticked, and chat shows no attach button', async ({
+    page,
+    editMentorPage,
+    chatPage,
+  }) => {
+    test.skip(!mentorUrl, 'aft-01 setup did not run');
+    await navigateToMentorApp(page, mentorUrl);
+    await skipIfNotAdmin(page);
+    const { mentorId } = await getPlatformContext(page);
+    await putMentorSettings(page, mentorId, {
+      allowed_file_upload_extensions: ['pdf'],
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    // deepseek-v3.2 reads no files (Claude models are rejected while Web
+    // Search is on, so they are not used here).
+    await editMentorPage.open('LLM');
+    await editMentorPage.llm.selectProviderAndModel(
+      'DeepSeek',
+      'deepseek-v3.2',
+    );
+    await editMentorPage.close();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    const settings = editMentorPage.settings;
+    await editMentorPage.open('Settings');
+    await waitForPageReady(page);
+    await settings.selectSubTab('Capabilities');
+    await expect(settings.allowedFileTypesModelNote).toHaveText(NO_FILES_NOTE);
+
+    await settings.openAllowedFileTypes();
+    const pdf = settings.allowedFileTypeToggle('pdf');
+    await expect(pdf).toHaveAttribute('aria-pressed', 'true');
+    await expect(pdf).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(settings.allowedFileTypeToggle('docx')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await expect(settings.allowedFileTypeToggle('png')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await pdf.click();
+    await expect(pdf).toHaveAttribute('aria-pressed', 'false');
+    await settings.doneAllowedFileTypes();
+    const saved = await settings.saveAllowedFileTypes();
+    expect(saved.ok).toBe(true);
+    expect(saved.extensions).toEqual([]);
+    await editMentorPage.close();
+
+    // A model that reads no files leaves the composer with no way to attach
+    // (the hidden input keeps a fallback accept list, so it is not asserted).
+    await page.goto(mentorUrl, { waitUntil: 'domcontentloaded' });
+    await expect(chatPage.getComposerTextarea()).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(chatPage.plusMenuButton).toBeHidden();
   });
 });
