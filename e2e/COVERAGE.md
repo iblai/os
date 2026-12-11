@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1295 checkpoints (1173 covered, 79 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 123 journeys (121 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-11 | 1298 checkpoints (1176 covered, 79 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 124 journeys (122 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2806,6 +2806,18 @@ A certificate earned on the platform has a page anyone with the link can open an
 - [x] cpg-01: A profile Credentials card links to the certificate's page (/certificates/<id>); someone signed in who opens it is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>) with the Verified certificate badge, the tenant's platform name as "Issued by" and on the certificate (not when it is a generated 32-character key), an Add to LinkedIn Profile link and the app's navbar around it
 - [x] cpg-02: A visitor gets the certificate as a page of its own (also at the /credentials/<id> alias, which keeps its own path): Verified certificate, the organisation logo on the certificate, Share on LinkedIn/Facebook/X links but no LinkedIn profile button, the verify line without its protocol, the course linked to its LMS (SkillsAI) page in a new tab, a canonical link to /certificates/<id>, an og:title naming the achievement and a 1200x630 PNG opengraph-image
 - [x] cpg-03: An unknown or revoked certificate shows Certificate not found and carries a noindex robots tag
+
+---
+
+## Journey 118: Canvas Export in Embedded Frames (3 checkpoints) — `journeys/118-canvas-export-in-embedded-frames.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx` (the export itself lives in the SDK: `beginFileSave` in web-containers `lib/file-save.ts`, used by the canvas exports)
+
+Issue iblai-platform#2680. A frame whose `sandbox` lacks `allow-downloads` drops every download silently, so canvas Export said "Document exported" and no file arrived. The embedding page is served by `page.route` on the app's own origin with each sandbox, so the framed app keeps the test's sign-in; the document is put in the canvas with the chat's own artifact events. Each test accepts the file from the page or from a window it opened, since Chrome saves in a frame that allows downloads and Firefox and Safari use the window.
+
+- [x] fde-01: Our launcher's sandbox (allow-downloads): Export as Markdown downloads the file with its text and says it was exported
+- [x] fde-02: Without allow-downloads (our launcher before October 2026): PDF, Word and Markdown each download through a small window that closes on its own
+- [x] fde-03: New windows stay sandboxed: nothing downloads and the app says downloads are (or may be) blocked, never "exported"
 
 ---
 

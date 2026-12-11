@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-10",
+  "lastUpdated": "2026-12-11",
   "summary": {
-    "totalCheckpoints": 1295,
-    "coveredCheckpoints": 1173,
+    "totalCheckpoints": 1298,
+    "coveredCheckpoints": 1176,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 79,
     "percent": 100,
-    "totalJourneys": 123,
-    "activeJourneys": 121
+    "totalJourneys": 124,
+    "activeJourneys": 122
   },
   "journeys": [
     {
@@ -8105,6 +8105,35 @@
           "description": "Live: on an Ask Me agent that does not let users choose Automatic, the chat's Automatic option (data-testid=\"chat-approvals-option-auto\") is locked (aria-disabled) with the reason This agent always asks first, picking it leaves the chat on Ask Me, and the approval card offers no Always Allow button",
           "status": "pending",
           "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        }
+      ]
+    },
+    {
+      "id": "canvas-export-in-embedded-frames",
+      "name": "Canvas Export in Embedded Frames",
+      "spec": "118-canvas-export-in-embedded-frames.spec.ts",
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx",
+        "app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "fde-01",
+          "description": "Issue iblai-platform#2680: in a frame with our launcher's sandbox (allow-downloads), exporting a canvas document as Markdown downloads the file with its text and says it was exported",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
+        },
+        {
+          "id": "fde-02",
+          "description": "Issue iblai-platform#2680: in a frame without allow-downloads (our launcher before October 2026), exporting as PDF, Word and Markdown downloads each file through a small window, and each window closes on its own",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
+        },
+        {
+          "id": "fde-03",
+          "description": "Issue iblai-platform#2680: in a frame whose new windows stay sandboxed, Export downloads nothing and the app says downloads are (or may be) blocked, never that the document was exported",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
         }
       ]
     }
