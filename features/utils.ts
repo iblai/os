@@ -117,6 +117,7 @@ export const iblFetchBaseQuery: BaseQueryFn<
   Record<string, unknown>,
   FetchBaseQueryMeta
 > = async (args, api, extraOptions) => {
+  let loggedError: Error | undefined;
   try {
     console.log('[iblFetchBaseQuery] Outgoing request:', args);
     const result = await baseQuery(args.service)(args, api, extraOptions);
@@ -135,32 +136,28 @@ export const iblFetchBaseQuery: BaseQueryFn<
           url: args?.url,
           body: args?.body,
           params: args?.params,
+          status: result.error.status,
           error: errorMessage,
         }),
       );
-      throw new Error(errorMessage); // Let this error bubble up directly
+      loggedError = new Error(errorMessage);
+      throw loggedError; // Let this error bubble up directly
     }
     console.log('[iblFetchBaseQuery] Response:', result.data);
     return { data: result?.data };
   } catch (e) {
-    // Only catch unexpected errors that aren't from our explicit error handling above
-    console.error(
-      JSON.stringify({
-        context: 'iblFetchBaseQuery',
-        url: args?.url,
-        body: args?.body,
-        params: args?.params,
-        error: e,
-      }),
-    );
-    if (
-      e instanceof Error &&
-      e.message !== 'Unknown server error' &&
-      !isErrorObject(e) &&
-      typeof e !== 'string'
-    ) {
-      console.error('[iblFetchBaseQuery] Unexpected error:', e);
-      throw new Error('something went wrong fetching data');
+    // Sentry makes every console.error its own event, so a failure logged
+    // above must not be logged again here (iblai/iblai-platform#3073).
+    if (e !== loggedError) {
+      console.error(
+        JSON.stringify({
+          context: 'iblFetchBaseQuery',
+          url: args?.url,
+          body: args?.body,
+          params: args?.params,
+          error: e instanceof Error ? `${e.name}: ${e.message}` : e,
+        }),
+      );
     }
     throw e; // Re-throw the original error
   }

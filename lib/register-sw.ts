@@ -124,7 +124,11 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
     // Check for updates periodically (every 1 hour)
     setInterval(
       () => {
-        registration.update();
+        registration
+          .update()
+          .catch((error) =>
+            console.warn('[SW Registration] Update check failed:', error),
+          );
       },
       60 * 60 * 1000,
     );
@@ -132,7 +136,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
     notifyStatusChange();
     return registration;
   } catch (error) {
-    console.error('[SW Registration] Registration failed:', error);
+    console.warn('[SW Registration] Registration failed:', error);
     return null;
   }
 }

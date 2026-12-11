@@ -79,4 +79,33 @@ test.describe('Journey 33: UI Render Console Errors', () => {
       nonadminPage.off('console', handleConsole);
     }
   });
+  test('user with a blocked service worker file still loads the app and sees only a console warning, never a [SW Registration] console error', async ({
+    page,
+  }) => {
+    const swErrors: string[] = [];
+    const swWarnings: string[] = [];
+    page.on('console', (msg: ConsoleMessage) => {
+      const text = msg.text();
+      if (!text.includes('[SW Registration]')) return;
+      if (msg.type() === 'error') swErrors.push(text);
+      if (msg.type() === 'warning') swWarnings.push(text);
+    });
+    await page.context().route('**/sw.js', (route) => route.abort());
+
+    await navigateToMentorApp(page);
+
+    await expect
+      .poll(() => swWarnings.length, {
+        message: 'a failed registration logs a [SW Registration] warning',
+        timeout: 30_000,
+      })
+      .toBeGreaterThan(0);
+    expect(swWarnings.join('\n')).toContain('Registration failed');
+    expect(swErrors).toEqual([]);
+    expect(
+      await page.evaluate(() =>
+        (document.getElementById('root') ?? document.body).hasChildNodes(),
+      ),
+    ).toBe(true);
+  });
 });

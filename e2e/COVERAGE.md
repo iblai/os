@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1295 checkpoints (1173 covered, 79 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 123 journeys (121 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-10 | 1307 checkpoints (1184 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 125 journeys (123 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -689,11 +689,12 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ---
 
-## Journey 33: UI Render Console Errors (1 checkpoint) — `journeys/33-ui-render-console-errors.spec.ts`
+## Journey 33: UI Render Console Errors (2 checkpoints) — `journeys/33-ui-render-console-errors.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `lib/register-sw.ts`
 
 - [x] Non-admin goes to the platform URL and sees no render failures or console errors
+- [x] ui-err-02: With `sw.js` blocked (`context.route` abort; `page.route` does not see service-worker script fetches) the app still loads and the failed registration logs a `[SW Registration]` `console.warn`, never a `console.error` (iblai-platform#3106). Uses the admin `page`, since the check is role-independent.
 
 ---
 
@@ -2078,7 +2079,7 @@ Uploads a real fixture file (or submits a real link/crawl) for every resource ty
 
 ---
 
-## Journey 76: Tenant-wide Analytics (8 checkpoints) — `journeys/76-tenant-analytics.spec.ts`
+## Journey 76: Tenant-wide Analytics (11 checkpoints) — `journeys/76-tenant-analytics.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/analytics/page.tsx`, `app/platform/[tenantKey]/analytics/users/page.tsx`, `app/platform/[tenantKey]/analytics/topics/page.tsx`, `app/platform/[tenantKey]/analytics/transcripts/page.tsx`, `app/platform/[tenantKey]/analytics/memory/page.tsx`, `app/platform/[tenantKey]/analytics/financial/page.tsx`, `app/platform/[tenantKey]/analytics/audit/page.tsx`, `app/platform/[tenantKey]/analytics/reports/page.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
 
@@ -2096,6 +2097,7 @@ route.
 - [x] tanl-06: Tenant-wide Audit page loads — with no agent to check `view_audit_logs` against, the API is the authority and the container renders its own no-permission card on a 403
 - [x] tanl-07: Sidebar Analytics entry opens the tenant-wide section whether or not an agent is in the URL — the per-agent section is reached from the navbar agent dropdown instead
 - [x] tanl-08: Navbar on the tenant-wide section drops the chat-only chrome (LLM Model Selector, agent dropdown, privacy chip) and shows the "Analytics" section title instead; the per-agent analytics page keeps full parity (Journey 65)
+- [x] tanl-usage-502 / tanl-usage-429 / tanl-usage-503: With `**/analytics/llm-usage/**` fulfilled with 502, 429 or 503, Costs > Usage & latency shows the amber "Token and latency data is temporarily unavailable." notice and "Data temporarily unavailable" in the charts, with no page error (iblai-platform#3106: these statuses log as warnings and 503/504 count as unavailable)
 
 ---
 
@@ -2826,6 +2828,17 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 
 ---
 
+## Journey 118: Chat maths while a reply streams (2 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+While an AI reply streams, a formula is cut at any character (`\df`, `\dfr`). The SDK's chat Markdown no longer reports those partial tokens to Sentry (`MarkdownLatexResidueError` / `MarkdownMathRenderError`), reasoning text never reports, and common model slips (double-escaped `\\(...\\)`, a `$` price inside a formula) are repaired and render as maths. The chat socket is mocked (no model quota) and Sentry envelope requests are intercepted locally.
+
+- [x] cmst-01: A reply streamed in small chunks, cut inside `\[\displaystyle\dfrac{a}{b}\]` and `\(v=\dfrac{d}{t}\)` and with reasoning text streaming too, ends with both formulas rendered as maths (no KaTeX error, no raw LaTeX) and no Sentry report of MarkdownLatexResidueError or MarkdownMathRenderError, during or after the stream
+- [x] cmst-02: A finished reply with a dollar price inside a formula (`\($1,080 \times 2\)`) and a double-escaped formula (`\\(\\dfrac{1}{2}\\)`) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry
+
+---
+
 ## Journey 115: Chat Approvals — Paused Turns and Approvals Tab (15 checkpoints, 15 pending) — `journeys/115-chat-approvals.spec.ts`
 
 **Source files:** `components/chat/sdk-chat.tsx`, `components/modals/edit-mentor-modal/tabs/approvals-tab.tsx`, `hooks/use-mentor-segments.ts`, `lib/constants.ts` (the approval cards, the composer's Approvals control and the Approvals tab themselves live in the SDK)
@@ -2847,3 +2860,28 @@ Issue iblai-platform#3062 (backend iblai-dm-pro#3298, DM 6.6.0). A turn can paus
 - [ ] hitl-13: Live: on an Automatic agent that does not let users choose Automatic, the chat's control reads Automatic and the command runs without any card (the reply holds a random id); after the user switches the chat to Ask Me (always allowed, since it is stricter), the same command pauses with an approval card, and Allow runs it again with a different id _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
 - [ ] hitl-14: Live: on an Ask Me agent, the admin adds Run a Command with the pattern `cat /proc/sys/kernel/random/*` in the Approvals tab (saved in `tool_permission_rules`); in the chat the matching command runs without any card (the reply holds a random id), while a different command (`echo <marker>`) still pauses with an approval card _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
 - [ ] hitl-15: Live: on an Ask Me agent that does not let users choose Automatic, the chat's Automatic option (data-testid="chat-approvals-option-auto") is locked (aria-disabled) with the reason This agent always asks first, picking it leaves the chat on Ask Me, and the approval card offers no Always Allow button _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+
+---
+
+## Journey 119: Chat Connection Drop (3 checkpoints) — `journeys/119-chat-connection-drop.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`
+
+Issue iblai-platform#3106 (SDK `use-chat-v2.ts`, `@iblai/iblai-js` 4.3.2). The chat socket is mocked with `ChatPage.mockChatWebSocket()` (`page.routeWebSocket`); `close({code: 1011})` and `connectionCount()` drive and observe the drops. A mocked server close reaches the page as a `close` event only, so the SDK's `[ws-error]` warning (logged from the socket `error` event) cannot be provoked here; ccd-03 asserts the absence of errors and of the toast instead. The reconnect on `visibilitychange` / `online` and the offline / zero-count time-tracking skip are not covered (the latter needs an anonymous embed).
+
+- [x] ccd-01: A drop while an answer streams keeps the partial answer and shows the "Connection lost. Send your message again." toast
+- [x] ccd-02: After that drop the composer is free; the next message opens a new socket and its answer renders (not refused as busy)
+- [x] ccd-03: An idle drop shows no toast and logs no `[ws-error]` / `[ws-close]` console error; the next send opens a new socket and its answer renders
+- [x] ccd-04: A chat message the server fails on is never written to the console log, which goes to Sentry (iblai-platform#3075, `@iblai/iblai-js` 4.4.0)
+
+**Desktop-only, not reachable from web e2e:** `lib/tauri-command-errors.ts` (`isUnsupportedCommand`, used by save-file, use-model-download, use-tauri-offline, use-opencode-learner and coding-mode-button) only runs inside the Tauri desktop app. It is covered by its vitest unit tests; the Tauri suite (`e2e-tauri/`) is the place for an end-to-end checkpoint.
+
+---
+
+## Journey 113: Chat Error Logs Never Carry The Conversation (1 checkpoints, 1 pending) — `journeys/113-chat-error-logs-never-leak-conversation.spec.ts`
+
+**Source files:** `lib/handlers.ts`, `providers/index.tsx`
+
+The app forwards `console.error` to Sentry, and the SDK's chat socket used to log the last message it sent, so a user's message and the host page's HTML reached the error tracker on every chat error (iblai-platform#3075). The SDK now logs only a summary (ids, lengths). Runs over the mocked chat socket, so no chat quota is spent.
+
+- [ ] cel-01: A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075) _(pending: flip to covered once journey 113 runs green)_
