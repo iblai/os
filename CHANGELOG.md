@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.8.1](https://github.com/iblai/os/compare/v1.8.0...v1.8.1) (2026-12-12)
+
+### Bug Fixes
+
+* **agent-settings:** pass the Allowed File Types labels iblai-js 4.5.0 added ([6d36e92](https://github.com/iblai/os/commit/6d36e922350a03a8571ee33e02cd2db5a189d6e7))
+
+### Chores
+
+* bump iblai-js to 4.5.0 so chat attaches only types the agent's model can read ([de0f7f6](https://github.com/iblai/os/commit/de0f7f6e05b4f193711f84fa46d3358ab9c8608f))
+
+### Documentation
+
+* **e2e:** journey 96 coverage for model-unsupported file types ([7304300](https://github.com/iblai/os/commit/730430058e342606da1bf6f379477945733a6fdf))
+
+### Tests
+
+* **e2e:** journey 96 attaches only types both allowed and supported by the agent's model ([c6cfa4a](https://github.com/iblai/os/commit/c6cfa4aa8db539c025b7727eb5568f72c4926428))
+* **e2e:** seed agent settings by API and read file type locks in the settings page object ([9a22b81](https://github.com/iblai/os/commit/9a22b812608f30a5f2461e86d42883a4ab09962f))
+
 ## [1.8.0](https://github.com/iblai/os/compare/v1.7.1...v1.8.0) (2026-12-11)
 
 ### Features
