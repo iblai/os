@@ -2,14 +2,14 @@
   "version": 2,
   "lastUpdated": "2026-12-10",
   "summary": {
-    "totalCheckpoints": 1307,
-    "coveredCheckpoints": 1184,
+    "totalCheckpoints": 1314,
+    "coveredCheckpoints": 1191,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 80,
     "percent": 100,
-    "totalJourneys": 125,
-    "activeJourneys": 123
+    "totalJourneys": 126,
+    "activeJourneys": 124
   },
   "journeys": [
     {
@@ -8043,6 +8043,31 @@
           "id": "cmst-02",
           "description": "A finished reply with a dollar price inside a formula (\\($1,080 \\times 2\\)) and a double-escaped formula (\\\\(\\\\dfrac{1}{2}\\\\)) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry",
           "status": "covered"
+        },
+        {
+          "id": "cmst-03",
+          "description": "A finished reply with maths written without markers (90^\\circ, \\uparrow / \\downarrow, \\lambda \\approx, \\left( … \\right), commands in table cells) renders every formula as maths, shows no raw backslash command, and reports nothing to Sentry",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-04",
+          "description": "Brackets that lost their backslash, ( \\theta = 90^\\circ ) and [ \\text{Revenue} = 5 \\times 3 ], each render as one formula with no leftover brackets and no Sentry report",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-05",
+          "description": "# and \\cdot / ^\\circ inside \\text{} render without a KaTeX error or Sentry report, and a lone \\text{Revenue} in prose shows just its words",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-06",
+          "description": "A code span (`\\approx`), a Windows path (C:\\Users\\to\\file) and ordinary parentheses ( page 4 ) stay literal with no formula and no Sentry report",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-07",
+          "description": "An unknown command (\\notarealcommand) stays as written, is not turned into a formula, and is still reported to Sentry",
+          "status": "covered"
         }
       ]
     },
@@ -8187,6 +8212,27 @@
           "id": "cel-01",
           "description": "A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075)",
           "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "time-tracking-offline",
+      "name": "Time tracking offline and on failure",
+      "spec": "121-time-tracking-offline.spec.ts",
+      "sourceFiles": [
+        "hooks/use-mentor-time-tracking.tsx",
+        "providers/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "tto-01",
+          "description": "Offline for two 30-second tracking intervals: no time update request is sent and the time is kept in localStorage (time_tracking_pending); back online, exactly one request carries the summed count and the original timestamp",
+          "status": "covered"
+        },
+        {
+          "id": "tto-02",
+          "description": "A time update answered with a 502 keeps the time (still pending) and the next send carries it with the original timestamp, after which nothing is left pending",
+          "status": "covered"
         }
       ]
     }

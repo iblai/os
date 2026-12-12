@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1307 checkpoints (1184 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 125 journeys (123 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-10 | 1314 checkpoints (1191 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 126 journeys (124 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2823,7 +2823,7 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 
 ---
 
-## Journey 118: Chat maths while a reply streams (2 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
+## Journey 118: Chat maths while a reply streams (7 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
 
 **Source files:** `components/chat/sdk-chat.tsx`
 
@@ -2831,6 +2831,22 @@ While an AI reply streams, a formula is cut at any character (`\df`, `\dfr`). Th
 
 - [x] cmst-01: A reply streamed in small chunks, cut inside `\[\displaystyle\dfrac{a}{b}\]` and `\(v=\dfrac{d}{t}\)` and with reasoning text streaming too, ends with both formulas rendered as maths (no KaTeX error, no raw LaTeX) and no Sentry report of MarkdownLatexResidueError or MarkdownMathRenderError, during or after the stream
 - [x] cmst-02: A finished reply with a dollar price inside a formula (`\($1,080 \times 2\)`) and a double-escaped formula (`\\(\\dfrac{1}{2}\\)`) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry
+- [x] cmst-03: A finished reply with maths written without markers (`90^\circ`, `\uparrow` / `\downarrow`, `\lambda \approx`, `\left( … \right)`, commands in table cells) renders every formula as maths, shows no raw backslash command, and reports nothing to Sentry
+- [x] cmst-04: Brackets that lost their backslash, `( \theta = 90^\circ )` and `[ \text{Revenue} = 5 \times 3 ]`, each render as one formula with no leftover brackets and no Sentry report
+- [x] cmst-05: `#` and `\cdot` / `^\circ` inside `\text{}` render without a KaTeX error or Sentry report, and a lone `\text{Revenue}` in prose shows just its words
+- [x] cmst-06: A code span (`\approx`), a Windows path (`C:\Users\to\file`) and ordinary parentheses `( page 4 )` stay literal with no formula and no Sentry report
+- [x] cmst-07: An unknown command (`\notarealcommand`) stays as written, is not turned into a formula, and is still reported to Sentry
+
+---
+
+## Journey 121: Time tracking offline and on failure (2 checkpoints) — `journeys/121-time-tracking-offline.spec.ts`
+
+**Source files:** `hooks/use-mentor-time-tracking.tsx`, `providers/index.tsx` (the tracker itself lives in the SDK)
+
+Issue iblai-platform#3119. The app sends time spent on a page every 30 seconds. Offline nothing is sent: the time waits in localStorage (`time_tracking_pending:<user>`) and one request carries the sum with the original timestamp when the browser is back online. A refused send (502) keeps the time and the retry carries it. Real 30-second intervals are waited out (faking the page clock would freeze the app's own timers); the endpoint is answered locally.
+
+- [x] tto-01: Offline for two 30-second tracking intervals: no time update request is sent and the time is kept in localStorage; back online, exactly one request carries the summed count and the original timestamp
+- [x] tto-02: A time update answered with a 502 keeps the time (still pending) and the next send carries it with the original timestamp, after which nothing is left pending
 
 ---
 
