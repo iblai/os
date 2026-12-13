@@ -31,29 +31,16 @@ const SAFETY_TEXT = `Safety reply ${STAMP}: I cannot help with that request.`;
 const PRIVACY_TEXT = `Privacy reply ${STAMP}: remove the email address and send again.`;
 const PHI_TEXT = `Health reply ${STAMP}: remove the health details and send again.`;
 
-test.describe.configure({ mode: 'serial', timeout: 240_000 });
+test.describe.configure({ timeout: 240_000 });
 
-test.describe('Journey 104: Blocked message shows a block notice', () => {
+// sfr-01 creates a real agent that the block-notice checks don't use, so it is
+// its own group: a slow Safety tab must not skip the #3068 checks below.
+test.describe('Journey 104: Safety tab saves the block responses', () => {
   const tracker = new MentorTracker();
 
   test.afterAll(async ({ browser }, testInfo) => {
     await tracker.deleteAll(browser, testInfo);
   });
-
-  async function openChat(page: Page, chatPage: ChatPage) {
-    await navigateToMentorApp(page);
-    const url = page.url();
-    const ws = await chatPage.mockChatWebSocket();
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
-    await waitForPageReady(page);
-    return ws;
-  }
-
-  async function expectNoReplyNoToastNoReason(page: Page, chatPage: ChatPage) {
-    await expect(chatPage.aiMessages).toHaveCount(0);
-    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
-    await expect(page.locator('body')).not.toContainText('REASON-CANARY');
-  }
 
   test('sfr-01: admin saves Moderation and Safety responses on a new agent and the Safety tab shows them', async ({
     page,
@@ -75,6 +62,23 @@ test.describe('Journey 104: Blocked message shows a block notice', () => {
     await editMentorPage.safety.expectSafetyResponse(SAFETY_TEXT);
     await editMentorPage.close();
   });
+});
+
+test.describe('Journey 104: Blocked message shows a block notice', () => {
+  async function openChat(page: Page, chatPage: ChatPage) {
+    await navigateToMentorApp(page);
+    const url = page.url();
+    const ws = await chatPage.mockChatWebSocket();
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await waitForPageReady(page);
+    return ws;
+  }
+
+  async function expectNoReplyNoToastNoReason(page: Page, chatPage: ChatPage) {
+    await expect(chatPage.aiMessages).toHaveCount(0);
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('REASON-CANARY');
+  }
 
   test('sfr-02: a moderation block shows the "Message Blocked by Safety Settings" notice with the frame text, and no agent reply, toast or reason', async ({
     page,
