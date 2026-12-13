@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.8.2](https://github.com/iblai/os/compare/v1.8.1...v1.8.2) (2026-12-13)
+
+### Chores
+
+* bump iblai-js to 4.6.0 so blocked chat turns show as a notice ([a557407](https://github.com/iblai/os/commit/a55740707eda6cc808e1bb2a7918f67dcb175f6a))
+
+### Documentation
+
+* **e2e:** record journey 104 block-notice checkpoints in coverage ([57b3963](https://github.com/iblai/os/commit/57b3963c19160a1f272c1393e13f12c9ea2a40a9))
+* **e2e:** sync the coverage totals and journey 104's source file ([eb43190](https://github.com/iblai/os/commit/eb431903d7a6c46692986ca4d7ae7fe61010a1af))
+
+### Tests
+
+* **e2e:** add block-notice helpers to the chat page object ([cbe6c07](https://github.com/iblai/os/commit/cbe6c070c81e59129a5bd00a669e2b09c2ad4cab))
+* **e2e:** cover the block notice for every block type in journey 104 ([19d42a6](https://github.com/iblai/os/commit/19d42a65767eaabd90640f20cfebc1f749558591))
+* **e2e:** run the block-notice checks apart from the Safety-tab agent in journey 104 ([43fd409](https://github.com/iblai/os/commit/43fd4095a2fcfe56f8d769934f80fa0c06997e2c))
+* **e2e:** wait for the block notice in 103, enable in-chat model change for sfr-06/07 ([52057e5](https://github.com/iblai/os/commit/52057e573386b905bba5b4f687d75c69498764a7))
+
 ## [1.8.1](https://github.com/iblai/os/compare/v1.8.0...v1.8.1) (2026-12-12)
 
 ### Bug Fixes
