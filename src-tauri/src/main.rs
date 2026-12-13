@@ -298,27 +298,28 @@ fn open_oauth_in_popup(url: &str, app_handle: &AppHandle, title: &str) -> Result
         }
 
         #[cfg(target_os = "macos")]
-        if is_passkey_challenge(url_str) {
+        if is_passkey_challenge(url_str)
+            && std::env::var("IBL_OAUTH_AUTH_SESSION").as_deref() != Ok("0")
+        {
             println!("[ibl.ai] Provider asked for a passkey; moving sign-in to the system session");
-            if let Some(popup) = app_handle_clone.get_webview_window("oauth-popup") {
-                let _ = popup.close();
-            }
+            // The popup stays open until the system session is actually on
+            // screen. Closing first meant any failure — the framework absent,
+            // no window to anchor to, a refused start — left the person with
+            // no sign-in at all and only a line in a log.
             let app_for_session = app_handle_clone.clone();
             let url_for_session = sign_in_url.clone();
             // Off the UI thread: the browser may have to start first.
             std::thread::spawn(move || {
-                let app_for_browser = app_for_session.clone();
-                let (tx, rx) = std::sync::mpsc::channel();
-                let _ = app_for_browser.run_on_main_thread(move || {
-                    let _ = tx.send(unsafe { auth_session::ensure_default_browser_running() });
-                });
-                if rx.recv().unwrap_or(false) {
+                // Off the UI thread deliberately: launching is synchronous and a
+                // cold browser takes seconds.
+                if unsafe { auth_session::ensure_default_browser_running() } {
                     std::thread::sleep(std::time::Duration::from_millis(1500));
                 }
                 let app_for_callback = app_for_session.clone();
                 let _ = app_for_session.run_on_main_thread(move || {
                     let app_for_deep_link = app_for_callback.clone();
-                    if let Err(e) = auth_session::open(&url_for_session, move |callback_url| {
+                    let app_for_popup = app_for_callback.clone();
+                    match auth_session::open(&url_for_session, move |callback_url| {
                         handle_oauth_deep_link(&app_for_deep_link, &callback_url);
                         let app_for_focus = app_for_deep_link.clone();
                         std::thread::spawn(move || {
@@ -334,7 +335,21 @@ fn open_oauth_in_popup(url: &str, app_handle: &AppHandle, title: &str) -> Result
                             });
                         });
                     }) {
-                        println!("[ibl.ai] Could not move sign-in to the system session: {}", e);
+                        // On screen: the popup has done its part.
+                        Ok(()) => {
+                            if let Some(popup) = app_for_popup.get_webview_window("oauth-popup") {
+                                let _ = popup.close();
+                            }
+                        }
+                        // Leave the popup where it is. A passkey cannot finish
+                        // there, but "Try another way" still can, which beats
+                        // no window at all.
+                        Err(e) => {
+                            println!(
+                                "[ibl.ai] Could not move sign-in to the system session, leaving it in the app: {}",
+                                e
+                            );
+                        }
                     }
                 });
             });
@@ -2344,14 +2359,12 @@ async fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
         // Start the browser before presenting, or its own window opens after
         // the sign-in window and covers it. This command is async, so the wait
         // never blocks the UI.
-        let app_for_browser = app.clone();
-        let (browser_tx, browser_rx) = oneshot::channel();
-        app.run_on_main_thread(move || {
-            let _ = browser_tx.send(unsafe { auth_session::ensure_default_browser_running() });
-            drop(app_for_browser);
+        let launched = tokio::task::spawn_blocking(|| unsafe {
+            auth_session::ensure_default_browser_running()
         })
-        .map_err(|e| format!("Failed to check the browser: {}", e))?;
-        if browser_rx.await.unwrap_or(false) {
+        .await
+        .unwrap_or(false);
+        if launched {
             tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
         }
 

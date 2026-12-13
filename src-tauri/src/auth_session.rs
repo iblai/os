@@ -53,11 +53,30 @@ fn now_secs() -> u64 {
         .unwrap_or(0)
 }
 
+/// Clear the in-flight mark, but only for the session that set it. A session
+/// the user abandoned reports its cancellation late, and clearing
+/// unconditionally would wipe the mark belonging to the sign-in now on screen
+/// — letting the next click open a second sheet, which is the pile-up this
+/// guard exists to prevent.
+fn finish_session(session: usize) {
+    if ACTIVE_SESSION.load(Ordering::SeqCst) == session {
+        SESSION_STARTED_AT.store(0, Ordering::SeqCst);
+    }
+}
+
+/// Whether a sign-in started at `started` is still the one in flight at `now`.
+///
+/// Split out from the atomics so the window itself can be tested: the rule
+/// that a sign-in blocks the next one, and the rule that an abandoned one
+/// eventually stops blocking, are the whole point of the guard.
+fn still_in_flight(started: u64, now: u64) -> bool {
+    started != 0 && now.saturating_sub(started) < SESSION_STALE_AFTER_SECS
+}
+
 /// Whether a sign-in is already under way, and so this request should be
 /// dropped rather than opening a second window.
 fn sign_in_already_running() -> bool {
-    let started = SESSION_STARTED_AT.load(Ordering::SeqCst);
-    started != 0 && now_secs().saturating_sub(started) < SESSION_STALE_AFTER_SECS
+    still_in_flight(SESSION_STARTED_AT.load(Ordering::SeqCst), now_secs())
 }
 
 /// The window the sheet hangs off. A session with no anchor does not present.
@@ -70,6 +89,19 @@ unsafe fn presentation_window() -> *mut Object {
     let main_window: *mut Object = msg_send![app, mainWindow];
     if !main_window.is_null() {
         return main_window;
+    }
+    // Neither is set while the app is in the background — which is exactly the
+    // moment this runs, right after the popup closed. Without this the session
+    // has no anchor and silently never presents.
+    let windows: *mut Object = msg_send![app, windows];
+    if !windows.is_null() {
+        let count: usize = msg_send![windows, count];
+        if count > 0 {
+            let first: *mut Object = msg_send![windows, objectAtIndex: 0usize];
+            if !first.is_null() {
+                return first;
+            }
+        }
     }
     std::ptr::null_mut()
 }
@@ -162,6 +194,11 @@ where
         let session_class = Class::get("ASWebAuthenticationSession")
             .ok_or_else(|| "ASWebAuthenticationSession is unavailable".to_string())?;
 
+        // The handler has to tell its own session from a later one, but the
+        // block is built before the session exists — so it reads the identity
+        // from here, which is filled in once the session has been created.
+        let session_key = std::sync::Arc::new(AtomicUsize::new(0));
+        let key_for_block = std::sync::Arc::clone(&session_key);
         let block = ConcreteBlock::new(move |callback_url: *mut Object, error: *mut Object| {
             if !callback_url.is_null() {
                 let absolute: *mut Object = msg_send![callback_url, absoluteString];
@@ -169,21 +206,23 @@ where
                 if !c_str.is_null() {
                     let returned = CStr::from_ptr(c_str).to_string_lossy().to_string();
                     println!("[ibl.ai] auth session returned: {}", returned);
-                    SESSION_STARTED_AT.store(0, Ordering::SeqCst);
+                    finish_session(key_for_block.load(Ordering::SeqCst));
                     bring_app_to_front();
                     on_callback(returned);
                 }
-                SESSION_STARTED_AT.store(0, Ordering::SeqCst);
-            } else if !error.is_null() {
-                SESSION_STARTED_AT.store(0, Ordering::SeqCst);
+                finish_session(key_for_block.load(Ordering::SeqCst));
+            } else {
+                finish_session(key_for_block.load(Ordering::SeqCst));
+                if !error.is_null() {
                 // Cancelling is reported here too, so this is not only failure.
                 let description: *mut Object = msg_send![error, localizedDescription];
                 let c_str: *const i8 = msg_send![description, UTF8String];
-                if !c_str.is_null() {
-                    println!(
-                        "[ibl.ai] auth session ended without a callback: {}",
-                        CStr::from_ptr(c_str).to_string_lossy()
-                    );
+                    if !c_str.is_null() {
+                        println!(
+                            "[ibl.ai] auth session ended without a callback: {}",
+                            CStr::from_ptr(c_str).to_string_lossy()
+                        );
+                    }
                 }
             }
         });
@@ -211,6 +250,12 @@ where
             let _: () = msg_send![session, setPrefersEphemeralWebBrowserSession: YES];
         }
 
+        if presentation_window().is_null() {
+            ACTIVE_SESSION.store(0, Ordering::SeqCst);
+            SESSION_STARTED_AT.store(0, Ordering::SeqCst);
+            let _: () = msg_send![session, release];
+            return Err("there is no window to show the sign-in over".to_string());
+        }
         let provider: *mut Object = msg_send![context_provider_class(), new];
         if !provider.is_null() {
             let _: () = msg_send![session, setPresentationContextProvider: provider];
@@ -219,6 +264,7 @@ where
         // Hold the session alive past this function, and drop whichever one was
         // held before: a sign-in the user abandoned is still presenting.
         let _: *mut Object = msg_send![session, retain];
+        session_key.store(session as usize, Ordering::SeqCst);
         let previous = ACTIVE_SESSION.swap(session as usize, Ordering::SeqCst);
         if previous != 0 && previous != session as usize {
             let previous = previous as *mut Object;
@@ -258,6 +304,8 @@ pub unsafe fn raise_window(ns_window: *mut std::ffi::c_void) {
 
 /// Start the default browser if it is not already running, returning whether
 /// it had to be launched.
+///
+/// Launching is synchronous, so call this off the UI thread.
 ///
 /// The session presents through the default browser, and a cold browser opens
 /// its own ordinary window as it starts. That window is created after the
@@ -319,4 +367,38 @@ pub unsafe fn ensure_default_browser_running() -> bool {
         if started { "started it first" } else { "could not start it" }
     );
     started
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{still_in_flight, SESSION_STALE_AFTER_SECS};
+
+    // A browser that has yet to start collects a click per attempt, and every
+    // one of them opened its own window until this held them off.
+    #[test]
+    fn a_sign_in_under_way_blocks_the_next_one() {
+        assert!(still_in_flight(1_000, 1_000));
+        assert!(still_in_flight(1_000, 1_000 + SESSION_STALE_AFTER_SECS - 1));
+    }
+
+    // A sign-in the user walked away from never reports back, so the mark has
+    // to expire or it blocks every later attempt for the life of the app.
+    #[test]
+    fn an_abandoned_sign_in_stops_blocking() {
+        assert!(!still_in_flight(1_000, 1_000 + SESSION_STALE_AFTER_SECS));
+        assert!(!still_in_flight(1_000, 1_000 + SESSION_STALE_AFTER_SECS + 60));
+    }
+
+    #[test]
+    fn nothing_in_flight_blocks_nothing() {
+        assert!(!still_in_flight(0, 5_000));
+    }
+
+    // A clock that steps backwards must not read as a sign-in from the future
+    // that never expires.
+    #[test]
+    fn a_clock_going_backwards_does_not_wedge_it() {
+        assert!(still_in_flight(5_000, 1_000));
+        assert!(!still_in_flight(0, 1_000));
+    }
 }
