@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1307 checkpoints (1184 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 125 journeys (123 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-13 | 1311 checkpoints (1188 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 125 journeys (123 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2669,17 +2669,21 @@ Issue iblai-platform#2885. Safety › View Flagged Prompts used to send `usernam
 
 ---
 
-## Journey 104: Blocked Message Shows Saved Response (5 checkpoints) — `journeys/104-blocked-message-shows-saved-response.spec.ts`
+## Journey 104: Blocked Message Shows a Block Notice (9 checkpoints) — `journeys/104-blocked-message-shows-saved-response.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`
+**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`, `components/chat/sdk-chat.tsx`
 
-Issue iblai-platform#2883. When moderation or safety blocks a prompt the server sends one websocket frame (`error` = the agent's saved response, `kind` `innappropriate_prompt`, `target_system`, `reason`) and closes the socket; the chat must show the saved text as a normal agent reply, never a toast, never `reason`. The responses are saved through the real Safety tab on a throwaway agent (tracked with `MentorTracker`); only the chat websocket is mocked (`page.routeWebSocket`, counting connections). Needs the SDK `@iblai/web-utils` fix.
+Issues iblai-platform#2883 and #3068. When moderation, the safety system or the privacy / health-information filters block a turn, the server sends one websocket error frame (`error`, `kind`, `target_system`, `reason`, `status_code` 400, no `eos`) and closes the socket. The chat shows a distinct notice row (`[data-testid="chat-block-notice"][data-blocked-by=moderation|safety|privacy|phi]`, `role="status"`) with the `error` text: no agent bubble, no toast, no model revert, the user's message stays, `reason` is never visible. A saved reply with `additional_kwargs.withheld_by: "safety_system"` reloads as the safety notice; `output_controls` stays an ordinary reply. Only the chat websocket (`chatPage.mockChatWebSocket()`, frames via `chatBlockFrame()`) and the session-history GET (`chatPage.mockSessionHistory()`) are mocked; sfr-01 saves the responses through the real Safety tab on a throwaway agent (tracked with `MentorTracker`) in its own group, so sfr-02 to sfr-09 run even when it fails. Needs the SDK `@iblai/web-utils` fix.
 
 - [x] sfr-01: Admin saves a Moderation Response and a Safety Response on a new agent and the Safety tab shows both
-- [x] sfr-02: A moderation block frame shows the saved Moderation Response as the agent reply, no toast, no reason text
-- [x] sfr-03: A safety block frame (list-wrapped error) shows the saved Safety Response as the agent reply, no toast, no reason text
+- [x] sfr-02: A moderation block shows the Message Blocked by Safety Settings notice with the frame text; no agent bubble, toast or reason; the user's message stays
+- [x] sfr-03: A safety block (list-wrapped error) shows the Reply Blocked by Safety Settings notice; no agent bubble, toast or reason
 - [x] sfr-04: After a block the next message goes out on a new socket and is answered normally
-- [x] sfr-05: A block arriving mid-stream replaces the partial answer with the saved response
+- [x] sfr-05: A safety block arriving mid-stream removes the partial reply and shows the notice
+- [x] sfr-06: A privacy block shows the Personal Information Detected notice; model kept, message stays, composer empty, no toast
+- [x] sfr-07: A PHI block shows the Health Information Detected notice; model kept, message stays, composer empty, no toast
+- [x] sfr-08: Two blocks in a row show two notices; the internal reason is never on the page
+- [x] sfr-09: After a reload, a reply withheld_by safety_system shows as the safety notice and one withheld_by output_controls stays an ordinary agent reply
 
 ---
 

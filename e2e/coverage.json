@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-10",
+  "lastUpdated": "2026-12-13",
   "summary": {
-    "totalCheckpoints": 1307,
-    "coveredCheckpoints": 1184,
+    "totalCheckpoints": 1311,
+    "coveredCheckpoints": 1188,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 80,
@@ -7521,7 +7521,8 @@
       "spec": "104-blocked-message-shows-saved-response.spec.ts",
       "sourceFiles": [
         "components/modals/edit-mentor-modal/tabs/safety-tab.tsx",
-        "components/modals/edit-prompt-modal.tsx"
+        "components/modals/edit-prompt-modal.tsx",
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -7531,22 +7532,42 @@
         },
         {
           "id": "sfr-02",
-          "description": "Issue #2883: a moderation block frame (string error, kind innappropriate_prompt, reason set, socket closed) shows the saved Moderation Response as the agent reply, no toast, reason text not on the page",
+          "description": "Issue #3068: a moderation block frame shows the Message Blocked by Safety Settings notice (chat-block-notice, data-blocked-by=moderation, role=status) with the frame text, no agent bubble, no toast, reason not on the page, the user's message stays",
           "status": "covered"
         },
         {
           "id": "sfr-03",
-          "description": "Issue #2883: a safety block frame (list-wrapped error) shows the saved Safety Response as the agent reply, no toast, reason text not on the page",
+          "description": "Issue #3068: a safety block frame (list-wrapped error joined with newlines) shows the Reply Blocked by Safety Settings notice, no agent bubble, no toast, no reason",
           "status": "covered"
         },
         {
           "id": "sfr-04",
-          "description": "Issue #2883: after a block the next message is sent on a new socket and answered normally with no toast",
+          "description": "Issue #3068: after a block the next message is sent on a new socket and answered normally with no toast",
           "status": "covered"
         },
         {
           "id": "sfr-05",
-          "description": "Issue #2883: a block arriving mid-stream replaces the partial answer with the saved response, no toast",
+          "description": "Issue #3068: a safety block arriving mid-stream removes the partial reply and shows the safety notice",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-06",
+          "description": "Issue #3068: a privacy block shows the Personal Information Detected notice; the picked model is kept, the message stays in the thread, the composer is empty and there is no toast",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-07",
+          "description": "Issue #3068: a PHI block shows the Health Information Detected notice; the picked model is kept, the message stays in the thread, the composer is empty and there is no toast",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-08",
+          "description": "Issue #3068: two blocks in a row show two notices and the internal reason is never on the page",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-09",
+          "description": "Issue #3068: after a reload a saved reply withheld_by safety_system shows as the safety notice, and one withheld_by output_controls stays an ordinary agent reply",
           "status": "covered"
         }
       ]
