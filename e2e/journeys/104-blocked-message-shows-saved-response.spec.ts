@@ -192,6 +192,17 @@ test.describe('Journey 104: Blocked message shows a block notice', () => {
       page,
       chatPage,
     }) => {
+      // The "+" menu lists Model only on agents with in-chat model change on;
+      // turn it on in what the page reads, never on the shared agent.
+      await page.route(/\/mentors\/[^/]+\/settings\/?(\?|$)/, async (route) => {
+        if (route.request().method() !== 'GET') return route.continue();
+        const response = await route.fetch();
+        const json = await response.json();
+        await route.fulfill({
+          response,
+          json: { ...json, enable_in_chat_llm_change: true },
+        });
+      });
       const ws = await openChat(page, chatPage);
       const picked = await chatPage.pickFirstAvailableChatModel();
       await expect(chatPage.modelChip).toContainText(picked.label);
