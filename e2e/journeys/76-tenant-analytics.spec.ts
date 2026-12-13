@@ -141,4 +141,33 @@ test.describe('Journey 76: Tenant-wide Analytics', () => {
       new RegExp(`/platform/${tenantKey}/analytics/audit/?$`),
     );
   });
+
+  for (const status of [502, 429, 503]) {
+    test(`tenant-wide Costs tab shows the usage-unavailable state, not a crash, when the LLM usage API answers ${status}`, async ({
+      analyticsPage,
+      page,
+    }) => {
+      const pageErrors: string[] = [];
+      page.on('pageerror', (error) => pageErrors.push(error.message));
+      await page.route('**/analytics/llm-usage/**', (route) =>
+        route.fulfill({
+          status,
+          contentType: 'application/json',
+          body: JSON.stringify({ detail: `e2e ${status}` }),
+        }),
+      );
+
+      await analyticsPage.gotoTenantWide(tenantKey, 'financial');
+      await page.getByRole('tab', { name: 'Usage & latency' }).click();
+
+      await expect(
+        page.getByText('Token and latency data is temporarily unavailable.'),
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(
+        page.getByText('Data temporarily unavailable').first(),
+      ).toBeVisible();
+      await expect(analyticsPage.overviewTab).toBeVisible();
+      expect(pageErrors).toEqual([]);
+    });
+  }
 });

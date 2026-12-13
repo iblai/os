@@ -63,6 +63,8 @@ export class SettingsTab {
   readonly allowedFileTypesError: Locator;
   readonly allowedFileTypesDraftCount: Locator;
   readonly allowedFileTypesCustom: Locator;
+  /** One-line note under the row title when the model can't read some/all types. */
+  readonly allowedFileTypesModelNote: Locator;
 
   /**
    * Basic sub-tab. The Category combobox (iblai-platform#2289 regression
@@ -213,6 +215,9 @@ export class SettingsTab {
     );
     this.allowedFileTypesCustom = this.allowedFileTypesDialog.getByTestId(
       'allowed-file-types-custom',
+    );
+    this.allowedFileTypesModelNote = dialog.getByTestId(
+      'allowed-file-types-model-note',
     );
     this.categoryTrigger = dialog.getByRole('combobox', {
       name: 'Select a category',
@@ -775,6 +780,23 @@ export class SettingsTab {
   /** A common-extension toggle inside the File Types dialog (aria-pressed). */
   allowedFileTypeToggle(ext: string): Locator {
     return this.allowedFileTypesDialog.getByTestId(`allowed-file-type-${ext}`);
+  }
+
+  /** An "Added by You" chip inside the File Types dialog. */
+  allowedFileTypeCustomChip(ext: string): Locator {
+    return this.allowedFileTypesDialog.getByTestId(
+      `allowed-file-type-custom-${ext}`,
+    );
+  }
+
+  /** Hovers a locator and asserts the tooltip it opens says `text`. */
+  async expectTooltip(target: Locator, text: string): Promise<void> {
+    await target.hover();
+    await expect(
+      this.page.getByRole('tooltip').filter({ hasText: text }).first(),
+    ).toBeVisible({
+      timeout: 10_000,
+    });
   }
 
   async openAllowedFileTypes(): Promise<void> {

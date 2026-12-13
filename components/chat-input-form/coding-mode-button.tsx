@@ -29,6 +29,7 @@ import {
   LOCAL_LLM_ENABLED_KEY,
   LOCAL_LLM_MODEL_KEY,
 } from '@/lib/local-llm-flags';
+import { isUnsupportedCommand } from '@/lib/tauri-command-errors';
 import { getUserOS } from '@/lib/utils';
 import { isTauriMobile } from '@/types/tauri';
 import type { OpencodeSkillSync } from '@/hooks/use-opencode-skill-sync';
@@ -943,9 +944,11 @@ export function CodingModeButton({
     const tenant = getAuthItem('tenant');
     const token = getAuthItem('dm_token');
     if (!tenant || !token) return;
-    callTauri('ensure_opencode_platform_key', { tenant, token }).catch((e) =>
-      console.error('[coding-mode] platform key prewarm failed', e),
-    );
+    callTauri('ensure_opencode_platform_key', { tenant, token }).catch((e) => {
+      if (!isUnsupportedCommand(e)) {
+        console.error('[coding-mode] platform key prewarm failed', e);
+      }
+    });
   };
 
   const openFolderLabel = () => {

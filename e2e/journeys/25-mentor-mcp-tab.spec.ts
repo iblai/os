@@ -261,11 +261,24 @@ test.describe('Journey 25: Mentor MCP Tab', () => {
     await expect(dialog).toBeHidden({ timeout: 30_000 });
     await Promise.all([featuredRefetched, ownRefetched]);
 
-    // The form reopens on what was saved.
-    const reopened = await tab.openConfigure(serverId);
+    // The form reopens on what was saved. Until the SDK stops closing the form
+    // a second time once the list refetch settles, a reopen in that window
+    // shows the old, locked form and is then shut, so reopen until it holds.
+    const reopened = tab.configureDialog;
     const reopenedSwitch = tab.userCanDisableSwitch(reopened);
-    await expect(reopenedSwitch).toBeEnabled({ timeout: 10_000 });
-    await expect(reopenedSwitch).toHaveAttribute('aria-checked', 'false');
+    await expect(async () => {
+      if (await reopened.isVisible()) {
+        await reopened
+          .getByRole('button', { name: 'Close', exact: true })
+          .click();
+        await expect(reopened).toBeHidden();
+      }
+      await tab.openConfigure(serverId);
+      await expect(reopenedSwitch).toBeEnabled({ timeout: 3_000 });
+      await expect(reopenedSwitch).toHaveAttribute('aria-checked', 'false', {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 30_000 });
     // Escape can land on the gear's still-open tooltip instead of the dialog.
     await reopened.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(reopened).toBeHidden({ timeout: 10_000 });

@@ -513,6 +513,15 @@ test.describe('Journey 77: SDK Chat Migration — Stage 1', () => {
       timeout: 15_000,
     });
 
+    // The drop is reported in an error toast. Bottom-right, it sits over the
+    // Send button until closed, so the user closes it before sending again.
+    const connectionLost = page
+      .locator('[data-sonner-toast]')
+      .filter({ hasText: 'Connection lost. Send your message again.' });
+    await expect(connectionLost).toBeVisible({ timeout: 15_000 });
+    await connectionLost.getByRole('button', { name: 'Close toast' }).click();
+    await expect(connectionLost).toHaveCount(0);
+
     // The user can still send another message — `sendMessage()` transparently
     // reconnects, so the mocked route (page-scoped, not one-shot) fires again
     // for the fresh connection.

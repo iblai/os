@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1295 checkpoints (1173 covered, 79 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 123 journeys (121 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-13 | 1311 checkpoints (1188 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 125 journeys (123 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -689,11 +689,12 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ---
 
-## Journey 33: UI Render Console Errors (1 checkpoint) — `journeys/33-ui-render-console-errors.spec.ts`
+## Journey 33: UI Render Console Errors (2 checkpoints) — `journeys/33-ui-render-console-errors.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `lib/register-sw.ts`
 
 - [x] Non-admin goes to the platform URL and sees no render failures or console errors
+- [x] ui-err-02: With `sw.js` blocked (`context.route` abort; `page.route` does not see service-worker script fetches) the app still loads and the failed registration logs a `[SW Registration]` `console.warn`, never a `console.error` (iblai-platform#3106). Uses the admin `page`, since the check is role-independent.
 
 ---
 
@@ -2078,7 +2079,7 @@ Uploads a real fixture file (or submits a real link/crawl) for every resource ty
 
 ---
 
-## Journey 76: Tenant-wide Analytics (8 checkpoints) — `journeys/76-tenant-analytics.spec.ts`
+## Journey 76: Tenant-wide Analytics (11 checkpoints) — `journeys/76-tenant-analytics.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/analytics/page.tsx`, `app/platform/[tenantKey]/analytics/users/page.tsx`, `app/platform/[tenantKey]/analytics/topics/page.tsx`, `app/platform/[tenantKey]/analytics/transcripts/page.tsx`, `app/platform/[tenantKey]/analytics/memory/page.tsx`, `app/platform/[tenantKey]/analytics/financial/page.tsx`, `app/platform/[tenantKey]/analytics/audit/page.tsx`, `app/platform/[tenantKey]/analytics/reports/page.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
 
@@ -2096,6 +2097,7 @@ route.
 - [x] tanl-06: Tenant-wide Audit page loads — with no agent to check `view_audit_logs` against, the API is the authority and the container renders its own no-permission card on a 403
 - [x] tanl-07: Sidebar Analytics entry opens the tenant-wide section whether or not an agent is in the URL — the per-agent section is reached from the navbar agent dropdown instead
 - [x] tanl-08: Navbar on the tenant-wide section drops the chat-only chrome (LLM Model Selector, agent dropdown, privacy chip) and shows the "Analytics" section title instead; the per-agent analytics page keeps full parity (Journey 65)
+- [x] tanl-usage-502 / tanl-usage-429 / tanl-usage-503: With `**/analytics/llm-usage/**` fulfilled with 502, 429 or 503, Costs > Usage & latency shows the amber "Token and latency data is temporarily unavailable." notice and "Data temporarily unavailable" in the charts, with no page error (iblai-platform#3106: these statuses log as warnings and 503/504 count as unavailable)
 
 ---
 
@@ -2540,19 +2542,24 @@ Issue #2731. Settings → Discovery → "Who Can Use This Agent?": the help line
 
 ---
 
-## Journey 96: Allowed File Types (7 checkpoints) — `journeys/96-allowed-file-types.spec.ts`
+## Journey 96: Allowed File Types (12 checkpoints) — `journeys/96-allowed-file-types.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/settings-tab.tsx`, `messages/en.json`
 
 Issue #2528. Settings → Capabilities ends with a File Uploads group whose Allowed File Types dialog sets the agent's `allowed_file_upload_extensions`; chat then limits the composer's file input and refuses other files with a toast. One throwaway agent (auto-deleted) is shared by the serial checkpoints. Only the S3 upload leg (and the 400 in aft-06) is mocked. The server's `file_error` WebSocket frame is not covered.
 
 - [x] aft-01: Admin opens Settings > Capabilities on a fresh agent: the last group is File Uploads (after Context Limits) with the "File Types Users Can Attach" row, its info tooltip and the Allowed File Types button, no count text
-- [x] aft-02: The Allowed File Types dialog lists the 12 common types and a footer count; typing .JSON adds json under "Added by You"; a duplicate shows "json is already in the list.", js-on shows "Use letters and numbers only, like json."; Clear All unticks everything
-- [x] aft-03: Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, json]; saving an unrelated setting does not resend it; reload and reopen shows the saved list
-- [x] aft-04: In chat the composer's file input accept is .pdf,.docx,.png,.json; report.exe and the extension-less README are refused with the toasts ".exe files aren't accepted by this agent." and "README has no file type, so this agent can't accept it." and not attached; report.pdf attaches (S3 leg mocked)
+- [x] aft-02: The Allowed File Types dialog lists the 12 common types and a footer count; typing .JPEG adds jpeg under "Added by You"; a duplicate shows "jpeg is already in the list.", js-on shows "Use letters and numbers only, like json."; Clear All unticks everything
+- [x] aft-03: Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, jpeg]; saving an unrelated setting does not resend it; reload and reopen shows the saved list
+- [x] aft-04: In chat the composer's file input accept is .pdf,.docx,.png,.jpeg; report.exe and the extension-less README are refused with the toasts ".exe files aren't accepted by this agent." and "README has no file type, so this agent can't accept it." and not attached; report.pdf attaches (S3 leg mocked)
 - [x] aft-05: Clear All + Save sends an empty list (everything allowed) and a csv then attaches with no refusal toast
 - [x] aft-06: Upload-URL 400 {"error":"This file type is not allowed for this mentor."} (mocked): the chip shows Retry and the toast says "<name> can't be used with this agent"
-- [x] aft-07: Refusing report.exe toasts with a "See allowed types" link; clicking it dismisses the toast and opens "File Types This Agent Accepts" listing pdf, docx, png, json with the count of 4; searching .png filters to png, "exe" shows ".exe isn't one of them.", Got It closes it; report.exe + notes.zip in one pick give one "2 files can't be added: report.exe and notes.zip." toast
+- [x] aft-07: Refusing report.exe toasts with a "See allowed types" link; clicking it dismisses the toast and opens "File Types This Agent Accepts" listing pdf, docx, png, jpeg with the count of 4; searching .png filters to png, "exe" shows ".exe isn't one of them.", Got It closes it; report.exe + notes.zip in one pick give one "2 files can't be added: report.exe and notes.zip." toast
+- [x] aft-08: On a model that reads files (iblai-fast), md and mp3 are `aria-disabled` with the tooltip "This agent's model can't read .md files. Choose a model that reads them in the LLM tab, then allow them here." and pdf is enabled; typing mp3 shows the same sentence in `allowed-file-types-error` and adds no chip (#3139)
+- [x] aft-09: Grandfather rule: a seeded saved md stays ticked and enabled with the once-removed tooltip and the row note "...can't read some of the allowed file types, so users can't attach them: .md."; untick/re-tick works before Save; untick + Save locks md after reopen (#3139)
+- [x] aft-10: Chat with md saved: accept excludes .md, notes.md toasts "Your agent's model can't read .md files." with no upload-url request, pack.zip keeps the allow-list refusal, report.pdf attaches (#3139)
+- [x] aft-11: Empty allow-list: the file input's accept has neither .md nor .mp3 (#3139)
+- [x] aft-12: Model that reads no files (deepseek-v3.2): `allowed-file-types-model-note` says users can't attach any; a saved pdf stays removable, other types are locked; chat shows no plus button (#3139)
 
 ---
 
@@ -2662,17 +2669,21 @@ Issue iblai-platform#2885. Safety › View Flagged Prompts used to send `usernam
 
 ---
 
-## Journey 104: Blocked Message Shows Saved Response (5 checkpoints) — `journeys/104-blocked-message-shows-saved-response.spec.ts`
+## Journey 104: Blocked Message Shows a Block Notice (9 checkpoints) — `journeys/104-blocked-message-shows-saved-response.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`
+**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`, `components/chat/sdk-chat.tsx`
 
-Issue iblai-platform#2883. When moderation or safety blocks a prompt the server sends one websocket frame (`error` = the agent's saved response, `kind` `innappropriate_prompt`, `target_system`, `reason`) and closes the socket; the chat must show the saved text as a normal agent reply, never a toast, never `reason`. The responses are saved through the real Safety tab on a throwaway agent (tracked with `MentorTracker`); only the chat websocket is mocked (`page.routeWebSocket`, counting connections). Needs the SDK `@iblai/web-utils` fix.
+Issues iblai-platform#2883 and #3068. When moderation, the safety system or the privacy / health-information filters block a turn, the server sends one websocket error frame (`error`, `kind`, `target_system`, `reason`, `status_code` 400, no `eos`) and closes the socket. The chat shows a distinct notice row (`[data-testid="chat-block-notice"][data-blocked-by=moderation|safety|privacy|phi]`, `role="status"`) with the `error` text: no agent bubble, no toast, no model revert, the user's message stays, `reason` is never visible. A saved reply with `additional_kwargs.withheld_by: "safety_system"` reloads as the safety notice; `output_controls` stays an ordinary reply. Only the chat websocket (`chatPage.mockChatWebSocket()`, frames via `chatBlockFrame()`) and the session-history GET (`chatPage.mockSessionHistory()`) are mocked; sfr-01 saves the responses through the real Safety tab on a throwaway agent (tracked with `MentorTracker`) in its own group, so sfr-02 to sfr-09 run even when it fails. Needs the SDK `@iblai/web-utils` fix.
 
 - [x] sfr-01: Admin saves a Moderation Response and a Safety Response on a new agent and the Safety tab shows both
-- [x] sfr-02: A moderation block frame shows the saved Moderation Response as the agent reply, no toast, no reason text
-- [x] sfr-03: A safety block frame (list-wrapped error) shows the saved Safety Response as the agent reply, no toast, no reason text
+- [x] sfr-02: A moderation block shows the Message Blocked by Safety Settings notice with the frame text; no agent bubble, toast or reason; the user's message stays
+- [x] sfr-03: A safety block (list-wrapped error) shows the Reply Blocked by Safety Settings notice; no agent bubble, toast or reason
 - [x] sfr-04: After a block the next message goes out on a new socket and is answered normally
-- [x] sfr-05: A block arriving mid-stream replaces the partial answer with the saved response
+- [x] sfr-05: A safety block arriving mid-stream removes the partial reply and shows the notice
+- [x] sfr-06: A privacy block shows the Personal Information Detected notice; model kept, message stays, composer empty, no toast
+- [x] sfr-07: A PHI block shows the Health Information Detected notice; model kept, message stays, composer empty, no toast
+- [x] sfr-08: Two blocks in a row show two notices; the internal reason is never on the page
+- [x] sfr-09: After a reload, a reply withheld_by safety_system shows as the safety notice and one withheld_by output_controls stays an ordinary agent reply
 
 ---
 
@@ -2821,6 +2832,17 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 
 ---
 
+## Journey 118: Chat maths while a reply streams (2 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+While an AI reply streams, a formula is cut at any character (`\df`, `\dfr`). The SDK's chat Markdown no longer reports those partial tokens to Sentry (`MarkdownLatexResidueError` / `MarkdownMathRenderError`), reasoning text never reports, and common model slips (double-escaped `\\(...\\)`, a `$` price inside a formula) are repaired and render as maths. The chat socket is mocked (no model quota) and Sentry envelope requests are intercepted locally.
+
+- [x] cmst-01: A reply streamed in small chunks, cut inside `\[\displaystyle\dfrac{a}{b}\]` and `\(v=\dfrac{d}{t}\)` and with reasoning text streaming too, ends with both formulas rendered as maths (no KaTeX error, no raw LaTeX) and no Sentry report of MarkdownLatexResidueError or MarkdownMathRenderError, during or after the stream
+- [x] cmst-02: A finished reply with a dollar price inside a formula (`\($1,080 \times 2\)`) and a double-escaped formula (`\\(\\dfrac{1}{2}\\)`) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry
+
+---
+
 ## Journey 115: Chat Approvals — Paused Turns and Approvals Tab (15 checkpoints, 15 pending) — `journeys/115-chat-approvals.spec.ts`
 
 **Source files:** `components/chat/sdk-chat.tsx`, `components/modals/edit-mentor-modal/tabs/approvals-tab.tsx`, `hooks/use-mentor-segments.ts`, `lib/constants.ts` (the approval cards, the composer's Approvals control and the Approvals tab themselves live in the SDK)
@@ -2842,3 +2864,28 @@ Issue iblai-platform#3062 (backend iblai-dm-pro#3298, DM 6.6.0). A turn can paus
 - [ ] hitl-13: Live: on an Automatic agent that does not let users choose Automatic, the chat's control reads Automatic and the command runs without any card (the reply holds a random id); after the user switches the chat to Ask Me (always allowed, since it is stricter), the same command pauses with an approval card, and Allow runs it again with a different id _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
 - [ ] hitl-14: Live: on an Ask Me agent, the admin adds Run a Command with the pattern `cat /proc/sys/kernel/random/*` in the Approvals tab (saved in `tool_permission_rules`); in the chat the matching command runs without any card (the reply holds a random id), while a different command (`echo <marker>`) still pauses with an approval card _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
 - [ ] hitl-15: Live: on an Ask Me agent that does not let users choose Automatic, the chat's Automatic option (data-testid="chat-approvals-option-auto") is locked (aria-disabled) with the reason This agent always asks first, picking it leaves the chat on Ask Me, and the approval card offers no Always Allow button _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+
+---
+
+## Journey 119: Chat Connection Drop (3 checkpoints) — `journeys/119-chat-connection-drop.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`
+
+Issue iblai-platform#3106 (SDK `use-chat-v2.ts`, `@iblai/iblai-js` 4.3.2). The chat socket is mocked with `ChatPage.mockChatWebSocket()` (`page.routeWebSocket`); `close({code: 1011})` and `connectionCount()` drive and observe the drops. A mocked server close reaches the page as a `close` event only, so the SDK's `[ws-error]` warning (logged from the socket `error` event) cannot be provoked here; ccd-03 asserts the absence of errors and of the toast instead. The reconnect on `visibilitychange` / `online` and the offline / zero-count time-tracking skip are not covered (the latter needs an anonymous embed).
+
+- [x] ccd-01: A drop while an answer streams keeps the partial answer and shows the "Connection lost. Send your message again." toast
+- [x] ccd-02: After that drop the composer is free; the next message opens a new socket and its answer renders (not refused as busy)
+- [x] ccd-03: An idle drop shows no toast and logs no `[ws-error]` / `[ws-close]` console error; the next send opens a new socket and its answer renders
+- [x] ccd-04: A chat message the server fails on is never written to the console log, which goes to Sentry (iblai-platform#3075, `@iblai/iblai-js` 4.4.0)
+
+**Desktop-only, not reachable from web e2e:** `lib/tauri-command-errors.ts` (`isUnsupportedCommand`, used by save-file, use-model-download, use-tauri-offline, use-opencode-learner and coding-mode-button) only runs inside the Tauri desktop app. It is covered by its vitest unit tests; the Tauri suite (`e2e-tauri/`) is the place for an end-to-end checkpoint.
+
+---
+
+## Journey 113: Chat Error Logs Never Carry The Conversation (1 checkpoints, 1 pending) — `journeys/113-chat-error-logs-never-leak-conversation.spec.ts`
+
+**Source files:** `lib/handlers.ts`, `providers/index.tsx`
+
+The app forwards `console.error` to Sentry, and the SDK's chat socket used to log the last message it sent, so a user's message and the host page's HTML reached the error tracker on every chat error (iblai-platform#3075). The SDK now logs only a summary (ids, lengths). Runs over the mocked chat socket, so no chat quota is spent.
+
+- [ ] cel-01: A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075) _(pending: flip to covered once journey 113 runs green)_

@@ -11,6 +11,7 @@ import { openLauncher } from '../utils/embed-harness-client';
 import { generateMentorName, MENTOR_NEXTJS_HOST } from '../fixtures/test-data';
 import { waitForPageReady } from '../utils/resilient';
 import { CreateMentorPage } from '../page-objects/create-mentor.page';
+import { SidebarPage } from '../page-objects/sidebar.page';
 
 /**
  * Journey 106: Assistant header button
@@ -543,7 +544,18 @@ async function createFastAgent(
   );
   try {
     const page = await context.newPage();
-    await navigateToMentorApp(page);
+    const sidebar = new SidebarPage(page).sidebar;
+    await navigateToMentorApp(page, undefined, sidebar);
+    await page.waitForURL(/\/platform\/[^/]+\/[^/?#]+/, { timeout: 120_000 });
+    const tenantKey = new URL(page.url()).pathname.split('/')[2];
+    // An agent page keeps re-redirecting to the account's most recently opened
+    // agent, which on the shared CI account hops between other runs' agents and
+    // unmounts the sidebar mid-create. Projects carries no agent, so it stays.
+    await navigateToMentorApp(
+      page,
+      `${MENTOR_NEXTJS_HOST}/platform/${tenantKey}/projects`,
+      sidebar,
+    );
     await new CreateMentorPage(page).openAndCreate(generateMentorName());
     return await getPlatformContext(page);
   } finally {

@@ -24,6 +24,31 @@ export interface EffectiveSkillFixture {
   enabled: boolean;
 }
 
+export type BlockedBy = 'moderation' | 'safety' | 'privacy' | 'phi';
+
+const BLOCK_KIND: Record<BlockedBy, string> = {
+  moderation: 'innappropriate_prompt',
+  safety: 'innappropriate_prompt',
+  privacy: 'privacy_blocked',
+  phi: 'phi_blocked',
+};
+
+/** The websocket frame the server sends, instead of a reply, for a blocked turn (#3068). */
+export function chatBlockFrame(
+  by: BlockedBy,
+  error: string | string[],
+  reason = 'internal checker reason',
+): Record<string, unknown> {
+  return {
+    error,
+    reason,
+    appropriate: false,
+    kind: BLOCK_KIND[by],
+    target_system: by,
+    status_code: 400,
+  };
+}
+
 export class ChatPage {
   readonly page: Page;
 
@@ -803,6 +828,61 @@ export class ChatPage {
     });
   }
 
+  /**
+   * The notice row shown when moderation, the safety system or the privacy /
+   * health-information filters block a turn (#3068). With `by`, only the
+   * notice for that system.
+   */
+  blockNotice(by?: BlockedBy): Locator {
+    const base = this.page.getByTestId('chat-block-notice');
+    return by ? base.and(this.page.locator(`[data-blocked-by="${by}"]`)) : base;
+  }
+
+  /**
+   * Fulfills the session chat-history GET for `sessionId` with `messages`
+   * given oldest-first (the app reverses the list). Every item needs a
+   * `timestamp`, which this fills in, or the thread fails with "Invalid time
+   * value". Pair with `seedCachedSessionId` and register before navigating.
+   */
+  async mockSessionHistory(
+    sessionId: string,
+    messages: Array<{
+      type: 'human' | 'ai';
+      content: string;
+      additional_kwargs?: Record<string, unknown>;
+    }>,
+  ): Promise<void> {
+    const now = Date.now();
+    const results = messages
+      .map((m, i) => ({
+        id: `e2e-hist-${now}-${i}`,
+        files: [],
+        additional_kwargs: {},
+        ...m,
+        timestamp: new Date(now - (messages.length - i) * 60_000).toISOString(),
+      }))
+      .reverse();
+    await this.page.route(
+      `**/api/ai-mentor/orgs/*/users/*/sessions/${sessionId}/**`,
+      async (route) => {
+        if (route.request().method() !== 'GET') {
+          await route.continue();
+          return;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            count: results.length,
+            next: null,
+            previous: null,
+            results,
+          }),
+        });
+      },
+    );
+  }
+
   /** Returns the most recently rendered AI message bubble. */
   getLastAiMessage(): Locator {
     return this.aiMessages.last();
@@ -1266,14 +1346,17 @@ export class ChatPage {
       timeoutMs?: number,
     ) => Promise<Record<string, unknown>>;
     send: (frame: Record<string, unknown>) => void;
-    close: () => void;
+    close: (options?: { code?: number; reason?: string }) => void;
+    connectionCount: () => number;
   }> {
+    let connections = 0;
     let capturedWs: WebSocketRoute | undefined;
     const pendingMessages: Record<string, unknown>[] = [];
     const pendingWaiters: Array<(msg: Record<string, unknown>) => void> = [];
 
     await this.page.routeWebSocket(urlPattern, (ws) => {
       capturedWs = ws;
+      connections += 1;
       ws.onMessage((raw) => {
         let parsed: Record<string, unknown>;
         try {
@@ -1315,9 +1398,10 @@ export class ChatPage {
         }
         capturedWs.send(JSON.stringify(frame));
       },
-      close: () => {
-        capturedWs?.close();
+      close: (options) => {
+        capturedWs?.close(options);
       },
+      connectionCount: () => connections,
     };
   }
 
@@ -1326,7 +1410,8 @@ export class ChatPage {
       timeoutMs?: number,
     ) => Promise<Record<string, unknown>>;
     send: (frame: Record<string, unknown>) => void;
-    close: () => void;
+    close: (options?: { code?: number; reason?: string }) => void;
+    connectionCount: () => number;
   }> {
     return this.mockWebSocketRoute('**/ws/langflow/**');
   }

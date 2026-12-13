@@ -6,6 +6,7 @@ import { getUserEmail } from '@/features/utils';
 import { config, getEnv } from '@/lib/config';
 import { isTauriApp } from '@/types/tauri';
 import { getAuthItem } from '@/lib/auth-storage';
+import { isUnsupportedCommand } from '@/lib/tauri-command-errors';
 
 /**
  * Keep the Rust model proxy told who is signed in. The proxy appends
@@ -58,6 +59,7 @@ export function useOpencodeLearner() {
           }
         }
       } catch (e) {
+        if (isUnsupportedCommand(e)) return;
         console.error('[opencode] failed to set learner', e);
       }
     })();

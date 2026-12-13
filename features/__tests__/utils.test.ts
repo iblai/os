@@ -55,8 +55,12 @@ import {
   getUserId,
   getUserEmail,
   getAuthHeaders,
+  iblFetchBaseQuery,
 } from '../utils';
 import { SERVICES } from '../constants';
+import { config } from '@/lib/config';
+import { fingerprintFor } from '@/lib/sentry-fingerprint';
+import type { BaseQueryApi } from '@reduxjs/toolkit/query';
 
 describe('features/utils', () => {
   beforeEach(() => {
@@ -147,6 +151,25 @@ describe('features/utils', () => {
     });
   });
 
+  describe('user getters without usable storage', () => {
+    afterEach(() => {
+      vi.stubGlobal('localStorage', localStorageMock);
+    });
+
+    it('return null when userData is invalid JSON', () => {
+      localStorageMock._setStore({ userData: 'invalid-json' });
+      expect(getUserId()).toBeNull();
+      expect(getUserEmail()).toBeNull();
+    });
+
+    it('return null when localStorage cannot be read', () => {
+      vi.stubGlobal('localStorage', {});
+      expect(getUserName()).toBeNull();
+      expect(getUserId()).toBeNull();
+      expect(getUserEmail()).toBeNull();
+    });
+  });
+
   /**
    * What an endpoint is allowed to send. `prepareHeaders` spreads exactly
    * this onto the outgoing request, so an empty object means no credentials
@@ -201,10 +224,133 @@ describe('features/utils', () => {
       });
     });
 
+    it('sends the DM token for an unknown service', () => {
+      expect(getAuthHeaders('other' as SERVICES)).toEqual({
+        Authorization: 'Token dm-token-value',
+      });
+    });
+
     it('authenticates when the endpoint name is unknown', () => {
       expect(getAuthHeaders(SERVICES.LMS)).toEqual({
         Authorization: 'JWT edx-jwt-value',
       });
+    });
+  });
+
+  describe('iblFetchBaseQuery', () => {
+    const url = '/api/ai-mentor/orgs/acme/spend-caps/status/alice/';
+    const api = {
+      signal: new AbortController().signal,
+      abort: vi.fn(),
+      dispatch: vi.fn(),
+      getState: vi.fn(),
+      extra: undefined,
+      endpoint: 'getSpendCapStatus',
+      type: 'query',
+    } as unknown as BaseQueryApi;
+    const query = async () =>
+      iblFetchBaseQuery({ url, service: SERVICES.DM }, api, {});
+    const respond = (status: number, body: unknown) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          async () =>
+            new Response(JSON.stringify(body), {
+              status,
+              headers: { 'content-type': 'application/json' },
+            }),
+        ),
+      );
+    let consoleError: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      vi.stubGlobal('localStorage', localStorageMock);
+    });
+
+    it('logs a failed request once, with its address and status', async () => {
+      respond(401, { detail: 'Not allowed.' });
+
+      await expect(query()).rejects.toThrow(new Error('Not allowed.'));
+
+      expect(consoleError).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(consoleError.mock.calls[0][0] as string)).toEqual({
+        context: 'iblFetchBaseQuery',
+        url,
+        status: 401,
+        error: 'Not allowed.',
+      });
+    });
+
+    it('throws the same errors as before', async () => {
+      respond(500, { message: 'Down for maintenance.' });
+      await expect(query()).rejects.toThrow(new Error('Down for maintenance.'));
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('Bad gateway', { status: 502 })),
+      );
+      await expect(query()).rejects.toThrow(new Error('Bad gateway'));
+
+      respond(500, { detail: '' });
+      await expect(query()).rejects.toThrow(new Error('Unknown server error'));
+
+      respond(500, { unexpected: true });
+      await expect(query()).rejects.toThrow(new Error('Unknown server error'));
+    });
+
+    it('keys different statuses on the same address apart', async () => {
+      const keyFor = async (status: number) => {
+        respond(status, { detail: 'x' });
+        consoleError.mockClear();
+        await query().catch(() => {});
+        return fingerprintFor(consoleError.mock.calls[0][0] as string);
+      };
+      const unauthorized = await keyFor(401);
+
+      expect(unauthorized).toEqual([
+        'iblFetchBaseQuery',
+        '/api/ai-mentor/orgs/:org/spend-caps/status/:user/',
+        '401',
+      ]);
+      expect(await keyFor(500)).not.toEqual(unauthorized);
+    });
+
+    it('logs an error that never reached the server once, and rethrows it', async () => {
+      const broken = new TypeError('no address');
+      vi.mocked(config.dmUrl).mockImplementationOnce(() => {
+        throw broken;
+      });
+
+      await expect(query()).rejects.toBe(broken);
+
+      expect(consoleError).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(consoleError.mock.calls[0][0] as string)).toMatchObject(
+        { context: 'iblFetchBaseQuery', url, error: 'TypeError: no address' },
+      );
+    });
+
+    it('rethrows whatever else was thrown, logged as it is', async () => {
+      vi.mocked(config.dmUrl).mockImplementationOnce(() => {
+        throw 'plain';
+      });
+
+      await expect(query()).rejects.toBe('plain');
+      expect(JSON.parse(consoleError.mock.calls[0][0] as string).error).toBe(
+        'plain',
+      );
+    });
+
+    it('returns the data of a successful request', async () => {
+      respond(200, { ok: true });
+      await expect(query()).resolves.toEqual({ data: { ok: true } });
+      expect(consoleError).not.toHaveBeenCalled();
     });
   });
 });
