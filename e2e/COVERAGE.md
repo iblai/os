@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1307 checkpoints (1184 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 125 journeys (123 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-13 | 1311 checkpoints (1188 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 125 journeys (123 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2671,9 +2671,9 @@ Issue iblai-platform#2885. Safety › View Flagged Prompts used to send `usernam
 
 ## Journey 104: Blocked Message Shows a Block Notice (9 checkpoints) — `journeys/104-blocked-message-shows-saved-response.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`, `components/chat/index.tsx`
+**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`, `components/chat/sdk-chat.tsx`
 
-Issues iblai-platform#2883 and #3068. When moderation, the safety system or the privacy / health-information filters block a turn, the server sends one websocket error frame (`error`, `kind`, `target_system`, `reason`, `status_code` 400, no `eos`) and closes the socket. The chat shows a distinct notice row (`[data-testid="chat-block-notice"][data-blocked-by=moderation|safety|privacy|phi]`, `role="status"`) with the `error` text: no agent bubble, no toast, no model revert, the user's message stays, `reason` is never visible. A saved reply with `additional_kwargs.withheld_by: "safety_system"` reloads as the safety notice; `output_controls` stays an ordinary reply. Only the chat websocket (`chatPage.mockChatWebSocket()`, frames via `chatBlockFrame()`) and the session-history GET (`chatPage.mockSessionHistory()`) are mocked; sfr-01 saves the responses through the real Safety tab on a throwaway agent (tracked with `MentorTracker`). Needs the SDK `@iblai/web-utils` fix.
+Issues iblai-platform#2883 and #3068. When moderation, the safety system or the privacy / health-information filters block a turn, the server sends one websocket error frame (`error`, `kind`, `target_system`, `reason`, `status_code` 400, no `eos`) and closes the socket. The chat shows a distinct notice row (`[data-testid="chat-block-notice"][data-blocked-by=moderation|safety|privacy|phi]`, `role="status"`) with the `error` text: no agent bubble, no toast, no model revert, the user's message stays, `reason` is never visible. A saved reply with `additional_kwargs.withheld_by: "safety_system"` reloads as the safety notice; `output_controls` stays an ordinary reply. Only the chat websocket (`chatPage.mockChatWebSocket()`, frames via `chatBlockFrame()`) and the session-history GET (`chatPage.mockSessionHistory()`) are mocked; sfr-01 saves the responses through the real Safety tab on a throwaway agent (tracked with `MentorTracker`) in its own group, so sfr-02 to sfr-09 run even when it fails. Needs the SDK `@iblai/web-utils` fix.
 
 - [x] sfr-01: Admin saves a Moderation Response and a Safety Response on a new agent and the Safety tab shows both
 - [x] sfr-02: A moderation block shows the Message Blocked by Safety Settings notice with the frame text; no agent bubble, toast or reason; the user's message stays

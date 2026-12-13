@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-10",
+  "lastUpdated": "2026-12-13",
   "summary": {
     "totalCheckpoints": 1311,
     "coveredCheckpoints": 1188,
@@ -7522,7 +7522,7 @@
       "sourceFiles": [
         "components/modals/edit-mentor-modal/tabs/safety-tab.tsx",
         "components/modals/edit-prompt-modal.tsx",
-        "components/chat/index.tsx"
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
