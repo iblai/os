@@ -425,4 +425,31 @@ test.describe('Journey 118: Chat maths while a reply streams', () => {
     // A command nobody knows is a real problem, so it is still reported.
     expect(reportedMathErrors().length).toBeGreaterThan(0);
   });
+
+  test('a finished reply with $$ formulas written over several lines renders each one and reports nothing', async ({
+    page,
+    chatPage,
+  }) => {
+    const aiMessage = await playFinishedReply(
+      page,
+      chatPage,
+      'Show me the formulas for speed, force and energy.',
+      [
+        'The speed is\n$$\nv = \\frac{d}{t}\n$$.',
+        'We have $$\nF = m a\n$$ for any mass.',
+        '$$\nE = m c^2$$',
+      ].join('\n\n'),
+    );
+
+    await expect(aiMessage.locator('.katex')).toHaveCount(3, {
+      timeout: 15_000,
+    });
+    await expect(aiMessage.locator('.katex-error')).toHaveCount(0);
+    const text = await visibleText(aiMessage);
+    expect(text).not.toContain('$$');
+    expect(text).not.toContain('\\frac');
+
+    await expectSentryInterceptionWorks(page);
+    expect(reportedMathErrors()).toEqual([]);
+  });
 });

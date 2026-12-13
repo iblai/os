@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-10",
+  "lastUpdated": "2026-12-13",
   "summary": {
-    "totalCheckpoints": 1314,
-    "coveredCheckpoints": 1191,
+    "totalCheckpoints": 1315,
+    "coveredCheckpoints": 1192,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 80,
@@ -8067,6 +8067,11 @@
         {
           "id": "cmst-07",
           "description": "An unknown command (\\notarealcommand) stays as written, is not turned into a formula, and is still reported to Sentry",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-08",
+          "description": "$$ formulas written over several lines (closer followed by a full stop or words, closer on the formula's last line, prose before the opener) each render as maths with no raw $$ and no Sentry report",
           "status": "covered"
         }
       ]

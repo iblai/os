@@ -59,7 +59,7 @@ overrides:
 
 patchedDependencies:
   '@ziloen/remark-math@0.1.1':
-    hash: 11af18226b84b08a6fbe2757bceac17237ae993681543050132f920d76145f70
+    hash: 9288e205cb4eece623ac80a12a2651eccf9a2f3793d477fcba075d2997bfa9f7
     path: patches/@ziloen__remark-math@0.1.1.patch
 
 importers:
@@ -230,7 +230,7 @@ importers:
         version: 3.34.0
       '@ziloen/remark-math':
         specifier: 0.1.1
-        version: 0.1.1(patch_hash=11af18226b84b08a6fbe2757bceac17237ae993681543050132f920d76145f70)
+        version: 0.1.1(patch_hash=9288e205cb4eece623ac80a12a2651eccf9a2f3793d477fcba075d2997bfa9f7)
       axios:
         specifier: '>=1.20.0'
         version: 1.20.0
@@ -11313,7 +11313,7 @@ snapshots:
       '@tiptap/pm': 3.20.4
       '@tiptap/react': 3.14.0(@floating-ui/dom@1.7.6)(@tiptap/core@3.31.3(@tiptap/pm@3.34.0))(@tiptap/pm@3.20.4)(@types/react-dom@19.2.1(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@tiptap/starter-kit': 3.14.0
-      '@ziloen/remark-math': 0.1.1(patch_hash=11af18226b84b08a6fbe2757bceac17237ae993681543050132f920d76145f70)
+      '@ziloen/remark-math': 0.1.1(patch_hash=9288e205cb4eece623ac80a12a2651eccf9a2f3793d477fcba075d2997bfa9f7)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       cmdk: 1.1.1(@types/react-dom@19.2.1(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -15224,7 +15224,7 @@ snapshots:
 
   '@xtuc/long@4.2.2': {}
 
-  '@ziloen/remark-math@0.1.1(patch_hash=11af18226b84b08a6fbe2757bceac17237ae993681543050132f920d76145f70)':
+  '@ziloen/remark-math@0.1.1(patch_hash=9288e205cb4eece623ac80a12a2651eccf9a2f3793d477fcba075d2997bfa9f7)':
     dependencies:
       '@types/hast': 3.0.5
       '@types/mdast': 4.0.4

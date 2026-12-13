@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 1314 checkpoints (1191 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 126 journeys (124 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-13 | 1315 checkpoints (1192 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 126 journeys (124 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2823,7 +2823,7 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 
 ---
 
-## Journey 118: Chat maths while a reply streams (7 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
+## Journey 118: Chat maths while a reply streams (8 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
 
 **Source files:** `components/chat/sdk-chat.tsx`
 
@@ -2836,6 +2836,7 @@ While an AI reply streams, a formula is cut at any character (`\df`, `\dfr`). Th
 - [x] cmst-05: `#` and `\cdot` / `^\circ` inside `\text{}` render without a KaTeX error or Sentry report, and a lone `\text{Revenue}` in prose shows just its words
 - [x] cmst-06: A code span (`\approx`), a Windows path (`C:\Users\to\file`) and ordinary parentheses `( page 4 )` stay literal with no formula and no Sentry report
 - [x] cmst-07: An unknown command (`\notarealcommand`) stays as written, is not turned into a formula, and is still reported to Sentry
+- [x] cmst-08: `$$` formulas written over several lines (closer followed by a full stop or words, closer on the formula's last line, prose before the opener) each render as maths with no raw `$$` and no Sentry report
 
 ---
 
