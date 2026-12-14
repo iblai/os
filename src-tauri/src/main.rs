@@ -23,6 +23,8 @@ mod mcp_bridge_manager;
 mod model_manager;
 mod nav_guard;
 mod oauth;
+#[cfg(target_os = "macos")]
+mod auth_session;
 mod offline_server;
 mod ollama_installer;
 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
@@ -139,10 +141,63 @@ where
 
 /// Open OAuth URL in an in-app popup window
 /// The window monitors for callback URLs and closes automatically when auth completes
+/// Google reuses whatever session is already in the shared webview store, so a
+/// user who signed out of the app is silently signed back into the same
+/// account. `prompt=select_account` makes it ask every time. Returns the URL to
+/// navigate to instead, or `None` when this is not a Google sign-in or it
+/// already carries a prompt (without which this would loop).
+///
+/// Only the authorize endpoint qualifies. `on_navigation` also sees Google's
+/// own helper frames (`/_/bscframe`) and the pages it redirects to once the
+/// flow is under way (`/v3/signin/...`); rewriting those cancelled the real
+/// navigation and pointed the whole window at an empty frame, which is the
+/// blank popup this guards against.
+fn with_account_chooser(url: &str) -> Option<String> {
+    let parsed = url::Url::parse(url).ok()?;
+    if parsed.host_str()? != "accounts.google.com" {
+        return None;
+    }
+    if !matches!(parsed.path(), "/o/oauth2/auth" | "/o/oauth2/v2/auth") {
+        return None;
+    }
+    if parsed.query_pairs().any(|(key, _)| key == "prompt") {
+        return None;
+    }
+    let mut next = parsed.clone();
+    next.query_pairs_mut().append_pair("prompt", "select_account");
+    Some(next.to_string())
+}
+
+/// Whether the provider has just asked for a passkey.
+///
+/// A passkey cannot complete in the popup — macOS gives the platform
+/// authenticator to browsers only — so this is the moment to hand the sign-in
+/// to the system session, which can. Google decides this server-side and sends
+/// the window to this path; matching the URL is reliable, where reading the
+/// page was not.
+fn is_passkey_challenge(url: &str) -> bool {
+    let Ok(parsed) = url::Url::parse(url) else {
+        return false;
+    };
+    if parsed.host_str() != Some("accounts.google.com") {
+        return false;
+    }
+    // Every entry point into the ceremony, not just the challenge page. Picking
+    // the passkey from the "choose how you want to sign in" screen goes
+    // straight to `/pk/presend`, so matching only the bare path missed the one
+    // route a user actually takes; `/pk/error` is included so a ceremony that
+    // already failed still gets a way to finish.
+    let base = "/v3/signin/challenge/pk";
+    let path = parsed.path();
+    path == base || path.starts_with(&format!("{base}/"))
+}
+
 fn open_oauth_in_popup(url: &str, app_handle: &AppHandle, title: &str) -> Result<(), String> {
     println!("[ibl.ai] Opening OAuth in popup window: {}", url);
 
     let app_handle_clone = app_handle.clone();
+    // The hand-off below restarts this same sign-in in the system session.
+    let sign_in_url = url.to_string();
 
     // Create a popup window for OAuth
     let _auth_window = WebviewWindowBuilder::new(
@@ -240,6 +295,83 @@ fn open_oauth_in_popup(url: &str, app_handle: &AppHandle, title: &str) -> Result
             }
 
             return false; // Don't navigate the popup
+        }
+
+        #[cfg(target_os = "macos")]
+        if is_passkey_challenge(url_str)
+            && std::env::var("IBL_OAUTH_AUTH_SESSION").as_deref() != Ok("0")
+        {
+            println!("[ibl.ai] Provider asked for a passkey; moving sign-in to the system session");
+            // The popup stays open until the system session is actually on
+            // screen. Closing first meant any failure — the framework absent,
+            // no window to anchor to, a refused start — left the person with
+            // no sign-in at all and only a line in a log.
+            let app_for_session = app_handle_clone.clone();
+            let url_for_session = sign_in_url.clone();
+            // Off the UI thread: the browser may have to start first.
+            std::thread::spawn(move || {
+                // Off the UI thread deliberately: launching is synchronous and a
+                // cold browser takes seconds.
+                if unsafe { auth_session::ensure_default_browser_running() } {
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                }
+                let app_for_callback = app_for_session.clone();
+                let _ = app_for_session.run_on_main_thread(move || {
+                    let app_for_deep_link = app_for_callback.clone();
+                    let app_for_popup = app_for_callback.clone();
+                    match auth_session::open(&url_for_session, move |callback_url| {
+                        handle_oauth_deep_link(&app_for_deep_link, &callback_url);
+                        let app_for_focus = app_for_deep_link.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_millis(600));
+                            let app_for_raise = app_for_focus.clone();
+                            let _ = app_for_focus.run_on_main_thread(move || unsafe {
+                                auth_session::bring_app_to_front();
+                                if let Some(main_win) = app_for_raise.get_webview_window("main") {
+                                    if let Ok(ns_window) = main_win.ns_window() {
+                                        auth_session::raise_window(ns_window);
+                                    }
+                                }
+                            });
+                        });
+                    }) {
+                        // On screen: the popup has done its part.
+                        Ok(auth_session::Opened::Presented) => {
+                            if let Some(popup) = app_for_popup.get_webview_window("oauth-popup") {
+                                let _ = popup.close();
+                            }
+                        }
+                        // Nothing new was shown, so closing the popup would
+                        // leave no sign-in in sight — the one still running may
+                        // be behind the app. Keep the popup and surface the
+                        // browser instead.
+                        Ok(auth_session::Opened::AlreadyOpen) => {
+                            unsafe { auth_session::bring_browser_to_front() };
+                        }
+                        // Leave the popup where it is. A passkey cannot finish
+                        // there, but "Try another way" still can, which beats
+                        // no window at all.
+                        Err(e) => {
+                            println!(
+                                "[ibl.ai] Could not move sign-in to the system session, leaving it in the app: {}",
+                                e
+                            );
+                        }
+                    }
+                });
+            });
+            return false;
+        }
+
+        if let Some(with_chooser) = with_account_chooser(url_str) {
+            println!("[OAuth Popup] Asking Google which account: {}", with_chooser);
+            if let Some(popup) = app_handle_clone.get_webview_window("oauth-popup") {
+                if let Ok(parsed) = with_chooser.parse() {
+                    if popup.navigate(parsed).is_ok() {
+                        return false;
+                    }
+                }
+            }
         }
 
         // Allow all other navigations in the OAuth popup
@@ -2223,6 +2355,63 @@ async fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
     // experience is identical no matter whether the frontend invokes this command
     // or falls back to a plain navigation. Everything else is matched by
     // IN_APP_URL_PATTERNS (e.g. Stripe); anything unmatched opens in the browser.
+    // Spike: macOS can run sign-in in its own ASWebAuthenticationSession, where
+    // passkeys work and no cookies carry over between attempts. Off unless
+    // IBL_OAUTH_AUTH_SESSION=1, so the popup stays the default until this is
+    // proven on a real sign-in.
+    #[cfg(target_os = "macos")]
+    if is_oauth_url(&url) && std::env::var("IBL_OAUTH_AUTH_SESSION").as_deref() == Ok("1") {
+        println!("[ibl.ai] Opening sign-in in the system auth session: {}", url);
+
+        // Start the browser before presenting, or its own window opens after
+        // the sign-in window and covers it. This command is async, so the wait
+        // never blocks the UI.
+        let launched = tokio::task::spawn_blocking(|| unsafe {
+            auth_session::ensure_default_browser_running()
+        })
+        .await
+        .unwrap_or(false);
+        if launched {
+            tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        }
+
+        let app_for_main = app.clone();
+        let url_for_main = url.clone();
+        let (tx, rx) = oneshot::channel();
+        app.run_on_main_thread(move || {
+            let app_for_callback = app_for_main.clone();
+            let started = auth_session::open(&url_for_main, move |callback_url| {
+                handle_oauth_deep_link(&app_for_callback, &callback_url);
+                // The browser holds the foreground until its auth window has
+                // finished closing, so the activation inside the handler lands
+                // too early to stick. Ask once more, on the main thread, after
+                // it has gone.
+                let app_for_focus = app_for_callback.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(600));
+                    let app_for_raise = app_for_focus.clone();
+                    let _ = app_for_focus.run_on_main_thread(move || unsafe {
+                        auth_session::bring_app_to_front();
+                        if let Some(main_win) = app_for_raise.get_webview_window("main") {
+                            if let Ok(ns_window) = main_win.ns_window() {
+                                auth_session::raise_window(ns_window);
+                            }
+                        }
+                    });
+                });
+            });
+            let _ = tx.send(started.map(|opened| {
+                if opened == auth_session::Opened::AlreadyOpen {
+                    unsafe { auth_session::bring_browser_to_front() };
+                }
+            }));
+        })
+        .map_err(|e| format!("Failed to schedule the sign-in session: {}", e))?;
+        return rx
+            .await
+            .unwrap_or_else(|_| Err("Failed to start the sign-in session".to_string()));
+    }
+
     let popup_title = if is_oauth_url(&url) {
         Some("Sign In")
     } else {
@@ -3085,6 +3274,108 @@ mod ndjson_lines_tests {
         assert!(lines.push(b"{\"done\":true}").is_empty());
         assert_eq!(lines.finish(), vec!["{\"done\":true}"]);
         assert!(lines.finish().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod oauth_popup_session_tests {
+    use super::{is_passkey_challenge, with_account_chooser};
+
+    // Signing out of the app leaves Google's cookies in the shared webview
+    // store, so the next sign-in used to go straight back into the same
+    // account with nothing asked.
+    #[test]
+    fn google_sign_in_is_asked_which_account() {
+        let rewritten = with_account_chooser(
+            "https://accounts.google.com/o/oauth2/v2/auth?client_id=abc&redirect_uri=https%3A%2F%2Flogin.iblai.app%2Fcomplete",
+        )
+        .expect("a Google sign-in without a prompt is rewritten");
+        assert!(rewritten.contains("prompt=select_account"));
+        // The parameters it arrived with have to survive the rewrite.
+        assert!(rewritten.contains("client_id=abc"));
+        assert!(rewritten.contains("redirect_uri=https%3A%2F%2Flogin.iblai.app%2Fcomplete"));
+    }
+
+    // Rewriting a URL that already asks would navigate to a URL that matches
+    // again, and the popup would never settle.
+    #[test]
+    fn a_url_that_already_prompts_is_left_alone() {
+        assert_eq!(
+            with_account_chooser(
+                "https://accounts.google.com/o/oauth2/v2/auth?client_id=abc&prompt=consent"
+            ),
+            None
+        );
+    }
+
+    // The popup sees Google's internal frames and its own redirects, not just
+    // the authorize call. Rewriting one cancelled the real navigation and left
+    // the window on an empty frame.
+    #[test]
+    fn only_the_authorize_endpoint_is_rewritten() {
+        for url in [
+            "https://accounts.google.com/_/bscframe",
+            "https://accounts.google.com/v3/signin/accountchooser?client_id=abc",
+            "https://accounts.google.com/v3/signin/identifier?client_id=abc",
+            "https://accounts.google.com/gsi/status",
+        ] {
+            assert_eq!(with_account_chooser(url), None, "{url}");
+        }
+        assert!(with_account_chooser(
+            "https://accounts.google.com/o/oauth2/auth?client_id=abc"
+        )
+        .is_some());
+    }
+
+    #[test]
+    fn only_google_is_rewritten() {
+        for url in [
+            "https://appleid.apple.com/auth/authorize?client_id=abc",
+            "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=abc",
+            "https://login.iblai.app/auth/login/google-oauth2/?auth_entry=login",
+            "https://accounts.google.com.evil.test/o/oauth2/v2/auth?client_id=abc",
+        ] {
+            assert_eq!(with_account_chooser(url), None, "{url}");
+        }
+    }
+
+    // The provider decides this server-side, so matching the URL is what makes
+    // the hand-off reliable — reading the page was not.
+    #[test]
+    fn the_passkey_challenge_moves_to_the_system_session() {
+        assert!(is_passkey_challenge(
+            "https://accounts.google.com/v3/signin/challenge/pk?TL=abc&cid=2"
+        ));
+    }
+
+    // Choosing the passkey from the selection screen never loads the challenge
+    // page — it goes straight to `/pk/presend`, which is how the hand-off came
+    // to be missed entirely.
+    #[test]
+    fn every_entry_into_the_ceremony_moves_too() {
+        for url in [
+            "https://accounts.google.com/v3/signin/challenge/pk/presend?TL=abc",
+            "https://accounts.google.com/v3/signin/challenge/pk/error?TL=abc",
+        ] {
+            assert!(is_passkey_challenge(url), "{url}");
+        }
+    }
+
+    #[test]
+    fn nothing_else_moves_to_the_system_session() {
+        for url in [
+            // A different challenge whose name merely starts the same way.
+            "https://accounts.google.com/v3/signin/challenge/pkx?TL=abc",
+            // Other challenges finish in the popup.
+            "https://accounts.google.com/v3/signin/challenge/pwd?TL=abc",
+            "https://accounts.google.com/v3/signin/challenge/totp?TL=abc",
+            "https://accounts.google.com/v3/signin/accountchooser?client_id=abc",
+            "https://accounts.google.com/o/oauth2/auth?client_id=abc",
+            // A lookalike host must not send the sign-in anywhere.
+            "https://accounts.google.com.evil.test/v3/signin/challenge/pk?TL=abc",
+        ] {
+            assert!(!is_passkey_challenge(url), "{url}");
+        }
     }
 }
 
