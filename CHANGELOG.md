@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.2](https://github.com/iblai/os/compare/v1.9.1...v1.9.2) (2026-12-14)
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 4.6.1 ([b537dc4](https://github.com/iblai/os/commit/b537dc4e981b2d1c3cfbb9bf29245874d01e7305))
+
+### Tests
+
+* **e2e:** journey 96 covers the backend's refusal and signed-out paste and drop ([4bf12c4](https://github.com/iblai/os/commit/4bf12c4fa7444b4cbd3b4303a444c0ecf13a4639))
+
 ## [1.9.1](https://github.com/iblai/os/compare/v1.9.0...v1.9.1) (2026-12-14)
 
 ### Bug Fixes
