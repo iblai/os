@@ -29,7 +29,7 @@ import {
 import { isVisibleWithin } from '../utils/resilient';
 
 /**
- * Journey 120 — Agent Monetization.
+ * Journey 121 — Agent Monetization.
  *
  * Selling an agent through the billing API, from both sides. A buyer who has
  * not bought an agent gets its plans dialog and a banner, pays through Stripe
@@ -174,7 +174,7 @@ async function openAccountMonetization(
   return account;
 }
 
-test.describe('Journey 120: Agent Monetization', () => {
+test.describe('Journey 121: Agent Monetization', () => {
   test.beforeEach(async ({ page }) => {
     await guardBillingWrites(page);
     // Landing grants access, so the account's own agent never shows a paywall.

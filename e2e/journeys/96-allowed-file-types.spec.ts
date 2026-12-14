@@ -29,6 +29,7 @@ import {
 } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
 import { putMentorSettings } from '../utils/mentor-settings-api';
+import { resolveVmApiContext } from '../utils/virtual-machine-api';
 
 const COMMON = [
   'pdf',
@@ -44,6 +45,53 @@ const COMMON = [
   'webp',
   'mp3',
 ];
+
+const PNG_B64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+type Gesture = 'paste' | 'drop';
+
+async function sendImage(page: Page, gesture: Gesture): Promise<void> {
+  await page.evaluate(
+    ({ gesture, b64 }) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const dt = new DataTransfer();
+      dt.items.add(new File([bytes], 'image.png', { type: 'image/png' }));
+      const textarea = document.querySelector('textarea');
+      if (!textarea) throw new Error('composer textarea not found');
+      if (gesture === 'paste') {
+        textarea.dispatchEvent(
+          new ClipboardEvent('paste', {
+            clipboardData: dt,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        return;
+      }
+      for (const target of [textarea, document]) {
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+          target.dispatchEvent(
+            new DragEvent(type, {
+              dataTransfer: dt,
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        }
+      }
+    },
+    { gesture, b64: PNG_B64 },
+  );
+}
+
+function trackUploadUrlRequests(page: Page): string[] {
+  const urls: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().includes('/chat/files/upload-url/')) urls.push(req.url());
+  });
+  return urls;
+}
 
 async function skipIfNotAdmin(page: Page): Promise<void> {
   if (!(await checkAdminStatus(page))) test.skip(true, 'Requires admin access');
@@ -421,6 +469,121 @@ test.describe.serial('Journey 96: Allowed file types', () => {
     ).toBeVisible({ timeout: 15_000 });
     await expect(chatPage.getRetryFileButton()).toBeVisible();
   });
+
+  // ---- iblai-platform#3139: backend refusals and the one attach gate ----
+
+  test('aft-13: a file our check passes but the backend refuses (real 400) toasts "<name> can\'t be attached." plus the backend\'s sentence, never developer text', async ({
+    page,
+    chatPage,
+  }) => {
+    test.skip(!mentorUrl, 'aft-01 setup did not run');
+    await navigateToMentorApp(page, mentorUrl);
+    await skipIfNotAdmin(page);
+    const { mentorId } = await getPlatformContext(page);
+    await putMentorSettings(page, mentorId, {
+      allowed_file_upload_extensions: [],
+    });
+
+    const statuses: number[] = [];
+    page.on('response', (res) => {
+      if (res.url().includes('/chat/files/upload-url/')) {
+        statuses.push(res.status());
+      }
+    });
+    await page.goto(mentorUrl, { waitUntil: 'domcontentloaded' });
+    await expect(chatPage.getComposerTextarea()).toBeVisible({
+      timeout: 30_000,
+    });
+
+    // .txt passes the browser check by extension; the declared content type
+    // is what the backend refuses for the default model.
+    await chatPage.getFileUploadInput().setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/markdown',
+      buffer: Buffer.from('# Notes\n'),
+    });
+    const toast = page.getByText(/notes\.txt can't be attached\./).first();
+    await expect(toast).toBeVisible({ timeout: 20_000 });
+    await expect(toast).toContainText(
+      'This file type is not supported by the selected AI model.',
+    );
+    await expect(page.getByText(/developer_error/i)).toHaveCount(0);
+    expect(statuses).toContain(400);
+    await expect(chatPage.getRetryFileButton()).toBeVisible();
+  });
+
+  for (const gesture of ['paste', 'drop'] as const) {
+    test(`aft-${gesture === 'paste' ? '14' : '15'}: signed in, a ${gesture === 'paste' ? 'pasted' : 'dropped'} image uploads exactly once, with the username in the upload-url path`, async ({
+      page,
+      chatPage,
+    }) => {
+      test.skip(!mentorUrl, 'aft-01 setup did not run');
+      await navigateToMentorApp(page, mentorUrl);
+      await skipIfNotAdmin(page);
+      const ctx = await resolveVmApiContext(page);
+      expect(ctx, 'signed-in user context').not.toBeNull();
+      const username = ctx!.username;
+
+      await chatPage.mockFileUpload('success', 0);
+      const requests = trackUploadUrlRequests(page);
+      await page.goto(mentorUrl, { waitUntil: 'domcontentloaded' });
+      await expect(chatPage.getComposerTextarea()).toBeVisible({
+        timeout: 30_000,
+      });
+
+      await sendImage(page, gesture);
+      await expect(chatPage.attachmentChip.first()).toBeVisible({
+        timeout: 15_000,
+      });
+      await page.waitForTimeout(2_000);
+      expect(requests, 'exactly one upload-url request').toHaveLength(1);
+      expect(requests[0]).toContain(
+        `/users/${encodeURIComponent(username)}/chat/files/upload-url/`,
+      );
+      await expect(chatPage.attachmentChip).toHaveCount(1);
+    });
+  }
+
+  for (const gesture of ['paste', 'drop'] as const) {
+    test(`aft-${gesture === 'paste' ? '16' : '17'}: signed out on a guest-chat agent, a ${gesture === 'paste' ? 'pasted' : 'dropped'} image makes no request, no card and no toast`, async ({
+      page,
+      browser,
+    }) => {
+      test.skip(!mentorUrl, 'aft-01 setup did not run');
+      await navigateToMentorApp(page, mentorUrl);
+      await skipIfNotAdmin(page);
+      const { mentorId } = await getPlatformContext(page);
+      await putMentorSettings(page, mentorId, {
+        mentor_visibility: 'viewable_by_anyone',
+        allow_anonymous: true,
+        allowed_file_upload_extensions: [],
+      });
+
+      const context = await browser.newContext({
+        storageState: { cookies: [], origins: [] },
+      });
+      try {
+        const anon = await context.newPage();
+        const requests = trackUploadUrlRequests(anon);
+        await anon.goto(mentorUrl, {
+          waitUntil: 'domcontentloaded',
+          timeout: 60_000,
+        });
+        const composer = anon.getByPlaceholder('Ask anything', { exact: true });
+        await expect(composer).toBeVisible({ timeout: 120_000 });
+        await anon.waitForTimeout(3_000);
+
+        await sendImage(anon, gesture);
+        await anon.waitForTimeout(5_000);
+
+        expect(requests, 'no upload-url request when signed out').toEqual([]);
+        await expect(anon.getByTestId('attachment-chip')).toHaveCount(0);
+        await expect(anon.locator('[data-sonner-toast]')).toHaveCount(0);
+      } finally {
+        await context.close();
+      }
+    });
+  }
 
   // ---- iblai-platform#3139: allow-list vs what the agent's model can read ----
   // The throwaway agent is on iblai-fast, which reads pdf/docx/xlsx/pptx/txt/

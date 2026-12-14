@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.9.2](https://github.com/iblai/os/compare/v1.9.1...v1.9.2) (2026-12-14)
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 4.6.1 ([b537dc4](https://github.com/iblai/os/commit/b537dc4e981b2d1c3cfbb9bf29245874d01e7305))
+
+### Tests
+
+* **e2e:** journey 96 covers the backend's refusal and signed-out paste and drop ([4bf12c4](https://github.com/iblai/os/commit/4bf12c4fa7444b4cbd3b4303a444c0ecf13a4639))
+
+## [1.9.1](https://github.com/iblai/os/compare/v1.9.0...v1.9.1) (2026-12-14)
+
+### Bug Fixes
+
+* **chat:** save canvas exports from embedded frames on iblai-js 4.4.2 ([0d96ca6](https://github.com/iblai/os/commit/0d96ca6df79ac169a2de223371f18bd2419d3aaf)), closes [iblai/iblai-platform#2680](https://github.com/iblai/iblai-platform/issues/2680) [iblai/iblai-web-frontend#2341](https://github.com/iblai/iblai-web-frontend/issues/2341)
+
+### Chores
+
+* **tauri:** record app-v0.95.37 downloads ([b00474f](https://github.com/iblai/os/commit/b00474fcff0007cf6998348ce53ad1caf2a9c6a3))
+* **tauri:** record app-v0.95.37 downloads ([d892440](https://github.com/iblai/os/commit/d892440792930f5d4f1ed57709ff8c027dd31d51))
+
 ## [1.9.0](https://github.com/iblai/os/compare/v1.8.2...v1.9.0) (2026-12-14)
 
 ### Features
