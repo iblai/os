@@ -1,4 +1,12 @@
-import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  type Mock,
+} from 'vitest';
 import { render, act } from '@testing-library/react';
 import React from 'react';
 import {
@@ -16,6 +24,7 @@ const mockPush = vi.fn();
 const mockReplace = vi.fn();
 const mockDispatch = vi.fn();
 const mockHandle402Error = vi.fn();
+const mockCheckMentorAccess = vi.fn();
 
 // Next.js navigation mocks – must be hoisted before the component import
 let mockParams: Record<string, string> = {
@@ -77,6 +86,8 @@ let mockIsTauriApp = false;
 let mockIsTauriOfflineMode = false;
 let mockIsOfflineServerOrigin = false;
 let mockUsername: string | null = 'testuser';
+let mockUserEmail: string | null = null;
+let mockIsLoggedIn = false;
 let mockTenantKey: string | null = 'test-tenant';
 let mockDefaultEmbedCssUrl: string | null = 'https://css.test/embed.css';
 
@@ -103,6 +114,7 @@ const mockSaveTenant = vi.fn();
 
 vi.mock('@/hooks/use-user', () => ({
   useUsername: () => mockUsername,
+  useUserData: () => (mockUserEmail ? { user_email: mockUserEmail } : null),
   useIsAdmin: () => false,
   useCurrentTenant: () => ({
     currentTenant: null,
@@ -156,6 +168,7 @@ const mockIsInIframe = vi.fn(() => false);
 
 vi.mock('@/lib/utils', () => ({
   isInIframe: () => mockIsInIframe(),
+  isLoggedIn: () => mockIsLoggedIn,
   LocalStorageService: {
     getInstance: () => ({
       getItem: vi.fn(),
@@ -306,7 +319,6 @@ vi.mock('@iblai/iblai-js/web-utils', () => ({
   SubscriptionConfigProvider: ({ children }: { children: React.ReactNode }) => (
     <>{children}</>
   ),
-  use402ErrorCheck: () => ({ handle402Error: mockHandle402Error }),
   // Desktop-only listener; a no-op in the browser.
   useOpencode402: vi.fn(),
   SUBSCRIPTION_CREDIT_LIMIT_ERROR_MESSAGE:
@@ -433,6 +445,14 @@ vi.mock('@/components/web-containers-locale-provider', () => ({
     children,
 }));
 
+vi.mock('@/hooks/monetization/use-paywall-aware-402', () => ({
+  usePaywallAware402ErrorCheck: () => ({ handle402Error: mockHandle402Error }),
+}));
+
+vi.mock('@/hooks/monetization/use-monetization-check', () => ({
+  useMonetizationCheck: () => ({ checkMentorAccess: mockCheckMentorAccess }),
+}));
+
 vi.mock('@/hooks/use-mentor-time-tracking', () => ({
   MentorTimeTrackingProvider: () => null,
 }));
@@ -446,6 +466,15 @@ vi.mock('sonner', () => ({
 import { refreshSessionFromHost } from '@/lib/host-session-refresh';
 import Providers from '../index';
 import { toast } from 'sonner';
+import {
+  beginMonetizationAccessCheck,
+  clearMonetizationAccessCheck,
+  hasPurchaseReturn,
+  monetizationAccessKey,
+  rememberPurchaseReturn,
+  settleMonetizationAccessCheck,
+  takePurchaseConfirmation,
+} from '@/hooks/monetization/access-gate';
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 
@@ -462,6 +491,8 @@ function resetState() {
   mockIsPreviewMode = false;
   mockMetadata = {};
   mockUsername = 'testuser';
+  mockUserEmail = null;
+  mockIsLoggedIn = false;
   mockTenantKey = 'test-tenant';
   mockDefaultEmbedCssUrl = 'https://css.test/embed.css';
   capturedAuthProviderProps = {};
@@ -716,6 +747,13 @@ describe('Providers', () => {
   // ── email redirect ──────────────────────────────────────────────────────
 
   describe('email redirect', () => {
+    // Where the agent a signed-out buyer signs in for is kept meanwhile.
+    const MARKER = 'purchase-return';
+
+    afterEach(() => {
+      window.sessionStorage.removeItem(MARKER);
+    });
+
     it('redirects when email search param is present', () => {
       mockSearchParams = new URLSearchParams('email=test@example.com');
       const originalHref = window.location.href;
@@ -779,6 +817,482 @@ describe('Providers', () => {
       expect(capturedHref).toContain('email=test%40example.com');
 
       hrefSpy.mockRestore();
+    });
+
+    // The return from buying an agent carries ?email=&platform_key=&subscription_id=
+    // and no stripe_checkout_id; signing the buyer out lost the agent they paid for.
+    describe('on the return from buying an agent', () => {
+      const captureNavigation = (at: Partial<Location> = {}) => {
+        const captured: { href?: string; markerWhenLeaving?: string | null } =
+          {};
+        const spy = vi.spyOn(window, 'location', 'get').mockReturnValue({
+          ...window.location,
+          origin: 'https://mentor.test',
+          ...at,
+          set href(value: string) {
+            // The first time only: a later render leaves again, by when
+            // anything the first one stored is there anyway.
+            if (captured.href === undefined) {
+              captured.markerWhenLeaving =
+                window.sessionStorage.getItem(MARKER);
+            }
+            captured.href = value;
+          },
+          get href() {
+            return captured.href ?? 'https://mentor.test/';
+          },
+        } as Location);
+        return { captured, restore: () => spy.mockRestore() };
+      };
+      const purchaseReturn = (email: string) =>
+        new URLSearchParams(
+          `email=${encodeURIComponent(email)}&platform_key=babatunde&subscription_id=sub_1`,
+        );
+      const AGENT_KEY = monetizationAccessKey('mentor', 'babatunde', 'agent-1');
+      // Whether the paywall would say the purchase worked once the access
+      // check grants access to the agent.
+      const confirmsPurchaseOnGrant = (key = AGENT_KEY) => {
+        beginMonetizationAccessCheck(key);
+        settleMonetizationAccessCheck(key, 'granted');
+        return takePurchaseConfirmation(key);
+      };
+      // A signed-out visitor opens the agent at `link` and is sent to sign
+      // in. Returns where to, the way back, and what was kept for it.
+      const leaveForSignIn = (link: URLSearchParams) => {
+        mockIsLoggedIn = false;
+        mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+        mockSearchParams = link;
+        localStorage.removeItem('redirect-to');
+        const navigation = captureNavigation({
+          pathname: '/platform/babatunde/agent-1',
+          search: `?tab=chat&${link}`,
+        });
+        try {
+          renderProviders().unmount();
+          return {
+            ...navigation.captured,
+            redirectTo: localStorage.getItem('redirect-to'),
+          };
+        } finally {
+          navigation.restore();
+          localStorage.removeItem('redirect-to');
+        }
+      };
+      // SsoLogin's way back: a new load of the agent page, signed in as the
+      // buyer, without the email or the checkout ids.
+      const comeBackSignedIn = () => {
+        mockIsLoggedIn = true;
+        mockUserEmail = 'buyer@example.com';
+        mockSearchParams = new URLSearchParams('tab=chat');
+        renderProviders();
+      };
+
+      afterEach(() => {
+        rememberPurchaseReturn(null);
+        clearMonetizationAccessCheck();
+      });
+
+      it('keeps the buyer signed in on the page when the email is theirs', () => {
+        mockIsLoggedIn = true;
+        mockUserEmail = 'Buyer@Example.com';
+        mockSearchParams = purchaseReturn('buyer@example.com');
+        const navigation = captureNavigation();
+
+        const { getByText } = renderProviders(<div>Agent Page</div>);
+
+        expect(getByText('Agent Page')).toBeInTheDocument();
+        expect(navigation.captured.href).toBeUndefined();
+        navigation.restore();
+      });
+
+      it('still signs in as the email when someone else is signed in', () => {
+        mockIsLoggedIn = true;
+        mockUserEmail = 'someone-else@example.com';
+        mockSearchParams = purchaseReturn('buyer@example.com');
+        const navigation = captureNavigation();
+
+        renderProviders();
+
+        expect(navigation.captured.href).toContain('enforce_logout=1');
+        expect(navigation.captured.href).toContain('email=buyer%40example.com');
+        navigation.restore();
+      });
+
+      it('still signs in as the email when the session has expired', () => {
+        mockIsLoggedIn = false;
+        mockUserEmail = 'buyer@example.com';
+        mockSearchParams = purchaseReturn('buyer@example.com');
+        const navigation = captureNavigation();
+
+        renderProviders();
+
+        expect(navigation.captured.href).toContain('enforce_logout=1');
+        navigation.restore();
+      });
+
+      it('comes back to the agent after signing in, without the email or the checkout ids', () => {
+        mockIsLoggedIn = false;
+        mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+        mockSearchParams = purchaseReturn('buyer@example.com');
+        localStorage.removeItem('redirect-to');
+        const navigation = captureNavigation({
+          pathname: '/platform/babatunde/agent-1',
+          search: `?tab=chat&${mockSearchParams}`,
+        });
+
+        try {
+          renderProviders();
+
+          expect(navigation.captured.href).toContain('enforce_logout=1');
+          expect(navigation.captured.href).toContain('&tenant=babatunde');
+          // SsoLogin sends the buyer back to this path once they have signed in
+          expect(localStorage.getItem('redirect-to')).toBe(
+            '/platform/babatunde/agent-1?tab=chat',
+          );
+        } finally {
+          navigation.restore();
+          localStorage.removeItem('redirect-to');
+        }
+      });
+
+      it("takes the buyer's email and the checkout ids out of the address bar", () => {
+        mockIsLoggedIn = true;
+        mockUserEmail = 'buyer@example.com';
+        mockSearchParams = purchaseReturn('buyer@example.com');
+        window.history.replaceState(
+          null,
+          '',
+          `/platform/babatunde/agent-1?tab=chat&${mockSearchParams}#top`,
+        );
+
+        try {
+          const { getByText } = renderProviders(<div>Agent Page</div>);
+
+          expect(getByText('Agent Page')).toBeInTheDocument();
+          expect(window.location.pathname).toBe('/platform/babatunde/agent-1');
+          expect(window.location.search).toBe('?tab=chat');
+          expect(window.location.hash).toBe('#top');
+        } finally {
+          window.history.replaceState(null, '', '/');
+        }
+      });
+
+      it('leaves the address bar alone on the return from buying credits', () => {
+        mockIsLoggedIn = true;
+        mockUserEmail = 'buyer@example.com';
+        mockSearchParams = new URLSearchParams(
+          'email=buyer%40example.com&stripe_checkout_id=cs_test_123',
+        );
+        const replaceState = vi.spyOn(window.history, 'replaceState');
+
+        renderProviders();
+
+        expect(replaceState).not.toHaveBeenCalled();
+        replaceState.mockRestore();
+      });
+
+      it('tells the paywall of the return, for the agent in the address, before the address bar loses it', () => {
+        mockIsLoggedIn = true;
+        mockUserEmail = 'buyer@example.com';
+        mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+        mockSearchParams = purchaseReturn('buyer@example.com');
+        let confirmedWhenStripped: boolean | undefined;
+        const replaceState = vi
+          .spyOn(window.history, 'replaceState')
+          .mockImplementation(() => {
+            confirmedWhenStripped ??= confirmsPurchaseOnGrant();
+          });
+
+        try {
+          renderProviders();
+
+          expect(replaceState).toHaveBeenCalled();
+          expect(confirmedWhenStripped).toBe(true);
+        } finally {
+          replaceState.mockRestore();
+        }
+      });
+
+      it('tells the paywall of no return from buying credits', () => {
+        mockIsLoggedIn = true;
+        mockUserEmail = 'buyer@example.com';
+        mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+        mockSearchParams = new URLSearchParams(
+          'email=buyer%40example.com&stripe_checkout_id=cs_test_123',
+        );
+
+        renderProviders();
+
+        expect(confirmsPurchaseOnGrant()).toBe(false);
+      });
+
+      it('tells the paywall of no return while someone else is signed in', () => {
+        mockIsLoggedIn = true;
+        mockUserEmail = 'someone-else@example.com';
+        mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+        mockSearchParams = purchaseReturn('buyer@example.com');
+        const navigation = captureNavigation();
+
+        try {
+          renderProviders();
+
+          expect(confirmsPurchaseOnGrant()).toBe(false);
+        } finally {
+          navigation.restore();
+        }
+      });
+
+      // A signed-out buyer leaves for the sign-in and comes back to the
+      // agent in a new page load, so the return is kept for this tab.
+      describe('when the buyer has to sign in first', () => {
+        it('keeps the agent for the way back before leaving, changing neither the sign-in nor the way back', () => {
+          mockIsLoggedIn = false;
+          mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+          mockSearchParams = purchaseReturn('buyer@example.com');
+          localStorage.removeItem('redirect-to');
+          const navigation = captureNavigation({
+            pathname: '/platform/babatunde/agent-1',
+            search: `?tab=chat&${mockSearchParams}`,
+          });
+
+          try {
+            renderProviders();
+
+            expect(navigation.captured.markerWhenLeaving).toBe(AGENT_KEY);
+            expect(navigation.captured.href).toBe(
+              'https://auth.test/login?enforce_logout=1&logout=1&email=buyer%40example.com&app=mentor&redirect-to=https://mentor.test&tenant=babatunde',
+            );
+            expect(localStorage.getItem('redirect-to')).toBe(
+              '/platform/babatunde/agent-1?tab=chat',
+            );
+          } finally {
+            navigation.restore();
+            localStorage.removeItem('redirect-to');
+          }
+        });
+
+        it('keeps it while another account signed in is sent to sign in as the buyer', () => {
+          mockIsLoggedIn = true;
+          mockUserEmail = 'someone-else@example.com';
+          mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+          mockSearchParams = purchaseReturn('buyer@example.com');
+          const navigation = captureNavigation();
+
+          try {
+            renderProviders();
+
+            expect(window.sessionStorage.getItem(MARKER)).toBe(AGENT_KEY);
+            expect(confirmsPurchaseOnGrant()).toBe(false);
+          } finally {
+            navigation.restore();
+          }
+        });
+
+        it('keeps nothing on the return from buying credits', () => {
+          mockIsLoggedIn = false;
+          mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+          mockSearchParams = new URLSearchParams(
+            'email=buyer%40example.com&stripe_checkout_id=cs_test_123',
+          );
+
+          renderProviders();
+
+          expect(window.sessionStorage.getItem(MARKER)).toBeNull();
+        });
+
+        it('keeps nothing away from an agent page', () => {
+          mockIsLoggedIn = false;
+          mockParams = {};
+          mockSearchParams = purchaseReturn('buyer@example.com');
+          const navigation = captureNavigation();
+
+          try {
+            renderProviders();
+
+            expect(navigation.captured.href).toContain('enforce_logout=1');
+            expect(window.sessionStorage.getItem(MARKER)).toBeNull();
+          } finally {
+            navigation.restore();
+          }
+        });
+
+        // The sign-in completes on a page with no agent, rendered while the
+        // session signed in before is still stored.
+        it('keeps it through the sign-in page, while the old session is still stored', () => {
+          window.sessionStorage.setItem(MARKER, AGENT_KEY);
+          mockIsLoggedIn = true;
+          mockUserEmail = 'someone-else@example.com';
+          mockParams = {};
+          mockPathname = '/sso-login-complete';
+
+          renderProviders();
+
+          expect(window.sessionStorage.getItem(MARKER)).toBe(AGENT_KEY);
+          expect(hasPurchaseReturn()).toBe(false);
+        });
+
+        it('tells the paywall of the return on the first signed-in load of that agent, once', async () => {
+          window.sessionStorage.setItem(MARKER, AGENT_KEY);
+          mockIsLoggedIn = true;
+          mockUserEmail = 'buyer@example.com';
+          mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+
+          const { unmount } = renderProviders();
+
+          expect(window.sessionStorage.getItem(MARKER)).toBeNull();
+          expect(confirmsPurchaseOnGrant()).toBe(true);
+
+          // AppProvider imports the mocked markdown engine on mount. If the
+          // next mount's import overlaps this one, vitest loads the real
+          // engine instead, so let this one settle first.
+          await vi.dynamicImportSettled();
+          unmount();
+          renderProviders();
+
+          expect(confirmsPurchaseOnGrant()).toBe(false);
+        });
+
+        it('tells the paywall of the return once back on the agent from the sign-in', () => {
+          leaveForSignIn(purchaseReturn('buyer@example.com'));
+          comeBackSignedIn();
+
+          expect(confirmsPurchaseOnGrant()).toBe(true);
+        });
+
+        it('waits for the buyer to be signed in', () => {
+          window.sessionStorage.setItem(MARKER, AGENT_KEY);
+          mockIsLoggedIn = false;
+          mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+
+          renderProviders();
+
+          expect(window.sessionStorage.getItem(MARKER)).toBe(AGENT_KEY);
+          expect(hasPurchaseReturn()).toBe(false);
+        });
+
+        it("drops it on another agent's page, telling the paywall of no return", () => {
+          window.sessionStorage.setItem(MARKER, AGENT_KEY);
+          mockIsLoggedIn = true;
+          mockParams = { tenantKey: 'babatunde', mentorId: 'agent-2' };
+
+          renderProviders();
+
+          expect(window.sessionStorage.getItem(MARKER)).toBeNull();
+          expect(hasPurchaseReturn()).toBe(false);
+        });
+      });
+
+      // Only the checkout callback adds subscription_id, and only once it has
+      // recorded the purchase. Any other ?email= link gets the same clean-up
+      // and sign-in but confirms nothing: the agent may be one the person
+      // could always use.
+      describe.each([
+        ['when the link has only the email', 'email=buyer%40example.com'],
+        [
+          'when the checkout recorded no purchase',
+          'email=buyer%40example.com&platform_key=babatunde',
+        ],
+      ])('%s', (_, query) => {
+        it('takes the email out of the address bar all the same, telling the paywall of no return', () => {
+          mockIsLoggedIn = true;
+          mockUserEmail = 'buyer@example.com';
+          mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+          mockSearchParams = new URLSearchParams(query);
+          window.history.replaceState(
+            null,
+            '',
+            `/platform/babatunde/agent-1?tab=chat&${query}#top`,
+          );
+
+          try {
+            const { getByText } = renderProviders(<div>Agent Page</div>);
+
+            expect(getByText('Agent Page')).toBeInTheDocument();
+            expect(window.location.pathname).toBe(
+              '/platform/babatunde/agent-1',
+            );
+            expect(window.location.search).toBe('?tab=chat');
+            expect(window.location.hash).toBe('#top');
+            expect(confirmsPurchaseOnGrant()).toBe(false);
+          } finally {
+            window.history.replaceState(null, '', '/');
+          }
+        });
+
+        it('signs in as the email all the same, keeping nothing for the way back', () => {
+          const left = leaveForSignIn(new URLSearchParams(query));
+
+          expect(left.href).toBe(
+            'https://auth.test/login?enforce_logout=1&logout=1&email=buyer%40example.com&app=mentor&redirect-to=https://mentor.test&tenant=babatunde',
+          );
+          expect(left.redirectTo).toBe('/platform/babatunde/agent-1?tab=chat');
+          expect(left.markerWhenLeaving).toBeNull();
+          expect(window.sessionStorage.getItem(MARKER)).toBeNull();
+
+          comeBackSignedIn();
+
+          expect(confirmsPurchaseOnGrant()).toBe(false);
+        });
+
+        it('keeps nothing while another account signed in is sent to sign in as the email', () => {
+          mockIsLoggedIn = true;
+          mockUserEmail = 'someone-else@example.com';
+          mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+          mockSearchParams = new URLSearchParams(query);
+          const navigation = captureNavigation();
+
+          try {
+            renderProviders();
+
+            expect(navigation.captured.href).toContain('enforce_logout=1');
+            expect(navigation.captured.href).toContain(
+              'email=buyer%40example.com',
+            );
+            expect(window.sessionStorage.getItem(MARKER)).toBeNull();
+            expect(confirmsPurchaseOnGrant()).toBe(false);
+          } finally {
+            navigation.restore();
+          }
+        });
+
+        // An earlier purchase return whose sign-in was left unfinished kept
+        // its agent in this tab; this link must not end in confirming it.
+        it('drops the agent an unfinished purchase sign-in kept, telling the paywall of no return once the email is gone', () => {
+          window.sessionStorage.setItem(MARKER, AGENT_KEY);
+          mockIsLoggedIn = true;
+          mockUserEmail = 'buyer@example.com';
+          mockParams = { tenantKey: 'babatunde', mentorId: 'agent-1' };
+          mockSearchParams = new URLSearchParams(query);
+
+          const { rerender } = renderProviders();
+
+          expect(window.sessionStorage.getItem(MARKER)).toBeNull();
+
+          // The page renders again once the email is out of the address bar.
+          mockSearchParams = new URLSearchParams('tab=chat');
+          act(() => {
+            rerender(
+              <Providers>
+                <div>Test Child</div>
+              </Providers>,
+            );
+          });
+
+          expect(confirmsPurchaseOnGrant()).toBe(false);
+        });
+
+        it('drops the agent an unfinished purchase sign-in kept, telling the paywall of no return back from the sign-in', () => {
+          window.sessionStorage.setItem(MARKER, AGENT_KEY);
+
+          const left = leaveForSignIn(new URLSearchParams(query));
+
+          expect(left.markerWhenLeaving).toBeNull();
+
+          comeBackSignedIn();
+
+          expect(confirmsPurchaseOnGrant()).toBe(false);
+        });
+      });
     });
   });
 
@@ -1286,6 +1800,47 @@ describe('Providers', () => {
       const fn = capturedMentorProviderProps.onComplete as Function;
       fn();
       expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('onComplete checks whether the user may use the agent in view', () => {
+      renderProviders();
+      (capturedMentorProviderProps.onComplete as () => void)();
+      expect(mockCheckMentorAccess).toHaveBeenCalledWith(
+        'tenant123',
+        'mentor456',
+      );
+    });
+
+    it('onComplete drops any agent paywall on a page that manages its own agent', () => {
+      mockPathname = '/platform/tenant123/mentor456/workflows/abc';
+      renderProviders();
+      (capturedMentorProviderProps.onComplete as () => void)();
+      expect(mockCheckMentorAccess).toHaveBeenCalledWith(
+        'tenant123',
+        undefined,
+      );
+    });
+
+    // No paywall shows in these views, so a denial must not silence the
+    // credits flow there.
+    it('onComplete runs no access check while previewing an agent', () => {
+      mockIsPreviewMode = true;
+      renderProviders();
+      (capturedMentorProviderProps.onComplete as () => void)();
+      expect(mockCheckMentorAccess).toHaveBeenCalledWith(
+        'tenant123',
+        undefined,
+      );
+    });
+
+    it('onComplete runs no access check in the compact view', () => {
+      mockSearchParams = new URLSearchParams('compact=true');
+      renderProviders();
+      (capturedMentorProviderProps.onComplete as () => void)();
+      expect(mockCheckMentorAccess).toHaveBeenCalledWith(
+        'tenant123',
+        undefined,
+      );
     });
 
     it('onComplete replaces URL and shows toast when switching mentor', () => {
