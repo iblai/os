@@ -163,16 +163,29 @@ pub unsafe fn bring_app_to_front() {
     }
 }
 
+/// What a request to sign in actually did.
+///
+/// "Opened" and "one was already open" are different outcomes and the caller
+/// has to tell them apart: closing the popup on both leaves the person with no
+/// sign-in they can see, since the one still open may be behind the app.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Opened {
+    /// The sheet is on screen.
+    Presented,
+    /// A sign-in was already under way; nothing new was shown.
+    AlreadyOpen,
+}
+
 /// Present the sign-in sheet. `on_callback` receives the `iblai-mentor://` URL
 /// the flow finishes on — the same shape the deep-link handler already takes,
 /// so the caller hands it straight there.
-pub fn open<F>(url: &str, on_callback: F) -> Result<(), String>
+pub fn open<F>(url: &str, on_callback: F) -> Result<Opened, String>
 where
     F: Fn(String) + Send + 'static,
 {
     if sign_in_already_running() {
-        println!("[ibl.ai] a sign-in is already open, ignoring this one");
-        return Ok(());
+        println!("[ibl.ai] a sign-in is already open; leaving it as the one to finish");
+        return Ok(Opened::AlreadyOpen);
     }
 
     unsafe {
@@ -276,7 +289,7 @@ where
         let started: BOOL = msg_send![session, start];
         if started == YES {
             println!("[ibl.ai] auth session presented");
-            Ok(())
+            Ok(Opened::Presented)
         } else {
             ACTIVE_SESSION.store(0, Ordering::SeqCst);
             SESSION_STARTED_AT.store(0, Ordering::SeqCst);
@@ -389,6 +402,15 @@ mod tests {
         assert!(!still_in_flight(1_000, 1_000 + SESSION_STALE_AFTER_SECS + 60));
     }
 
+    // The two outcomes have to stay distinguishable: the caller closes the
+    // popup on one and keeps it on the other, and collapsing them is what left
+    // a person with no sign-in window they could see.
+    #[test]
+    fn opened_and_already_open_are_different_answers() {
+        use super::Opened;
+        assert_ne!(Opened::Presented, Opened::AlreadyOpen);
+    }
+
     #[test]
     fn nothing_in_flight_blocks_nothing() {
         assert!(!still_in_flight(0, 5_000));
@@ -401,4 +423,51 @@ mod tests {
         assert!(still_in_flight(5_000, 1_000));
         assert!(!still_in_flight(0, 1_000));
     }
+}
+
+/// Bring the default browser forward, so a sign-in already under way is in
+/// front of the person rather than behind the app.
+///
+/// The sheet belongs to the browser, so this is the only way to surface it —
+/// another application's windows cannot be reordered from here.
+pub unsafe fn bring_browser_to_front() {
+    let workspace: *mut Object = msg_send![class!(NSWorkspace), sharedWorkspace];
+    if workspace.is_null() {
+        return;
+    }
+    let probe = CString::new("https://example.invalid").expect("probe URL is valid text");
+    let probe_ns: *mut Object = msg_send![class!(NSString), stringWithUTF8String: probe.as_ptr()];
+    let probe_url: *mut Object = msg_send![class!(NSURL), URLWithString: probe_ns];
+    if probe_url.is_null() {
+        return;
+    }
+    let app_url: *mut Object = msg_send![workspace, URLForApplicationToOpenURL: probe_url];
+    if app_url.is_null() {
+        return;
+    }
+    let bundle: *mut Object = msg_send![class!(NSBundle), bundleWithURL: app_url];
+    if bundle.is_null() {
+        return;
+    }
+    let bundle_id: *mut Object = msg_send![bundle, bundleIdentifier];
+    if bundle_id.is_null() {
+        return;
+    }
+    let running: *mut Object =
+        msg_send![class!(NSRunningApplication), runningApplicationsWithBundleIdentifier: bundle_id];
+    if running.is_null() {
+        return;
+    }
+    let count: usize = msg_send![running, count];
+    if count == 0 {
+        return;
+    }
+    let browser: *mut Object = msg_send![running, objectAtIndex: 0usize];
+    if browser.is_null() {
+        return;
+    }
+    // NSApplicationActivateAllWindows | NSApplicationActivateIgnoringOtherApps
+    let options: usize = 1 | 2;
+    let _: BOOL = msg_send![browser, activateWithOptions: options];
+    println!("[ibl.ai] brought the browser forward to show the sign-in already open");
 }

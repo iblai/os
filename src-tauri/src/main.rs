@@ -336,10 +336,17 @@ fn open_oauth_in_popup(url: &str, app_handle: &AppHandle, title: &str) -> Result
                         });
                     }) {
                         // On screen: the popup has done its part.
-                        Ok(()) => {
+                        Ok(auth_session::Opened::Presented) => {
                             if let Some(popup) = app_for_popup.get_webview_window("oauth-popup") {
                                 let _ = popup.close();
                             }
+                        }
+                        // Nothing new was shown, so closing the popup would
+                        // leave no sign-in in sight — the one still running may
+                        // be behind the app. Keep the popup and surface the
+                        // browser instead.
+                        Ok(auth_session::Opened::AlreadyOpen) => {
+                            unsafe { auth_session::bring_browser_to_front() };
                         }
                         // Leave the popup where it is. A passkey cannot finish
                         // there, but "Try another way" still can, which beats
@@ -2393,7 +2400,11 @@ async fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
                     });
                 });
             });
-            let _ = tx.send(started);
+            let _ = tx.send(started.map(|opened| {
+                if opened == auth_session::Opened::AlreadyOpen {
+                    unsafe { auth_session::bring_browser_to_front() };
+                }
+            }));
         })
         .map_err(|e| format!("Failed to schedule the sign-in session: {}", e))?;
         return rx
