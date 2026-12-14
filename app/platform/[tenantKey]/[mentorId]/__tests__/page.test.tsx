@@ -56,6 +56,10 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
 vi.mock('next/navigation', () => ({
   useParams: () => ({ tenantKey: 'test-tenant', mentorId: 'test-mentor' }),
   useSearchParams: () => ({ get: () => null }),
+  // The page wraps the chat in AgentPanels, which routes when an agent is
+  // maximized into the main window.
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/platform/test-tenant/test-mentor',
 }));
 
 vi.mock('@/hooks/use-user', () => ({

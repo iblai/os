@@ -1,0 +1,131 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useParams, usePathname, useRouter } from 'next/navigation';
+
+import {
+  type AgentPanel,
+  MAX_PANELS,
+  addPanel,
+  canAddPanel,
+  maximizePanel,
+  readPanels,
+  removePanel,
+  setMinimized,
+  writePanels,
+} from '@/lib/agent-panels';
+import type { TenantKeyMentorIdParams } from '@/lib/types';
+
+export interface AgentPanelsApi {
+  /** The agent the URL names. Leftmost, and never closed. */
+  mainMentorId: string;
+  tenantKey: string;
+  /** Open beside it, in the order they are shown. */
+  panels: AgentPanel[];
+  /** Shown beside the main window right now — the rest wait in the dock. */
+  visible: AgentPanel[];
+  /** Minimized, or pushed down by a window too narrow to hold them. */
+  docked: AgentPanel[];
+  canOpenMore: boolean;
+  open: (mentorId: string, name?: string) => void;
+  close: (mentorId: string) => void;
+  minimize: (mentorId: string) => void;
+  restore: (mentorId: string) => void;
+  maximize: (mentorId: string, mainName?: string) => void;
+}
+
+/**
+ * The agents open beside the one in the URL.
+ *
+ * `capacity` is how many panels the window is wide enough to show. Panels past
+ * it are not closed — they wait in the dock, so narrowing the window parks
+ * conversations instead of ending them.
+ */
+export function useAgentPanels(capacity: number): AgentPanelsApi {
+  const params = useParams<TenantKeyMentorIdParams>() ?? {};
+  const mainMentorId = params.mentorId ?? '';
+  const tenantKey = params.tenantKey ?? '';
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const [panels, setPanels] = useState<AgentPanel[]>([]);
+
+  // After mount, never during render: localStorage is not there while the page
+  // is prerendered, and reading it in render would mismatch the served HTML.
+  useEffect(() => {
+    setPanels(readPanels(tenantKey, mainMentorId));
+  }, [tenantKey, mainMentorId]);
+
+  const commit = useCallback(
+    (next: AgentPanel[]) => {
+      setPanels(writePanels(tenantKey, mainMentorId, next));
+    },
+    [tenantKey, mainMentorId],
+  );
+
+  const open = useCallback(
+    (mentorId: string, name?: string) =>
+      commit(addPanel(panels, mentorId, name)),
+    [commit, panels],
+  );
+
+  const close = useCallback(
+    (mentorId: string) => commit(removePanel(panels, mentorId)),
+    [commit, panels],
+  );
+
+  const minimize = useCallback(
+    (mentorId: string) => commit(setMinimized(panels, mentorId, true)),
+    [commit, panels],
+  );
+
+  const restore = useCallback(
+    (mentorId: string) => commit(setMinimized(panels, mentorId, false)),
+    [commit, panels],
+  );
+
+  const maximize = useCallback(
+    (mentorId: string, mainName?: string) => {
+      const next = maximizePanel(panels, mentorId, mainMentorId, mainName);
+      if (!next) return;
+      // Written before routing so the new main window reads the swapped set on
+      // the way in, rather than the old one for a frame.
+      writePanels(tenantKey, next.nextMainMentorId, next.panels);
+      setPanels(next.panels);
+      // Deliberately NOT `navigateToMentor`: that clears the target agent's
+      // cached session to start it fresh, which is right for switching agents
+      // and would throw away the conversation the person just maximized. The
+      // path alone keeps every session where it is.
+      const base = pathname?.split('/').slice(0, 3).join('/') || '';
+      router.push(`${base}/${next.nextMainMentorId}`);
+    },
+    [panels, mainMentorId, tenantKey, pathname, router],
+  );
+
+  const { visible, docked } = useMemo(() => {
+    const room = Math.max(0, capacity);
+    const shown: AgentPanel[] = [];
+    const parked: AgentPanel[] = [];
+    for (const panel of panels) {
+      if (!panel.minimized && shown.length < room) shown.push(panel);
+      else parked.push(panel);
+    }
+    return { visible: shown, docked: parked };
+  }, [panels, capacity]);
+
+  return {
+    mainMentorId,
+    tenantKey,
+    panels,
+    visible,
+    docked,
+    canOpenMore: canAddPanel(panels),
+    open,
+    close,
+    minimize,
+    restore,
+    maximize,
+  };
+}
+
+export { MAX_PANELS };

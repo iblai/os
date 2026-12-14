@@ -1,0 +1,175 @@
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const push = vi.fn();
+const params = vi.fn();
+const pathname = vi.fn();
+
+vi.mock('next/navigation', () => ({
+  useParams: () => params(),
+  useRouter: () => ({ push }),
+  usePathname: () => pathname(),
+}));
+
+import { useAgentPanels } from '@/hooks/use-agent-panels';
+import { PANEL_STORAGE_KEY, readPanels } from '@/lib/agent-panels';
+
+const MAIN = 'main-agent';
+
+const render = (capacity = 3) =>
+  renderHook(({ c }) => useAgentPanels(c), { initialProps: { c: capacity } });
+
+describe('useAgentPanels', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    params.mockReturnValue({ tenantKey: 'acme', mentorId: MAIN });
+    pathname.mockReturnValue(`/platform/acme/${MAIN}`);
+  });
+
+  it('opens with nothing beside the main window', () => {
+    const { result } = render();
+    expect(result.current.panels).toStrictEqual([]);
+    expect(result.current.mainMentorId).toBe(MAIN);
+    expect(result.current.canOpenMore).toBe(true);
+  });
+
+  it('opens an agent and remembers it', () => {
+    const { result } = render();
+    act(() => result.current.open('a', 'Research'));
+    expect(result.current.visible.map((p) => p.mentorId)).toStrictEqual(['a']);
+    expect(readPanels('acme', MAIN)[0].name).toBe('Research');
+  });
+
+  it('closes an agent', () => {
+    const { result } = render();
+    act(() => result.current.open('a'));
+    act(() => result.current.close('a'));
+    expect(result.current.panels).toStrictEqual([]);
+    expect(readPanels('acme', MAIN)).toStrictEqual([]);
+  });
+
+  it('minimizes into the dock and restores from it', () => {
+    const { result } = render();
+    act(() => result.current.open('a'));
+    act(() => result.current.minimize('a'));
+    expect(result.current.visible).toStrictEqual([]);
+    expect(result.current.docked.map((p) => p.mentorId)).toStrictEqual(['a']);
+    act(() => result.current.restore('a'));
+    expect(result.current.visible.map((p) => p.mentorId)).toStrictEqual(['a']);
+  });
+
+  it('says when no more agents fit', () => {
+    const { result } = render();
+    act(() => result.current.open('a'));
+    act(() => result.current.open('b'));
+    act(() => result.current.open('c'));
+    expect(result.current.canOpenMore).toBe(false);
+  });
+
+  // Narrowing the window must park conversations, never end them.
+  it('parks the overflow in the dock when the window is too narrow', () => {
+    const { result, rerender } = render(3);
+    act(() => result.current.open('a'));
+    act(() => result.current.open('b'));
+    rerender({ c: 1 });
+    expect(result.current.visible.map((p) => p.mentorId)).toStrictEqual(['a']);
+    expect(result.current.docked.map((p) => p.mentorId)).toStrictEqual(['b']);
+    expect(result.current.panels).toHaveLength(2);
+  });
+
+  it('shows none at all on a window with no room', () => {
+    const { result, rerender } = render(3);
+    act(() => result.current.open('a'));
+    rerender({ c: 0 });
+    expect(result.current.visible).toStrictEqual([]);
+    expect(result.current.docked).toHaveLength(1);
+  });
+
+  describe('maximize', () => {
+    it('routes to the maximized agent and swaps the old main into its slot', () => {
+      const { result } = render();
+      act(() => result.current.open('a'));
+      act(() => result.current.open('b'));
+      act(() => result.current.maximize('b', 'Main'));
+
+      expect(push).toHaveBeenCalledWith('/platform/acme/b');
+      expect(result.current.panels.map((p) => p.mentorId)).toStrictEqual([
+        'a',
+        MAIN,
+      ]);
+    });
+
+    // `navigateToMentor` clears the target's cached session to start it fresh.
+    // Maximizing must keep the conversation the person is looking at, so this
+    // routes by path and nothing touches the session map.
+    it('leaves every stored session untouched', () => {
+      localStorage.setItem(
+        'session_id',
+        JSON.stringify({
+          'acme:b': 'session-b',
+          [`acme:${MAIN}`]: 'session-m',
+        }),
+      );
+      const { result } = render();
+      act(() => result.current.open('b'));
+      act(() => result.current.maximize('b'));
+      expect(
+        JSON.parse(localStorage.getItem('session_id') as string),
+      ).toStrictEqual({ 'acme:b': 'session-b', [`acme:${MAIN}`]: 'session-m' });
+    });
+
+    it('stores the swapped set against the agent taking the URL', () => {
+      const { result } = render();
+      act(() => result.current.open('b'));
+      act(() => result.current.maximize('b'));
+      // Read as the new main window would on its way in.
+      expect(readPanels('acme', 'b').map((p) => p.mentorId)).toStrictEqual([
+        MAIN,
+      ]);
+    });
+
+    it('does nothing for an agent that is not open', () => {
+      const { result } = render();
+      act(() => result.current.maximize('nope'));
+      expect(push).not.toHaveBeenCalled();
+    });
+  });
+
+  // The open set is the platform's workspace, so changing which agent holds
+  // the URL keeps it. Reaching a panel's agent by any route — the switcher,
+  // a link, Back — therefore behaves like maximizing it.
+  it('keeps the open agents when another takes the URL', () => {
+    const { result, rerender } = render();
+    act(() => result.current.open('a'));
+    act(() => result.current.open('b'));
+    params.mockReturnValue({ tenantKey: 'acme', mentorId: 'other-main' });
+    rerender({ c: 3 });
+    expect(result.current.panels.map((p) => p.mentorId)).toStrictEqual([
+      'a',
+      'b',
+    ]);
+  });
+
+  it('drops an agent from the panels once it holds the URL', () => {
+    const { result, rerender } = render();
+    act(() => result.current.open('a'));
+    act(() => result.current.open('b'));
+    params.mockReturnValue({ tenantKey: 'acme', mentorId: 'b' });
+    rerender({ c: 3 });
+    expect(result.current.panels.map((p) => p.mentorId)).toStrictEqual(['a']);
+  });
+
+  it('asks for nothing before the route has params', () => {
+    params.mockReturnValue(undefined);
+    const { result } = render();
+    expect(result.current.mainMentorId).toBe('');
+    expect(result.current.panels).toStrictEqual([]);
+  });
+
+  it('survives a corrupt stored value', () => {
+    localStorage.setItem(PANEL_STORAGE_KEY, 'not json');
+    const { result } = render();
+    expect(result.current.panels).toStrictEqual([]);
+  });
+});
