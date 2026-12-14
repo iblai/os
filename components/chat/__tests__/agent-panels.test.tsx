@@ -1,6 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The dock offers an agent picker, which reads the platform's agents through
+// RTK Query. This file is about the layout, not the list.
+vi.mock('@/hooks/use-mentors', () => ({
+  useMentorsWithPagination: () => ({
+    mentors: [],
+    searchQuery: '',
+    setSearchQuery: vi.fn(),
+    isLoading: false,
+  }),
+}));
+
 vi.mock('next/navigation', () => ({
   useParams: () => ({ tenantKey: 'acme', mentorId: 'main-agent' }),
   useRouter: () => ({ push: vi.fn() }),
@@ -58,7 +69,9 @@ describe('AgentPanels', () => {
       </AgentPanels>,
     );
     expect(screen.getByTestId('agent-panel-a')).toBeInTheDocument();
-    expect(screen.queryByTestId('agent-panel-dock')).toBeNull();
+    // Shown, so nothing is parked — the dock is still there to offer Add Agent.
+    expect(screen.queryByTestId('agent-dock-pill-a')).toBeNull();
+    expect(screen.getByTestId('agent-picker-open')).toBeInTheDocument();
   });
 
   // Narrowing must park conversations, never end them.

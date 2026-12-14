@@ -2077,6 +2077,11 @@
     "maximize": "设为主代理",
     "close": "关闭",
     "closeNamed": "关闭 {name}",
-    "untitledAgent": "代理"
+    "untitledAgent": "代理",
+    "addAgent": "添加代理",
+    "searchAgents": "搜索代理",
+    "noAgents": "没有其他代理可打开",
+    "loading": "加载中…",
+    "limitReached": "关闭一个面板以打开另一个"
   }
 }

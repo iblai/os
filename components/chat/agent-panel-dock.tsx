@@ -8,11 +8,18 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { AgentPanelPicker } from '@/components/chat/agent-panel-picker';
 import type { AgentPanel } from '@/lib/agent-panels';
 
 interface Props {
   /** Minimized, or pushed down by a window too narrow to show them. */
   docked: AgentPanel[];
+  /** Every agent that cannot be opened again — those open, plus the main window. */
+  taken: string[];
+  /** False on a window with no room beside the main one; the dock then only parks. */
+  canAddHere: boolean;
+  canOpenMore: boolean;
+  onOpen: (mentorId: string, name?: string) => void;
   onRestore: (mentorId: string) => void;
   onClose: (mentorId: string) => void;
 }
@@ -24,9 +31,19 @@ interface Props {
  * it — so the pill is how a person gets back to it. Nothing renders when
  * there is nothing parked: an empty strip would cost height for no reason.
  */
-export function AgentPanelDock({ docked, onRestore, onClose }: Props) {
+export function AgentPanelDock({
+  docked,
+  taken,
+  canAddHere,
+  canOpenMore,
+  onOpen,
+  onRestore,
+  onClose,
+}: Props) {
   const t = useTranslations('componentsChatAgentPanels');
-  if (docked.length === 0) return null;
+  // Nothing parked and nowhere to put a new one: an empty strip would cost
+  // height for no reason.
+  if (docked.length === 0 && !canAddHere) return null;
 
   return (
     <div
@@ -34,9 +51,11 @@ export function AgentPanelDock({ docked, onRestore, onClose }: Props) {
       data-testid="agent-panel-dock"
       className="flex shrink-0 flex-wrap items-center gap-2 px-1 pt-1 pb-2"
     >
-      <span className="text-[10px] font-semibold tracking-wide text-gray-400 uppercase">
-        {t('dockLabel')}
-      </span>
+      {docked.length > 0 && (
+        <span className="text-[10px] font-semibold tracking-wide text-gray-400 uppercase">
+          {t('dockLabel')}
+        </span>
+      )}
       {docked.map((panel) => {
         const name = panel.name || t('untitledAgent');
         return (
@@ -76,6 +95,13 @@ export function AgentPanelDock({ docked, onRestore, onClose }: Props) {
           </span>
         );
       })}
+      {canAddHere && (
+        <AgentPanelPicker
+          taken={taken}
+          canOpenMore={canOpenMore}
+          onOpen={onOpen}
+        />
+      )}
     </div>
   );
 }

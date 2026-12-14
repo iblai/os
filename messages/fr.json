@@ -2077,6 +2077,11 @@
     "maximize": "Définir comme agent principal",
     "close": "Fermer",
     "closeNamed": "Fermer {name}",
-    "untitledAgent": "Agent"
+    "untitledAgent": "Agent",
+    "addAgent": "Ajouter un agent",
+    "searchAgents": "Rechercher des agents",
+    "noAgents": "Aucun autre agent à ouvrir",
+    "loading": "Chargement…",
+    "limitReached": "Fermez un panneau pour en ouvrir un autre"
   }
 }

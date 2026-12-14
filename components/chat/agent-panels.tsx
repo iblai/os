@@ -46,8 +46,23 @@ function useCapacity(ref: React.RefObject<HTMLElement | null>): number {
 export function AgentPanels({ children }: Props) {
   const row = useRef<HTMLDivElement>(null);
   const capacity = useCapacity(row);
-  const { tenantKey, visible, docked, minimize, maximize, close, restore } =
-    useAgentPanels(capacity);
+  const {
+    tenantKey,
+    mainMentorId,
+    panels,
+    visible,
+    docked,
+    canOpenMore,
+    open,
+    minimize,
+    maximize,
+    close,
+    restore,
+  } = useAgentPanels(capacity);
+
+  // The main window's agent counts as taken: a panel for it would be a second
+  // view of one conversation.
+  const taken = [mainMentorId, ...panels.map((p) => p.mentorId)];
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -69,7 +84,15 @@ export function AgentPanels({ children }: Props) {
           />
         ))}
       </div>
-      <AgentPanelDock docked={docked} onRestore={restore} onClose={close} />
+      <AgentPanelDock
+        docked={docked}
+        taken={taken}
+        canAddHere={capacity > 0}
+        canOpenMore={canOpenMore}
+        onOpen={open}
+        onRestore={restore}
+        onClose={close}
+      />
     </div>
   );
 }
