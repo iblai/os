@@ -1252,6 +1252,12 @@
     "modelLoaded": "已加载模型：{model}",
     "modelLoadFailed": "模型加载失败：{error}"
   },
+  "monetizationWrapperIndex": {
+    "bannerText": "获取访问权限，即可开始与 {agentName} 聊天",
+    "buttonLabel": "立即购买",
+    "agentFallbackName": "此智能体",
+    "accessGranted": "你现在可以访问 {agentName}。"
+  },
   "navBarEmbedNavBar": {
     "closeSidebar": "关闭侧边栏",
     "openSidebar": "打开侧边栏",

@@ -1,5 +1,52 @@
 # Changelog
 
+## [1.10.0](https://github.com/iblai/os/compare/v1.9.2...v1.10.0) (2026-12-14)
+
+### Features
+
+* sell agents through the paywall, with Stripe set up in place ([86a2c80](https://github.com/iblai/os/commit/86a2c80b5b5543bddefd8c709755e3091b2a7d77))
+
+### Chores
+
+* drop the dev-test patch suffix from the version ([3433c43](https://github.com/iblai/os/commit/3433c4347de4a06ac72b13e0c786fe4208be5e18))
+* package version updated for dev test ([feb0420](https://github.com/iblai/os/commit/feb0420d9d804583b82631bbb91d3e79f670c936))
+
+## [1.9.2](https://github.com/iblai/os/compare/v1.9.1...v1.9.2) (2026-12-14)
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 4.6.1 ([b537dc4](https://github.com/iblai/os/commit/b537dc4e981b2d1c3cfbb9bf29245874d01e7305))
+
+### Tests
+
+* **e2e:** journey 96 covers the backend's refusal and signed-out paste and drop ([4bf12c4](https://github.com/iblai/os/commit/4bf12c4fa7444b4cbd3b4303a444c0ecf13a4639))
+
+## [1.9.1](https://github.com/iblai/os/compare/v1.9.0...v1.9.1) (2026-12-14)
+
+### Bug Fixes
+
+* **chat:** save canvas exports from embedded frames on iblai-js 4.4.2 ([0d96ca6](https://github.com/iblai/os/commit/0d96ca6df79ac169a2de223371f18bd2419d3aaf)), closes [iblai/iblai-platform#2680](https://github.com/iblai/iblai-platform/issues/2680) [iblai/iblai-web-frontend#2341](https://github.com/iblai/iblai-web-frontend/issues/2341)
+
+### Chores
+
+* **tauri:** record app-v0.95.37 downloads ([b00474f](https://github.com/iblai/os/commit/b00474fcff0007cf6998348ce53ad1caf2a9c6a3))
+* **tauri:** record app-v0.95.37 downloads ([d892440](https://github.com/iblai/os/commit/d892440792930f5d4f1ed57709ff8c027dd31d51))
+
+## [1.9.0](https://github.com/iblai/os/compare/v1.8.2...v1.9.0) (2026-12-14)
+
+### Features
+
+* **desktop:** let a passkey finish a sign-in ([280e08c](https://github.com/iblai/os/commit/280e08ce1ba4868547234057e5169911d43cf446))
+
+### Bug Fixes
+
+* **desktop:** do not lose the sign-in when the system session cannot open ([11a5151](https://github.com/iblai/os/commit/11a5151093e9fabc9deb2c6fd0013a4d7e9e8e6c))
+* **desktop:** keep a sign-in in sight when one is already open ([825ecb4](https://github.com/iblai/os/commit/825ecb40b5d0a635e451032d0b1db1b1e71a6379))
+
+### Chores
+
+* **tauri:** release app-v0.95.37 ([5ab9261](https://github.com/iblai/os/commit/5ab9261fb91ed047d049942a468a0033b40a1d20))
+
 ## [1.8.2](https://github.com/iblai/os/compare/v1.8.1...v1.8.2) (2026-12-13)
 
 ### Chores

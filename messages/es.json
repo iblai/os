@@ -1252,6 +1252,12 @@
     "modelLoaded": "Modelo cargado: {model}",
     "modelLoadFailed": "No se pudo cargar el modelo: {error}"
   },
+  "monetizationWrapperIndex": {
+    "bannerText": "Obtén acceso para empezar a chatear con {agentName}",
+    "buttonLabel": "Comprar ahora",
+    "agentFallbackName": "este agente",
+    "accessGranted": "Ahora tienes acceso a {agentName}."
+  },
   "navBarEmbedNavBar": {
     "closeSidebar": "Cerrar barra lateral",
     "openSidebar": "Abrir barra lateral",

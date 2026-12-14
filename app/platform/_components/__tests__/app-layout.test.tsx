@@ -80,6 +80,15 @@ vi.mock(
 );
 
 vi.mock(
+  '@/app/platform/[tenantKey]/[mentorId]/_components/monetization-wrapper',
+  () => ({
+    MonetizationWrapper: () => (
+      <div data-testid="monetization-wrapper">MonetizationWrapper</div>
+    ),
+  }),
+);
+
+vi.mock(
   '@/app/platform/[tenantKey]/[mentorId]/_components/hot-keys-wrapper',
   () => ({
     HotKeysWrapper: () => (
@@ -280,6 +289,9 @@ describe('AppLayout', () => {
       expect(
         screen.queryByTestId('subscription-wrapper'),
       ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId('monetization-wrapper'),
+      ).not.toBeInTheDocument();
       expect(screen.getByTestId('sidebar-provider')).toBeInTheDocument();
     });
 
@@ -310,6 +322,7 @@ describe('AppLayout', () => {
       );
 
       expect(screen.getByTestId('subscription-wrapper')).toBeInTheDocument();
+      expect(screen.getByTestId('monetization-wrapper')).toBeInTheDocument();
     });
   });
 
@@ -322,6 +335,7 @@ describe('AppLayout', () => {
       );
 
       expect(screen.getByTestId('subscription-wrapper')).toBeInTheDocument();
+      expect(screen.getByTestId('monetization-wrapper')).toBeInTheDocument();
       expect(screen.getByTestId('sidebar-provider')).toBeInTheDocument();
       expect(screen.getByTestId('hot-keys-wrapper')).toBeInTheDocument();
       expect(screen.getByTestId('app-sidebar')).toBeInTheDocument();

@@ -3,6 +3,7 @@
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ModalContainer } from '@/components/modals/modal-container';
 import { SubscriptionWrapper } from '../[tenantKey]/[mentorId]/_components/subscription-wrapper';
+import { MonetizationWrapper } from '../[tenantKey]/[mentorId]/_components/monetization-wrapper';
 import { HotKeysWrapper } from '../[tenantKey]/[mentorId]/_components/hot-keys-wrapper';
 import { AppSidebar } from '../[tenantKey]/[mentorId]/_components/app-sidebar';
 import { NavBar } from '../[tenantKey]/[mentorId]/_components/nav-bar';
@@ -66,8 +67,9 @@ export default function AppLayout({ children, defaultOpen }: AppLayoutProps) {
 
   return (
     <>
-      {/* Skip SubscriptionWrapper in offline mode - requires API calls */}
+      {/* Credits and the agent paywall need the network, so neither shows offline. */}
       {!isTauriOffline && <SubscriptionWrapper />}
+      {!isTauriOffline && <MonetizationWrapper />}
       <SidebarProvider defaultOpen={defaultOpen}>
         <HotKeysWrapper />
         <AppSidebar />

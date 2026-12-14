@@ -18,7 +18,6 @@ import {
 import {
   selectSessionId,
   wasRecent402,
-  use402ErrorCheck,
   useShowFreeTrialDialog,
 } from '@iblai/iblai-js/web-utils';
 
@@ -31,6 +30,11 @@ import { CodingModeButton } from '@/components/chat-input-form/coding-mode-butto
 import { useApprovalModeChoice } from '@/components/chat-input-form/use-approval-mode-choice';
 import { useServiceWorker } from '@/components/service-worker-provider';
 import { useAccessingPublicRoute } from '@/hooks/use-anonymous-mentor';
+import {
+  getMonetizationAccessStatus,
+  requestMonetizationPaywall,
+} from '@/hooks/monetization/access-gate';
+import { usePaywallAware402ErrorCheck } from '@/hooks/monetization/use-paywall-aware-402';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import { useInExtensionPanel } from '@/hooks/use-in-extension-panel';
 import { useSkillRecordingContext } from '@/providers/skill-recording-provider';
@@ -235,7 +239,7 @@ export function SdkChat({
   const searchParams = useSearchParams();
 
   const { executeWithTrialCheck } = useShowFreeTrialDialog();
-  const { handle402Error } = use402ErrorCheck();
+  const { handle402Error } = usePaywallAware402ErrorCheck();
   const { status: swStatus } = useServiceWorker();
   const inExtensionPanel = useInExtensionPanel();
   const recording = useSkillRecordingContext();
@@ -317,7 +321,13 @@ export function SdkChat({
             }
           : undefined,
     },
-    suppressChatErrorToast: wasRecent402,
+    // While the agent is paywalled, a chat error is the paywall's refusal (a
+    // message sent with no chat session, which the paywall kept from
+    // starting), so its plans come back instead of a generic error.
+    suppressChatErrorToast: () =>
+      (getMonetizationAccessStatus() === 'denied' &&
+        requestMonetizationPaywall()) ||
+      wasRecent402(),
     onSwitchToAutomatic: inTauri
       ? () => chooseMode('auto', { quiet: true })
       : undefined,
