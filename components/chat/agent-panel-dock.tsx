@@ -48,6 +48,9 @@ export function AgentPanelDock({
 
   return (
     <div
+      // A name needs a role to reach the accessibility tree; without one the
+      // label is simply dropped.
+      role="group"
       aria-label={t('dockLabel')}
       data-testid="agent-panel-dock"
       className="flex shrink-0 flex-wrap items-center gap-2 px-1 pt-1 pb-2"

@@ -63,15 +63,28 @@ export function AgentPanels({ children }: Props) {
     restore,
   } = useAgentPanels(capacity);
 
-  // Asked for only once an agent is open, so an ordinary chat pays nothing.
-  const enrich = useAgentDirectory(panels.length > 0);
+  // Asked for only when this page will actually draw panels: never inside a
+  // panel's own frame, and never before something is open.
+  const enrich = useAgentDirectory(!embedded && panels.length > 0);
 
   // An embedded chat is already inside something — one of these panels, the
   // extension's side panel, a host page's widget. It must not grow panels of
   // its own, or every panel would carry a dock of its own.
   if (embedded) return <>{children}</>;
 
+  // The agent giving up the main window keeps its name and picture, or it
+  // lands in the dock as an unnamed grey circle. The URL carries only its id,
+  // so they come from the same list the panels use.
+  const main = enrich({ mentorId: mainMentorId, minimized: false });
+  const promote = (mentorId: string) =>
+    maximize(mentorId, { name: main.name, image: main.image });
+
   const onScreen = new Set(visible.map((p) => p.mentorId));
+  // A window with no room beside the main one shows no panel at all, so
+  // mounting their frames would be up to three hidden copies of the whole app
+  // — worst on the phone where it is most expensive. Nothing is lost: with no
+  // slot to return to, a parked agent is reached by taking the main window.
+  const mounted = capacity > 0 ? panels : [];
   // The main window's agent counts as taken: a panel for it would be a second
   // view of one conversation.
   const taken = [mainMentorId, ...panels.map((p) => p.mentorId)];
@@ -88,14 +101,14 @@ export function AgentPanels({ children }: Props) {
         {/* Every open agent stays mounted, parked ones included. Minimizing
             keeps a conversation; unmounting the frame would reload the chat
             and lose it. Hidden, never removed. */}
-        {panels.map((panel) => (
+        {mounted.map((panel) => (
           <AgentPanel
             key={panel.mentorId}
             panel={enrich(panel)}
             tenantKey={tenantKey}
             hidden={!onScreen.has(panel.mentorId)}
             onMinimize={minimize}
-            onMaximize={maximize}
+            onMaximize={promote}
             onClose={close}
           />
         ))}
@@ -106,7 +119,10 @@ export function AgentPanels({ children }: Props) {
         canAddHere={capacity > 0}
         canOpenMore={canOpenMore}
         onOpen={open}
-        onRestore={restore}
+        // With no room beside the main window there is no slot to restore
+        // into, so a parked agent takes the main window instead. That is the
+        // phone's whole model: one agent at a time.
+        onRestore={capacity > 0 ? restore : promote}
         onClose={close}
       />
     </div>

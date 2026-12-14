@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The dock offers an agent picker, which reads the platform's agents through
@@ -18,10 +19,13 @@ vi.mock('@/hooks/use-agent-directory', () => ({
   useAgentDirectory: () => (panel: unknown) => panel,
 }));
 
+const push = vi.fn();
+const search = vi.fn(() => new URLSearchParams());
 vi.mock('next/navigation', () => ({
   useParams: () => ({ tenantKey: 'acme', mentorId: 'main-agent' }),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   usePathname: () => '/platform/acme/main-agent',
+  useSearchParams: () => search(),
 }));
 
 import { AgentPanels } from '@/components/chat/agent-panels';
@@ -55,6 +59,7 @@ describe('AgentPanels', () => {
     localStorage.clear();
     vi.unstubAllGlobals();
     embedded.mockReturnValue(false);
+    push.mockClear();
   });
 
   // Nothing here may delay the agent the URL names.
@@ -98,7 +103,25 @@ describe('AgentPanels', () => {
     expect(screen.getByTestId('agent-dock-pill-c')).toBeInTheDocument();
   });
 
-  it('shows no panel at all on a phone-width window', () => {
+  // With no slot to show them in, mounting their frames would be hidden
+  // copies of the whole app — worst on the phone, where it costs most.
+  it('mounts no panel frames on a phone-width window', () => {
+    observeAt(390);
+    openPanels('a', 'b');
+    render(
+      <AgentPanels>
+        <p>main chat</p>
+      </AgentPanels>,
+    );
+    expect(screen.queryByTestId('agent-panel-frame-a')).toBeNull();
+    expect(screen.queryByTestId('agent-panel-frame-b')).toBeNull();
+    expect(screen.getByTestId('agent-dock-pill-a')).toBeInTheDocument();
+    expect(screen.getByTestId('main-window')).toHaveTextContent('main chat');
+  });
+
+  // Restoring would have nowhere to put it, so the pill took the main window
+  // — on a phone, clicking a parked agent did nothing at all before this.
+  it('a parked agent takes the main window on a phone-width window', async () => {
     observeAt(390);
     openPanels('a');
     render(
@@ -106,11 +129,8 @@ describe('AgentPanels', () => {
         <p>main chat</p>
       </AgentPanels>,
     );
-    expect(screen.getByTestId('agent-panel-a')).not.toBeVisible();
-    // Still loaded, so widening brings the conversation straight back.
-    expect(screen.getByTestId('agent-panel-frame-a')).toBeInTheDocument();
-    expect(screen.getByTestId('agent-dock-pill-a')).toBeInTheDocument();
-    expect(screen.getByTestId('main-window')).toHaveTextContent('main chat');
+    await userEvent.click(screen.getByTestId('agent-dock-restore-a'));
+    expect(push).toHaveBeenCalledWith('/platform/acme/a');
   });
 
   // An embedded chat is already inside something; panels of its own would put

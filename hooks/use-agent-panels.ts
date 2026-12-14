@@ -1,7 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import {
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from 'next/navigation';
 
 import {
   type AgentChoice,
@@ -48,6 +53,7 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
   const tenantKey = params.tenantKey ?? '';
   const router = useRouter();
   const pathname = usePathname();
+  const search = useSearchParams();
 
   const [panels, setPanels] = useState<AgentPanel[]>([]);
 
@@ -99,8 +105,17 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
       // cached session to start it fresh, which is right for switching agents
       // and would throw away the conversation the person just maximized. The
       // path alone keeps every session where it is.
-      const base = pathname?.split('/').slice(0, 3).join('/') || '';
-      router.push(`${base}/${next.nextMainMentorId}`);
+      //
+      // Built from the platform path this page already has — `/platform/<org>`
+      // — and keeping whatever the URL carries, so a shareable-link token or
+      // an embed flag survives the swap.
+      const parts = (pathname ?? '').split('/');
+      const base = parts.length >= 3 ? parts.slice(0, 3).join('/') : '';
+      if (!base) return;
+      const query = search?.toString();
+      router.push(
+        `${base}/${next.nextMainMentorId}${query ? `?${query}` : ''}`,
+      );
     },
     [panels, mainMentorId, tenantKey, pathname, router],
   );

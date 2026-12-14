@@ -5,10 +5,12 @@ const push = vi.fn();
 const params = vi.fn();
 const pathname = vi.fn();
 
+const search = vi.fn(() => new URLSearchParams());
 vi.mock('next/navigation', () => ({
   useParams: () => params(),
   useRouter: () => ({ push }),
   usePathname: () => pathname(),
+  useSearchParams: () => search(),
 }));
 
 import { useAgentPanels } from '@/hooks/use-agent-panels';
@@ -127,6 +129,41 @@ describe('useAgentPanels', () => {
       expect(readPanels('acme', 'b').map((p) => p.mentorId)).toStrictEqual([
         MAIN,
       ]);
+    });
+
+    // A shareable-link token or an embed flag must survive the swap.
+    it('keeps whatever the URL was carrying', () => {
+      search.mockReturnValue(new URLSearchParams({ token: 'abc' }));
+      const { result } = render();
+      act(() => result.current.open({ mentorId: 'b' }));
+      act(() => result.current.maximize('b'));
+      expect(push).toHaveBeenCalledWith('/platform/acme/b?token=abc');
+      search.mockReturnValue(new URLSearchParams());
+    });
+
+    it('stores the demoted agent’s name and picture, not a grey circle', () => {
+      const { result } = render();
+      act(() => result.current.open({ mentorId: 'b' }));
+      act(() =>
+        result.current.maximize('b', {
+          name: 'Conference',
+          image: 'https://img.test/c.png',
+        }),
+      );
+      expect(result.current.panels[0]).toMatchObject({
+        mentorId: MAIN,
+        name: 'Conference',
+        image: 'https://img.test/c.png',
+      });
+    });
+
+    // A path that is not a platform route must not be turned into one.
+    it('goes nowhere when the path is not a platform route', () => {
+      pathname.mockReturnValue('/');
+      const { result } = render();
+      act(() => result.current.open({ mentorId: 'b' }));
+      act(() => result.current.maximize('b'));
+      expect(push).not.toHaveBeenCalled();
     });
 
     it('does nothing for an agent that is not open', () => {

@@ -36,8 +36,10 @@ interface Agent {
 export function AgentPanelPicker({ taken, canOpenMore, onOpen }: Props) {
   const t = useTranslations('componentsChatAgentPanels');
   const [open, setOpen] = useState(false);
+  // Asked for only while the list is on screen. Querying on mount would add a
+  // request to every chat load for a list most people never open.
   const { mentors, searchQuery, setSearchQuery, isLoading } =
-    useMentorsWithPagination(20);
+    useMentorsWithPagination(20, { enabled: open });
 
   const choices = (mentors as Agent[])
     .filter((m) => m.unique_id && !taken.includes(m.unique_id))
