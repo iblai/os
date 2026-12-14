@@ -150,6 +150,38 @@ describe('AgentPanels', () => {
     expect(screen.queryByTestId('main-window')).toBeNull();
   });
 
+  // Keyed on a free slot, not on capacity: with room for one and two open,
+  // the second pill is parked by width, not minimized, so restoring it would
+  // change nothing. It takes the main window instead.
+  it('a pill parked by width takes the main window, at any capacity', async () => {
+    observeAt(900);
+    openPanels('a', 'b');
+    render(
+      <AgentPanels>
+        <p>main chat</p>
+      </AgentPanels>,
+    );
+    expect(screen.getByTestId('agent-panel-a')).toBeVisible();
+    await userEvent.click(screen.getByTestId('agent-dock-restore-b'));
+    expect(push).toHaveBeenCalledWith('/platform/acme/b');
+  });
+
+  it('a minimized pill is restored while a slot is free', async () => {
+    observeAt(1600);
+    localStorage.setItem(
+      PANEL_STORAGE_KEY,
+      JSON.stringify({ acme: [{ mentorId: 'a', minimized: true }] }),
+    );
+    render(
+      <AgentPanels>
+        <p>main chat</p>
+      </AgentPanels>,
+    );
+    await userEvent.click(screen.getByTestId('agent-dock-restore-a'));
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByTestId('agent-panel-a')).toBeVisible();
+  });
+
   it('never shows a panel for the agent in the URL', () => {
     observeAt(1600);
     openPanels('main-agent', 'a');

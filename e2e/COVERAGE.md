@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-13 | 1318 checkpoints (1195 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 126 journeys (124 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-13 | 1319 checkpoints (1196 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 126 journeys (124 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2892,9 +2892,9 @@ The app forwards `console.error` to Sentry, and the SDK's chat socket used to lo
 
 ---
 
-## Journey 120: Agent Panels (7 checkpoints) — `journeys/120-agent-panels.spec.ts`
+## Journey 120: Agent Panels (8 checkpoints) — `journeys/120-agent-panels.spec.ts`
 
-**Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `messages/en.json`
+**Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `hooks/use-agent-directory.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-avatar.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `messages/en.json`
 
 More than one agent on screen at once. The agent in the URL is the main window — leftmost, never closed, and the only one the address bar names; other agents open beside it as panels. A panel is the app's own chat embedded rather than a second `<Chat>` on the page, because the SDK chat reads its session from one place in the store and two of them here would share a conversation; a frame carries its own store, and `sessionIdStorageKey()` already gives a same-origin frame its own session map. Conversations therefore need no bookkeeping of their own — the app keeps a session per `tenant:mentor` — so maximizing is only a change of URL. Desktop width for every checkpoint but pn-07: below the width in `capacityFor` nothing is shown beside the main window.
 
@@ -2905,3 +2905,4 @@ More than one agent on screen at once. The agent in the URL is the main window �
 - [x] pn-05: Maximizing a panel gives it the URL and demotes the old main window into its slot, leaving every stored session untouched — `navigateToMentor` would have cleared the target's cached session and thrown away the conversation being maximized
 - [x] pn-06: Closing an agent removes its panel and forgets it
 - [x] pn-07: A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back, so narrowing never ends a conversation
+- [x] pn-08: On a window with no free slot — a phone, or one already showing all it can — a parked agent takes the main window, rather than a restore that nothing could act on

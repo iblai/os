@@ -38,8 +38,12 @@ export function AgentPanelPicker({ taken, canOpenMore, onOpen }: Props) {
   const [open, setOpen] = useState(false);
   // Asked for only while the list is on screen. Querying on mount would add a
   // request to every chat load for a list most people never open.
-  const { mentors, searchQuery, setSearchQuery, isLoading } =
+  const { mentors, searchQuery, setSearchQuery, isLoading, isUninitialized } =
     useMentorsWithPagination(20, { enabled: open });
+  // The first render after opening has asked for nothing yet: the query is
+  // uninitialized, so `isLoading` is false and the list is empty. Without
+  // this, "No other agents to open" flashes before the list arrives.
+  const waiting = isLoading || isUninitialized;
 
   const choices = (mentors as Agent[])
     .filter((m) => m.unique_id && !taken.includes(m.unique_id))
@@ -82,10 +86,10 @@ export function AgentPanelPicker({ taken, canOpenMore, onOpen }: Props) {
           className="max-h-60 overflow-y-auto"
           data-testid="agent-picker-list"
         >
-          {isLoading && (
+          {waiting && (
             <p className="px-1 py-2 text-xs text-gray-500">{t('loading')}</p>
           )}
-          {!isLoading && choices.length === 0 && (
+          {!waiting && choices.length === 0 && (
             <p className="px-1 py-2 text-xs text-gray-500">{t('noAgents')}</p>
           )}
           {choices.map((agent) => (

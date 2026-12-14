@@ -98,9 +98,10 @@ export function AgentPanels({ children }: Props) {
         >
           {children}
         </div>
-        {/* Every open agent stays mounted, parked ones included. Minimizing
-            keeps a conversation; unmounting the frame would reload the chat
-            and lose it. Hidden, never removed. */}
+        {/* A panel that could be shown here stays mounted even while parked,
+            so minimizing keeps its conversation. Where nothing can be shown
+            at all the frames go, and a turn in flight goes with them — the
+            cost of not holding hidden copies of the whole app on a phone. */}
         {mounted.map((panel) => (
           <AgentPanel
             key={panel.mentorId}
@@ -119,10 +120,12 @@ export function AgentPanels({ children }: Props) {
         canAddHere={capacity > 0}
         canOpenMore={canOpenMore}
         onOpen={open}
-        // With no room beside the main window there is no slot to restore
-        // into, so a parked agent takes the main window instead. That is the
-        // phone's whole model: one agent at a time.
-        onRestore={capacity > 0 ? restore : promote}
+        // Restoring needs a free slot. Without one — a phone, or a window
+        // already showing all it can — the agent takes the main window
+        // instead. Keyed on a free slot, not on capacity: with room for two
+        // and three open, the third pill would otherwise call restore on a
+        // panel that is not minimized and nothing would happen.
+        onRestore={visible.length < capacity ? restore : promote}
         onClose={close}
       />
     </div>

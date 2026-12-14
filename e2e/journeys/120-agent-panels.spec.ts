@@ -161,6 +161,26 @@ test.describe('Journey 120: agent panels', () => {
     expect(open).toStrictEqual([]);
   });
 
+  // pn-08 — restoring needs a free slot. A phone has none, so the pill took
+  // the main window; before this it changed a flag nothing could act on and
+  // the tap did nothing at all.
+  test('a parked agent takes the main window where no slot is free', async ({
+    page,
+  }) => {
+    const mainId = page.url().split('/').pop()?.split('?')[0] ?? '';
+    const name = await openFirstAgent(page);
+    test.skip(!name || !mainId, 'need two agents and an agent in the URL');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const pill = page.getByTestId(/^agent-dock-restore-/).first();
+    await expect(pill).toBeVisible();
+    await pill.click();
+
+    // It holds the URL now, and the agent that did is in the dock.
+    await expect(page).not.toHaveURL(new RegExp(`/${mainId}(\\?|$)`));
+    await expect(page.getByTestId(`agent-dock-pill-${mainId}`)).toBeVisible();
+  });
+
   // pn-07 — a chat squeezed into a third of a phone is worse than one in the
   // dock, so narrowing parks rather than closing.
   test('a phone-width window keeps the main window alone and parks the rest', async ({

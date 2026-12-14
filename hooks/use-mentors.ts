@@ -40,6 +40,7 @@ export function useMentorsWithPagination(
     data: mentors,
     isLoading: isMentorsLoading,
     isFetching: isMentorsFetching,
+    isUninitialized: isMentorsUninitialized,
     error: mentorsError,
   } = useGetMentorsQuery(
     {
@@ -58,6 +59,7 @@ export function useMentorsWithPagination(
     data: publicMentors,
     isLoading: isPublicMentorsLoading,
     isFetching: isPublicMentorsFetching,
+    isUninitialized: isPublicMentorsUninitialized,
     error: publicMentorsError,
   } = useGetPublicMentorsQuery(
     { ...queryParams },
@@ -105,6 +107,11 @@ export function useMentorsWithPagination(
     totalCount: username ? mentors?.count || 0 : publicMentors?.count || 0,
     isLoading: username ? isMentorsLoading : isPublicMentorsLoading,
     isFetching: username ? isMentorsFetching : isPublicMentorsFetching,
+    // True before the query has been asked at all. A caller that enables the
+    // query late cannot otherwise tell "nothing yet" from "nothing found".
+    isUninitialized: username
+      ? isMentorsUninitialized
+      : isPublicMentorsUninitialized,
     error: username ? mentorsError : publicMentorsError,
     searchQuery,
     setSearchQuery,

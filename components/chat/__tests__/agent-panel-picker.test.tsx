@@ -13,12 +13,14 @@ import { AgentPanelPicker } from '@/components/chat/agent-panel-picker';
 const list = (
   items: { unique_id?: string; name?: string; profile_image?: string }[],
   isLoading = false,
+  isUninitialized = false,
 ) =>
   mentors.mockReturnValue({
     mentors: items,
     searchQuery: '',
     setSearchQuery,
     isLoading,
+    isUninitialized,
   });
 
 const AGENTS = [
@@ -66,6 +68,17 @@ describe('AgentPanelPicker', () => {
     await userEvent.click(screen.getByTestId('agent-picker-open'));
     await userEvent.type(screen.getByTestId('agent-picker-search'), 'fin');
     expect(setSearchQuery).toHaveBeenCalled();
+  });
+
+  // The first render after opening has asked for nothing yet, so the list is
+  // empty and `isLoading` is false. Saying "no agents" there would flash a
+  // wrong answer before the real one.
+  it('waits rather than saying there are none before it has asked', async () => {
+    list([], false, true);
+    show();
+    await userEvent.click(screen.getByTestId('agent-picker-open'));
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+    expect(screen.queryByText('No other agents to open')).toBeNull();
   });
 
   it('says when there is nothing left to open', async () => {
