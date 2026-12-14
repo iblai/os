@@ -7246,6 +7246,31 @@
           "id": "aft-12",
           "description": "After switching the agent to deepseek-v3.2 (reads no files) with [pdf] saved: the row shows allowed-file-types-model-note \"This agent's model can't read files, so users can't attach any. Choose a model that reads them in the LLM tab.\"; saved pdf stays enabled and removable, docx/png are locked; Done + Save sends []; chat shows no composer plus button",
           "status": "covered"
+        },
+        {
+          "id": "aft-13",
+          "description": "Real backend 400 (notes.txt declared as text/markdown, passes the browser check by extension): the toast reads \"notes.txt can't be attached. This file type is not supported by the selected AI model.\", never developer_error text, and the failed card offers Retry (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-14",
+          "description": "Signed in, a pasted image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-15",
+          "description": "Signed in, a whole-chat drag-and-drop image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-16",
+          "description": "Signed out on a guest-chat agent, a pasted image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-17",
+          "description": "Signed out on a guest-chat agent, a dropped image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)",
+          "status": "covered"
         }
       ]
     },
