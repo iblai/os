@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-12",
+  "lastUpdated": "2026-12-14",
   "summary": {
-    "totalCheckpoints": 1310,
-    "coveredCheckpoints": 1187,
+    "totalCheckpoints": 1314,
+    "coveredCheckpoints": 1191,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 80,
@@ -7194,12 +7194,12 @@
         },
         {
           "id": "aft-02",
-          "description": "The Allowed File Types dialog lists the 12 common types and a footer count; typing .JSON adds json under \"Added by You\"; a duplicate shows \"json is already in the list.\", js-on shows \"Use letters and numbers only, like json.\"; Clear All unticks everything",
+          "description": "The Allowed File Types dialog lists the 12 common types and a footer count; typing .JPEG adds jpeg under \"Added by You\"; a duplicate shows \"jpeg is already in the list.\", js-on shows \"Use letters and numbers only, like json.\"; Clear All unticks everything",
           "status": "covered"
         },
         {
           "id": "aft-03",
-          "description": "Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, json]; saving an unrelated setting does not resend it; reload and reopen shows the saved list",
+          "description": "Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, jpeg]; saving an unrelated setting does not resend it; reload and reopen shows the saved list",
           "status": "covered"
         },
         {
@@ -7219,7 +7219,32 @@
         },
         {
           "id": "aft-07",
-          "description": "Refusing report.exe toasts with a \"See allowed types\" link; clicking it dismisses the toast and opens \"File Types This Agent Accepts\" listing pdf, docx, png, json with the count of 4; searching .png filters to png, \"exe\" shows \".exe isn't one of them.\", Got It closes it; report.exe + notes.zip in one pick give one \"2 files can't be added: report.exe and notes.zip.\" toast",
+          "description": "Refusing report.exe toasts with a \"See allowed types\" link; clicking it dismisses the toast and opens \"File Types This Agent Accepts\" listing pdf, docx, png, jpeg with the count of 4; searching .png filters to png, \"exe\" shows \".exe isn't one of them.\", Got It closes it; report.exe + notes.zip in one pick give one \"2 files can't be added: report.exe and notes.zip.\" toast",
+          "status": "covered"
+        },
+        {
+          "id": "aft-08",
+          "description": "On a model that reads files (iblai-fast), md and mp3 are aria-disabled with the tooltip \"This agent's model can't read .md files. Choose a model that reads them in the LLM tab, then allow them here.\" and pdf is enabled; clicking md does not tick it; typing mp3 shows allowed-file-types-error with the same sentence and adds no chip; typing jpeg still adds a chip",
+          "status": "covered"
+        },
+        {
+          "id": "aft-09",
+          "description": "Grandfather rule: a settings PUT seeds [pdf, md]; the row note says \"...can't read some of the allowed file types, so users can't attach them: .md.\"; md is ticked and enabled with the once-removed tooltip; untick then re-tick works before Save; untick + Done + Save sends [pdf]; after reopen the note is gone and md is locked",
+          "status": "covered"
+        },
+        {
+          "id": "aft-10",
+          "description": "Chat with md allowed+saved on iblai-fast: accept has .pdf but not .md; notes.md toasts \"Your agent's model can't read .md files.\" and makes no upload-url request; pack.zip keeps the \".zip files aren't accepted by this agent.\" refusal; report.pdf attaches (S3 mocked)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-11",
+          "description": "With an empty allow-list the chat file input's accept lists the model's types and contains neither .md nor .mp3",
+          "status": "covered"
+        },
+        {
+          "id": "aft-12",
+          "description": "After switching the agent to deepseek-v3.2 (reads no files) with [pdf] saved: the row shows allowed-file-types-model-note \"This agent's model can't read files, so users can't attach any. Choose a model that reads them in the LLM tab.\"; saved pdf stays enabled and removable, docx/png are locked; Done + Save sends []; chat shows no composer plus button",
           "status": "covered"
         }
       ]
@@ -7496,7 +7521,8 @@
       "spec": "104-blocked-message-shows-saved-response.spec.ts",
       "sourceFiles": [
         "components/modals/edit-mentor-modal/tabs/safety-tab.tsx",
-        "components/modals/edit-prompt-modal.tsx"
+        "components/modals/edit-prompt-modal.tsx",
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -7506,22 +7532,42 @@
         },
         {
           "id": "sfr-02",
-          "description": "Issue #2883: a moderation block frame (string error, kind innappropriate_prompt, reason set, socket closed) shows the saved Moderation Response as the agent reply, no toast, reason text not on the page",
+          "description": "Issue #3068: a moderation block frame shows the Message Blocked by Safety Settings notice (chat-block-notice, data-blocked-by=moderation, role=status) with the frame text, no agent bubble, no toast, reason not on the page, the user's message stays",
           "status": "covered"
         },
         {
           "id": "sfr-03",
-          "description": "Issue #2883: a safety block frame (list-wrapped error) shows the saved Safety Response as the agent reply, no toast, reason text not on the page",
+          "description": "Issue #3068: a safety block frame (list-wrapped error joined with newlines) shows the Reply Blocked by Safety Settings notice, no agent bubble, no toast, no reason",
           "status": "covered"
         },
         {
           "id": "sfr-04",
-          "description": "Issue #2883: after a block the next message is sent on a new socket and answered normally with no toast",
+          "description": "Issue #3068: after a block the next message is sent on a new socket and answered normally with no toast",
           "status": "covered"
         },
         {
           "id": "sfr-05",
-          "description": "Issue #2883: a block arriving mid-stream replaces the partial answer with the saved response, no toast",
+          "description": "Issue #3068: a safety block arriving mid-stream removes the partial reply and shows the safety notice",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-06",
+          "description": "Issue #3068: a privacy block shows the Personal Information Detected notice; the picked model is kept, the message stays in the thread, the composer is empty and there is no toast",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-07",
+          "description": "Issue #3068: a PHI block shows the Health Information Detected notice; the picked model is kept, the message stays in the thread, the composer is empty and there is no toast",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-08",
+          "description": "Issue #3068: two blocks in a row show two notices and the internal reason is never on the page",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-09",
+          "description": "Issue #3068: after a reload a saved reply withheld_by safety_system shows as the safety notice, and one withheld_by output_controls stays an ordinary agent reply",
           "status": "covered"
         }
       ]

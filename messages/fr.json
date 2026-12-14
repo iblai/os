@@ -1843,7 +1843,11 @@
       "duplicateError": "{ext} est déjà dans la liste.",
       "invalidError": "Utilisez uniquement des lettres et des chiffres, comme json.",
       "clearAll": "Tout Effacer",
-      "done": "Terminé"
+      "done": "Terminé",
+      "unsupportedTooltip": "Le modèle de cet agent ne peut pas lire les fichiers .{ext}. Choisissez un modèle qui les lit dans l'onglet LLM, puis autorisez-les ici.",
+      "savedUnsupportedTooltip": "Le modèle de cet agent ne peut pas lire les fichiers .{ext}. Une fois retirés, vous ne pourrez plus les ajouter tant que l'agent n'utilise pas un modèle qui les lit.",
+      "savedUnsupportedNote": "Le modèle de cet agent ne peut pas lire certains des types de fichiers autorisés, les utilisateurs ne peuvent donc pas les joindre : {types}.",
+      "noFileUploads": "Le modèle de cet agent ne peut pas lire de fichiers, les utilisateurs ne peuvent donc rien joindre. Choisissez un modèle qui les lit dans l'onglet LLM."
     },
     "enableDedicatedSandboxLabel": "Activer le sandbox dédié",
     "enableDedicatedSandboxInfoAriaLabel": "Plus d'infos sur l'activation du sandbox dédié",

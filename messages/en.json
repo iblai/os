@@ -1843,7 +1843,11 @@
       "duplicateError": "{ext} is already in the list.",
       "invalidError": "Use letters and numbers only, like json.",
       "clearAll": "Clear All",
-      "done": "Done"
+      "done": "Done",
+      "unsupportedTooltip": "This agent's model can't read .{ext} files. Choose a model that reads them in the LLM tab, then allow them here.",
+      "savedUnsupportedTooltip": "This agent's model can't read .{ext} files. Once you remove them, you can't add them back until the agent uses a model that reads them.",
+      "savedUnsupportedNote": "This agent's model can't read some of the allowed file types, so users can't attach them: {types}.",
+      "noFileUploads": "This agent's model can't read files, so users can't attach any. Choose a model that reads them in the LLM tab."
     },
     "enableDedicatedSandboxLabel": "Enable dedicated sandbox",
     "enableDedicatedSandboxInfoAriaLabel": "More info about enable dedicated sandbox",

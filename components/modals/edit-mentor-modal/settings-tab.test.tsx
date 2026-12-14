@@ -359,13 +359,15 @@ describe('SettingsTab', () => {
         'chatHistoryTokensLabel',
       );
       expect(labels.fields.documentChunks.label).toBe('documentChunksLabel');
-      expect(labels.allowedFileTypes).toMatchObject({
-        heading: 'heading',
-        title: 'title',
-        openButton: 'openButton',
-        removeAriaLabel: 'removeAriaLabel',
-        done: 'done',
-      });
+    });
+
+    it('passes every Allowed File Types label from its next-intl key', async () => {
+      render(<SettingsTab />);
+      const en = (await import('../../../messages/en.json')).default
+        .tabsSettingsTab.allowedFileTypes;
+      expect(tabProps().labels.allowedFileTypes).toEqual(
+        Object.fromEntries(Object.keys(en).map((key) => [key, key])),
+      );
     });
 
     it('passes every Discovery label from its next-intl key', async () => {
@@ -454,9 +456,15 @@ describe('SettingsTab', () => {
           expect(copy[key], `${locale}.${key}`).toBeTruthy();
         }
         expect(copy.countMany, locale).toContain('{count}');
-        for (const key of ['removeAriaLabel', 'duplicateError']) {
+        for (const key of [
+          'removeAriaLabel',
+          'duplicateError',
+          'unsupportedTooltip',
+          'savedUnsupportedTooltip',
+        ]) {
           expect(copy[key], `${locale}.${key}`).toContain('{ext}');
         }
+        expect(copy.savedUnsupportedNote, locale).toContain('{types}');
       }
     });
   });
