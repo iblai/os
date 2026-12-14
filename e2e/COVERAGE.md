@@ -2542,7 +2542,7 @@ Issue #2731. Settings → Discovery → "Who Can Use This Agent?": the help line
 
 ---
 
-## Journey 96: Allowed File Types (12 checkpoints) — `journeys/96-allowed-file-types.spec.ts`
+## Journey 96: Allowed File Types (17 checkpoints) — `journeys/96-allowed-file-types.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/settings-tab.tsx`, `messages/en.json`
 
@@ -2560,6 +2560,11 @@ Issue #2528. Settings → Capabilities ends with a File Uploads group whose Allo
 - [x] aft-10: Chat with md saved: accept excludes .md, notes.md toasts "Your agent's model can't read .md files." with no upload-url request, pack.zip keeps the allow-list refusal, report.pdf attaches (#3139)
 - [x] aft-11: Empty allow-list: the file input's accept has neither .md nor .mp3 (#3139)
 - [x] aft-12: Model that reads no files (deepseek-v3.2): `allowed-file-types-model-note` says users can't attach any; a saved pdf stays removable, other types are locked; chat shows no plus button (#3139)
+- [x] aft-13: Real backend 400 (notes.txt declared as text/markdown, passes the browser check by extension): the toast reads "notes.txt can't be attached. This file type is not supported by the selected AI model.", never developer_error text, and the failed card offers Retry (#3139, SDK #2344)
+- [x] aft-14: Signed in, a pasted image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)
+- [x] aft-15: Signed in, a whole-chat drag-and-drop image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)
+- [x] aft-16: Signed out on a guest-chat agent, a pasted image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)
+- [x] aft-17: Signed out on a guest-chat agent, a dropped image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)
 
 ---
 
