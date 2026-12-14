@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.9.0](https://github.com/iblai/os/compare/v1.8.2...v1.9.0) (2026-12-14)
+
+### Features
+
+* **desktop:** let a passkey finish a sign-in ([280e08c](https://github.com/iblai/os/commit/280e08ce1ba4868547234057e5169911d43cf446))
+
+### Bug Fixes
+
+* **desktop:** do not lose the sign-in when the system session cannot open ([11a5151](https://github.com/iblai/os/commit/11a5151093e9fabc9deb2c6fd0013a4d7e9e8e6c))
+* **desktop:** keep a sign-in in sight when one is already open ([825ecb4](https://github.com/iblai/os/commit/825ecb40b5d0a635e451032d0b1db1b1e71a6379))
+
+### Chores
+
+* **tauri:** release app-v0.95.37 ([5ab9261](https://github.com/iblai/os/commit/5ab9261fb91ed047d049942a468a0033b40a1d20))
+
 ## [1.8.2](https://github.com/iblai/os/compare/v1.8.1...v1.8.2) (2026-12-13)
 
 ### Chores
