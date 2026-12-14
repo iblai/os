@@ -1,0 +1,181 @@
+import { test, expect } from '../fixtures/mentor-test';
+import type { Page } from '@playwright/test';
+import { navigateToMentorApp } from '../utils/auth';
+import { waitForPageReady } from '../utils/resilient';
+
+/**
+ * Journey 120: more than one agent on screen at once.
+ *
+ * The agent in the URL is the main window — leftmost, never closed, and the
+ * only one the address bar names. Other agents open beside it as panels, each
+ * one the app's own chat embedded (`lib/agent-panels.ts` builds the address).
+ * A panel is a frame rather than a second `<Chat>` because the SDK chat reads
+ * its session from one place in the store: two on this page would share a
+ * conversation.
+ *
+ * Conversations need no bookkeeping of their own — the app already keeps a
+ * session per `tenant:mentor` — so maximizing is only a change of URL, and
+ * these checkpoints assert exactly that: the URL swaps, the old main window
+ * takes the panel's slot, and nothing in the session map moves.
+ *
+ * Desktop-width only for the panel checkpoints: below the width in
+ * `capacityFor` nothing is shown beside the main window, which pn-07 pins.
+ */
+
+const DESKTOP = { width: 1600, height: 900 };
+
+/** The panels the app has stored for this platform, as the app reads them. */
+async function storedPanels(page: Page): Promise<unknown> {
+  return page.evaluate(() => {
+    try {
+      return JSON.parse(localStorage.getItem('agent_panels') ?? 'null');
+    } catch {
+      return null;
+    }
+  });
+}
+
+async function storedSessions(page: Page): Promise<unknown> {
+  return page.evaluate(() =>
+    JSON.parse(localStorage.getItem('session_id') ?? '{}'),
+  );
+}
+
+/** Opens the first agent the picker offers, and returns its name. */
+async function openFirstAgent(page: Page): Promise<string> {
+  await page.getByTestId('agent-picker-open').click();
+  const first = page.getByTestId(/^agent-picker-choice-/).first();
+  await expect(first).toBeVisible();
+  const name = (await first.textContent())?.trim() ?? '';
+  await first.click();
+  return name;
+}
+
+test.describe('Journey 120: agent panels', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await navigateToMentorApp(page);
+    await waitForPageReady(page);
+  });
+
+  // pn-01
+  test('the chat offers to open another agent beside the one in the URL', async ({
+    page,
+  }) => {
+    await expect(page.getByTestId('main-window')).toBeVisible();
+    await expect(page.getByTestId('agent-picker-open')).toBeVisible();
+  });
+
+  // pn-02 — the agent in the URL is never offered: its conversation is keyed
+  // by agent, so a second view of it would be one thread shown twice.
+  test('the picker leaves out the agent already in the URL', async ({
+    page,
+  }) => {
+    const mainId = page.url().split('/').pop()?.split('?')[0] ?? '';
+    test.skip(!mainId, 'no agent in the URL');
+    await page.getByTestId('agent-picker-open').click();
+    await expect(page.getByTestId(`agent-picker-choice-${mainId}`)).toHaveCount(
+      0,
+    );
+  });
+
+  // pn-03
+  test('an opened agent appears beside the main window and is remembered', async ({
+    page,
+  }) => {
+    const name = await openFirstAgent(page);
+    test.skip(!name, 'this platform has only one agent');
+
+    const panel = page.getByTestId(/^agent-panel-[^f]/).first();
+    await expect(panel).toBeVisible();
+    // The app's own chat, embedded — not a second chat in this page.
+    await expect(
+      page.getByTestId(/^agent-panel-frame-/).first(),
+    ).toHaveAttribute('src', /\/platform\/.+\?embed=true/);
+
+    await page.reload();
+    await waitForPageReady(page);
+    await expect(page.getByTestId(/^agent-panel-[^f]/).first()).toBeVisible();
+  });
+
+  // pn-04 — minimizing parks a conversation; only Close ends one.
+  test('minimizing moves an agent to the dock and restoring brings it back', async ({
+    page,
+  }) => {
+    const name = await openFirstAgent(page);
+    test.skip(!name, 'this platform has only one agent');
+
+    await page
+      .getByTestId(/^agent-panel-minimize-/)
+      .first()
+      .click();
+    const pill = page.getByTestId(/^agent-dock-pill-/).first();
+    await expect(pill).toBeVisible();
+    await expect(page.getByTestId(/^agent-panel-frame-/)).toHaveCount(0);
+
+    await page
+      .getByTestId(/^agent-dock-restore-/)
+      .first()
+      .click();
+    await expect(page.getByTestId(/^agent-panel-frame-/).first()).toBeVisible();
+  });
+
+  // pn-05 — the swap: the panel takes the URL, the old main takes its slot.
+  test('maximizing a panel gives it the URL and demotes the old main window', async ({
+    page,
+  }) => {
+    const mainId = page.url().split('/').pop()?.split('?')[0] ?? '';
+    const name = await openFirstAgent(page);
+    test.skip(!name || !mainId, 'need two agents and an agent in the URL');
+
+    const before = await storedSessions(page);
+    await page
+      .getByTestId(/^agent-panel-maximize-/)
+      .first()
+      .click();
+
+    await expect(page).not.toHaveURL(new RegExp(`/${mainId}(\\?|$)`));
+    // The agent that held the URL is now a panel.
+    await expect(page.getByTestId(`agent-panel-${mainId}`)).toBeVisible();
+
+    // Maximizing routes by path. `navigateToMentor` would have cleared the
+    // target's cached session to start it fresh, throwing away the very
+    // conversation being maximized.
+    expect(await storedSessions(page)).toStrictEqual(before);
+  });
+
+  // pn-06
+  test('closing an agent removes it and forgets it', async ({ page }) => {
+    const name = await openFirstAgent(page);
+    test.skip(!name, 'this platform has only one agent');
+
+    await page
+      .getByTestId(/^agent-panel-close-/)
+      .first()
+      .click();
+    await expect(page.getByTestId(/^agent-panel-frame-/)).toHaveCount(0);
+    await expect(page.getByTestId(/^agent-dock-pill-/)).toHaveCount(0);
+
+    const stored = (await storedPanels(page)) as Record<string, unknown[]>;
+    const open = Object.values(stored ?? {}).flat();
+    expect(open).toStrictEqual([]);
+  });
+
+  // pn-07 — a chat squeezed into a third of a phone is worse than one in the
+  // dock, so narrowing parks rather than closing.
+  test('a phone-width window keeps the main window alone and parks the rest', async ({
+    page,
+  }) => {
+    const name = await openFirstAgent(page);
+    test.skip(!name, 'this platform has only one agent');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByTestId(/^agent-panel-frame-/)).toHaveCount(0);
+    await expect(page.getByTestId('main-window')).toBeVisible();
+    await expect(page.getByTestId(/^agent-dock-pill-/).first()).toBeVisible();
+
+    // Parked, not closed: widening brings the conversation back.
+    await page.setViewportSize(DESKTOP);
+    await expect(page.getByTestId(/^agent-panel-frame-/).first()).toBeVisible();
+  });
+});
