@@ -14,8 +14,9 @@ const handlers = () => ({
 const show = (
   panel: Panel = { mentorId: 'agent-1', name: 'Research', minimized: false },
   h = handlers(),
+  hidden = false,
 ) => {
-  render(<AgentPanel panel={panel} tenantKey="acme" {...h} />);
+  render(<AgentPanel panel={panel} tenantKey="acme" hidden={hidden} {...h} />);
   return h;
 };
 
@@ -32,7 +33,7 @@ describe('AgentPanel', () => {
     show();
     expect(screen.getByTestId('agent-panel-frame-agent-1')).toHaveAttribute(
       'src',
-      '/platform/acme/agent-1?embed=true',
+      '/platform/acme/agent-1?embed=true&agent-panel=true',
     );
   });
 
@@ -62,6 +63,19 @@ describe('AgentPanel', () => {
     expect(
       screen.getByTestId('agent-panel-agent-1').querySelector('img'),
     ).toHaveAttribute('src', 'https://img.test/a.png');
+  });
+
+  // Minimizing parks a conversation. Unmounting the frame would reload the
+  // chat and lose it, so a parked panel is hidden and still loaded.
+  it('keeps its chat loaded while parked', () => {
+    show(
+      { mentorId: 'agent-1', name: 'Research', minimized: true },
+      handlers(),
+      true,
+    );
+    const panel = screen.getByTestId('agent-panel-agent-1');
+    expect(panel).not.toBeVisible();
+    expect(screen.getByTestId('agent-panel-frame-agent-1')).toBeInTheDocument();
   });
 
   it('gives every control an accessible name, not just an icon', () => {

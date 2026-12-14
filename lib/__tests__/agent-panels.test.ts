@@ -195,14 +195,18 @@ describe('maximizing', () => {
 describe('what a panel renders', () => {
   it('points at the app’s own chat, embedded', () => {
     expect(panelSrc('acme', 'agent-1')).toBe(
-      '/platform/acme/agent-1?embed=true',
+      '/platform/acme/agent-1?embed=true&agent-panel=true',
     );
   });
 
   it('escapes ids so one cannot break out of the path', () => {
     expect(panelSrc('a/c me', 'x?y')).toBe(
-      '/platform/a%2Fc%20me/x%3Fy?embed=true',
+      '/platform/a%2Fc%20me/x%3Fy?embed=true&agent-panel=true',
     );
+  });
+
+  it('tells the app inside that it is a panel, not any other embed', () => {
+    expect(panelSrc('acme', 'a')).toContain('agent-panel=true');
   });
 
   // Two views of one agent would share a conversation, since the session is

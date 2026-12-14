@@ -9,11 +9,18 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { AgentAvatar } from '@/components/chat/agent-avatar';
+import { cn } from '@/lib/utils';
 import { type AgentPanel as Panel, panelSrc } from '@/lib/agent-panels';
 
 interface Props {
   panel: Panel;
   tenantKey: string;
+  /**
+   * Parked: minimized, or pushed off a window too narrow to hold it. Hidden
+   * rather than unmounted — the frame keeps the conversation, and removing it
+   * would reload the chat and lose it.
+   */
+  hidden?: boolean;
   onMinimize: (mentorId: string) => void;
   onMaximize: (mentorId: string) => void;
   onClose: (mentorId: string) => void;
@@ -30,6 +37,7 @@ interface Props {
 export function AgentPanel({
   panel,
   tenantKey,
+  hidden = false,
   onMinimize,
   onMaximize,
   onClose,
@@ -64,7 +72,13 @@ export function AgentPanel({
     <section
       aria-label={name}
       data-testid={`agent-panel-${panel.mentorId}`}
-      className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+      // `hidden` keeps it out of the layout and the accessibility tree while
+      // the frame inside goes on living.
+      hidden={hidden}
+      className={cn(
+        'min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900',
+        hidden ? 'hidden' : 'flex',
+      )}
     >
       <header className="flex items-center gap-2 border-b border-gray-100 px-3 py-2 dark:border-gray-800">
         <AgentAvatar name={name} image={panel.image} className="size-5" />

@@ -176,8 +176,14 @@ export function maximizePanel(
  * a conversation. A frame carries its own store, and the app already gives a
  * same-origin frame its own session map, so each panel keeps its own thread.
  */
+export const PANEL_PARAM = 'agent-panel';
+
 export function panelSrc(tenantKey: string, mentorId: string): string {
-  const params = new URLSearchParams({ embed: 'true' });
+  // `embed` strips the app chrome a panel has no room for; `agent-panel` says
+  // which kind of embed this is, so the app inside can tell it is a panel —
+  // it must not offer its own close (the panel's title bar has one) and must
+  // not open panels of its own.
+  const params = new URLSearchParams({ embed: 'true', [PANEL_PARAM]: 'true' });
   return `/platform/${encodeURIComponent(tenantKey)}/${encodeURIComponent(
     mentorId,
   )}?${params.toString()}`;

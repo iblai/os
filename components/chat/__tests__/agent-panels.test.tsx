@@ -12,6 +12,12 @@ vi.mock('@/hooks/use-mentors', () => ({
   }),
 }));
 
+const embedded = vi.fn(() => false);
+vi.mock('@/hooks/use-embed-mode', () => ({ useEmbedMode: () => embedded() }));
+vi.mock('@/hooks/use-agent-directory', () => ({
+  useAgentDirectory: () => (panel: unknown) => panel,
+}));
+
 vi.mock('next/navigation', () => ({
   useParams: () => ({ tenantKey: 'acme', mentorId: 'main-agent' }),
   useRouter: () => ({ push: vi.fn() }),
@@ -48,6 +54,7 @@ describe('AgentPanels', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.unstubAllGlobals();
+    embedded.mockReturnValue(false);
   });
 
   // Nothing here may delay the agent the URL names.
@@ -83,8 +90,10 @@ describe('AgentPanels', () => {
         <p>main chat</p>
       </AgentPanels>,
     );
-    expect(screen.getByTestId('agent-panel-a')).toBeInTheDocument();
-    expect(screen.queryByTestId('agent-panel-b')).toBeNull();
+    expect(screen.getByTestId('agent-panel-a')).toBeVisible();
+    // Parked, not unmounted: the frame keeps the conversation alive.
+    expect(screen.getByTestId('agent-panel-b')).not.toBeVisible();
+    expect(screen.getByTestId('agent-panel-frame-b')).toBeInTheDocument();
     expect(screen.getByTestId('agent-dock-pill-b')).toBeInTheDocument();
     expect(screen.getByTestId('agent-dock-pill-c')).toBeInTheDocument();
   });
@@ -97,9 +106,28 @@ describe('AgentPanels', () => {
         <p>main chat</p>
       </AgentPanels>,
     );
-    expect(screen.queryByTestId('agent-panel-a')).toBeNull();
+    expect(screen.getByTestId('agent-panel-a')).not.toBeVisible();
+    // Still loaded, so widening brings the conversation straight back.
+    expect(screen.getByTestId('agent-panel-frame-a')).toBeInTheDocument();
     expect(screen.getByTestId('agent-dock-pill-a')).toBeInTheDocument();
     expect(screen.getByTestId('main-window')).toHaveTextContent('main chat');
+  });
+
+  // An embedded chat is already inside something; panels of its own would put
+  // a dock inside every panel.
+  it('grows no panels of its own when it is itself embedded', () => {
+    embedded.mockReturnValue(true);
+    observeAt(1600);
+    openPanels('a');
+    render(
+      <AgentPanels>
+        <p>main chat</p>
+      </AgentPanels>,
+    );
+    expect(screen.getByText('main chat')).toBeInTheDocument();
+    expect(screen.queryByTestId('agent-panel-a')).toBeNull();
+    expect(screen.queryByTestId('agent-panel-dock')).toBeNull();
+    expect(screen.queryByTestId('main-window')).toBeNull();
   });
 
   it('never shows a panel for the agent in the URL', () => {

@@ -4,7 +4,9 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { AgentPanel } from '@/components/chat/agent-panel';
 import { AgentPanelDock } from '@/components/chat/agent-panel-dock';
+import { useAgentDirectory } from '@/hooks/use-agent-directory';
 import { useAgentPanels } from '@/hooks/use-agent-panels';
+import { useEmbedMode } from '@/hooks/use-embed-mode';
 import { capacityFor } from '@/lib/agent-panels';
 
 interface Props {
@@ -46,6 +48,7 @@ function useCapacity(ref: React.RefObject<HTMLElement | null>): number {
 export function AgentPanels({ children }: Props) {
   const row = useRef<HTMLDivElement>(null);
   const capacity = useCapacity(row);
+  const embedded = useEmbedMode();
   const {
     tenantKey,
     mainMentorId,
@@ -60,6 +63,15 @@ export function AgentPanels({ children }: Props) {
     restore,
   } = useAgentPanels(capacity);
 
+  // Asked for only once an agent is open, so an ordinary chat pays nothing.
+  const enrich = useAgentDirectory(panels.length > 0);
+
+  // An embedded chat is already inside something — one of these panels, the
+  // extension's side panel, a host page's widget. It must not grow panels of
+  // its own, or every panel would carry a dock of its own.
+  if (embedded) return <>{children}</>;
+
+  const onScreen = new Set(visible.map((p) => p.mentorId));
   // The main window's agent counts as taken: a panel for it would be a second
   // view of one conversation.
   const taken = [mainMentorId, ...panels.map((p) => p.mentorId)];
@@ -73,11 +85,15 @@ export function AgentPanels({ children }: Props) {
         >
           {children}
         </div>
-        {visible.map((panel) => (
+        {/* Every open agent stays mounted, parked ones included. Minimizing
+            keeps a conversation; unmounting the frame would reload the chat
+            and lose it. Hidden, never removed. */}
+        {panels.map((panel) => (
           <AgentPanel
             key={panel.mentorId}
-            panel={panel}
+            panel={enrich(panel)}
             tenantKey={tenantKey}
+            hidden={!onScreen.has(panel.mentorId)}
             onMinimize={minimize}
             onMaximize={maximize}
             onClose={close}
@@ -85,7 +101,7 @@ export function AgentPanels({ children }: Props) {
         ))}
       </div>
       <AgentPanelDock
-        docked={docked}
+        docked={docked.map(enrich)}
         taken={taken}
         canAddHere={capacity > 0}
         canOpenMore={canOpenMore}
