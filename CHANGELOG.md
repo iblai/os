@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.10.0](https://github.com/iblai/os/compare/v1.9.2...v1.10.0) (2026-12-14)
+
+### Features
+
+* sell agents through the paywall, with Stripe set up in place ([86a2c80](https://github.com/iblai/os/commit/86a2c80b5b5543bddefd8c709755e3091b2a7d77))
+
+### Chores
+
+* drop the dev-test patch suffix from the version ([3433c43](https://github.com/iblai/os/commit/3433c4347de4a06ac72b13e0c786fe4208be5e18))
+* package version updated for dev test ([feb0420](https://github.com/iblai/os/commit/feb0420d9d804583b82631bbb91d3e79f670c936))
+
 ## [1.9.2](https://github.com/iblai/os/compare/v1.9.1...v1.9.2) (2026-12-14)
 
 ### Chores
