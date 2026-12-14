@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { AgentAvatar } from '@/components/chat/agent-avatar';
 import { Input } from '@/components/ui/input';
 import {
   Popover,
@@ -16,12 +17,13 @@ interface Props {
   /** Agents already shown or parked, plus the one in the URL — none can open twice. */
   taken: string[];
   canOpenMore: boolean;
-  onOpen: (mentorId: string, name?: string) => void;
+  onOpen: (agent: { mentorId: string; name?: string; image?: string }) => void;
 }
 
 interface Agent {
   unique_id?: string;
   name?: string;
+  profile_image?: string;
 }
 
 /**
@@ -90,17 +92,20 @@ export function AgentPanelPicker({ taken, canOpenMore, onOpen }: Props) {
               type="button"
               data-testid={`agent-picker-choice-${agent.unique_id}`}
               onClick={() => {
-                onOpen(agent.unique_id as string, agent.name);
+                onOpen({
+                  mentorId: agent.unique_id as string,
+                  name: agent.name,
+                  image: agent.profile_image,
+                });
                 setOpen(false);
               }}
               className="flex w-full items-center gap-2 rounded px-1 py-1.5 text-left text-xs hover:bg-gray-100 dark:hover:bg-gray-800"
             >
-              <span
-                aria-hidden="true"
-                className="flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[9px] font-bold text-white"
-              >
-                {(agent.name || '?').charAt(0).toUpperCase()}
-              </span>
+              <AgentAvatar
+                name={agent.name}
+                image={agent.profile_image}
+                className="size-5"
+              />
               <span className="min-w-0 truncate">
                 {agent.name || t('untitledAgent')}
               </span>

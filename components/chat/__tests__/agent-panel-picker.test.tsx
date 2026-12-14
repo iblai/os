@@ -11,7 +11,7 @@ vi.mock('@/hooks/use-mentors', () => ({
 import { AgentPanelPicker } from '@/components/chat/agent-panel-picker';
 
 const list = (
-  items: { unique_id?: string; name?: string }[],
+  items: { unique_id?: string; name?: string; profile_image?: string }[],
   isLoading = false,
 ) =>
   mentors.mockReturnValue({
@@ -22,7 +22,7 @@ const list = (
   });
 
 const AGENTS = [
-  { unique_id: 'a', name: 'Research' },
+  { unique_id: 'a', name: 'Research', profile_image: 'https://img.test/a.png' },
   { unique_id: 'b', name: 'Finance' },
 ];
 
@@ -44,7 +44,11 @@ describe('AgentPanelPicker', () => {
     const onOpen = show();
     await userEvent.click(screen.getByTestId('agent-picker-open'));
     await userEvent.click(screen.getByTestId('agent-picker-choice-a'));
-    expect(onOpen).toHaveBeenCalledWith('a', 'Research');
+    expect(onOpen).toHaveBeenCalledWith({
+      mentorId: 'a',
+      name: 'Research',
+      image: 'https://img.test/a.png',
+    });
     expect(screen.queryByTestId('agent-picker-list')).toBeNull();
   });
 
@@ -92,6 +96,22 @@ describe('AgentPanelPicker', () => {
     show();
     await userEvent.click(screen.getByTestId('agent-picker-open'));
     expect(screen.queryByText('Broken')).toBeNull();
+  });
+
+  it('shows the agent’s picture when it has one', async () => {
+    show();
+    await userEvent.click(screen.getByTestId('agent-picker-open'));
+    const img = screen
+      .getByTestId('agent-picker-choice-a')
+      .querySelector('img');
+    expect(img).toHaveAttribute('src', 'https://img.test/a.png');
+  });
+
+  // The picture is decorative — the name is right beside it.
+  it('falls back to the initial for an agent with no picture', async () => {
+    show();
+    await userEvent.click(screen.getByTestId('agent-picker-open'));
+    expect(screen.getByTestId('agent-picker-choice-b')).toHaveTextContent('F');
   });
 
   it('names an agent the platform returned without a name', async () => {

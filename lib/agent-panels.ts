@@ -22,8 +22,17 @@ export interface AgentPanel {
   mentorId: string;
   /** Shown in the title bar and the dock before the agent's own name arrives. */
   name?: string;
+  /** The agent's picture. Its initial stands in until this loads, or for good. */
+  image?: string;
   /** Collapsed to the dock. The conversation stays open. */
   minimized: boolean;
+}
+
+/** An agent being opened, as the picker knows it. */
+export interface AgentChoice {
+  mentorId: string;
+  name?: string;
+  image?: string;
 }
 
 /** The open panels for every platform, so switching platform keeps each one's. */
@@ -68,6 +77,7 @@ function clean(panels: unknown, mainMentorId: string): AgentPanel[] {
     out.push({
       mentorId,
       name: typeof panel?.name === 'string' ? panel.name : undefined,
+      image: typeof panel?.image === 'string' ? panel.image : undefined,
       minimized: panel?.minimized === true,
     });
     if (out.length === MAX_PANELS) break;
@@ -104,9 +114,9 @@ export function canAddPanel(panels: AgentPanel[]): boolean {
 
 export function addPanel(
   panels: AgentPanel[],
-  mentorId: string,
-  name?: string,
+  agent: AgentChoice,
 ): AgentPanel[] {
+  const { mentorId, name, image } = agent;
   if (!mentorId) return panels;
   if (panels.some((p) => p.mentorId === mentorId)) {
     // Already open — restore it rather than refusing or duplicating.
@@ -115,7 +125,7 @@ export function addPanel(
     );
   }
   if (!canAddPanel(panels)) return panels;
-  return [...panels, { mentorId, name, minimized: false }];
+  return [...panels, { mentorId, name, image, minimized: false }];
 }
 
 export function removePanel(
@@ -144,13 +154,17 @@ export function setMinimized(
 export function maximizePanel(
   panels: AgentPanel[],
   mentorId: string,
-  mainMentorId: string,
-  mainName?: string,
+  main: AgentChoice,
 ): { nextMainMentorId: string; panels: AgentPanel[] } | null {
   const index = panels.findIndex((p) => p.mentorId === mentorId);
-  if (index < 0 || !mainMentorId || mentorId === mainMentorId) return null;
+  if (index < 0 || !main.mentorId || mentorId === main.mentorId) return null;
   const next = [...panels];
-  next[index] = { mentorId: mainMentorId, name: mainName, minimized: false };
+  next[index] = {
+    mentorId: main.mentorId,
+    name: main.name,
+    image: main.image,
+    minimized: false,
+  };
   return { nextMainMentorId: mentorId, panels: next };
 }
 

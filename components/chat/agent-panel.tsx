@@ -8,6 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { AgentAvatar } from '@/components/chat/agent-avatar';
 import { type AgentPanel as Panel, panelSrc } from '@/lib/agent-panels';
 
 interface Props {
@@ -16,11 +17,6 @@ interface Props {
   onMinimize: (mentorId: string) => void;
   onMaximize: (mentorId: string) => void;
   onClose: (mentorId: string) => void;
-}
-
-/** First letter of the agent's name, or of its id until the name arrives. */
-function initial(panel: Panel): string {
-  return (panel.name || panel.mentorId).trim().charAt(0).toUpperCase();
 }
 
 /**
@@ -71,12 +67,7 @@ export function AgentPanel({
       className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
     >
       <header className="flex items-center gap-2 border-b border-gray-100 px-3 py-2 dark:border-gray-800">
-        <span
-          aria-hidden="true"
-          className="flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white"
-        >
-          {initial(panel)}
-        </span>
+        <AgentAvatar name={name} image={panel.image} className="size-5" />
         <span className="min-w-0 truncate text-xs font-semibold">{name}</span>
         <span className="ml-auto flex items-center gap-1">
           {actions.map(({ key, label, Icon, onClick }) => (

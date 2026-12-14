@@ -52,6 +52,18 @@ describe('AgentPanel', () => {
     expect(h[handler as keyof typeof h]).toHaveBeenCalledWith('agent-1');
   });
 
+  it('shows the agent’s picture in its header', () => {
+    show({
+      mentorId: 'agent-1',
+      name: 'Research',
+      image: 'https://img.test/a.png',
+      minimized: false,
+    });
+    expect(
+      screen.getByTestId('agent-panel-agent-1').querySelector('img'),
+    ).toHaveAttribute('src', 'https://img.test/a.png');
+  });
+
   it('gives every control an accessible name, not just an icon', () => {
     show();
     for (const button of screen.getAllByRole('button')) {

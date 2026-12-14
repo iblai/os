@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 
 import {
+  type AgentChoice,
   type AgentPanel,
   MAX_PANELS,
   addPanel,
@@ -27,11 +28,11 @@ export interface AgentPanelsApi {
   /** Minimized, or pushed down by a window too narrow to hold them. */
   docked: AgentPanel[];
   canOpenMore: boolean;
-  open: (mentorId: string, name?: string) => void;
+  open: (agent: AgentChoice) => void;
   close: (mentorId: string) => void;
   minimize: (mentorId: string) => void;
   restore: (mentorId: string) => void;
-  maximize: (mentorId: string, mainName?: string) => void;
+  maximize: (mentorId: string, main?: Omit<AgentChoice, 'mentorId'>) => void;
 }
 
 /**
@@ -64,8 +65,7 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
   );
 
   const open = useCallback(
-    (mentorId: string, name?: string) =>
-      commit(addPanel(panels, mentorId, name)),
+    (agent: AgentChoice) => commit(addPanel(panels, agent)),
     [commit, panels],
   );
 
@@ -85,8 +85,11 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
   );
 
   const maximize = useCallback(
-    (mentorId: string, mainName?: string) => {
-      const next = maximizePanel(panels, mentorId, mainMentorId, mainName);
+    (mentorId: string, main?: Omit<AgentChoice, 'mentorId'>) => {
+      const next = maximizePanel(panels, mentorId, {
+        mentorId: mainMentorId,
+        ...main,
+      });
       if (!next) return;
       // Written before routing so the new main window reads the swapped set on
       // the way in, rather than the old one for a frame.

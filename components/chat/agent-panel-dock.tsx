@@ -8,6 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { AgentAvatar } from '@/components/chat/agent-avatar';
 import { AgentPanelPicker } from '@/components/chat/agent-panel-picker';
 import type { AgentPanel } from '@/lib/agent-panels';
 
@@ -19,7 +20,7 @@ interface Props {
   /** False on a window with no room beside the main one; the dock then only parks. */
   canAddHere: boolean;
   canOpenMore: boolean;
-  onOpen: (mentorId: string, name?: string) => void;
+  onOpen: (agent: { mentorId: string; name?: string; image?: string }) => void;
   onRestore: (mentorId: string) => void;
   onClose: (mentorId: string) => void;
 }
@@ -70,12 +71,7 @@ export function AgentPanelDock({
               data-testid={`agent-dock-restore-${panel.mentorId}`}
               className="flex items-center gap-1.5 rounded-full py-1 pr-1.5 pl-1 hover:bg-gray-50 dark:hover:bg-gray-800"
             >
-              <span
-                aria-hidden="true"
-                className="flex size-4 items-center justify-center rounded-full bg-blue-600 text-[8px] font-bold text-white"
-              >
-                {(panel.name || panel.mentorId).charAt(0).toUpperCase()}
-              </span>
+              <AgentAvatar name={name} image={panel.image} className="size-4" />
               <span className="max-w-28 truncate">{name}</span>
             </button>
             <Tooltip>

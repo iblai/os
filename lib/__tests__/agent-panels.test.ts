@@ -105,14 +105,13 @@ describe('agent panels storage', () => {
 
 describe('opening and closing', () => {
   it('adds an agent to the end', () => {
-    expect(addPanel([panel('a')], 'b').map((p) => p.mentorId)).toStrictEqual([
-      'a',
-      'b',
-    ]);
+    expect(
+      addPanel([panel('a')], { mentorId: 'b' }).map((p) => p.mentorId),
+    ).toStrictEqual(['a', 'b']);
   });
 
   it('restores an agent that is already open rather than duplicating it', () => {
-    const next = addPanel([panel('a', true)], 'a');
+    const next = addPanel([panel('a', true)], { mentorId: 'a' });
     expect(next).toHaveLength(1);
     expect(next[0].minimized).toBe(false);
   });
@@ -120,11 +119,33 @@ describe('opening and closing', () => {
   it('refuses a new agent past the limit, and says so beforehand', () => {
     const full = ['a', 'b', 'c'].map((id) => panel(id));
     expect(canAddPanel(full)).toBe(false);
-    expect(addPanel(full, 'd')).toStrictEqual(full);
+    expect(addPanel(full, { mentorId: 'd' })).toStrictEqual(full);
+  });
+
+  it('keeps the agent’s picture so the panel can show it', () => {
+    const next = addPanel([], {
+      mentorId: 'a',
+      name: 'Research',
+      image: 'https://example.test/a.png',
+    });
+    expect(next[0].image).toBe('https://example.test/a.png');
+    // And it survives a round trip through storage.
+    writePanels('acme', MAIN, next);
+    expect(readPanels('acme', MAIN)[0].image).toBe(
+      'https://example.test/a.png',
+    );
+  });
+
+  it('drops a picture that is not a string', () => {
+    localStorage.setItem(
+      PANEL_STORAGE_KEY,
+      JSON.stringify({ acme: [{ mentorId: 'a', image: 42 }] }),
+    );
+    expect(readPanels('acme', MAIN)[0].image).toBeUndefined();
   });
 
   it('ignores an empty agent id', () => {
-    expect(addPanel([panel('a')], '')).toHaveLength(1);
+    expect(addPanel([panel('a')], { mentorId: '' })).toHaveLength(1);
   });
 
   it('closes one agent and leaves the rest', () => {
@@ -146,12 +167,10 @@ describe('maximizing', () => {
   // The clicked agent takes the URL; the one that held it takes the clicked
   // agent's slot, so the row does not reshuffle under the person who clicked.
   it('swaps the panel with the main window, in place', () => {
-    const result = maximizePanel(
-      [panel('a'), panel('b'), panel('c')],
-      'b',
-      MAIN,
-      'Main',
-    );
+    const result = maximizePanel([panel('a'), panel('b'), panel('c')], 'b', {
+      mentorId: MAIN,
+      name: 'Main',
+    });
     expect(result?.nextMainMentorId).toBe('b');
     expect(result?.panels.map((p) => p.mentorId)).toStrictEqual([
       'a',
@@ -162,14 +181,14 @@ describe('maximizing', () => {
   });
 
   it('restores the old main window rather than leaving it minimized', () => {
-    const result = maximizePanel([panel('a', true)], 'a', MAIN);
+    const result = maximizePanel([panel('a', true)], 'a', { mentorId: MAIN });
     expect(result?.panels[0].minimized).toBe(false);
   });
 
   it('refuses an agent that is not open, or the main window itself', () => {
-    expect(maximizePanel([panel('a')], 'nope', MAIN)).toBeNull();
-    expect(maximizePanel([panel('a')], MAIN, MAIN)).toBeNull();
-    expect(maximizePanel([panel('a')], 'a', '')).toBeNull();
+    expect(maximizePanel([panel('a')], 'nope', { mentorId: MAIN })).toBeNull();
+    expect(maximizePanel([panel('a')], MAIN, { mentorId: MAIN })).toBeNull();
+    expect(maximizePanel([panel('a')], 'a', { mentorId: '' })).toBeNull();
   });
 });
 

@@ -36,14 +36,14 @@ describe('useAgentPanels', () => {
 
   it('opens an agent and remembers it', () => {
     const { result } = render();
-    act(() => result.current.open('a', 'Research'));
+    act(() => result.current.open({ mentorId: 'a', name: 'Research' }));
     expect(result.current.visible.map((p) => p.mentorId)).toStrictEqual(['a']);
     expect(readPanels('acme', MAIN)[0].name).toBe('Research');
   });
 
   it('closes an agent', () => {
     const { result } = render();
-    act(() => result.current.open('a'));
+    act(() => result.current.open({ mentorId: 'a' }));
     act(() => result.current.close('a'));
     expect(result.current.panels).toStrictEqual([]);
     expect(readPanels('acme', MAIN)).toStrictEqual([]);
@@ -51,7 +51,7 @@ describe('useAgentPanels', () => {
 
   it('minimizes into the dock and restores from it', () => {
     const { result } = render();
-    act(() => result.current.open('a'));
+    act(() => result.current.open({ mentorId: 'a' }));
     act(() => result.current.minimize('a'));
     expect(result.current.visible).toStrictEqual([]);
     expect(result.current.docked.map((p) => p.mentorId)).toStrictEqual(['a']);
@@ -61,17 +61,17 @@ describe('useAgentPanels', () => {
 
   it('says when no more agents fit', () => {
     const { result } = render();
-    act(() => result.current.open('a'));
-    act(() => result.current.open('b'));
-    act(() => result.current.open('c'));
+    act(() => result.current.open({ mentorId: 'a' }));
+    act(() => result.current.open({ mentorId: 'b' }));
+    act(() => result.current.open({ mentorId: 'c' }));
     expect(result.current.canOpenMore).toBe(false);
   });
 
   // Narrowing the window must park conversations, never end them.
   it('parks the overflow in the dock when the window is too narrow', () => {
     const { result, rerender } = render(3);
-    act(() => result.current.open('a'));
-    act(() => result.current.open('b'));
+    act(() => result.current.open({ mentorId: 'a' }));
+    act(() => result.current.open({ mentorId: 'b' }));
     rerender({ c: 1 });
     expect(result.current.visible.map((p) => p.mentorId)).toStrictEqual(['a']);
     expect(result.current.docked.map((p) => p.mentorId)).toStrictEqual(['b']);
@@ -80,7 +80,7 @@ describe('useAgentPanels', () => {
 
   it('shows none at all on a window with no room', () => {
     const { result, rerender } = render(3);
-    act(() => result.current.open('a'));
+    act(() => result.current.open({ mentorId: 'a' }));
     rerender({ c: 0 });
     expect(result.current.visible).toStrictEqual([]);
     expect(result.current.docked).toHaveLength(1);
@@ -89,9 +89,9 @@ describe('useAgentPanels', () => {
   describe('maximize', () => {
     it('routes to the maximized agent and swaps the old main into its slot', () => {
       const { result } = render();
-      act(() => result.current.open('a'));
-      act(() => result.current.open('b'));
-      act(() => result.current.maximize('b', 'Main'));
+      act(() => result.current.open({ mentorId: 'a' }));
+      act(() => result.current.open({ mentorId: 'b' }));
+      act(() => result.current.maximize('b', { name: 'Main' }));
 
       expect(push).toHaveBeenCalledWith('/platform/acme/b');
       expect(result.current.panels.map((p) => p.mentorId)).toStrictEqual([
@@ -112,7 +112,7 @@ describe('useAgentPanels', () => {
         }),
       );
       const { result } = render();
-      act(() => result.current.open('b'));
+      act(() => result.current.open({ mentorId: 'b' }));
       act(() => result.current.maximize('b'));
       expect(
         JSON.parse(localStorage.getItem('session_id') as string),
@@ -121,7 +121,7 @@ describe('useAgentPanels', () => {
 
     it('stores the swapped set against the agent taking the URL', () => {
       const { result } = render();
-      act(() => result.current.open('b'));
+      act(() => result.current.open({ mentorId: 'b' }));
       act(() => result.current.maximize('b'));
       // Read as the new main window would on its way in.
       expect(readPanels('acme', 'b').map((p) => p.mentorId)).toStrictEqual([
@@ -141,8 +141,8 @@ describe('useAgentPanels', () => {
   // a link, Back — therefore behaves like maximizing it.
   it('keeps the open agents when another takes the URL', () => {
     const { result, rerender } = render();
-    act(() => result.current.open('a'));
-    act(() => result.current.open('b'));
+    act(() => result.current.open({ mentorId: 'a' }));
+    act(() => result.current.open({ mentorId: 'b' }));
     params.mockReturnValue({ tenantKey: 'acme', mentorId: 'other-main' });
     rerender({ c: 3 });
     expect(result.current.panels.map((p) => p.mentorId)).toStrictEqual([
@@ -153,8 +153,8 @@ describe('useAgentPanels', () => {
 
   it('drops an agent from the panels once it holds the URL', () => {
     const { result, rerender } = render();
-    act(() => result.current.open('a'));
-    act(() => result.current.open('b'));
+    act(() => result.current.open({ mentorId: 'a' }));
+    act(() => result.current.open({ mentorId: 'b' }));
     params.mockReturnValue({ tenantKey: 'acme', mentorId: 'b' });
     rerender({ c: 3 });
     expect(result.current.panels.map((p) => p.mentorId)).toStrictEqual(['a']);
