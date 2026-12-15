@@ -11,6 +11,8 @@ import {
   getLinkModal,
   getLinkRow,
   getToolModal,
+  getToolSharedIssuerNote,
+  getToolWebsiteApprovalStatus,
   openCreateLinkModal,
   openCreateToolModal,
   openEditLinkModal,
@@ -28,6 +30,7 @@ import {
   readKeyPublicKey,
   renameKey,
   switchToLtiSubTab,
+  toolFields,
   type LtiEndpoint,
   type LtiKeySetMode,
   type LtiSubTab,
@@ -529,6 +532,47 @@ export class LtiTab {
    */
   expectToolsEmpty(): Promise<void> {
     return expectToolsEmpty(this.dialog);
+  }
+
+  /** The Create / Edit LTI Tool popup (portalled, so resolved via the page). */
+  get toolModal(): Locator {
+    return getToolModal(this.dialog);
+  }
+
+  get toolIssuerInput(): Locator {
+    return toolFields.issuer(this.dialog);
+  }
+
+  /** Only shown while the Issuer is one every school shares (cloud Canvas, Blackboard). */
+  get toolLmsWebsiteInput(): Locator {
+    return toolFields.lmsWebsite(this.dialog);
+  }
+
+  /** The line saying whether users can open the agent from the LMS being registered. */
+  get toolWebsiteApprovalStatus(): Locator {
+    return getToolWebsiteApprovalStatus(this.dialog);
+  }
+
+  /** The "Contact support" link at the end of a not-approved line. */
+  get toolContactSupportLink(): Locator {
+    return this.toolWebsiteApprovalStatus.getByRole('link', {
+      name: LTI_LABELS.websiteApproval.contactSupport,
+    });
+  }
+
+  /** Under an Issuer every school shares, pointing at the LMS Website field. */
+  get toolSharedIssuerNote(): Locator {
+    return getToolSharedIssuerNote(this.dialog);
+  }
+
+  async openCreateToolModal(): Promise<void> {
+    await openCreateToolModal(this.dialog);
+  }
+
+  /** Close the tool popup with Cancel, saving nothing. */
+  async cancelToolModal(): Promise<void> {
+    await this.toolModal.getByRole('button', { name: 'Cancel' }).click();
+    await expect(this.toolModal).toBeHidden({ timeout: 10_000 });
   }
 
   /**
