@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import {
   useParams,
   usePathname,
@@ -51,6 +51,7 @@ import { useTenantContext } from '@iblai/iblai-js/web-utils';
 import { useLocalStorage } from './use-local-storage';
 import { useAllowMentorSelection } from './use-allow-mentor-selection';
 import { withMentorSelectionEmbedParams } from '@/lib/allow-mentor-selection';
+import { useModalLinkAccess } from './use-modal-link-access';
 
 // Helper to deeply compare modal stacks
 const areModalStacksEqual = (
@@ -61,6 +62,10 @@ const areModalStacksEqual = (
   // Simple stringify comparison. For more complex scenarios, a more robust deep equal function might be needed.
   return JSON.stringify(stackA) === JSON.stringify(stackB);
 };
+// Modal stacks this page opened itself, from a control the person could see.
+// Any other `?modal=` came from a link and must pass `useModalLinkAccess`.
+const inAppModalParams = new Set<string>();
+
 export function useNavigate() {
   const router = useRouter();
   const pathname = usePathname();
@@ -155,14 +160,40 @@ export function useNavigate() {
     }
   }, [modalParam]);
 
+  const stackFromURL = useMemo(() => parseModalStack(), [parseModalStack]);
+  const linkAccess = useModalLinkAccess(stackFromURL);
+  const linkAccessKey = linkAccess.join(',');
+
   // Synchronize Redux state from URL when modalParam changes
   useEffect(() => {
-    const stackFromURL = parseModalStack();
+    if (modalParam && !inAppModalParams.has(modalParam)) {
+      const permitted = stackFromURL.filter(
+        (_, i) => linkAccess[i] !== 'denied',
+      );
+      if (permitted.length !== stackFromURL.length) {
+        const params = new URLSearchParams(searchParams.toString());
+        if (permitted.length) params.set('modal', JSON.stringify(permitted));
+        else params.delete('modal');
+        const query = params.toString();
+        router.replace(query ? `${pathname}?${query}` : pathname, {
+          scroll: false,
+        });
+        return;
+      }
+      if (linkAccess.includes('pending')) return;
+    }
     // Only dispatch if the stack from URL is different from the one in Redux
     if (!areModalStacksEqual(stackFromURL, currentModalStackFromRedux)) {
       dispatch(setModalStack(stackFromURL));
     }
-  }, [modalParam, dispatch, parseModalStack, currentModalStackFromRedux]);
+    // `linkAccess` is a fresh array every render; its key is what changes.
+  }, [
+    modalParam,
+    stackFromURL,
+    linkAccessKey,
+    dispatch,
+    currentModalStackFromRedux,
+  ]);
 
   // Create a new URLSearchParams instance for building URLs
   const createSearchParams = useCallback(
@@ -229,7 +260,9 @@ export function useNavigate() {
   const openModal = useCallback(
     (modalName: string, tab?: string, mentorId?: string) => {
       const newStack = getUpdatedModalStack(modalName, tab, mentorId);
-      navigateWithSearchParams({ modal: JSON.stringify(newStack) });
+      const modal = JSON.stringify(newStack);
+      inAppModalParams.add(modal);
+      navigateWithSearchParams({ modal });
     },
     [currentModalStackFromRedux, navigateWithSearchParams],
   );
@@ -248,11 +281,9 @@ export function useNavigate() {
       // Remove the modal param entirely, plus any tab-scoped params.
       navigateWithSearchParams({ modal: null, ...clearedTabParams });
     } else {
-      const newStack = currentModalStackFromRedux.slice(0, -1);
-      navigateWithSearchParams({
-        modal: JSON.stringify(newStack),
-        ...clearedTabParams,
-      });
+      const modal = JSON.stringify(currentModalStackFromRedux.slice(0, -1));
+      inAppModalParams.add(modal);
+      navigateWithSearchParams({ modal, ...clearedTabParams });
     }
   }, [currentModalStackFromRedux, navigateWithSearchParams]);
 
@@ -271,10 +302,9 @@ export function useNavigate() {
       const clearedTabParams = Object.fromEntries(
         Object.values(DATASETS_TAB_URL_PARAMS).map((key) => [key, null]),
       );
-      navigateWithSearchParams({
-        modal: JSON.stringify(newStack),
-        ...clearedTabParams,
-      });
+      const modal = JSON.stringify(newStack);
+      inAppModalParams.add(modal);
+      navigateWithSearchParams({ modal, ...clearedTabParams });
     },
     [currentModalStackFromRedux, navigateWithSearchParams],
   );
@@ -375,6 +405,9 @@ export function useNavigate() {
         saveCachedSessionId(newCachedSessionId);
         setDetermineUserPath(false);
         const needsSwitching = shouldAddSwitchingParam(newMentorId);
+        if (prependStackParam?.startsWith('modal=')) {
+          inAppModalParams.add(prependStackParam.slice('modal='.length));
+        }
         const queryString = prependStackParam
           ? `?${prependStackParam}${needsSwitching ? '&switching-mentor=true' : ''}`
           : needsSwitching
