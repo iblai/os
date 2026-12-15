@@ -12,6 +12,11 @@ import {
   setMinimized,
   sharesSessionWith,
   writePanels,
+  showPanel,
+  swapStoredSessions,
+  TOP_SESSION_KEY,
+  FRAMED_SESSION_KEY,
+  isAgentPanelFrame,
   capacityFor,
   MAIN_MIN_WIDTH,
   PANEL_MIN_WIDTH,
@@ -241,5 +246,112 @@ describe('how many fit', () => {
   it('treats an unmeasured window as no room', () => {
     expect(capacityFor(Number.NaN)).toBe(0);
     expect(capacityFor(0)).toBe(0);
+  });
+});
+
+describe('bringing an agent on screen', () => {
+  const open = (...ids: string[]) => ids.map((id) => panel(id));
+
+  // Which panels show is the first `capacity` that are not minimized, so
+  // clearing the flag alone leaves an agent where it was when the row is full
+  // — a laptop fits one, and the second agent's pill did nothing at all.
+  it('parks the last one shown to make room', () => {
+    const next = showPanel(open('a', 'b'), 'b', 1);
+    expect(next.find((p) => p.mentorId === 'a')?.minimized).toBe(true);
+    expect(next.find((p) => p.mentorId === 'b')?.minimized).toBe(false);
+  });
+
+  it('displaces nobody while a slot is free', () => {
+    const next = showPanel([panel('a'), panel('b', true)], 'b', 2);
+    expect(next.every((p) => !p.minimized)).toBe(true);
+  });
+
+  it('leaves an agent already on screen alone', () => {
+    const panels = open('a', 'b');
+    expect(showPanel(panels, 'a', 2)).toStrictEqual(panels);
+  });
+
+  it('does nothing where nothing can be shown', () => {
+    const panels = open('a');
+    expect(showPanel(panels, 'a', 0)).toStrictEqual(panels);
+  });
+
+  it('ignores an agent that is not open', () => {
+    const panels = open('a');
+    expect(showPanel(panels, 'nope', 2)).toStrictEqual(panels);
+  });
+});
+
+describe('moving conversations between the two session maps', () => {
+  const key = (id: string) => `acme:${id}`;
+
+  beforeEach(() => localStorage.clear());
+
+  // A panel writes to `session_id:framed` and the main window reads
+  // `session_id`. Without the move each agent looks in the map it was never
+  // written to and opens a new chat, so maximizing lost BOTH conversations.
+  it('carries each agent’s conversation to the map it will be read from', () => {
+    localStorage.setItem(
+      TOP_SESSION_KEY,
+      JSON.stringify({ [key('main')]: 's-main' }),
+    );
+    localStorage.setItem(
+      FRAMED_SESSION_KEY,
+      JSON.stringify({ [key('panel')]: 's-panel' }),
+    );
+
+    swapStoredSessions('acme', 'panel', 'main');
+
+    const top = JSON.parse(localStorage.getItem(TOP_SESSION_KEY) as string);
+    const framed = JSON.parse(
+      localStorage.getItem(FRAMED_SESSION_KEY) as string,
+    );
+    expect(top[key('panel')]).toBe('s-panel');
+    expect(framed[key('main')]).toBe('s-main');
+    // And neither is left behind in the map it came from.
+    expect(top[key('main')]).toBeUndefined();
+    expect(framed[key('panel')]).toBeUndefined();
+  });
+
+  it('carries whichever side has a conversation', () => {
+    localStorage.setItem(
+      FRAMED_SESSION_KEY,
+      JSON.stringify({ [key('panel')]: 's-panel' }),
+    );
+    swapStoredSessions('acme', 'panel', 'main');
+    const top = JSON.parse(localStorage.getItem(TOP_SESSION_KEY) as string);
+    expect(top[key('panel')]).toBe('s-panel');
+  });
+
+  it('writes nothing when neither agent has one yet', () => {
+    swapStoredSessions('acme', 'panel', 'main');
+    expect(localStorage.getItem(TOP_SESSION_KEY)).toBeNull();
+  });
+
+  it('leaves other agents’ conversations untouched', () => {
+    localStorage.setItem(
+      TOP_SESSION_KEY,
+      JSON.stringify({ [key('main')]: 's-main', [key('other')]: 's-other' }),
+    );
+    swapStoredSessions('acme', 'panel', 'main');
+    const top = JSON.parse(localStorage.getItem(TOP_SESSION_KEY) as string);
+    expect(top[key('other')]).toBe('s-other');
+  });
+
+  it('survives a corrupt map instead of losing the swap', () => {
+    localStorage.setItem(TOP_SESSION_KEY, 'not json');
+    expect(() => swapStoredSessions('acme', 'panel', 'main')).not.toThrow();
+  });
+
+  it('asks for nothing without a platform', () => {
+    expect(() => swapStoredSessions('', 'panel', 'main')).not.toThrow();
+  });
+});
+
+describe('telling a panel frame from any other embed', () => {
+  // An embed is a host page's frame; a panel is this page's own, signed in as
+  // this person. The agent's custom JavaScript must not run in the second.
+  it('is true only for a panel’s own address', () => {
+    expect(isAgentPanelFrame()).toBe(false);
   });
 });

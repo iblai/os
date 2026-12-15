@@ -20,14 +20,17 @@ import {
   useAxdToken,
   useDmTokenExpires,
   useAxdTokenExpires,
+  useUserData,
 } from '@/hooks/use-user';
 import {
   isInIframe,
+  isLoggedIn,
   LocalStorageService,
   saveUserObjectToLocalStorage,
   sendMessageToParentWebsite,
   deleteCookieOnAllDomains,
 } from '@/lib/utils';
+import { isAgentPanelFrame } from '@/lib/agent-panels';
 import {
   initializeDataLayer,
   TokenResponse,
@@ -59,7 +62,6 @@ import {
   refreshTenantSwitchLock,
   isTenantSwitchInProgress,
   AUTH_TOKENS_UPDATED_EVENT,
-  use402ErrorCheck,
   SUBSCRIPTION_CREDIT_LIMIT_ERROR_MESSAGE,
   useOpencode402,
   SubscriptionConfigProvider,
@@ -75,7 +77,11 @@ import {
 } from '@iblai/iblai-js/web-utils';
 import { AppLoader } from '@/components/app-loader';
 import { useIsPreviewMode } from '@/hooks/use-is-preview-mode';
-import { ANONYMOUS_USERNAME, MENTOR_VISIBILITY_VALUES } from '@/lib/constants';
+import {
+  ANONYMOUS_USERNAME,
+  LOCAL_STORAGE_KEYS,
+  MENTOR_VISIBILITY_VALUES,
+} from '@/lib/constants';
 import { useInChromeExtension } from '@/hooks/use-in-chrome-extension';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import {
@@ -110,9 +116,26 @@ import { isTauriApp } from '@/types/tauri';
 import { hideInitialLoader } from '@/lib/initial-loader';
 import { useOpencodeLearner } from '@/hooks/use-opencode-learner';
 import { useOpencodeAuthRequired } from '@/hooks/use-opencode-auth-required';
+import { usePaywallAware402ErrorCheck } from '@/hooks/monetization/use-paywall-aware-402';
+import { useMonetizationCheck } from '@/hooks/monetization/use-monetization-check';
+import {
+  monetizationAccessKey,
+  rememberPurchaseReturn,
+} from '@/hooks/monetization/access-gate';
+
+// What the billing app's checkout callback adds to the agent URL after a
+// purchase.
+const PURCHASE_RETURN_PARAMS = ['email', 'platform_key', 'subscription_id'];
+// The agent a signed-out buyer is sent to sign in for. In sessionStorage, so
+// it survives the sign-in round trip in this tab. Only a purchase return
+// leaving for that sign-in sets it, never a link to the page the buyer comes
+// back to. Any other ?email= link without stripe_checkout_id clears it, so
+// the link cannot end in confirming an earlier purchase whose sign-in was
+// left unfinished. Ecommerce returns (?stripe_checkout_id=) leave it alone.
+const PURCHASE_RETURN_STORAGE_KEY = 'purchase-return';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
-  const { handle402Error } = use402ErrorCheck();
+  const { handle402Error } = usePaywallAware402ErrorCheck();
   const [ready, setReady] = useState(false);
   // The plan picker's bullets, from env; read once so the config stays stable.
   const planFeatures = useMemo(() => config.planFeatures(), []);
@@ -293,6 +316,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   const username = useUsername();
+  const signedInEmail = useUserData()?.user_email;
   const { tenant: tenantKey, saveTenant } = useTenantKey();
 
   const isAdmin = useIsAdmin();
@@ -300,6 +324,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     useParams<TenantKeyMentorIdParams>();
 
   const [getMentorPublicSettings] = useLazyGetMentorPublicSettingsQuery();
+  const { checkMentorAccess } = useMonetizationCheck();
 
   // Check if we're in Tauri offline mode early - needed to skip API calls
   // Use isOfflineServerOrigin() as primary check since it works before Tauri scripts run
@@ -340,10 +365,86 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   const email = searchParams.get('email');
   const stripeCheckoutID = searchParams.get('stripe_checkout_id');
+  // The return from an agent purchase also carries ?email= (the buyer's), so
+  // only a missing or different session is sent to sign in as that email.
+  const emailIsSignedIn =
+    !!email &&
+    !!signedInEmail &&
+    isLoggedIn() &&
+    email.trim().toLowerCase() === signedInEmail.trim().toLowerCase();
+  const isOwnEmailLink = emailIsSignedIn && !stripeCheckoutID;
+  // Only the checkout callback adds subscription_id, and only once it has
+  // recorded the purchase, so only then is the purchase confirmed (as in the
+  // LMS). Any link can carry ?email=, even to an agent the person could
+  // already use.
+  const isPurchaseReturn = !!searchParams.get('subscription_id');
+
+  // Takes the email out of the address bar, purchase return or not. It must
+  // go: while it stays, a sign-out on this page would flip the early return
+  // below on a later render and skip every hook after it.
+  useEffect(() => {
+    if (!isOwnEmailLink) return;
+    if (!isPurchaseReturn) {
+      window.sessionStorage.removeItem(PURCHASE_RETURN_STORAGE_KEY);
+    } else if (tenantKeyParams && mentorId) {
+      // Remembered before the params go: the paywall says the purchase worked
+      // once this agent's access check grants access.
+      rememberPurchaseReturn(
+        monetizationAccessKey('mentor', tenantKeyParams, mentorId),
+      );
+    }
+    const url = new URL(window.location.href);
+    PURCHASE_RETURN_PARAMS.forEach((key) => url.searchParams.delete(key));
+    window.history.replaceState(
+      null,
+      '',
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+  }, [isOwnEmailLink]);
+
+  // Back from the sign-in below, the first signed-in load of an agent page
+  // uses the marker up: the paywall confirms the purchase if this is the
+  // agent bought. Not while the address has ?email=, which may be leaving
+  // for that sign-in with another account still signed in.
+  useEffect(() => {
+    if (email || !isLoggedIn() || !tenantKeyParams || !mentorId) return;
+    const boughtKey = window.sessionStorage.getItem(
+      PURCHASE_RETURN_STORAGE_KEY,
+    );
+    if (boughtKey === null) return;
+    window.sessionStorage.removeItem(PURCHASE_RETURN_STORAGE_KEY);
+    const key = monetizationAccessKey('mentor', tenantKeyParams, mentorId);
+    if (boughtKey === key) rememberPurchaseReturn(key);
+  }, [email, tenantKeyParams, mentorId, username]);
 
   //don't logout user when coming back stripe. explain the presence of !stripeCheckoutID
-  if (email && typeof window !== 'undefined' && !stripeCheckoutID) {
-    window.location.href = `${config.authUrl()}/login?enforce_logout=1&logout=1&email=${encodeURIComponent(email)}&app=mentor&redirect-to=${window.location.origin}`;
+  if (
+    email &&
+    typeof window !== 'undefined' &&
+    !stripeCheckoutID &&
+    !emailIsSignedIn
+  ) {
+    // Once signed in, come back to this page, not the home page, and without
+    // the email or the checkout ids.
+    const returnParams = new URLSearchParams(window.location.search);
+    PURCHASE_RETURN_PARAMS.forEach((key) => returnParams.delete(key));
+    const returnQuery = returnParams.toString();
+    localStorage.setItem(
+      LOCAL_STORAGE_KEYS.REDIRECT_TO,
+      `${window.location.pathname}${returnQuery ? `?${returnQuery}` : ''}`,
+    );
+    if (!isPurchaseReturn) {
+      window.sessionStorage.removeItem(PURCHASE_RETURN_STORAGE_KEY);
+    } else if (tenantKeyParams && mentorId) {
+      window.sessionStorage.setItem(
+        PURCHASE_RETURN_STORAGE_KEY,
+        monetizationAccessKey('mentor', tenantKeyParams, mentorId),
+      );
+    }
+    const tenantParam = tenantKeyParams
+      ? `&tenant=${encodeURIComponent(tenantKeyParams)}`
+      : '';
+    window.location.href = `${config.authUrl()}/login?enforce_logout=1&logout=1&email=${encodeURIComponent(email)}&app=mentor&redirect-to=${window.location.origin}${tenantParam}`;
     return;
   }
   const [externalCSS, setExternalCSS] = useState('');
@@ -354,6 +455,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const fullPathname =
     pathname + (searchParams.toString() ? `?${searchParams.toString()}` : '');
   const switchingMentor = searchParams.get('switching-mentor');
+  // AppLayout's compact view (a PIP window or embedded view) has no paywall.
+  const isCompactMode = searchParams.get('compact') === 'true';
   const isSsoLoginRoute = /^\/sso-login/.test(pathname);
   const isVersionRoute = /^\/version/.test(pathname);
   // Workflow pages manage their own mentor context; skip MentorProvider's mentor check
@@ -575,7 +678,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             return false;
           }
 
-          if (isInIframe()) {
+          // Not in an agent panel. An embed is a host page's frame, usually
+          // another origin; a panel is this page's own frame, signed in as
+          // this person — the agent's script would read their tokens and
+          // reach into their main window.
+          if (isInIframe() && !isAgentPanelFrame()) {
             setExternalCSS(response.custom_css ?? '');
             setDefaultEmbedCSS(config.defaultEmbedCssUrl() ?? '');
             setExternalJS(response.custom_javascript ?? '');
@@ -876,6 +983,16 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                       toast.success('Agent switched successfully');
                     }, 1000);
                   }
+
+                  // Not awaited: the paywall appears when the answer lands.
+                  // Where it cannot appear (an agent preview, the compact
+                  // view) no check runs, so 402s keep the credits flow.
+                  void checkMentorAccess(
+                    tenantKeyParams,
+                    skipMentorCheck || isPreviewMode || isCompactMode
+                      ? undefined
+                      : mentorId,
+                  );
                 }}
               >
                 <AppProvider>

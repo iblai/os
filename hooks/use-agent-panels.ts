@@ -18,6 +18,8 @@ import {
   readPanels,
   removePanel,
   setMinimized,
+  showPanel,
+  swapStoredSessions,
   writePanels,
 } from '@/lib/agent-panels';
 import type { TenantKeyMentorIdParams } from '@/lib/types';
@@ -70,9 +72,11 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
     [tenantKey, mainMentorId],
   );
 
+  // A newly opened agent is shown, not filed behind a full row.
   const open = useCallback(
-    (agent: AgentChoice) => commit(addPanel(panels, agent)),
-    [commit, panels],
+    (agent: AgentChoice) =>
+      commit(showPanel(addPanel(panels, agent), agent.mentorId, capacity)),
+    [commit, panels, capacity],
   );
 
   const close = useCallback(
@@ -85,9 +89,10 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
     [commit, panels],
   );
 
+  // Brings it on screen, parking whoever it displaces when the row is full.
   const restore = useCallback(
-    (mentorId: string) => commit(setMinimized(panels, mentorId, false)),
-    [commit, panels],
+    (mentorId: string) => commit(showPanel(panels, mentorId, capacity)),
+    [commit, panels, capacity],
   );
 
   const maximize = useCallback(
@@ -97,6 +102,11 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
         ...main,
       });
       if (!next) return;
+      // The two agents change which session map they read: the main window's
+      // lives under `session_id`, a panel frame's under `session_id:framed`.
+      // Without moving them, each would look in the map it was never written
+      // to and open a new chat — maximizing lost BOTH conversations.
+      swapStoredSessions(tenantKey, next.nextMainMentorId, mainMentorId);
       // Written before routing so the new main window reads the swapped set on
       // the way in, rather than the old one for a frame.
       writePanels(tenantKey, next.nextMainMentorId, next.panels);

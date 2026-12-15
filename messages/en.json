@@ -1252,6 +1252,12 @@
     "modelLoaded": "Loaded model: {model}",
     "modelLoadFailed": "Failed to load model: {error}"
   },
+  "monetizationWrapperIndex": {
+    "bannerText": "Get access to start chatting with {agentName}",
+    "buttonLabel": "Purchase Now",
+    "agentFallbackName": "this agent",
+    "accessGranted": "You now have access to {agentName}."
+  },
   "navBarEmbedNavBar": {
     "closeSidebar": "Close sidebar",
     "openSidebar": "Open sidebar",

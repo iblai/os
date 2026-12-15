@@ -1252,6 +1252,12 @@
     "modelLoaded": "Modèle chargé : {model}",
     "modelLoadFailed": "Impossible de charger le modèle : {error}"
   },
+  "monetizationWrapperIndex": {
+    "bannerText": "Accédez à {agentName} pour commencer à discuter",
+    "buttonLabel": "Acheter",
+    "agentFallbackName": "cet agent",
+    "accessGranted": "Vous avez maintenant accès à {agentName}."
+  },
   "navBarEmbedNavBar": {
     "closeSidebar": "Fermer la barre latérale",
     "openSidebar": "Ouvrir la barre latérale",

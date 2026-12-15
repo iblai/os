@@ -144,6 +144,36 @@ export function setMinimized(
 }
 
 /**
+ * Brings an agent on screen, making room by parking the last one shown.
+ *
+ * Which panels show is the first `capacity` that are not minimized, so
+ * clearing the flag alone leaves an agent exactly where it was whenever the
+ * row is already full — a laptop with the sidebar open fits one, and the
+ * second agent's pill did nothing at all. Moving it to the front of the row
+ * and minimizing whoever it displaces means a click always shows something.
+ */
+export function showPanel(
+  panels: AgentPanel[],
+  mentorId: string,
+  capacity: number,
+): AgentPanel[] {
+  const wanted = panels.find((p) => p.mentorId === mentorId);
+  if (!wanted || capacity <= 0) return panels;
+
+  const shown = panels.filter((p) => !p.minimized).slice(0, capacity);
+  if (shown.some((p) => p.mentorId === mentorId)) return panels;
+
+  // Full: the last one on screen gives up its slot.
+  const displaced = shown.length >= capacity ? shown[shown.length - 1] : null;
+  return panels.map((p) => {
+    if (p.mentorId === mentorId) return { ...p, minimized: false };
+    if (displaced && p.mentorId === displaced.mentorId)
+      return { ...p, minimized: true };
+    return p;
+  });
+}
+
+/**
  * Maximising a panel: it takes the main window, and the agent that held it
  * takes the panel's place — in the panel's position, so the row does not
  * reshuffle under the person who clicked.
@@ -189,6 +219,79 @@ export function panelSrc(tenantKey: string, mentorId: string): string {
   )}?${params.toString()}`;
 }
 
+/**
+ * Moves two agents' conversations across the two session maps as they swap
+ * places between the main window and a panel.
+ *
+ * The app keeps a frame's sessions under `session_id:framed` and a top-level
+ * page's under `session_id`, so that a same-origin frame and its host do not
+ * fight over one conversation. That is right while each agent stays put — and
+ * it is exactly what breaks a swap: the agent arriving in the main window
+ * looks in the map it was never written to, finds nothing, and starts a new
+ * chat. So does the one going the other way, so maximizing lost BOTH
+ * conversations.
+ *
+ * Call before routing. Missing entries are skipped rather than invented: an
+ * agent with no conversation yet simply has none to carry.
+ */
+export function swapStoredSessions(
+  tenantKey: string,
+  intoMain: string,
+  intoPanel: string,
+): void {
+  if (typeof window === 'undefined' || !tenantKey) return;
+  try {
+    const read = (key: string): Record<string, string> => {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return {};
+      const parsed: unknown = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, string>)
+        : {};
+    };
+    const top = read(TOP_SESSION_KEY);
+    const framed = read(FRAMED_SESSION_KEY);
+    const arriving = `${tenantKey}:${intoMain}`;
+    const leaving = `${tenantKey}:${intoPanel}`;
+
+    const fromPanel = framed[arriving];
+    const fromMain = top[leaving];
+    if (fromPanel === undefined && fromMain === undefined) return;
+
+    if (fromPanel !== undefined) {
+      top[arriving] = fromPanel;
+      delete framed[arriving];
+    }
+    if (fromMain !== undefined) {
+      framed[leaving] = fromMain;
+      delete top[leaving];
+    }
+    window.localStorage.setItem(TOP_SESSION_KEY, JSON.stringify(top));
+    window.localStorage.setItem(FRAMED_SESSION_KEY, JSON.stringify(framed));
+  } catch {
+    // Losing the move costs the two conversations, never the swap itself.
+  }
+}
+
+/**
+ * Whether this document is an agent panel's own frame.
+ *
+ * A panel is same-origin inside the person's signed-in page, so anything the
+ * app runs for "an embed" runs here with their tokens and their main window
+ * in reach. Callers outside React use this; `agent-panel=true` is on the
+ * frame's URL from the moment it loads.
+ */
+export function isAgentPanelFrame(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (new URLSearchParams(window.location.search).get(PANEL_PARAM) === 'true')
+      return true;
+  } catch {
+    // A URL we cannot parse is not a panel.
+  }
+  return false;
+}
+
 /** Guards the one case that would make two panels share a conversation. */
 export function sharesSessionWith(
   mentorId: string,
@@ -213,6 +316,13 @@ export function capacityFor(width: number): number {
   const room = Math.floor((width - MAIN_MIN_WIDTH) / PANEL_MIN_WIDTH);
   return Math.max(0, Math.min(MAX_PANELS, room));
 }
+
+/**
+ * The two maps `sessionIdStorageKey()` chooses between. Named here rather than
+ * read from it because this code must reach BOTH, whichever one it is in.
+ */
+export const TOP_SESSION_KEY = 'session_id';
+export const FRAMED_SESSION_KEY = 'session_id:framed';
 
 /** Exported for the tests that pin the storage contract. */
 export const PANEL_STORAGE_KEY = STORAGE_KEY;

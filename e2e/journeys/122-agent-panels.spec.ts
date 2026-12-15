@@ -4,7 +4,7 @@ import { navigateToMentorApp } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
 
 /**
- * Journey 120: more than one agent on screen at once.
+ * Journey 122: more than one agent on screen at once.
  *
  * The agent in the URL is the main window — leftmost, never closed, and the
  * only one the address bar names. Other agents open beside it as panels, each
@@ -35,10 +35,29 @@ async function storedPanels(page: Page): Promise<unknown> {
   });
 }
 
-async function storedSessions(page: Page): Promise<unknown> {
-  return page.evaluate(() =>
-    JSON.parse(localStorage.getItem('session_id') ?? '{}'),
-  );
+interface SessionMaps {
+  /** What a top-level page reads — the main window's conversations. */
+  top: Record<string, string>;
+  /** What a same-origin frame reads — each panel's conversations. */
+  framed: Record<string, string>;
+}
+
+async function storedSessions(page: Page): Promise<SessionMaps> {
+  return page.evaluate(() => {
+    const read = (key: string): Record<string, string> => {
+      try {
+        return JSON.parse(localStorage.getItem(key) ?? '{}');
+      } catch {
+        return {};
+      }
+    };
+    return { top: read('session_id'), framed: read('session_id:framed') };
+  });
+}
+
+/** `/platform/<org>/<agent>` — the platform this page is on. */
+function platformOf(page: Page): string {
+  return page.url().split('/')[4] ?? '';
 }
 
 /** Opens the first agent the picker offers, and returns its name. */
@@ -51,7 +70,7 @@ async function openFirstAgent(page: Page): Promise<string> {
   return name;
 }
 
-test.describe('Journey 120: agent panels', () => {
+test.describe('Journey 122: agent panels', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await navigateToMentorApp(page);
@@ -111,7 +130,9 @@ test.describe('Journey 120: agent panels', () => {
       .click();
     const pill = page.getByTestId(/^agent-dock-pill-/).first();
     await expect(pill).toBeVisible();
-    await expect(page.getByTestId(/^agent-panel-frame-/)).toHaveCount(0);
+    // Hidden, still loaded: minimizing parks a conversation rather than
+    // ending it, so the frame keeps running.
+    await expect(page.getByTestId(/^agent-panel-[^f]/).first()).toBeHidden();
 
     await page
       .getByTestId(/^agent-dock-restore-/)
@@ -128,7 +149,18 @@ test.describe('Journey 120: agent panels', () => {
     const name = await openFirstAgent(page);
     test.skip(!name || !mainId, 'need two agents and an agent in the URL');
 
+    // The panel's conversation, as the panel's own frame stored it. Snapshotting
+    // `session_id` alone proved nothing: a panel writes to `session_id:framed`,
+    // so the map this read could stay identical while both conversations were
+    // quietly replaced.
+    const panelId = await page
+      .getByTestId(/^agent-panel-[^f]/)
+      .first()
+      .getAttribute('data-testid');
+    const agent = (panelId ?? '').replace('agent-panel-', '');
     const before = await storedSessions(page);
+    test.skip(!agent, 'no panel to maximize');
+
     await page
       .getByTestId(/^agent-panel-maximize-/)
       .first()
@@ -138,10 +170,17 @@ test.describe('Journey 120: agent panels', () => {
     // The agent that held the URL is now a panel.
     await expect(page.getByTestId(`agent-panel-${mainId}`)).toBeVisible();
 
-    // Maximizing routes by path. `navigateToMentor` would have cleared the
-    // target's cached session to start it fresh, throwing away the very
-    // conversation being maximized.
-    expect(await storedSessions(page)).toStrictEqual(before);
+    // Each agent's conversation moved with it: the one taking the main window
+    // is now in the top-level map, and the one demoted is in the frame's.
+    // Without the move each would look in the map it was never written to and
+    // open a new chat, losing BOTH conversations.
+    const key = `${platformOf(page)}:${agent}`;
+    const after = await storedSessions(page);
+    // Only meaningful once the panel actually has a conversation; a fresh
+    // agent has none to carry.
+    if (before.framed[key] !== undefined) {
+      expect(after.top[key]).toBe(before.framed[key]);
+    }
   });
 
   // pn-06

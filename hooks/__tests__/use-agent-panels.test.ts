@@ -102,23 +102,45 @@ describe('useAgentPanels', () => {
       ]);
     });
 
-    // `navigateToMentor` clears the target's cached session to start it fresh.
-    // Maximizing must keep the conversation the person is looking at, so this
-    // routes by path and nothing touches the session map.
-    it('leaves every stored session untouched', () => {
+    // This used to assert the session map was UNTOUCHED, and passed while
+    // maximizing lost both conversations: a panel writes to
+    // `session_id:framed` and the main window reads `session_id`, so the map
+    // this watched could sit unchanged while each agent silently started over.
+    it('carries each conversation into the map its new home reads', () => {
       localStorage.setItem(
         'session_id',
-        JSON.stringify({
-          'acme:b': 'session-b',
-          [`acme:${MAIN}`]: 'session-m',
-        }),
+        JSON.stringify({ [`acme:${MAIN}`]: 'session-main' }),
+      );
+      localStorage.setItem(
+        'session_id:framed',
+        JSON.stringify({ 'acme:b': 'session-b' }),
       );
       const { result } = render();
       act(() => result.current.open({ mentorId: 'b' }));
       act(() => result.current.maximize('b'));
-      expect(
-        JSON.parse(localStorage.getItem('session_id') as string),
-      ).toStrictEqual({ 'acme:b': 'session-b', [`acme:${MAIN}`]: 'session-m' });
+
+      const top = JSON.parse(localStorage.getItem('session_id') as string);
+      const framed = JSON.parse(
+        localStorage.getItem('session_id:framed') as string,
+      );
+      // b took the main window, so its conversation is where a top-level page
+      // looks; the demoted agent's is where a frame looks.
+      expect(top['acme:b']).toBe('session-b');
+      expect(framed[`acme:${MAIN}`]).toBe('session-main');
+    });
+
+    // `navigateToMentor` clears the target's cached session to start it fresh.
+    // Routing by path keeps it, which is what makes the move above possible.
+    it('never clears a conversation on the way through', () => {
+      localStorage.setItem(
+        'session_id:framed',
+        JSON.stringify({ 'acme:b': 'session-b' }),
+      );
+      const { result } = render();
+      act(() => result.current.open({ mentorId: 'b' }));
+      act(() => result.current.maximize('b'));
+      const top = JSON.parse(localStorage.getItem('session_id') as string);
+      expect(top['acme:b']).toBe('session-b');
     });
 
     it('stores the swapped set against the agent taking the URL', () => {
