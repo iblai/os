@@ -100,6 +100,7 @@ import { useSelector } from 'react-redux';
 import {
   updateRbacPermissions,
   markMentorPermissionsLoaded,
+  markPlatformPermissionsLoaded,
   resetMentorPermissionsLoaded,
 } from '@/features/rbac/rbac-slice';
 import { useAppDispatch } from '@/lib/hooks';
@@ -581,6 +582,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     rbacPermissions: Record<string, unknown> | undefined,
   ) {
     dispatch(updateRbacPermissions(rbacPermissions ?? {}));
+    // Undefined means the request failed: still an answer, so links waiting
+    // on it are refused rather than left pending.
+    dispatch(markPlatformPermissionsLoaded());
   }
 
   const middleware = useMemo(() => {
