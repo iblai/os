@@ -836,10 +836,18 @@ test.describe.serial('Journey 96: Allowed file types', () => {
 
     // A model that reads no files leaves the composer with no way to attach
     // (the hidden input keeps a fallback accept list, so it is not asserted).
+    // "+" also holds tools, skills, memory and MCP, so it stays wherever the
+    // agent has any of those (stg2 does): there it must list no file rows.
     await page.goto(mentorUrl, { waitUntil: 'domcontentloaded' });
     await expect(chatPage.getComposerTextarea()).toBeVisible({
       timeout: 30_000,
     });
-    await expect(chatPage.plusMenuButton).toBeHidden();
+    await waitForPageReady(page);
+    if (await chatPage.plusMenuButton.isVisible()) {
+      await chatPage.openPlusMenu();
+      await expect(chatPage.getAttachMenuItem('Upload File')).toHaveCount(0);
+      await expect(chatPage.getAttachMenuItem('Camera')).toHaveCount(0);
+      await chatPage.closePlusMenu();
+    }
   });
 });
