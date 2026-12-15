@@ -710,6 +710,38 @@ export function filterMentorSegments<T extends MentorSegment>(
     });
 }
 
+/** The config flags a mentor's settings response gates segments on. */
+export function mentorSegmentConfigFlags(
+  mentorSettings: any,
+  isMemsearchEnabled: boolean,
+): MentorSegmentConfigFlags {
+  const isMemoryComponentEnabled =
+    mentorSettings?.enable_memory_component ?? false;
+  const isPrivacyEnabled = mentorSettings?.enable_privacy_router ?? false;
+
+  // CallConfiguration is embedded directly in the mentor-settings response.
+  // The host gates the Screen share tab on `enable_video` so it only shows
+  // up after an admin flips the toggle in Settings.
+  const isScreenshareEnabled: boolean =
+    mentorSettings?.call_configuration?.enable_video ?? false;
+
+  // Defaults to true like the Voice tab's own switch (`show_voice_call ?? true`).
+  const isVoiceCallEnabled: boolean = mentorSettings?.show_voice_call ?? true;
+
+  // Base-agent detection for the Skills tab. `template_mentor` is untyped on
+  // the settings response, so resolution is best-effort and fails open.
+  const isBaseAgent = resolveIsBaseAgentMentor(mentorSettings);
+
+  return {
+    isMemsearchEnabled,
+    isMemoryComponentEnabled,
+    isPrivacyEnabled,
+    isScreenshareEnabled,
+    isVoiceCallEnabled,
+    isBaseAgent,
+  };
+}
+
 export type UseMentorSegmentsOptions = {
   /**
    * When true, the hook resolves the mentor id from the open modal stack
@@ -793,29 +825,10 @@ export function useMentorSegments(options: UseMentorSegmentsOptions = {}) {
   // need the config (Sandbox tab's SandboxConfig, Prompts tab) fetch it
   // themselves while mounted.
 
-  const isMemoryComponentEnabled =
-    // @ts-ignore - enable_memory_component exists on API but not typed
-    mentorSettings?.enable_memory_component ?? false;
-  const isPrivacyEnabled =
-    // @ts-ignore - enable_privacy_router exists on API but not typed
-    mentorSettings?.enable_privacy_router ?? false;
-
-  // CallConfiguration is embedded directly in the mentor-settings response.
-  // The host gates the Screen share tab on `enable_video` so it only shows
-  // up after an admin flips the toggle in Settings.
-  // @ts-ignore - call_configuration exists on API but not typed
-  const isScreenshareEnabled: boolean =
-    // @ts-ignore - call_configuration exists on API but not typed
-    mentorSettings?.call_configuration?.enable_video ?? false;
-
-  // Defaults to true like the Voice tab's own switch (`show_voice_call ?? true`).
-  const isVoiceCallEnabled: boolean =
-    // @ts-ignore - show_voice_call exists on API but not typed
-    mentorSettings?.show_voice_call ?? true;
-
-  // Base-agent detection for the Skills tab. `template_mentor` is untyped on
-  // the settings response, so resolution is best-effort and fails open.
-  const isBaseAgent = resolveIsBaseAgentMentor(mentorSettings);
+  const flags = useMemo(
+    () => mentorSegmentConfigFlags(mentorSettings, isMemsearchEnabled),
+    [mentorSettings, isMemsearchEnabled],
+  );
 
   const { isUserTypeAllowed, userType } = useUserType(mentorSettings);
 
@@ -831,29 +844,10 @@ export function useMentorSegments(options: UseMentorSegmentsOptions = {}) {
       tenantKey,
       mentorSettings,
       rbacPermissions,
-      flags: {
-        isMemsearchEnabled,
-        isMemoryComponentEnabled,
-        isPrivacyEnabled,
-        isScreenshareEnabled,
-        isVoiceCallEnabled,
-        isBaseAgent,
-      },
+      flags,
       isUserTypeAllowed: (segment) => isUserTypeAllowedRef.current(segment),
     }),
-    [
-      isAdmin,
-      tenantKey,
-      mentorSettings,
-      rbacPermissions,
-      userType,
-      isMemsearchEnabled,
-      isMemoryComponentEnabled,
-      isPrivacyEnabled,
-      isScreenshareEnabled,
-      isVoiceCallEnabled,
-      isBaseAgent,
-    ],
+    [isAdmin, tenantKey, mentorSettings, rbacPermissions, userType, flags],
   );
 
   const filteredSegments = useMemo(
