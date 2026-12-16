@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useGetMentorSettingsQuery } from '@iblai/iblai-js/data-layer';
 
@@ -25,16 +24,23 @@ import { TenantKeyMentorIdParams } from '@/lib/types';
 
 export type ModalLinkAccess = 'allowed' | 'denied' | 'pending';
 
+type FieldPermission = { read?: boolean; write?: boolean };
+
+// The rule `WithFormPermissions` applies to enable a form control.
+function canWriteField(mentorSettings: unknown, field: string): boolean {
+  const permission = (
+    mentorSettings as
+      | { permissions?: { field?: Record<string, FieldPermission> } }
+      | undefined
+  )?.permissions?.field?.[field];
+  if (!permission) return !config.enableRBAC();
+  return (permission.read ?? true) && !!permission.write;
+}
+
 const AGENT_WINDOWS: string[] = [
   MODALS.EDIT_MENTOR.name,
   MODALS.ADD_PROMPT.name,
 ];
-
-// The SDK's TenantProvider never loads platform permissions on a tenant with
-// an active mentor domain, so a link waiting on them would hang forever (and
-// hold back every window in its stack). Past this, it is refused, which is
-// what the sidebar shows on that path: no Invites.
-export const PLATFORM_PERMISSIONS_WAIT_MS = 10_000;
 
 /**
  * Whether each window of a `?modal=` stack that arrived from a link may open:
@@ -63,19 +69,6 @@ export function useModalLinkAccess(stack: ModalInfo[]): ModalLinkAccess[] {
     selectPlatformPermissionsLoaded,
   );
 
-  const waitsOnPlatformPermissions =
-    stack.some((modal) => modal.name === MODALS.INVITE_USER.name) &&
-    !platformPermissionsLoaded;
-  const [platformWaitOver, setPlatformWaitOver] = useState(false);
-  useEffect(() => {
-    if (!waitsOnPlatformPermissions) return;
-    const timer = setTimeout(
-      () => setPlatformWaitOver(true),
-      PLATFORM_PERMISSIONS_WAIT_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [waitsOnPlatformPermissions]);
-
   const needsAgentSegments =
     !isAdmin && stack.some((modal) => AGENT_WINDOWS.includes(modal.name));
   const {
@@ -95,8 +88,11 @@ export function useModalLinkAccess(stack: ModalInfo[]): ModalLinkAccess[] {
 
   // The nav-bar's Edit Agent menu: one entry per tab this person may see.
   // Analytics is left out: its entry goes to the analytics page, never the
-  // Edit Agent window. A link naming a tab needs that tab; add_prompt needs
-  // the Prompts tab, where its button lives.
+  // Edit Agent window. Every menu entry names a tab, so a link needs the tab
+  // the window will show: the one it names, or Settings when it names none
+  // or one that no longer exists (with Settings hidden, the panel is blank).
+  // add_prompt needs the Prompts tab, and the write access that enables its
+  // Add New Prompt button there.
   const agentWindowAccess = (modal: ModalInfo): ModalLinkAccess => {
     if (isLiveAdmin) return 'allowed';
     if (isAdmin || !mentorId) return 'denied';
@@ -119,12 +115,18 @@ export function useModalLinkAccess(stack: ModalInfo[]): ModalLinkAccess[] {
           segment.value !== MODALS.EDIT_MENTOR.tabs.analytics,
       )
       .map((segment) => segment.value);
-    const needed =
-      modal.name === MODALS.ADD_PROMPT.name
-        ? MODALS.EDIT_MENTOR.tabs.prompts
-        : modal.tab;
-    if (needed) return tabs.includes(needed) ? 'allowed' : 'denied';
-    return tabs.length > 0 ? 'allowed' : 'denied';
+    if (modal.name === MODALS.ADD_PROMPT.name) {
+      return tabs.includes(MODALS.EDIT_MENTOR.tabs.prompts) &&
+        canWriteField(mentorSettings, 'suggested_prompts')
+        ? 'allowed'
+        : 'denied';
+    }
+    const isKnownTab = MENTOR_SEGMENTS.some(
+      (segment) => segment.value === modal.tab,
+    );
+    const shownTab =
+      modal.tab && isKnownTab ? modal.tab : MODALS.EDIT_MENTOR.tabs.settings;
+    return tabs.includes(shownTab) ? 'allowed' : 'denied';
   };
 
   // `/mentors/#create` comes with the mentor-scoped permissions.
@@ -147,8 +149,7 @@ export function useModalLinkAccess(stack: ModalInfo[]): ModalLinkAccess[] {
         if (showsInvites) return 'allowed';
         return (isLiveAdmin || !isAdmin) &&
           config.enableRBAC() &&
-          !platformPermissionsLoaded &&
-          !platformWaitOver
+          !platformPermissionsLoaded
           ? 'pending'
           : 'denied';
       default:

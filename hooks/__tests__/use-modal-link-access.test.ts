@@ -1,10 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook } from '@testing-library/react';
 
-import {
-  PLATFORM_PERMISSIONS_WAIT_MS,
-  useModalLinkAccess,
-} from '../use-modal-link-access';
+import { useModalLinkAccess } from '../use-modal-link-access';
 import type { ModalInfo } from '@/features/navigation/slice';
 
 const entry = {
@@ -52,7 +49,9 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
 }));
 
 vi.mock('@/lib/mentor-segments', () => ({
-  MENTOR_SEGMENTS: [{ value: 'settings' }],
+  MENTOR_SEGMENTS: ['settings', 'llm', 'prompts', 'audit_log', 'analytics'].map(
+    (value) => ({ value }),
+  ),
   filterMentorSegments: (...args: unknown[]) => {
     filterMock(...args);
     return visibleSegments;
@@ -201,26 +200,13 @@ describe('useModalLinkAccess', () => {
       expect(verdict({ name: 'invite_user' })).toBe('pending');
     });
 
-    describe('when platform permissions never arrive', () => {
-      beforeEach(() => vi.useFakeTimers());
-      afterEach(() => vi.useRealTimers());
-
-      it('refuses Invites once the wait runs out', () => {
-        rbac.platformPermissionsLoaded = false;
-        const { result } = renderHook(() =>
-          useModalLinkAccess([{ name: 'invite_user' }]),
-        );
-        act(() => vi.advanceTimersByTime(PLATFORM_PERMISSIONS_WAIT_MS - 1));
-        expect(result.current).toEqual(['pending']);
-        act(() => vi.advanceTimersByTime(1));
-        expect(result.current).toEqual(['denied']);
-      });
-
-      it('starts no wait when the link holds no Invites window', () => {
-        rbac.platformPermissionsLoaded = false;
-        renderHook(() => useModalLinkAccess([{ name: 'settings' }]));
-        expect(vi.getTimerCount()).toBe(0);
-      });
+    it('keeps waiting on platform permissions however long they take', () => {
+      rbac.platformPermissionsLoaded = false;
+      const { result, rerender } = renderHook(() =>
+        useModalLinkAccess([{ name: 'invite_user' }]),
+      );
+      rerender();
+      expect(result.current).toEqual(['pending']);
     });
 
     it('does not wait when RBAC is off', () => {
@@ -281,11 +267,50 @@ describe('useModalLinkAccess', () => {
       expect(verdict({ name: 'edit_mentor', tab: 'analytics' })).toBe('denied');
     });
 
-    it('opens add_prompt only where the Prompts tab shows', () => {
+    describe('add_prompt', () => {
+      const withPromptsField = (field?: object) => {
+        settingsQuery = {
+          data: {
+            mentor_id: 7,
+            permissions: { field: field ? { suggested_prompts: field } : {} },
+          },
+          isSuccess: true,
+          isError: false,
+        };
+      };
+
+      it('opens only where the Prompts tab shows', () => {
+        withPromptsField({ read: true, write: true });
+        visibleSegments = [{ value: 'settings', navCategory: 'setup' }];
+        expect(verdict({ name: 'add_prompt' })).toBe('denied');
+        visibleSegments = [{ value: 'prompts', navCategory: 'setup' }];
+        expect(verdict({ name: 'add_prompt' })).toBe('allowed');
+      });
+
+      it('is refused where the Add New Prompt button is greyed out', () => {
+        visibleSegments = [{ value: 'prompts', navCategory: 'setup' }];
+        withPromptsField({ read: true, write: false });
+        expect(verdict({ name: 'add_prompt' })).toBe('denied');
+        withPromptsField({ read: false, write: true });
+        expect(verdict({ name: 'add_prompt' })).toBe('denied');
+      });
+
+      it('follows RBAC when the agent lists no prompts permission', () => {
+        visibleSegments = [{ value: 'prompts', navCategory: 'setup' }];
+        withPromptsField();
+        expect(verdict({ name: 'add_prompt' })).toBe('denied');
+        enableRBAC = false;
+        expect(verdict({ name: 'add_prompt' })).toBe('allowed');
+      });
+    });
+
+    it('needs Settings for a link naming no tab, or one that no longer exists', () => {
+      visibleSegments = [{ value: 'llm', navCategory: 'setup' }];
+      expect(verdict({ name: 'edit_mentor' })).toBe('denied');
+      expect(verdict({ name: 'edit_mentor', tab: 'tools' })).toBe('denied');
       visibleSegments = [{ value: 'settings', navCategory: 'setup' }];
-      expect(verdict({ name: 'add_prompt' })).toBe('denied');
-      visibleSegments = [{ value: 'prompts', navCategory: 'setup' }];
-      expect(verdict({ name: 'add_prompt' })).toBe('allowed');
+      expect(verdict({ name: 'edit_mentor' })).toBe('allowed');
+      expect(verdict({ name: 'edit_mentor', tab: 'tools' })).toBe('allowed');
     });
 
     it('is refused the edit window for another agent than the page one', () => {
