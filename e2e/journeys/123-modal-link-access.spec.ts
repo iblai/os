@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/mentor-test';
+import { waitForPageReady } from '../utils/resilient';
 import { navigateToMentorApp, checkAdminStatus } from '../utils/auth';
 import { SidebarPage } from '../page-objects/sidebar.page';
 import {
@@ -27,9 +28,9 @@ import {
  * right Edit Agent tab, mla-07 admin keeps other params and drops only the
  * unknown entry of a stack, mla-08 admin in User view refused then Admin view
  * opens the same links, mla-09 admin sidebar entry points still open and keep
- * their URL, mla-10 unknown name dropped for both roles, mla-11 a window
- * waiting on platform permissions that never arrive stays in the URL unopened
- * and holds back no allowed window, mla-12 non-admin edit_mentor opens on a tab their Edit
+ * their URL, mla-10 unknown name dropped for both roles, mla-11 a link
+ * waiting on platform permissions is held whole, and on a tenant with an
+ * active mentor domain invite_user is refused at once, mla-12 non-admin edit_mentor opens on a tab their Edit
  * Agent menu shows, mla-13 refused for a tab the menu does not show, mla-14
  * add_prompt allowed where Prompts shows, mla-15 an analytics-only grant does
  * not open Edit Agent, mla-16 admin Back and Forward after a User view switch
@@ -159,11 +160,11 @@ test.describe('Journey 123: ?modal= link access', () => {
       expect(links.queryParam('keep')).toBe('yes');
     });
 
-    test('mla-11: non-admin opens a stack of no_mentor_selected and invite_user while platform permissions never arrive, the No Agent window opens at once, no invite window shows and both entries stay in the URL', async ({
+    test('mla-11: non-admin opens a stack of no_mentor_selected and invite_user while platform permissions are still pending, nothing opens and both entries stay in the URL, then once they arrive the No Agent window opens, no invite window shows and only no_mentor_selected is left', async ({
       nonadminPage,
     }) => {
       const links = new ModalLinkPage(nonadminPage);
-      const { held } = await links.holdPlatformPermissions();
+      const { held, release } = await links.holdPlatformPermissions();
 
       await nonadminPage.goto(
         links.link(agentPath(nonadminPage), [
@@ -172,34 +173,36 @@ test.describe('Journey 123: ?modal= link access', () => {
         ]),
         { waitUntil: 'domcontentloaded' },
       );
-      await expect(links.noAgentDialog).toBeVisible({ timeout: 30_000 });
       await expect.poll(held, { timeout: 30_000 }).toBeGreaterThan(0);
-      await expect(links.inviteDialog).toHaveCount(0);
+      await waitForPageReady(nonadminPage);
+      await expect(links.anyDialog).toHaveCount(0);
       expect(links.modalNames()).toEqual(['no_mentor_selected', 'invite_user']);
+
+      await release();
+      await expect(links.noAgentDialog).toBeVisible({ timeout: 30_000 });
+      await expect(links.inviteDialog).toHaveCount(0);
+      await expect
+        .poll(() => links.modalNames(), { timeout: 15_000 })
+        .toEqual(['no_mentor_selected']);
       await expect(links.toasts).toHaveCount(0);
     });
 
-    test('mla-11: non-admin opens an invite_user link while platform permissions never arrive, no window opens and invite_user stays in the URL while an unknown entry beside it leaves', async ({
+    test('mla-11: non-admin on a tenant with an active mentor domain opens an invite_user link while platform permissions never arrive, no window opens and invite_user leaves the URL at once with other params kept', async ({
       nonadminPage,
     }) => {
       const links = new ModalLinkPage(nonadminPage);
-      const { held } = await links.holdPlatformPermissions();
-
-      await nonadminPage.goto(
-        links.link(
-          agentPath(nonadminPage),
-          [{ name: 'invite_user' }, { name: 'not_a_real_modal' }],
-          { keep: 'yes' },
-        ),
-        { waitUntil: 'domcontentloaded' },
+      const { rewritten } = await links.mockActiveMentorDomain(
+        tenantKeyOf(nonadminPage),
       );
-      await expect.poll(held, { timeout: 30_000 }).toBeGreaterThan(0);
-      // The unknown entry leaves once the check settled, so the pending
-      // invite_user is known to have been left alone.
-      await expect
-        .poll(() => links.modalNames(), { timeout: 30_000 })
-        .toEqual(['invite_user']);
-      await expect(links.anyDialog).toHaveCount(0);
+      await links.holdPlatformPermissions();
+
+      await links.openFresh(
+        links.link(agentPath(nonadminPage), [{ name: 'invite_user' }], {
+          keep: 'yes',
+        }),
+      );
+      expect(rewritten()).toBeGreaterThan(0);
+      await links.expectRefused();
       expect(links.queryParam('keep')).toBe('yes');
     });
 

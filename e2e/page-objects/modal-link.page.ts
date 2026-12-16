@@ -1,4 +1,4 @@
-import { type Locator, type Page, expect } from '@playwright/test';
+import { type Locator, type Page, type Route, expect } from '@playwright/test';
 import { waitForPageReady } from '../utils/resilient';
 
 /** A database id no real agent has, so the mocked grants stand alone. */
@@ -134,21 +134,69 @@ export class ModalLinkPage {
    * scoped request still goes through. Returns how many were held, so a test
    * can prove the premise. Register before navigating.
    */
-  async holdPlatformPermissions(): Promise<{ held: () => number }> {
-    let held = 0;
+  async holdPlatformPermissions(): Promise<{
+    held: () => number;
+    release: () => Promise<void>;
+  }> {
+    const pending: Route[] = [];
     await this.page.route(
       (url) => url.pathname.includes('/api/core/rbac/permissions/check'),
       async (route) => {
         const resources: string[] =
           route.request().postDataJSON()?.resources ?? [];
         if (resources.some((r) => /^\/platforms\/[^/]+\/$/.test(r))) {
-          held += 1;
+          pending.push(route);
           return;
         }
         await route.continue();
       },
     );
-    return { held: () => held };
+    return {
+      held: () => pending.length,
+      release: async () => {
+        for (const route of pending.splice(0)) await route.continue();
+      },
+    };
+  }
+
+  /**
+   * Rewrites the tenants list so the tenant's metadata says it has an active
+   * mentor domain, the path on which the SDK never loads platform
+   * permissions. Returns how many responses were rewritten. Register before
+   * navigating.
+   */
+  async mockActiveMentorDomain(
+    tenantKey: string,
+  ): Promise<{ rewritten: () => number }> {
+    let rewritten = 0;
+    await this.page.route(
+      (url) => url.pathname.endsWith('/api/core/users/platforms/'),
+      async (route) => {
+        if (route.request().method() !== 'GET') {
+          await route.continue();
+          return;
+        }
+        const response = await route.fetch();
+        const json = await response.json();
+        const list: { key?: string; metadata?: Record<string, unknown> }[] =
+          Array.isArray(json) ? json : (json.results ?? []);
+        for (const tenant of list) {
+          if (tenant.key !== tenantKey) continue;
+          const metadata = { ...(tenant.metadata ?? {}) } as Record<
+            string,
+            any
+          >;
+          metadata.spa_domains = {
+            ...(metadata.spa_domains ?? {}),
+            mentor: { active: true, domain: 'mentor.e2e.invalid' },
+          };
+          tenant.metadata = metadata;
+          rewritten += 1;
+        }
+        await route.fulfill({ response, json });
+      },
+    );
+    return { rewritten: () => rewritten };
   }
 
   /**
