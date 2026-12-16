@@ -14,7 +14,7 @@ import {
   MENTOR_SEGMENTS,
   filterMentorSegments,
   mentorSegmentConfigFlags,
-} from '@/hooks/use-mentor-segments';
+} from '@/lib/mentor-segments';
 import { useUsername } from '@/hooks/use-user';
 import { useUserType } from '@/hooks/use-user-type';
 import { config } from '@/lib/config';

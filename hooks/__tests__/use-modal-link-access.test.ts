@@ -48,7 +48,7 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
   },
 }));
 
-vi.mock('@/hooks/use-mentor-segments', () => ({
+vi.mock('@/lib/mentor-segments', () => ({
   MENTOR_SEGMENTS: [{ value: 'settings' }],
   filterMentorSegments: (...args: unknown[]) => {
     filterMock(...args);
