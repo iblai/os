@@ -1,6 +1,9 @@
 import { type Locator, type Page, expect } from '@playwright/test';
 import { waitForPageReady } from '../utils/resilient';
 
+/** A database id no real agent has, so the mocked grants stand alone. */
+const MOCK_AGENT_DB_ID = 987654;
+
 export type LinkedModal =
   | { name: 'invite_user' }
   | { name: 'create_mentor' }
@@ -19,6 +22,7 @@ export class ModalLinkPage {
   readonly settingsDialog: Locator;
   readonly editDialog: Locator;
   readonly inviteDialog: Locator;
+  readonly addPromptDialog: Locator;
   readonly anyDialog: Locator;
   readonly noAgentDialog: Locator;
   readonly toasts: Locator;
@@ -35,6 +39,9 @@ export class ModalLinkPage {
       .getByRole('dialog')
       .filter({ hasText: 'Edit Agent' });
     this.inviteDialog = page.getByRole('dialog', { name: /invite users/i });
+    this.addPromptDialog = page.getByRole('dialog', {
+      name: /add new prompt/i,
+    });
     this.anyDialog = page.getByRole('dialog');
     this.noAgentDialog = page.getByRole('alertdialog', {
       name: 'No Agent Selected',
@@ -119,6 +126,86 @@ export class ModalLinkPage {
     await expect(this.anyDialog).toHaveCount(0);
     await expect(this.noAgentDialog).toHaveCount(0);
     await expect(this.toasts).toHaveCount(0);
+  }
+
+  /**
+   * Holds the platform-scoped RBAC permissions request open forever, the way
+   * it never answers on a tenant with an active mentor domain. The mentor-
+   * scoped request still goes through. Returns how many were held, so a test
+   * can prove the premise. Register before navigating.
+   */
+  async holdPlatformPermissions(): Promise<{ held: () => number }> {
+    let held = 0;
+    await this.page.route(
+      (url) => url.pathname.includes('/api/core/rbac/permissions/check'),
+      async (route) => {
+        const resources: string[] =
+          route.request().postDataJSON()?.resources ?? [];
+        if (resources.some((r) => /^\/platforms\/[^/]+\/$/.test(r))) {
+          held += 1;
+          return;
+        }
+        await route.continue();
+      },
+    );
+    return { held: () => held };
+  }
+
+  /**
+   * Makes the agent the page landed on look like one where the non-admin has
+   * exactly these grants, whatever the account really has: the mentor
+   * settings response becomes a minimal 200 (the real one can be a 403 for
+   * the default agent) whose field permissions let the Setup tabs through,
+   * and the mentor-scoped RBAC response is rewritten to carry only
+   * `grants`, keyed by resource suffix (`''` is the agent itself). Register
+   * before navigating.
+   */
+  async mockAgentGrants(
+    tenantKey: string,
+    grants: Record<string, Record<string, boolean>>,
+  ): Promise<void> {
+    await this.page.route(
+      (url) => /\/users\/[^/]+\/mentors\/[^/]+\/settings\/$/.test(url.pathname),
+      async (route) => {
+        if (route.request().method() !== 'GET') {
+          await route.continue();
+          return;
+        }
+        await route.fulfill({
+          json: {
+            mentor_id: MOCK_AGENT_DB_ID,
+            platform_key: tenantKey,
+            mentor_visibility: 'viewable_by_anyone',
+            permissions: {
+              field: {
+                llm_provider: { read: true },
+                system_prompt: { read: true },
+              },
+            },
+          },
+        });
+      },
+    );
+    await this.page.route(
+      (url) => url.pathname.includes('/api/core/rbac/permissions/check'),
+      async (route) => {
+        const resources: string[] =
+          route.request().postDataJSON()?.resources ?? [];
+        if (!resources.some((r) => /^\/mentors\/\d+\/$/.test(r))) {
+          await route.continue();
+          return;
+        }
+        const response = await route.fetch();
+        const json = (await response.json()) as Record<string, unknown>;
+        for (const key of Object.keys(json)) {
+          if (/^\/mentors\/\d+\//.test(key)) delete json[key];
+        }
+        for (const [suffix, fields] of Object.entries(grants)) {
+          json[`/mentors/${MOCK_AGENT_DB_ID}/${suffix}`] = fields;
+        }
+        await route.fulfill({ response, json });
+      },
+    );
   }
 
   async close(dialog: Locator): Promise<void> {
