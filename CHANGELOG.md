@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.11.0](https://github.com/iblai/os/compare/v1.10.1...v1.11.0) (2026-12-16)
+
+### Features
+
+* **chat:** add an agent to the panels from the dock ([7588b4a](https://github.com/iblai/os/commit/7588b4ae111217b2f9fb87c118669e10fe7e6700))
+* **chat:** open other agents beside the one in the URL ([b329c55](https://github.com/iblai/os/commit/b329c55b4f6ec02bb71038a10c3f8f51f9aadf87))
+* **chat:** show the agent's own picture on its panel ([b44b650](https://github.com/iblai/os/commit/b44b650517f4c9e95db5b976220334a6aa9f98a9))
+
+### Bug Fixes
+
+* **chat:** a free slot decides whether a parked agent returns or takes over ([477c916](https://github.com/iblai/os/commit/477c91619d71718b51d5240e5231385350ad670a))
+* **chat:** a parked agent is reachable on a phone, and costs nothing there ([b3ca6f1](https://github.com/iblai/os/commit/b3ca6f19d005573d0fc296fa880d4917ba42a58b))
+* **chat:** a parked panel keeps its conversation, and stops nesting itself ([f284971](https://github.com/iblai/os/commit/f2849715d68f8813155c58cd32954177b82e0a5e))
+
+### Tests
+
+* **e2e:** cover the agent panels end to end ([d43ff80](https://github.com/iblai/os/commit/d43ff801615110dbca29a6f2fbe42a308fd29b3e))
+* give the chat page's mocks what the panels ask for ([1eeff02](https://github.com/iblai/os/commit/1eeff026fda778af120bda4ef7d8ef62eb761931))
+
 ## [1.10.1](https://github.com/iblai/os/compare/v1.10.0...v1.10.1) (2026-12-16)
 
 ### Tests
