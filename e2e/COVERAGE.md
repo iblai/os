@@ -2866,17 +2866,6 @@ While an AI reply streams, a formula is cut at any character (`\df`, `\dfr`). Th
 
 ---
 
-## Journey 121: Time tracking offline and on failure (2 checkpoints) — `journeys/121-time-tracking-offline.spec.ts`
-
-**Source files:** `hooks/use-mentor-time-tracking.tsx`, `providers/index.tsx` (the tracker itself lives in the SDK)
-
-Issue iblai-platform#3119. The app sends time spent on a page every 30 seconds. Offline nothing is sent: the time waits in localStorage (`time_tracking_pending:<user>`) and one request carries the sum with the original timestamp when the browser is back online. A refused send (502) keeps the time and the retry carries it. Real 30-second intervals are waited out (faking the page clock would freeze the app's own timers); the endpoint is answered locally.
-
-- [x] tto-01: Offline for two 30-second tracking intervals: no time update request is sent and the time is kept in localStorage; back online, exactly one request carries the summed count and the original timestamp
-- [x] tto-02: A time update answered with a 502 keeps the time (still pending) and the next send carries it with the original timestamp, after which nothing is left pending
-
----
-
 ## Journey 115: Chat Approvals — Paused Turns and Approvals Tab (15 checkpoints, 15 pending) — `journeys/115-chat-approvals.spec.ts`
 
 **Source files:** `components/chat/sdk-chat.tsx`, `components/modals/edit-mentor-modal/tabs/approvals-tab.tsx`, `hooks/use-mentor-segments.ts`, `lib/constants.ts` (the approval cards, the composer's Approvals control and the Approvals tab themselves live in the SDK)
@@ -2967,3 +2956,14 @@ More than one agent on screen at once. The agent in the URL is the main window �
 - [x] pn-06: Closing an agent removes its panel and forgets it
 - [x] pn-07: A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back
 - [x] pn-08: On a window with no free slot a parked agent takes the main window, rather than a restore that nothing could act on
+
+## Journey 123: Time tracking offline and on failure (2 checkpoints) — `journeys/123-time-tracking-offline.spec.ts`
+
+**Source files:** `hooks/use-mentor-time-tracking.tsx`, `providers/index.tsx` (the tracker itself lives in the SDK)
+
+Issue iblai-platform#3119. The app sends time spent on a page every 30 seconds. Offline nothing is sent: the time waits in localStorage (`time_tracking_pending:<user>`) and one request carries the sum with the original timestamp when the browser is back online. A refused send (502) keeps the time and the retry carries it. Real 30-second intervals are waited out (faking the page clock would freeze the app's own timers); the endpoint is answered locally.
+
+- [x] tto-01: Offline for two 30-second tracking intervals: no time update request is sent and the time is kept in localStorage; back online, exactly one request carries the summed count and the original timestamp
+- [x] tto-02: A time update answered with a 502 keeps the time (still pending) and the next send carries it with the original timestamp, after which nothing is left pending
+
+---

@@ -4,7 +4,7 @@ import { navigateToMentorApp } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
 
 /**
- * Journey 121: Time tracking while offline or failing (iblai-platform#3119)
+ * Journey 123: Time tracking while offline or failing (iblai-platform#3119)
  *
  * The app sends the seconds a user spends on a page to
  * `POST .../analytics/orgs/{org}/time/update/` every 30 seconds
@@ -36,7 +36,7 @@ interface PendingEntry {
   timestamp: string;
 }
 
-test.describe('Journey 121: Time tracking offline and on failure', () => {
+test.describe('Journey 123: Time tracking offline and on failure', () => {
   test.setTimeout(240_000);
 
   let sent: TimePayload[] = [];
