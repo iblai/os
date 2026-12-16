@@ -2076,5 +2076,18 @@
     "accountContent": "Invite people, manage users and groups, add secrets and change advanced settings from the tools at the bottom of the sidebar."
   },
   "recordSkillStart": "Record a skill",
-  "recordSkillStop": "Stop recording ({count})"
+  "recordSkillStop": "Stop recording ({count})",
+  "componentsChatAgentPanels": {
+    "dockLabel": "Open",
+    "minimize": "Minimize",
+    "maximize": "Make this the main agent",
+    "close": "Close",
+    "closeNamed": "Close {name}",
+    "untitledAgent": "Agent",
+    "addAgent": "Add Agent",
+    "searchAgents": "Search agents",
+    "noAgents": "No other agents to open",
+    "loading": "Loading…",
+    "limitReached": "Close a panel to open another"
+  }
 }

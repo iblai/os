@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-16",
   "summary": {
-    "totalCheckpoints": 1342,
-    "coveredCheckpoints": 1201,
+    "totalCheckpoints": 1356,
+    "coveredCheckpoints": 1215,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
@@ -1067,6 +1067,16 @@
         {
           "id": "emb-22",
           "description": "Issue #2665: an embedded chat generated without allow-fullscreen renders no full screen button",
+          "status": "covered"
+        },
+        {
+          "id": "emb-23",
+          "description": "iblai-platform#2949: on a fresh (non-anonymous) agent, typing an approved website under Website URL shows \"Users can sign in to this agent on this website.\" (data-state=approved); the approved answer is stubbed since no staging host is known to stay on the list, and only the host is sent to DM's GET /api/core/domains/whitelist/",
+          "status": "covered"
+        },
+        {
+          "id": "emb-24",
+          "description": "iblai-platform#2949: typing a website on no list under Website URL gets a live 404 from DM and shows \"Users can't sign in to this agent on this website yet. Contact support to approve it.\" (data-state=not-approved), whose \"Contact support to approve it.\" is a mailto link",
           "status": "covered"
         }
       ]
@@ -4474,6 +4484,16 @@
         {
           "id": "lti-18",
           "description": "Admin opens the Tool Endpoints sub-tab and every endpoint URL is an absolute https URL on the /lti/ path sharing one origin (built from NEXT_PUBLIC_LEGACY_LMS_URL)",
+          "status": "covered"
+        },
+        {
+          "id": "lti-19",
+          "description": "iblai-platform#2949: in the Create LTI Tool popup, an Issuer that is the LMS site itself is checked as typed: an approved one shows \"Users can open this agent from this LMS.\" (data-state=approved, stubbed since no staging LMS is known to stay on the list), one on no list gets a live 404 from DM and shows \"Users can't open this agent from this LMS yet, so this tool can't be saved. Contact support to approve it.\", whose \"Contact support to approve it.\" is a mailto link (new tab) naming that host; no LMS Website field",
+          "status": "covered"
+        },
+        {
+          "id": "lti-20",
+          "description": "iblai-platform#2949: with the shared cloud Canvas Issuer (https://canvas.instructure.com) the popup shows no approval line under the Issuer but the note \"Other schools use this same Issuer, so enter your LMS Website below to check it.\" and asks for the LMS Website instead; the school's address typed there is checked (only its host is sent) and canvas.instructure.com is never checked; the popup is cancelled, nothing saved",
           "status": "covered"
         },
         {
@@ -8412,6 +8432,65 @@
           "description": "Account > Monetization without Stripe shows Not Configured, \"Connect a Stripe account to enable monetization features.\", an enabled Configure Stripe (not clicked) and \"Connect Stripe first to configure paywalls.\", with no Configured Items",
           "status": "pending",
           "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        }
+      ]
+    },
+    {
+      "id": "agent-panels",
+      "name": "Agent Panels",
+      "spec": "122-agent-panels.spec.ts",
+      "sourceFiles": [
+        "lib/agent-panels.ts",
+        "hooks/use-agent-panels.ts",
+        "hooks/use-agent-directory.ts",
+        "components/chat/agent-panels.tsx",
+        "components/chat/agent-panel.tsx",
+        "components/chat/agent-avatar.tsx",
+        "components/chat/agent-panel-dock.tsx",
+        "components/chat/agent-panel-picker.tsx",
+        "app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx",
+        "messages/en.json"
+      ],
+      "checkpoints": [
+        {
+          "id": "pn-01",
+          "description": "The chat offers to open another agent beside the one in the URL, from the dock",
+          "status": "covered"
+        },
+        {
+          "id": "pn-02",
+          "description": "The picker leaves out the agent already in the URL — its conversation is keyed by agent, so a second view would be one thread twice",
+          "status": "covered"
+        },
+        {
+          "id": "pn-03",
+          "description": "An opened agent appears beside the main window as the app's own chat embedded, and is still there after a reload",
+          "status": "covered"
+        },
+        {
+          "id": "pn-04",
+          "description": "Minimizing parks an agent in the dock with its frame still loaded, and restoring brings it back; only Close ends a conversation",
+          "status": "covered"
+        },
+        {
+          "id": "pn-05",
+          "description": "Maximizing a panel gives it the URL, demotes the old main window into its slot, and carries each conversation into the session map its new home reads",
+          "status": "covered"
+        },
+        {
+          "id": "pn-06",
+          "description": "Closing an agent removes its panel and forgets it",
+          "status": "covered"
+        },
+        {
+          "id": "pn-07",
+          "description": "A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back",
+          "status": "covered"
+        },
+        {
+          "id": "pn-08",
+          "description": "On a window with no free slot a parked agent takes the main window, rather than a restore that nothing could act on",
+          "status": "covered"
         }
       ]
     },

@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-16 | 1342 checkpoints (1201 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 128 journeys (126 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-16 | 1356 checkpoints (1215 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 128 journeys (126 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -269,7 +269,7 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 
 ---
 
-## Journey 13: Shareable Links & Embed Integration (22 checkpoints; 1 deprecated) — `journeys/13-shareable-links-and-embed-integration.spec.ts`
+## Journey 13: Shareable Links & Embed Integration (24 checkpoints; 1 deprecated) — `journeys/13-shareable-links-and-embed-integration.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/embed-tab.tsx`, `components/modals/edit-mentor-modal/hooks/useEmbedTab.ts`, `components/modals/edit-mentor-modal/utils.ts`, `components/logo.tsx`, `hooks/use-mentors/use-mentor-settings.ts`, `hooks/use-embed-mode.ts`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/chat/sdk-chat.tsx`
 
@@ -295,6 +295,8 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 - [x] Issue #2665: inside an iframe host built from the real generated snippet, the embedded chat's maximize button makes the host widget fill the window and hides the bubble; a second click restores the small widget and bubble
 - [x] Issue #2665: closing the embedded chat while full screen restores normal size, so it reopens small with the button back to "Full screen"
 - [x] Issue #2665: an embedded chat generated without allow-fullscreen renders no full screen button
+- [x] iblai-platform#2949: on a fresh (non-anonymous) agent, typing an approved website under Website URL shows "Users can sign in to this agent on this website." _(the approved answer is stubbed, since no staging host is known to stay on the list; only the host is sent to DM's `GET /api/core/domains/whitelist/`)_
+- [x] iblai-platform#2949: typing a website on no list under Website URL gets a live 404 from DM and shows "Users can't sign in to this agent on this website yet. Contact support to approve it.", whose "Contact support to approve it." is a `mailto:` link
 
 ---
 
@@ -1346,7 +1348,7 @@ Full-lifecycle regression guard for the credits-only ecommerce flow, run as a si
 
 ---
 
-## Journey 60: Mentor LTI Tab (16 checkpoints, 1 pending) — `journeys/60-mentor-lti-tab.spec.ts`
+## Journey 60: Mentor LTI Tab (18 checkpoints, 3 pending) — `journeys/60-mentor-lti-tab.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/lti-tab.tsx`, `hooks/use-mentor-segments.ts`
 
@@ -1382,6 +1384,11 @@ Sub-resource tests (Links / Keys / Tools) still require `is_lti_accessible=true`
 
 - [x] lti-13: Admin opens the LTI Tools sub-tab and the platform-wide tools surface renders — the create button plus either the empty state or the existing tools list _(LTI tools are tenant-scoped, not mentor-scoped: a fresh mentor still lists every tool on the tenant, lti-14 residue persists with no delete-tool helper, and parallel workers can create tools at any moment, so a guaranteed-empty state is unreachable)_
 - [x] lti-14: Admin creates an LTI tool with a JWKS URL signing config and it appears in the tools list _(keys/tools are platform-wide and server-paginated at 10/page; the `LtiTab` page object walks pages to reveal a freshly-created row, and the worker fixture reaps stale e2e-named residue >2h old via `e2e/utils/lti-residue.ts` to keep the lists small)_ _(the raw-JWKS-JSON variant is intentionally uncovered for now: the SDK ToolModal sent `key_set` as a parsed object while the backend requires a JSON string — fixed on SDK branch feat/web-containers/1853; re-add the checkpoint once mentorai bumps to a release containing it)_
+
+### Whether users can open the agent from the LMS (lti-19..lti-20)
+
+- [x] lti-19: In the Create LTI Tool popup, an Issuer that is the LMS site itself is checked as typed: an approved one shows "Users can open this agent from this LMS." (`data-state=approved`; stubbed, since no staging LMS is known to stay on the list), one on no list gets a live 404 from DM's `GET /api/core/domains/whitelist/` and shows "Users can't open this agent from this LMS yet, so this tool can't be saved. Contact support to approve it.", whose "Contact support to approve it." is a `mailto:` link (new tab) naming that host; no LMS Website field
+- [x] lti-20: With the shared cloud Canvas Issuer (`https://canvas.instructure.com`) the popup shows no approval line under the Issuer but the note "Other schools use this same Issuer, so enter your LMS Website below to check it." and asks for the LMS Website instead; the school's address typed there is checked (only its host is sent) and `canvas.instructure.com` is never checked; the popup is cancelled, nothing is saved
 
 ### Tool Endpoints sub-tab (lti-16..lti-18)
 
@@ -2933,6 +2940,23 @@ Selling an agent, from both sides, all against mocks from `e2e/utils/monetizatio
 - [ ] mon-16: Deleting the last price of an agent on sale turns Sell Access off and locks it, shows the Add Price form and says "Sell Access was turned off because there's no price left. Add a price to sell again." (no Price deleted toast); the writes are DELETE price, then PUT paywall with `is_enabled` false _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
 - [ ] mon-17: Account > Monetization through `?profileTab=monetization` (the link Stripe returns to) opens on Monetization; with Stripe ready it shows Configured, the charges and payouts line, Stripe Dashboard (not clicked) and Configured Items listing the agent (1 price, Active); opening it shows Sell Access on and the checkout link, and Back returns to the list _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
 - [ ] mon-18: Account > Monetization without Stripe shows Not Configured, "Connect a Stripe account to enable monetization features.", an enabled Configure Stripe (not clicked) and "Connect Stripe first to configure paywalls.", with no Configured Items _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+
+---
+
+## Journey 122: Agent Panels (8 checkpoints) — `journeys/122-agent-panels.spec.ts`
+
+**Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `hooks/use-agent-directory.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-avatar.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `messages/en.json`
+
+More than one agent on screen at once. The agent in the URL is the main window — leftmost, never closed, and the only one the address bar names; other agents open beside it as panels. A panel is the app's own chat embedded rather than a second `<Chat>`, because the SDK chat reads its session from one place in the store. That frame reads a different session map from its host (`session_id:framed` vs `session_id`), which is why maximizing has to carry each agent's conversation across — pn-05 pins it.
+
+- [x] pn-01: The chat offers to open another agent beside the one in the URL, from the dock
+- [x] pn-02: The picker leaves out the agent already in the URL — its conversation is keyed by agent, so a second view would be one thread twice
+- [x] pn-03: An opened agent appears beside the main window as the app's own chat embedded, and is still there after a reload
+- [x] pn-04: Minimizing parks an agent in the dock with its frame still loaded, and restoring brings it back; only Close ends a conversation
+- [x] pn-05: Maximizing a panel gives it the URL, demotes the old main window into its slot, and carries each conversation into the session map its new home reads
+- [x] pn-06: Closing an agent removes its panel and forgets it
+- [x] pn-07: A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back
+- [x] pn-08: On a window with no free slot a parked agent takes the main window, rather than a restore that nothing could act on
 
 ---
 

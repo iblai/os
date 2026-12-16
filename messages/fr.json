@@ -2076,5 +2076,18 @@
     "accountContent": "Invitez des personnes, gérez les utilisateurs et les groupes, ajoutez des secrets et modifiez les paramètres avancés avec les outils en bas de la barre latérale."
   },
   "recordSkillStart": "Enregistrer une compétence",
-  "recordSkillStop": "Arrêter l'enregistrement ({count})"
+  "recordSkillStop": "Arrêter l'enregistrement ({count})",
+  "componentsChatAgentPanels": {
+    "dockLabel": "Ouverts",
+    "minimize": "Réduire",
+    "maximize": "Définir comme agent principal",
+    "close": "Fermer",
+    "closeNamed": "Fermer {name}",
+    "untitledAgent": "Agent",
+    "addAgent": "Ajouter un agent",
+    "searchAgents": "Rechercher des agents",
+    "noAgents": "Aucun autre agent à ouvrir",
+    "loading": "Chargement…",
+    "limitReached": "Fermez un panneau pour en ouvrir un autre"
+  }
 }

@@ -13,7 +13,7 @@ import {
 
 export function useMentorsWithPagination(
   itemsPerPage = 5,
-  options?: { createdBy?: string },
+  options?: { createdBy?: string; enabled?: boolean },
 ) {
   const { tenantKey } = useParams<TenantKeyMentorIdParams>();
   const username = useUsername();
@@ -21,6 +21,9 @@ export function useMentorsWithPagination(
   // `created_by` search filter). Used by "My Agents" for non-admins so a
   // student only sees the agents they made, not others' in the tenant.
   const createdBy = options?.createdBy;
+  // Callers that only need the list sometimes (a picker that is usually shut)
+  // pass `enabled: false` so an unopened list costs no request.
+  const enabled = options?.enabled ?? true;
   const [searchQuery, setSearchQuery] = React.useState('');
   const [debouncedSearchQuery] = useDebounce(searchQuery, 500);
   const [currentPage, setCurrentPage] = React.useState(1);
@@ -37,6 +40,7 @@ export function useMentorsWithPagination(
     data: mentors,
     isLoading: isMentorsLoading,
     isFetching: isMentorsFetching,
+    isUninitialized: isMentorsUninitialized,
     error: mentorsError,
   } = useGetMentorsQuery(
     {
@@ -46,7 +50,7 @@ export function useMentorsWithPagination(
       ...queryParams,
     },
     {
-      skip: !tenantKey || !username,
+      skip: !enabled || !tenantKey || !username,
       refetchOnMountOrArgChange: true,
     },
   );
@@ -55,11 +59,12 @@ export function useMentorsWithPagination(
     data: publicMentors,
     isLoading: isPublicMentorsLoading,
     isFetching: isPublicMentorsFetching,
+    isUninitialized: isPublicMentorsUninitialized,
     error: publicMentorsError,
   } = useGetPublicMentorsQuery(
     { ...queryParams },
     {
-      skip: username,
+      skip: !enabled || username,
       refetchOnMountOrArgChange: true,
     },
   );
@@ -102,6 +107,11 @@ export function useMentorsWithPagination(
     totalCount: username ? mentors?.count || 0 : publicMentors?.count || 0,
     isLoading: username ? isMentorsLoading : isPublicMentorsLoading,
     isFetching: username ? isMentorsFetching : isPublicMentorsFetching,
+    // True before the query has been asked at all. A caller that enables the
+    // query late cannot otherwise tell "nothing yet" from "nothing found".
+    isUninitialized: username
+      ? isMentorsUninitialized
+      : isPublicMentorsUninitialized,
     error: username ? mentorsError : publicMentorsError,
     searchQuery,
     setSearchQuery,

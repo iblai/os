@@ -1,0 +1,357 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  MAX_PANELS,
+  PANEL_STORAGE_KEY,
+  addPanel,
+  canAddPanel,
+  maximizePanel,
+  panelSrc,
+  readPanels,
+  removePanel,
+  setMinimized,
+  sharesSessionWith,
+  writePanels,
+  showPanel,
+  swapStoredSessions,
+  TOP_SESSION_KEY,
+  FRAMED_SESSION_KEY,
+  isAgentPanelFrame,
+  capacityFor,
+  MAIN_MIN_WIDTH,
+  PANEL_MIN_WIDTH,
+  NARROWEST,
+  type AgentPanel,
+} from '@/lib/agent-panels';
+
+const MAIN = 'main-agent';
+const panel = (mentorId: string, minimized = false): AgentPanel => ({
+  mentorId,
+  minimized,
+});
+
+describe('agent panels storage', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('starts with nothing open', () => {
+    expect(readPanels('acme', MAIN)).toStrictEqual([]);
+  });
+
+  it('keeps each platform its own panels', () => {
+    writePanels('acme', MAIN, [panel('a')]);
+    writePanels('other', MAIN, [panel('b')]);
+    expect(readPanels('acme', MAIN).map((p) => p.mentorId)).toStrictEqual([
+      'a',
+    ]);
+    expect(readPanels('other', MAIN).map((p) => p.mentorId)).toStrictEqual([
+      'b',
+    ]);
+  });
+
+  // The agent in the URL is the main window. A panel for it would be a second
+  // view of one conversation, because the session is keyed by agent.
+  it('never keeps a panel for the agent in the URL', () => {
+    writePanels('acme', MAIN, [panel('a'), panel(MAIN), panel('b')]);
+    expect(readPanels('acme', MAIN).map((p) => p.mentorId)).toStrictEqual([
+      'a',
+      'b',
+    ]);
+  });
+
+  it('drops a repeated agent rather than opening it twice', () => {
+    writePanels('acme', MAIN, [panel('a'), panel('a')]);
+    expect(readPanels('acme', MAIN)).toHaveLength(1);
+  });
+
+  it('stops at the panel limit', () => {
+    writePanels(
+      'acme',
+      MAIN,
+      ['a', 'b', 'c', 'd', 'e'].map((id) => panel(id)),
+    );
+    expect(readPanels('acme', MAIN)).toHaveLength(MAX_PANELS);
+  });
+
+  it('survives a corrupt value instead of taking the chat down', () => {
+    localStorage.setItem(PANEL_STORAGE_KEY, '{not json');
+    expect(readPanels('acme', MAIN)).toStrictEqual([]);
+    localStorage.setItem(PANEL_STORAGE_KEY, '"a string"');
+    expect(readPanels('acme', MAIN)).toStrictEqual([]);
+    localStorage.setItem(PANEL_STORAGE_KEY, JSON.stringify({ acme: 'nope' }));
+    expect(readPanels('acme', MAIN)).toStrictEqual([]);
+  });
+
+  it('ignores entries with no agent', () => {
+    localStorage.setItem(
+      PANEL_STORAGE_KEY,
+      JSON.stringify({ acme: [{ minimized: true }, { mentorId: '' }, null] }),
+    );
+    expect(readPanels('acme', MAIN)).toStrictEqual([]);
+  });
+
+  it('keeps working when storage refuses to write', () => {
+    const setItem = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new Error('quota');
+      });
+    expect(() => writePanels('acme', MAIN, [panel('a')])).not.toThrow();
+    setItem.mockRestore();
+  });
+
+  it('asks for nothing without a platform or a main agent', () => {
+    expect(readPanels('', MAIN)).toStrictEqual([]);
+    expect(readPanels('acme', '')).toStrictEqual([]);
+    expect(writePanels('', MAIN, [panel('a')])).toStrictEqual([]);
+  });
+});
+
+describe('opening and closing', () => {
+  it('adds an agent to the end', () => {
+    expect(
+      addPanel([panel('a')], { mentorId: 'b' }).map((p) => p.mentorId),
+    ).toStrictEqual(['a', 'b']);
+  });
+
+  it('restores an agent that is already open rather than duplicating it', () => {
+    const next = addPanel([panel('a', true)], { mentorId: 'a' });
+    expect(next).toHaveLength(1);
+    expect(next[0].minimized).toBe(false);
+  });
+
+  it('refuses a new agent past the limit, and says so beforehand', () => {
+    const full = ['a', 'b', 'c'].map((id) => panel(id));
+    expect(canAddPanel(full)).toBe(false);
+    expect(addPanel(full, { mentorId: 'd' })).toStrictEqual(full);
+  });
+
+  it('keeps the agent’s picture so the panel can show it', () => {
+    const next = addPanel([], {
+      mentorId: 'a',
+      name: 'Research',
+      image: 'https://example.test/a.png',
+    });
+    expect(next[0].image).toBe('https://example.test/a.png');
+    // And it survives a round trip through storage.
+    writePanels('acme', MAIN, next);
+    expect(readPanels('acme', MAIN)[0].image).toBe(
+      'https://example.test/a.png',
+    );
+  });
+
+  it('drops a picture that is not a string', () => {
+    localStorage.setItem(
+      PANEL_STORAGE_KEY,
+      JSON.stringify({ acme: [{ mentorId: 'a', image: 42 }] }),
+    );
+    expect(readPanels('acme', MAIN)[0].image).toBeUndefined();
+  });
+
+  it('ignores an empty agent id', () => {
+    expect(addPanel([panel('a')], { mentorId: '' })).toHaveLength(1);
+  });
+
+  it('closes one agent and leaves the rest', () => {
+    expect(
+      removePanel([panel('a'), panel('b')], 'a').map((p) => p.mentorId),
+    ).toStrictEqual(['b']);
+  });
+
+  it('minimizes and restores without reordering', () => {
+    const panels = [panel('a'), panel('b')];
+    const down = setMinimized(panels, 'a', true);
+    expect(down.map((p) => p.mentorId)).toStrictEqual(['a', 'b']);
+    expect(down[0].minimized).toBe(true);
+    expect(setMinimized(down, 'a', false)[0].minimized).toBe(false);
+  });
+});
+
+describe('maximizing', () => {
+  // The clicked agent takes the URL; the one that held it takes the clicked
+  // agent's slot, so the row does not reshuffle under the person who clicked.
+  it('swaps the panel with the main window, in place', () => {
+    const result = maximizePanel([panel('a'), panel('b'), panel('c')], 'b', {
+      mentorId: MAIN,
+      name: 'Main',
+    });
+    expect(result?.nextMainMentorId).toBe('b');
+    expect(result?.panels.map((p) => p.mentorId)).toStrictEqual([
+      'a',
+      MAIN,
+      'c',
+    ]);
+    expect(result?.panels[1].name).toBe('Main');
+  });
+
+  it('restores the old main window rather than leaving it minimized', () => {
+    const result = maximizePanel([panel('a', true)], 'a', { mentorId: MAIN });
+    expect(result?.panels[0].minimized).toBe(false);
+  });
+
+  it('refuses an agent that is not open, or the main window itself', () => {
+    expect(maximizePanel([panel('a')], 'nope', { mentorId: MAIN })).toBeNull();
+    expect(maximizePanel([panel('a')], MAIN, { mentorId: MAIN })).toBeNull();
+    expect(maximizePanel([panel('a')], 'a', { mentorId: '' })).toBeNull();
+  });
+});
+
+describe('what a panel renders', () => {
+  it('points at the app’s own chat, embedded', () => {
+    expect(panelSrc('acme', 'agent-1')).toBe(
+      '/platform/acme/agent-1?embed=true&agent-panel=true',
+    );
+  });
+
+  it('escapes ids so one cannot break out of the path', () => {
+    expect(panelSrc('a/c me', 'x?y')).toBe(
+      '/platform/a%2Fc%20me/x%3Fy?embed=true&agent-panel=true',
+    );
+  });
+
+  it('tells the app inside that it is a panel, not any other embed', () => {
+    expect(panelSrc('acme', 'a')).toContain('agent-panel=true');
+  });
+
+  // Two views of one agent would share a conversation, since the session is
+  // keyed by agent. Nothing else in the app can share one.
+  it('names the only case that would share a conversation', () => {
+    expect(sharesSessionWith(MAIN, MAIN)).toBe(true);
+    expect(sharesSessionWith('a', MAIN)).toBe(false);
+    expect(sharesSessionWith('', MAIN)).toBe(false);
+  });
+});
+
+describe('how many fit', () => {
+  it('shows none on a phone, so the chat keeps its width', () => {
+    expect(capacityFor(390)).toBe(0);
+    expect(capacityFor(NARROWEST - 1)).toBe(0);
+  });
+
+  it('gives the main window the wider share before fitting any panel', () => {
+    expect(capacityFor(MAIN_MIN_WIDTH + PANEL_MIN_WIDTH - 1)).toBe(0);
+    expect(capacityFor(MAIN_MIN_WIDTH + PANEL_MIN_WIDTH)).toBe(1);
+  });
+
+  it('fits another panel for every panel width of room', () => {
+    expect(capacityFor(MAIN_MIN_WIDTH + PANEL_MIN_WIDTH * 2)).toBe(2);
+    expect(capacityFor(MAIN_MIN_WIDTH + PANEL_MIN_WIDTH * 3)).toBe(3);
+  });
+
+  it('never offers more than the panel limit', () => {
+    expect(capacityFor(10000)).toBe(MAX_PANELS);
+  });
+
+  it('treats an unmeasured window as no room', () => {
+    expect(capacityFor(Number.NaN)).toBe(0);
+    expect(capacityFor(0)).toBe(0);
+  });
+});
+
+describe('bringing an agent on screen', () => {
+  const open = (...ids: string[]) => ids.map((id) => panel(id));
+
+  // Which panels show is the first `capacity` that are not minimized, so
+  // clearing the flag alone leaves an agent where it was when the row is full
+  // — a laptop fits one, and the second agent's pill did nothing at all.
+  it('parks the last one shown to make room', () => {
+    const next = showPanel(open('a', 'b'), 'b', 1);
+    expect(next.find((p) => p.mentorId === 'a')?.minimized).toBe(true);
+    expect(next.find((p) => p.mentorId === 'b')?.minimized).toBe(false);
+  });
+
+  it('displaces nobody while a slot is free', () => {
+    const next = showPanel([panel('a'), panel('b', true)], 'b', 2);
+    expect(next.every((p) => !p.minimized)).toBe(true);
+  });
+
+  it('leaves an agent already on screen alone', () => {
+    const panels = open('a', 'b');
+    expect(showPanel(panels, 'a', 2)).toStrictEqual(panels);
+  });
+
+  it('does nothing where nothing can be shown', () => {
+    const panels = open('a');
+    expect(showPanel(panels, 'a', 0)).toStrictEqual(panels);
+  });
+
+  it('ignores an agent that is not open', () => {
+    const panels = open('a');
+    expect(showPanel(panels, 'nope', 2)).toStrictEqual(panels);
+  });
+});
+
+describe('moving conversations between the two session maps', () => {
+  const key = (id: string) => `acme:${id}`;
+
+  beforeEach(() => localStorage.clear());
+
+  // A panel writes to `session_id:framed` and the main window reads
+  // `session_id`. Without the move each agent looks in the map it was never
+  // written to and opens a new chat, so maximizing lost BOTH conversations.
+  it('carries each agent’s conversation to the map it will be read from', () => {
+    localStorage.setItem(
+      TOP_SESSION_KEY,
+      JSON.stringify({ [key('main')]: 's-main' }),
+    );
+    localStorage.setItem(
+      FRAMED_SESSION_KEY,
+      JSON.stringify({ [key('panel')]: 's-panel' }),
+    );
+
+    swapStoredSessions('acme', 'panel', 'main');
+
+    const top = JSON.parse(localStorage.getItem(TOP_SESSION_KEY) as string);
+    const framed = JSON.parse(
+      localStorage.getItem(FRAMED_SESSION_KEY) as string,
+    );
+    expect(top[key('panel')]).toBe('s-panel');
+    expect(framed[key('main')]).toBe('s-main');
+    // And neither is left behind in the map it came from.
+    expect(top[key('main')]).toBeUndefined();
+    expect(framed[key('panel')]).toBeUndefined();
+  });
+
+  it('carries whichever side has a conversation', () => {
+    localStorage.setItem(
+      FRAMED_SESSION_KEY,
+      JSON.stringify({ [key('panel')]: 's-panel' }),
+    );
+    swapStoredSessions('acme', 'panel', 'main');
+    const top = JSON.parse(localStorage.getItem(TOP_SESSION_KEY) as string);
+    expect(top[key('panel')]).toBe('s-panel');
+  });
+
+  it('writes nothing when neither agent has one yet', () => {
+    swapStoredSessions('acme', 'panel', 'main');
+    expect(localStorage.getItem(TOP_SESSION_KEY)).toBeNull();
+  });
+
+  it('leaves other agents’ conversations untouched', () => {
+    localStorage.setItem(
+      TOP_SESSION_KEY,
+      JSON.stringify({ [key('main')]: 's-main', [key('other')]: 's-other' }),
+    );
+    swapStoredSessions('acme', 'panel', 'main');
+    const top = JSON.parse(localStorage.getItem(TOP_SESSION_KEY) as string);
+    expect(top[key('other')]).toBe('s-other');
+  });
+
+  it('survives a corrupt map instead of losing the swap', () => {
+    localStorage.setItem(TOP_SESSION_KEY, 'not json');
+    expect(() => swapStoredSessions('acme', 'panel', 'main')).not.toThrow();
+  });
+
+  it('asks for nothing without a platform', () => {
+    expect(() => swapStoredSessions('', 'panel', 'main')).not.toThrow();
+  });
+});
+
+describe('telling a panel frame from any other embed', () => {
+  // An embed is a host page's frame; a panel is this page's own, signed in as
+  // this person. The agent's custom JavaScript must not run in the second.
+  it('is true only for a panel’s own address', () => {
+    expect(isAgentPanelFrame()).toBe(false);
+  });
+});
