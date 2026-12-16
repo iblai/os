@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback, useMemo, useRef } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import {
   useParams,
   usePathname,
@@ -63,9 +63,9 @@ const areModalStacksEqual = (
   return JSON.stringify(stackA) === JSON.stringify(stackB);
 };
 // Modal stacks the app opened itself in this tab, from a control the person
-// could see at the time. Any other `?modal=` came from a link and must pass
-// `useModalLinkAccess`. Emptied when the User/Admin view flips, so Back can't
-// replay a window opened under the other view.
+// could see at the time, keyed by the User/Admin view they were opened in so
+// Back can't replay one under the other view. Any other `?modal=` came from
+// a link and must pass `useModalLinkAccess`.
 const inAppModalParams = new Set<string>();
 
 export function resetInAppModalParamsForTests() {
@@ -117,6 +117,10 @@ export function useNavigate() {
     },
   );
   const dispatch = useDispatch<AppDispatch>();
+  const isInstructorMode = useSelector(
+    (state: RootState) => state.user?.isInstructorMode,
+  );
+  const inAppKey = (modal: string) => `${isInstructorMode}|${modal}`;
 
   const modalParam = searchParams.get('modal');
   const currentModalStackFromRedux = useSelector(selectModalStack);
@@ -170,20 +174,10 @@ export function useNavigate() {
   const linkAccess = useModalLinkAccess(stackFromURL);
   const linkAccessKey = linkAccess.join(',');
 
-  const isInstructorMode = useSelector(
-    (state: RootState) => state.user?.isInstructorMode,
-  );
-  const viewOpenedIn = useRef(isInstructorMode);
-  // Declared before the sync below so the Set is emptied before it reads it.
-  useEffect(() => {
-    if (viewOpenedIn.current === isInstructorMode) return;
-    viewOpenedIn.current = isInstructorMode;
-    inAppModalParams.clear();
-  }, [isInstructorMode]);
-
   // Synchronize Redux state from URL when modalParam changes
   useEffect(() => {
-    if (modalParam && !inAppModalParams.has(modalParam)) {
+    let stack = stackFromURL;
+    if (modalParam && !inAppModalParams.has(inAppKey(modalParam))) {
       const permitted = stackFromURL.filter(
         (_, i) => linkAccess[i] !== 'denied',
       );
@@ -197,17 +191,20 @@ export function useNavigate() {
         });
         return;
       }
-      if (linkAccess.includes('pending')) return;
+      // A window still waiting on its answer stays in the URL, unopened, and
+      // never holds back the ones already allowed.
+      stack = stackFromURL.filter((_, i) => linkAccess[i] === 'allowed');
     }
     // Only dispatch if the stack from URL is different from the one in Redux
-    if (!areModalStacksEqual(stackFromURL, currentModalStackFromRedux)) {
-      dispatch(setModalStack(stackFromURL));
+    if (!areModalStacksEqual(stack, currentModalStackFromRedux)) {
+      dispatch(setModalStack(stack));
     }
     // `linkAccess` is a fresh array every render; its key is what changes.
   }, [
     modalParam,
     stackFromURL,
     linkAccessKey,
+    isInstructorMode,
     dispatch,
     currentModalStackFromRedux,
   ]);
@@ -278,10 +275,10 @@ export function useNavigate() {
     (modalName: string, tab?: string, mentorId?: string) => {
       const newStack = getUpdatedModalStack(modalName, tab, mentorId);
       const modal = JSON.stringify(newStack);
-      inAppModalParams.add(modal);
+      inAppModalParams.add(inAppKey(modal));
       navigateWithSearchParams({ modal });
     },
-    [currentModalStackFromRedux, navigateWithSearchParams],
+    [currentModalStackFromRedux, navigateWithSearchParams, isInstructorMode],
   );
 
   // Close the top-most modal
@@ -299,10 +296,10 @@ export function useNavigate() {
       navigateWithSearchParams({ modal: null, ...clearedTabParams });
     } else {
       const modal = JSON.stringify(currentModalStackFromRedux.slice(0, -1));
-      inAppModalParams.add(modal);
+      inAppModalParams.add(inAppKey(modal));
       navigateWithSearchParams({ modal, ...clearedTabParams });
     }
-  }, [currentModalStackFromRedux, navigateWithSearchParams]);
+  }, [currentModalStackFromRedux, navigateWithSearchParams, isInstructorMode]);
 
   // Change the tab of the current modal
   const changeModalTab = useCallback(
@@ -320,10 +317,10 @@ export function useNavigate() {
         Object.values(DATASETS_TAB_URL_PARAMS).map((key) => [key, null]),
       );
       const modal = JSON.stringify(newStack);
-      inAppModalParams.add(modal);
+      inAppModalParams.add(inAppKey(modal));
       navigateWithSearchParams({ modal, ...clearedTabParams });
     },
-    [currentModalStackFromRedux, navigateWithSearchParams],
+    [currentModalStackFromRedux, navigateWithSearchParams, isInstructorMode],
   );
 
   // Helper functions using Redux selectors directly
@@ -423,7 +420,9 @@ export function useNavigate() {
         setDetermineUserPath(false);
         const needsSwitching = shouldAddSwitchingParam(newMentorId);
         if (prependStackParam?.startsWith('modal=')) {
-          inAppModalParams.add(prependStackParam.slice('modal='.length));
+          inAppModalParams.add(
+            inAppKey(prependStackParam.slice('modal='.length)),
+          );
         }
         const queryString = prependStackParam
           ? `?${prependStackParam}${needsSwitching ? '&switching-mentor=true' : ''}`

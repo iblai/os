@@ -151,6 +151,25 @@ describe('useNavigate — ?modal= links', () => {
     ]);
   });
 
+  it('opens the allowed windows while another still waits on its answer', () => {
+    verdicts = { no_mentor_selected: 'allowed', invite_user: 'pending' };
+    const { store, rerender } = renderWithLink([
+      { name: 'no_mentor_selected' },
+      { name: 'invite_user' },
+    ]);
+    expect(store.getState().modals.modalStack).toEqual([
+      { name: 'no_mentor_selected' },
+    ]);
+    expect(replaceMock).not.toHaveBeenCalled();
+
+    verdicts = { no_mentor_selected: 'allowed', invite_user: 'allowed' };
+    rerender();
+    expect(store.getState().modals.modalStack).toEqual([
+      { name: 'no_mentor_selected' },
+      { name: 'invite_user' },
+    ]);
+  });
+
   it('clears a pending link once it is refused', () => {
     verdicts = { create_mentor: 'pending' };
     const { store, rerender } = renderWithLink([{ name: 'create_mentor' }]);
@@ -199,6 +218,28 @@ describe('useNavigate — ?modal= links', () => {
     // Browser Back replays the URL that had the window open.
     mockSearchParamsRaw = opened;
     rerender();
+    expect(store.getState().modals.modalStack).toEqual([]);
+    expect(replaceMock).toHaveBeenCalledWith('/platform/tenant123/mentor456', {
+      scroll: false,
+    });
+  });
+
+  it('gates the replayed window in a page mounted after the view flipped', () => {
+    verdicts = { create_mentor: 'allowed' };
+    const { store } = renderWithLink(null);
+    act(() => api.openCreateMentorModal());
+    const opened = pushMock.mock.calls.at(-1)?.[0].split('?')[1];
+    // The switch navigates away, so no page sees the view change happen.
+    cleanup();
+    store.dispatch(userSliceActions.setIsInstructorMode(false));
+
+    verdicts = {};
+    mockSearchParamsRaw = opened;
+    render(
+      <Provider store={store}>
+        <Harness />
+      </Provider>,
+    );
     expect(store.getState().modals.modalStack).toEqual([]);
     expect(replaceMock).toHaveBeenCalledWith('/platform/tenant123/mentor456', {
       scroll: false,
