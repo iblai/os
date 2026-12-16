@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-16 | 1356 checkpoints (1215 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 128 journeys (126 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-16 | 1363 checkpoints (1222 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 128 journeys (126 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2960,11 +2960,11 @@ More than one agent on screen at once. The agent in the URL is the main window �
 
 ---
 
-## Journey 123: Modal Link Access (10 checkpoints, 10 covered) — `journeys/123-modal-link-access.spec.ts`
+## Journey 123: Modal Link Access (17 checkpoints, 17 covered) — `journeys/123-modal-link-access.spec.ts`
 
 **Source files:** `hooks/use-modal-link-access.ts`, `hooks/use-admin-entry-access.ts`, `hooks/user-navigate.ts`, `features/rbac/rbac-slice.ts`, `providers/index.tsx`, `hooks/use-mentor-segments.ts`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
 
-A `?modal=` link opens a window only when the check that shows its normal entry point passes (iblai-platform#3133). Refused entries leave the URL (other params kept) with no toast. An admin in User view counts as non-admin; the switch is Redux-only, so those links are opened in-app (history.pushState + popstate) and the switch is restored in a `finally`.
+A `?modal=` link opens a window only when the check that shows its normal entry point passes (iblai-platform#3133). Refused entries leave the URL (other params kept) with no toast. An admin in User view counts as non-admin; the switch is Redux-only, so those links are opened in-app (history.pushState + popstate) and the switch is restored in a `finally`. mla-11 holds the platform permissions request open with page.route (needs RBAC on, otherwise no such request exists and the premise assertion fails); mla-12..15 run on the non-admin's default agent with its mentor settings and mentor-scoped permissions responses mocked (LLM and Prompts grants, or view_analytics only), so they do not depend on any account's real grants; mla-16/17 stay client-side because a reload resets User view.
 
 - [x] mla-01: A non-admin opening a link for each of invite_user, create_mentor, settings, edit_mentor and add_prompt sees no window, `modal` is removed from the URL, other query params stay and no error toast shows (iblai-platform#3133)
 - [x] mla-02: A non-admin opening edit_mentor links for the settings, prompts and llm tabs sees no Edit Agent window and `modal` is removed from the URL
@@ -2976,3 +2976,10 @@ A `?modal=` link opens a window only when the check that shows its normal entry 
 - [x] mla-08: An admin in User view opening the four links in-app gets no window and `modal` leaves the URL (other params kept); back in Admin view the same four links open
 - [x] mla-09: An admin clicking New Agent, My Agents and Invites in the sidebar still opens each window, with its own entry in the URL (windows the app opens itself are not re-checked)
 - [x] mla-10: A link with an unknown modal name opens nothing and `modal` leaves the URL, other params kept, for a non-admin and an admin
+- [x] mla-11: A non-admin whose platform permissions never arrive (RBAC on, request held open) opening a stack of no_mentor_selected and invite_user sees nothing open during the 10 s wait, then invite_user leaves the URL, the No Agent Selected window opens and no invite window shows; invite_user alone is cleared from the URL with no window (needs RBAC enabled, so the platform permissions request exists)
+- [x] mla-12: A non-admin opening an edit_mentor link for the llm tab, on an agent whose Edit Agent menu shows LLM, gets Edit Agent open on the LLM panel with other params kept
+- [x] mla-13: A non-admin opening an edit_mentor link for a tab their Edit Agent menu does not show (audit_log, api) on an agent where other tabs show sees no window and `modal` leaves the URL
+- [x] mla-14: A non-admin opening add_prompt on an agent whose menu shows Prompts keeps add_prompt in the URL (the unknown entry of the stack leaves) and gets the Add New Prompt window in a stack with the Prompts tab
+- [x] mla-15: A non-admin whose only agent grant is view_analytics (mentor-scoped RBAC response rewritten) opening edit_mentor with no tab or with tab=analytics sees no Edit Agent window and `modal` leaves the URL
+- [x] mla-16: An admin who opens New Agent from the sidebar, closes it and switches the header to User view (no reload) gets no window and no `modal` in the URL on browser Back or Forward; Admin view is restored afterwards
+- [x] mla-17: An admin who switches to User view and back to Admin view can still open New Agent from the sidebar, with create_mentor in the URL

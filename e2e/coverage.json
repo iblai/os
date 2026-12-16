@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-16",
   "summary": {
-    "totalCheckpoints": 1356,
-    "coveredCheckpoints": 1215,
+    "totalCheckpoints": 1363,
+    "coveredCheckpoints": 1222,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
@@ -8556,6 +8556,41 @@
         {
           "id": "mla-10",
           "description": "A link with an unknown modal name opens nothing and `modal` leaves the URL, other params kept, for a non-admin and an admin",
+          "status": "covered"
+        },
+        {
+          "id": "mla-11",
+          "description": "A non-admin whose platform permissions never arrive (RBAC on, request held open) opening a stack of no_mentor_selected and invite_user sees nothing open during the 10 s wait, then invite_user leaves the URL, the No Agent Selected window opens and no invite window shows; invite_user alone is cleared from the URL with no window (needs RBAC enabled, so the platform permissions request exists)",
+          "status": "covered"
+        },
+        {
+          "id": "mla-12",
+          "description": "A non-admin opening an edit_mentor link for the llm tab, on an agent whose Edit Agent menu shows LLM, gets Edit Agent open on the LLM panel with other params kept",
+          "status": "covered"
+        },
+        {
+          "id": "mla-13",
+          "description": "A non-admin opening an edit_mentor link for a tab their Edit Agent menu does not show (audit_log, api) on an agent where other tabs show sees no window and `modal` leaves the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-14",
+          "description": "A non-admin opening add_prompt on an agent whose menu shows Prompts keeps add_prompt in the URL (the unknown entry of the stack leaves) and gets the Add New Prompt window in a stack with the Prompts tab",
+          "status": "covered"
+        },
+        {
+          "id": "mla-15",
+          "description": "A non-admin whose only agent grant is view_analytics (mentor-scoped RBAC response rewritten) opening edit_mentor with no tab or with tab=analytics sees no Edit Agent window and `modal` leaves the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-16",
+          "description": "An admin who opens New Agent from the sidebar, closes it and switches the header to User view (no reload) gets no window and no `modal` in the URL on browser Back or Forward; Admin view is restored afterwards",
+          "status": "covered"
+        },
+        {
+          "id": "mla-17",
+          "description": "An admin who switches to User view and back to Admin view can still open New Agent from the sidebar, with create_mentor in the URL",
           "status": "covered"
         }
       ]
