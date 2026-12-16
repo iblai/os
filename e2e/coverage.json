@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-16",
   "summary": {
-    "totalCheckpoints": 1363,
-    "coveredCheckpoints": 1222,
+    "totalCheckpoints": 1365,
+    "coveredCheckpoints": 1224,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
@@ -8560,7 +8560,7 @@
         },
         {
           "id": "mla-11",
-          "description": "A non-admin whose platform permissions never arrive (RBAC on, request held open) opening a stack of no_mentor_selected and invite_user sees nothing open during the 10 s wait, then invite_user leaves the URL, the No Agent Selected window opens and no invite window shows; invite_user alone is cleared from the URL with no window (needs RBAC enabled, so the platform permissions request exists)",
+          "description": "A non-admin whose platform permissions never arrive (RBAC on, request held open) opening a stack of no_mentor_selected and invite_user gets the No Agent Selected window at once, no invite window, and both entries stay in the URL; an invite_user link beside an unknown entry opens nothing and stays in the URL while the unknown entry leaves (needs RBAC enabled, so the platform permissions request exists)",
           "status": "covered"
         },
         {
@@ -8591,6 +8591,16 @@
         {
           "id": "mla-17",
           "description": "An admin who switches to User view and back to Admin view can still open New Agent from the sidebar, with create_mentor in the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-18",
+          "description": "A non-admin granted Prompts but without write access to suggested prompts opening add_prompt (beside the Prompts tab) gets no Add New Prompt window and add_prompt leaves the URL while Edit Agent opens",
+          "status": "covered"
+        },
+        {
+          "id": "mla-19",
+          "description": "A non-admin granted LLM and Prompts but not Settings opening edit_mentor with no tab, or a tab name that no longer exists (tools), gets no Edit Agent window and `modal` leaves the URL; granted Settings too, the tools link opens Edit Agent on the Settings panel and stays in the URL",
           "status": "covered"
         }
       ]
