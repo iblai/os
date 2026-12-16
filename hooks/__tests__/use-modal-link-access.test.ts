@@ -1,7 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
 
-import { useModalLinkAccess } from '../use-modal-link-access';
+import {
+  PLATFORM_PERMISSIONS_WAIT_MS,
+  useModalLinkAccess,
+} from '../use-modal-link-access';
 import type { ModalInfo } from '@/features/navigation/slice';
 
 const entry = {
@@ -198,6 +201,28 @@ describe('useModalLinkAccess', () => {
       expect(verdict({ name: 'invite_user' })).toBe('pending');
     });
 
+    describe('when platform permissions never arrive', () => {
+      beforeEach(() => vi.useFakeTimers());
+      afterEach(() => vi.useRealTimers());
+
+      it('refuses Invites once the wait runs out', () => {
+        rbac.platformPermissionsLoaded = false;
+        const { result } = renderHook(() =>
+          useModalLinkAccess([{ name: 'invite_user' }]),
+        );
+        act(() => vi.advanceTimersByTime(PLATFORM_PERMISSIONS_WAIT_MS - 1));
+        expect(result.current).toEqual(['pending']);
+        act(() => vi.advanceTimersByTime(1));
+        expect(result.current).toEqual(['denied']);
+      });
+
+      it('starts no wait when the link holds no Invites window', () => {
+        rbac.platformPermissionsLoaded = false;
+        renderHook(() => useModalLinkAccess([{ name: 'settings' }]));
+        expect(vi.getTimerCount()).toBe(0);
+      });
+    });
+
     it('does not wait when RBAC is off', () => {
       enableRBAC = false;
       rbac = {
@@ -209,7 +234,10 @@ describe('useModalLinkAccess', () => {
     });
 
     it('opens the edit window when the Edit Agent menu shows them a tab', () => {
-      visibleSegments = [{ value: 'settings' }];
+      visibleSegments = [
+        { value: 'settings', navCategory: 'setup' },
+        { value: 'llm', navCategory: 'setup' },
+      ];
       expect(verdict({ name: 'edit_mentor', tab: 'llm' })).toBe('allowed');
       expect(settingsQueryMock.mock.calls[0]).toEqual([
         { mentor: 'agent-1', org: 'acme', userId: 'learner' },
@@ -241,8 +269,27 @@ describe('useModalLinkAccess', () => {
       expect(verdict({ name: 'edit_mentor' })).toBe('denied');
     });
 
+    it('is refused a tab the Edit Agent menu does not show them', () => {
+      visibleSegments = [{ value: 'settings', navCategory: 'setup' }];
+      expect(verdict({ name: 'edit_mentor', tab: 'settings' })).toBe('allowed');
+      expect(verdict({ name: 'edit_mentor', tab: 'llm' })).toBe('denied');
+    });
+
+    it('is refused the edit window when analytics is all the menu shows', () => {
+      visibleSegments = [{ value: 'analytics', navCategory: 'activity' }];
+      expect(verdict({ name: 'edit_mentor' })).toBe('denied');
+      expect(verdict({ name: 'edit_mentor', tab: 'analytics' })).toBe('denied');
+    });
+
+    it('opens add_prompt only where the Prompts tab shows', () => {
+      visibleSegments = [{ value: 'settings', navCategory: 'setup' }];
+      expect(verdict({ name: 'add_prompt' })).toBe('denied');
+      visibleSegments = [{ value: 'prompts', navCategory: 'setup' }];
+      expect(verdict({ name: 'add_prompt' })).toBe('allowed');
+    });
+
     it('is refused the edit window for another agent than the page one', () => {
-      visibleSegments = [{ value: 'settings' }];
+      visibleSegments = [{ value: 'settings', navCategory: 'setup' }];
       expect(verdict({ name: 'edit_mentor', mentorId: 'agent-2' })).toBe(
         'denied',
       );

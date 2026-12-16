@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useGetMentorSettingsQuery } from '@iblai/iblai-js/data-layer';
 
@@ -29,6 +30,12 @@ const AGENT_WINDOWS: string[] = [
   MODALS.ADD_PROMPT.name,
 ];
 
+// The SDK's TenantProvider never loads platform permissions on a tenant with
+// an active mentor domain, so a link waiting on them would hang forever (and
+// hold back every window in its stack). Past this, it is refused, which is
+// what the sidebar shows on that path: no Invites.
+export const PLATFORM_PERMISSIONS_WAIT_MS = 10_000;
+
 /**
  * Whether each window of a `?modal=` stack that arrived from a link may open:
  * only when the check that shows its normal entry point passes. Admin
@@ -56,6 +63,19 @@ export function useModalLinkAccess(stack: ModalInfo[]): ModalLinkAccess[] {
     selectPlatformPermissionsLoaded,
   );
 
+  const waitsOnPlatformPermissions =
+    stack.some((modal) => modal.name === MODALS.INVITE_USER.name) &&
+    !platformPermissionsLoaded;
+  const [platformWaitOver, setPlatformWaitOver] = useState(false);
+  useEffect(() => {
+    if (!waitsOnPlatformPermissions) return;
+    const timer = setTimeout(
+      () => setPlatformWaitOver(true),
+      PLATFORM_PERMISSIONS_WAIT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [waitsOnPlatformPermissions]);
+
   const needsAgentSegments =
     !isAdmin && stack.some((modal) => AGENT_WINDOWS.includes(modal.name));
   const {
@@ -74,6 +94,9 @@ export function useModalLinkAccess(stack: ModalInfo[]): ModalLinkAccess[] {
   const { isUserTypeAllowed } = useUserType(mentorSettings);
 
   // The nav-bar's Edit Agent menu: one entry per tab this person may see.
+  // Analytics is left out: its entry goes to the analytics page, never the
+  // Edit Agent window. A link naming a tab needs that tab; add_prompt needs
+  // the Prompts tab, where its button lives.
   const agentWindowAccess = (modal: ModalInfo): ModalLinkAccess => {
     if (isLiveAdmin) return 'allowed';
     if (isAdmin || !mentorId) return 'denied';
@@ -89,7 +112,19 @@ export function useModalLinkAccess(stack: ModalInfo[]): ModalLinkAccess[] {
       flags: mentorSegmentConfigFlags(mentorSettings, false),
       isUserTypeAllowed,
     });
-    return visible.length > 0 ? 'allowed' : 'denied';
+    const tabs = visible
+      .filter(
+        (segment) =>
+          segment.navCategory &&
+          segment.value !== MODALS.EDIT_MENTOR.tabs.analytics,
+      )
+      .map((segment) => segment.value);
+    const needed =
+      modal.name === MODALS.ADD_PROMPT.name
+        ? MODALS.EDIT_MENTOR.tabs.prompts
+        : modal.tab;
+    if (needed) return tabs.includes(needed) ? 'allowed' : 'denied';
+    return tabs.length > 0 ? 'allowed' : 'denied';
   };
 
   // `/mentors/#create` comes with the mentor-scoped permissions.
@@ -112,14 +147,14 @@ export function useModalLinkAccess(stack: ModalInfo[]): ModalLinkAccess[] {
         if (showsInvites) return 'allowed';
         return (isLiveAdmin || !isAdmin) &&
           config.enableRBAC() &&
-          !platformPermissionsLoaded
+          !platformPermissionsLoaded &&
+          !platformWaitOver
           ? 'pending'
           : 'denied';
-      case MODALS.EDIT_MENTOR.name:
-      case MODALS.ADD_PROMPT.name:
-        return agentWindowAccess(modal);
       default:
-        return 'denied';
+        return AGENT_WINDOWS.includes(modal.name)
+          ? agentWindowAccess(modal)
+          : 'denied';
     }
   };
 

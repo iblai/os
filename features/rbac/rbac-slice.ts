@@ -24,7 +24,10 @@ type RbacState = {
    * mentor's own request was still in flight.
    */
   mentorPermissionsLoaded?: boolean;
-  /** Whether the platform-scoped permissions request has settled. */
+  /**
+   * Set on success and on failure: an empty `rbacPermissions` alone can't
+   * tell "denied" from "not asked yet".
+   */
   platformPermissionsLoaded?: boolean;
 };
 
