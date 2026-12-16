@@ -576,6 +576,12 @@ test.describe('Journey 60 — LTI tab sub-resource tests', () => {
     'admin creates an LTI tool with a JWKS URL signing config and it appears in the tools list',
     async ({ page, editMentorPage, ltiMentorUrl }) => {
       test.skip(!ltiMentorUrl, 'LTI mentor unavailable on this worker');
+      // Create stays off until the Issuer's site is approved (iblai-platform#2949),
+      // and lms.example.com never will be.
+      await page.route(
+        (url) => url.pathname.endsWith('/api/core/domains/whitelist/'),
+        (route) => route.fulfill({ status: 200, body: '' }),
+      );
       await openLtiTabOnSharedMentor(page, editMentorPage, ltiMentorUrl!);
 
       const keyName = LtiTab.uniqueName('e2e-tool-key-url');
@@ -616,6 +622,92 @@ test.describe('Journey 60 — LTI tab sub-resource tests', () => {
   // fix (send the raw string) is on the SDK branch feat/web-containers/1853;
   // re-add a raw-JSON checkpoint once mentorai bumps to an @iblai/iblai-js
   // release containing it. Tool creation stays covered via lti-14 (URL mode).
+
+  // ── lti-19..lti-20: whether users can open the agent from the LMS ─────────
+  // (iblai-platform#2949). Nothing is saved: the popup is cancelled.
+  test('admin registering an LMS sees whether users can open the agent from it', async ({
+    page,
+    editMentorPage,
+    ltiMentorUrl,
+  }) => {
+    test.skip(!ltiMentorUrl, 'LTI mentor unavailable on this worker');
+
+    // No staging LMS is known to stay on the approved list, so the approved
+    // answer is stubbed; the unlisted one is answered by DM itself.
+    const approvedHost = 'approved-lms-e2e.example.edu';
+    const unlistedHost = `lms-e2e-${Date.now()}.example.edu`;
+    const checkedHosts: string[] = [];
+    await page.route(
+      (url) => url.pathname.endsWith('/api/core/domains/whitelist/'),
+      async (route) => {
+        const host =
+          new URL(route.request().url()).searchParams.get('url') ?? '';
+        checkedHosts.push(host);
+        if (host === approvedHost) {
+          await route.fulfill({ status: 200, body: '' });
+          return;
+        }
+        await route.continue();
+      },
+    );
+
+    await openLtiTabOnSharedMentor(page, editMentorPage, ltiMentorUrl!);
+    await editMentorPage.lti.switchToSubTab('tools');
+    const { lti } = editMentorPage;
+    await lti.openCreateToolModal();
+
+    // lti-19: an Issuer that is the LMS site itself is checked as typed.
+    await lti.toolIssuerInput.fill(`https://${approvedHost}`);
+    await expect(lti.toolWebsiteApprovalStatus).toHaveText(
+      LtiTab.LABELS.websiteApproval.approved,
+      { timeout: 15_000 },
+    );
+    await expect(lti.toolWebsiteApprovalStatus).toHaveAttribute(
+      'data-state',
+      'approved',
+    );
+    await expect(lti.toolLmsWebsiteInput).toHaveCount(0);
+
+    const unlistedAnswer = page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/core/domains/whitelist/') &&
+        new URL(response.url()).searchParams.get('url') === unlistedHost,
+      { timeout: 15_000 },
+    );
+    await lti.toolIssuerInput.fill(`https://${unlistedHost}`);
+    expect((await unlistedAnswer).status()).toBe(404);
+    await expect(lti.toolWebsiteApprovalStatus).toHaveText(
+      LtiTab.LABELS.websiteApproval.notApproved,
+      { timeout: 15_000 },
+    );
+    await expect(lti.toolContactSupportLink).toHaveAttribute(
+      'href',
+      new RegExp(`^mailto:[^?]+\\?.*${unlistedHost.replace(/\./g, '\\.')}`),
+    );
+    await expect(lti.toolContactSupportLink).toHaveAttribute(
+      'target',
+      '_blank',
+    );
+
+    // lti-20: cloud Canvas gives every school the same Issuer, so the
+    // school's own address is asked for and checked instead.
+    await lti.toolIssuerInput.fill('https://canvas.instructure.com');
+    await expect(lti.toolLmsWebsiteInput).toBeVisible({ timeout: 10_000 });
+    await expect(lti.toolSharedIssuerNote).toHaveText(
+      LtiTab.LABELS.websiteApproval.sharedIssuerNote,
+    );
+    await expect(lti.toolWebsiteApprovalStatus).toHaveCount(0);
+    await lti.toolLmsWebsiteInput.fill(`https://${approvedHost}/courses/1`);
+    await expect(lti.toolWebsiteApprovalStatus).toHaveText(
+      LtiTab.LABELS.websiteApproval.approved,
+      { timeout: 15_000 },
+    );
+    expect(checkedHosts).not.toContain('canvas.instructure.com');
+    expect(checkedHosts.every((host) => !host.includes('/'))).toBe(true);
+
+    await lti.cancelToolModal();
+    await editMentorPage.close();
+  });
 
   // ── lti-16..lti-18: Tool Endpoints sub-tab (shared worker mentor) ─────────
 
