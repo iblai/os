@@ -1,0 +1,307 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from '../fixtures/mentor-test';
+import { navigateToMentorApp, checkAdminStatus } from '../utils/auth';
+import { SidebarPage } from '../page-objects/sidebar.page';
+import {
+  ModalLinkPage,
+  type LinkedModal,
+} from '../page-objects/modal-link.page';
+
+/**
+ * Journey 123: ?modal= links respect who may open the window (iblai-platform#3133)
+ *
+ * A `?modal=[{"name":"..."}]` link opens a window only when the check that
+ * shows its normal entry point passes (invite_user = Invites, create_mentor =
+ * New Agent, settings = My Agents, edit_mentor / add_prompt = Edit Agent).
+ * A refused entry is removed from the URL (other params kept) with no toast;
+ * an allowed entry in the same stack stays. An admin in User view counts as a
+ * non-admin. Windows the app opens itself are not re-checked.
+ *
+ * Every refusal asserts the outcome that differs from before the fix: no
+ * window AND `modal` gone from the URL.
+ *
+ * Checkpoints: mla-01 non-admin refused per window name, mla-02 non-admin
+ * refused per Edit Agent tab, mla-03 non-admin keeps the allowed entry of a
+ * mixed stack, mla-04 Back and Forward after the rewrite reopen nothing,
+ * mla-05 admin gets the right window for each link, mla-06 admin gets the
+ * right Edit Agent tab, mla-07 admin keeps other params and drops only the
+ * unknown entry of a stack, mla-08 admin in User view refused then Admin view
+ * opens the same links, mla-09 admin sidebar entry points still open and keep
+ * their URL, mla-10 unknown name dropped for both roles.
+ */
+
+const NON_ADMIN_LINKS: { label: string; modal: LinkedModal }[] = [
+  { label: 'invite_user', modal: { name: 'invite_user' } },
+  { label: 'create_mentor', modal: { name: 'create_mentor' } },
+  { label: 'settings', modal: { name: 'settings' } },
+  { label: 'edit_mentor', modal: { name: 'edit_mentor' } },
+  { label: 'add_prompt', modal: { name: 'add_prompt' } },
+];
+
+const EDIT_TABS = ['settings', 'prompts', 'llm'];
+
+function agentPath(page: Page): string {
+  return new URL(page.url()).pathname;
+}
+
+test.describe('Journey 123: ?modal= link access', () => {
+  test.describe('non-admin', () => {
+    test.beforeEach(async ({ nonadminPage }) => {
+      await navigateToMentorApp(nonadminPage);
+      test.skip(
+        await checkAdminStatus(nonadminPage),
+        'Requires the non-admin account',
+      );
+    });
+
+    for (const { label, modal } of NON_ADMIN_LINKS) {
+      test(`mla-01: non-admin opens a ${label} link, no window opens, \`modal\` leaves the URL, other params stay, no error toast`, async ({
+        nonadminPage,
+      }) => {
+        const links = new ModalLinkPage(nonadminPage);
+        const path = agentPath(nonadminPage);
+
+        await links.openFresh(
+          links.link(path, [modal], { keep: 'yes', other: 'two' }),
+        );
+        await links.expectRefused();
+        expect(links.queryParam('keep')).toBe('yes');
+        expect(links.queryParam('other')).toBe('two');
+        expect(agentPath(nonadminPage)).toBe(path);
+      });
+    }
+
+    for (const tab of EDIT_TABS) {
+      test(`mla-02: non-admin opens an edit_mentor link for the ${tab} tab, no Edit Agent window opens and \`modal\` leaves the URL`, async ({
+        nonadminPage,
+      }) => {
+        const links = new ModalLinkPage(nonadminPage);
+        await links.openFresh(
+          links.link(agentPath(nonadminPage), [{ name: 'edit_mentor', tab }], {
+            keep: 'yes',
+          }),
+        );
+        await links.expectRefused();
+        await expect(links.editDialog).toHaveCount(0);
+        expect(links.queryParam('keep')).toBe('yes');
+      });
+    }
+
+    test('mla-03: non-admin opens a stack of no_mentor_selected and invite_user, the allowed window opens and only the refused entry leaves the URL', async ({
+      nonadminPage,
+    }) => {
+      const links = new ModalLinkPage(nonadminPage);
+      await links.openFresh(
+        links.link(
+          agentPath(nonadminPage),
+          [{ name: 'no_mentor_selected' }, { name: 'invite_user' }],
+          { keep: 'yes' },
+        ),
+      );
+      await expect(links.noAgentDialog).toBeVisible({ timeout: 30_000 });
+      await expect(links.inviteDialog).toHaveCount(0);
+      expect(links.modalNames()).toEqual(['no_mentor_selected']);
+      expect(links.queryParam('keep')).toBe('yes');
+      await expect(links.toasts).toHaveCount(0);
+    });
+
+    test('mla-04: after a refused link is rewritten, Back lands on the page before it and Forward on the clean URL, and neither reopens the window', async ({
+      nonadminPage,
+    }) => {
+      const links = new ModalLinkPage(nonadminPage);
+      const path = agentPath(nonadminPage);
+      const before = nonadminPage.url();
+
+      await links.openFresh(links.link(path, [{ name: 'invite_user' }]));
+      await links.expectRefused();
+      const cleaned = nonadminPage.url();
+
+      await nonadminPage.goBack({ waitUntil: 'domcontentloaded' });
+      await expect.poll(() => nonadminPage.url()).toBe(before);
+      expect(links.hasModalParam()).toBe(false);
+      await expect(links.anyDialog).toHaveCount(0);
+
+      await nonadminPage.goForward({ waitUntil: 'domcontentloaded' });
+      await expect.poll(() => nonadminPage.url()).toBe(cleaned);
+      expect(links.hasModalParam()).toBe(false);
+      await expect(links.anyDialog).toHaveCount(0);
+    });
+
+    test('mla-10: non-admin opens a link with an unknown name, nothing opens and it leaves the URL', async ({
+      nonadminPage,
+    }) => {
+      const links = new ModalLinkPage(nonadminPage);
+      await links.openFresh(
+        links.link(agentPath(nonadminPage), [{ name: 'not_a_real_modal' }], {
+          keep: 'yes',
+        }),
+      );
+      await links.expectRefused();
+      expect(links.queryParam('keep')).toBe('yes');
+    });
+  });
+
+  test.describe('admin', () => {
+    test.beforeEach(async ({ page }) => {
+      await navigateToMentorApp(page);
+      test.skip(!(await checkAdminStatus(page)), 'Requires admin access');
+    });
+
+    test("mla-05: admin opens each link and gets that link's own window with its content, and the link stays in the URL with other params", async ({
+      page,
+    }) => {
+      const links = new ModalLinkPage(page);
+      const path = agentPath(page);
+
+      await links.openFresh(
+        links.link(path, [{ name: 'invite_user' }], { keep: 'yes' }),
+      );
+      await expect(links.inviteDialog).toBeVisible({ timeout: 30_000 });
+      await expect(
+        links.inviteDialog.getByText('Invite Users').first(),
+      ).toBeVisible();
+      expect(links.modalNames()).toEqual(['invite_user']);
+      expect(links.queryParam('keep')).toBe('yes');
+      await links.close(links.inviteDialog);
+
+      await links.openFresh(
+        links.link(path, [{ name: 'create_mentor' }], { keep: 'yes' }),
+      );
+      await expect(links.createDialog).toBeVisible({ timeout: 30_000 });
+      await expect(
+        links.createDialog.getByRole('heading', { name: 'Create Agent' }),
+      ).toBeVisible();
+      await expect(
+        links.createDialog.locator('#create-agent-name'),
+      ).toBeVisible();
+      expect(links.modalNames()).toEqual(['create_mentor']);
+      expect(links.queryParam('keep')).toBe('yes');
+      await links.close(links.createDialog);
+
+      await links.openFresh(
+        links.link(path, [{ name: 'settings' }], { keep: 'yes' }),
+      );
+      await expect(links.settingsDialog).toBeVisible({ timeout: 30_000 });
+      await expect(
+        links.settingsDialog
+          .getByText('Showing the list of agents available in your tenant')
+          .last(),
+      ).toBeVisible();
+      expect(links.modalNames()).toEqual(['settings']);
+      expect(links.queryParam('keep')).toBe('yes');
+      await links.close(links.settingsDialog);
+    });
+
+    for (const tab of EDIT_TABS) {
+      test(`mla-06: admin opens an edit_mentor link for the ${tab} tab and Edit Agent opens on that tab`, async ({
+        page,
+      }) => {
+        const links = new ModalLinkPage(page);
+        await links.openFresh(
+          links.link(agentPath(page), [{ name: 'edit_mentor', tab }], {
+            keep: 'yes',
+          }),
+        );
+        await expect(links.editDialog).toBeVisible({ timeout: 30_000 });
+        await expect(links.editPanel(tab)).toBeVisible({ timeout: 30_000 });
+        expect(links.modalNames()).toEqual(['edit_mentor']);
+        expect(links.queryParam('keep')).toBe('yes');
+        await links.close(links.editDialog);
+      });
+    }
+
+    test('mla-07: admin opens a stack of an unknown name and create_mentor, the Create Agent window opens and only the unknown entry leaves the URL', async ({
+      page,
+    }) => {
+      const links = new ModalLinkPage(page);
+      await links.openFresh(
+        links.link(
+          agentPath(page),
+          [{ name: 'not_a_real_modal' }, { name: 'create_mentor' }],
+          { keep: 'yes' },
+        ),
+      );
+      await expect(links.createDialog).toBeVisible({ timeout: 30_000 });
+      await expect
+        .poll(() => links.modalNames(), { timeout: 15_000 })
+        .toEqual(['create_mentor']);
+      expect(links.queryParam('keep')).toBe('yes');
+      await links.close(links.createDialog);
+    });
+
+    test('mla-08: admin in User view opens each link in-app and nothing opens, then in Admin view the same links open', async ({
+      page,
+    }) => {
+      const links = new ModalLinkPage(page);
+      const path = agentPath(page);
+      const cases: {
+        modal: LinkedModal;
+        dialog: () => typeof links.anyDialog;
+      }[] = [
+        { modal: { name: 'invite_user' }, dialog: () => links.inviteDialog },
+        { modal: { name: 'create_mentor' }, dialog: () => links.createDialog },
+        { modal: { name: 'settings' }, dialog: () => links.settingsDialog },
+        {
+          modal: { name: 'edit_mentor', tab: 'settings' },
+          dialog: () => links.editDialog,
+        },
+      ];
+
+      await links.setUserView(true);
+      try {
+        for (const { modal } of cases) {
+          await links.openInApp(links.link(path, [modal], { keep: 'yes' }));
+          await links.expectRefused();
+          expect(links.queryParam('keep')).toBe('yes');
+        }
+      } finally {
+        await page.keyboard.press('Escape');
+        await links.setUserView(false);
+      }
+
+      for (const { modal, dialog } of cases) {
+        await links.openInApp(links.link(path, [modal]));
+        await expect(dialog()).toBeVisible({ timeout: 30_000 });
+        await links.close(dialog());
+      }
+    });
+
+    test('mla-09: admin clicks New Agent, My Agents and Invites in the sidebar and each window still opens, with its own entry in the URL', async ({
+      page,
+    }) => {
+      const links = new ModalLinkPage(page);
+      const sidebar = new SidebarPage(page);
+      await sidebar.ensureExpanded();
+      await sidebar.expandSection('Agents');
+
+      await sidebar.newMentorButton.click();
+      await expect(links.createDialog).toBeVisible({ timeout: 15_000 });
+      expect(links.modalNames()).toEqual(['create_mentor']);
+      await links.close(links.createDialog);
+
+      await sidebar.sidebar
+        .getByRole('button', { name: 'My Agents', exact: true })
+        .click();
+      await expect(links.settingsDialog).toBeVisible({ timeout: 15_000 });
+      expect(links.modalNames()).toEqual(['settings']);
+      await links.close(links.settingsDialog);
+
+      const { dialog } = await sidebar.openInvites();
+      await expect(dialog).toBeVisible();
+      await links.close(dialog);
+    });
+
+    test('mla-10: admin opens a link with an unknown name, nothing opens and it leaves the URL', async ({
+      page,
+    }) => {
+      const links = new ModalLinkPage(page);
+      await links.openFresh(
+        links.link(agentPath(page), [{ name: 'not_a_real_modal' }], {
+          keep: 'yes',
+        }),
+      );
+      await links.expectRefused();
+      expect(links.queryParam('keep')).toBe('yes');
+    });
+  });
+});
