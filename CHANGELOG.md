@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.12.0](https://github.com/iblai/os/compare/v1.11.0...v1.12.0) (2026-12-16)
+
+### Features
+
+* **agent-settings:** show whether a website is approved, on iblai-js 4.8.0 ([f2d594c](https://github.com/iblai/os/commit/f2d594c5ac3395bd6ab17dcf4b03a76f0670207f)), closes [iblai/iblai-platform#2949](https://github.com/iblai/iblai-platform/issues/2949)
+
 ## [1.11.0](https://github.com/iblai/os/compare/v1.10.1...v1.11.0) (2026-12-16)
 
 ### Features
