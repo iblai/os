@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.1](https://github.com/iblai/os/compare/v1.10.0...v1.10.1) (2026-12-16)
+
+### Tests
+
+* **e2e:** aft-12 checks the "+" menu has no file rows instead of expecting "+" gone ([a7f2217](https://github.com/iblai/os/commit/a7f221727c347d4dd2eb276ce203b31c33b3b33c))
+
 ## [1.10.0](https://github.com/iblai/os/compare/v1.9.2...v1.10.0) (2026-12-14)
 
 ### Features
