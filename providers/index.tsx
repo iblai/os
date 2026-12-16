@@ -30,6 +30,7 @@ import {
   sendMessageToParentWebsite,
   deleteCookieOnAllDomains,
 } from '@/lib/utils';
+import { isAgentPanelFrame } from '@/lib/agent-panels';
 import {
   initializeDataLayer,
   TokenResponse,
@@ -677,7 +678,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             return false;
           }
 
-          if (isInIframe()) {
+          // Not in an agent panel. An embed is a host page's frame, usually
+          // another origin; a panel is this page's own frame, signed in as
+          // this person — the agent's script would read their tokens and
+          // reach into their main window.
+          if (isInIframe() && !isAgentPanelFrame()) {
             setExternalCSS(response.custom_css ?? '');
             setDefaultEmbedCSS(config.defaultEmbedCssUrl() ?? '');
             setExternalJS(response.custom_javascript ?? '');

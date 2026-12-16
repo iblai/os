@@ -2933,3 +2933,20 @@ Selling an agent, from both sides, all against mocks from `e2e/utils/monetizatio
 - [ ] mon-16: Deleting the last price of an agent on sale turns Sell Access off and locks it, shows the Add Price form and says "Sell Access was turned off because there's no price left. Add a price to sell again." (no Price deleted toast); the writes are DELETE price, then PUT paywall with `is_enabled` false _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
 - [ ] mon-17: Account > Monetization through `?profileTab=monetization` (the link Stripe returns to) opens on Monetization; with Stripe ready it shows Configured, the charges and payouts line, Stripe Dashboard (not clicked) and Configured Items listing the agent (1 price, Active); opening it shows Sell Access on and the checkout link, and Back returns to the list _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
 - [ ] mon-18: Account > Monetization without Stripe shows Not Configured, "Connect a Stripe account to enable monetization features.", an enabled Configure Stripe (not clicked) and "Connect Stripe first to configure paywalls.", with no Configured Items _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+
+---
+
+## Journey 122: Agent Panels (8 checkpoints) — `journeys/122-agent-panels.spec.ts`
+
+**Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `hooks/use-agent-directory.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-avatar.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `messages/en.json`
+
+More than one agent on screen at once. The agent in the URL is the main window — leftmost, never closed, and the only one the address bar names; other agents open beside it as panels. A panel is the app's own chat embedded rather than a second `<Chat>`, because the SDK chat reads its session from one place in the store. That frame reads a different session map from its host (`session_id:framed` vs `session_id`), which is why maximizing has to carry each agent's conversation across — pn-05 pins it.
+
+- [x] pn-01: The chat offers to open another agent beside the one in the URL, from the dock
+- [x] pn-02: The picker leaves out the agent already in the URL — its conversation is keyed by agent, so a second view would be one thread twice
+- [x] pn-03: An opened agent appears beside the main window as the app's own chat embedded, and is still there after a reload
+- [x] pn-04: Minimizing parks an agent in the dock with its frame still loaded, and restoring brings it back; only Close ends a conversation
+- [x] pn-05: Maximizing a panel gives it the URL, demotes the old main window into its slot, and carries each conversation into the session map its new home reads
+- [x] pn-06: Closing an agent removes its panel and forgets it
+- [x] pn-07: A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back
+- [x] pn-08: On a window with no free slot a parked agent takes the main window, rather than a restore that nothing could act on
