@@ -1252,6 +1252,12 @@
     "modelLoaded": "Modelo cargado: {model}",
     "modelLoadFailed": "No se pudo cargar el modelo: {error}"
   },
+  "monetizationWrapperIndex": {
+    "bannerText": "Obtén acceso para empezar a chatear con {agentName}",
+    "buttonLabel": "Comprar ahora",
+    "agentFallbackName": "este agente",
+    "accessGranted": "Ahora tienes acceso a {agentName}."
+  },
   "navBarEmbedNavBar": {
     "closeSidebar": "Cerrar barra lateral",
     "openSidebar": "Abrir barra lateral",
@@ -1843,7 +1849,11 @@
       "duplicateError": "{ext} ya está en la lista.",
       "invalidError": "Usa solo letras y números, como json.",
       "clearAll": "Borrar Todo",
-      "done": "Listo"
+      "done": "Listo",
+      "unsupportedTooltip": "El modelo de este agente no puede leer archivos .{ext}. Elige un modelo que los lea en la pestaña LLM y luego permítelos aquí.",
+      "savedUnsupportedTooltip": "El modelo de este agente no puede leer archivos .{ext}. Si los quitas, no podrás volver a añadirlos hasta que el agente use un modelo que los lea.",
+      "savedUnsupportedNote": "El modelo de este agente no puede leer algunos de los tipos de archivo permitidos, así que los usuarios no pueden adjuntarlos: {types}.",
+      "noFileUploads": "El modelo de este agente no puede leer archivos, así que los usuarios no pueden adjuntar ninguno. Elige un modelo que los lea en la pestaña LLM."
     },
     "enableDedicatedSandboxLabel": "Habilitar sandbox dedicado",
     "enableDedicatedSandboxInfoAriaLabel": "Más información sobre la habilitación del sandbox dedicado",
@@ -2066,5 +2076,18 @@
     "accountContent": "Invita a personas, administra usuarios y grupos, agrega secretos y cambia la configuración avanzada con las herramientas de la parte inferior de la barra lateral."
   },
   "recordSkillStart": "Grabar una habilidad",
-  "recordSkillStop": "Detener la grabación ({count})"
+  "recordSkillStop": "Detener la grabación ({count})",
+  "componentsChatAgentPanels": {
+    "dockLabel": "Abiertos",
+    "minimize": "Minimizar",
+    "maximize": "Convertir en el agente principal",
+    "close": "Cerrar",
+    "closeNamed": "Cerrar {name}",
+    "untitledAgent": "Agente",
+    "addAgent": "Añadir agente",
+    "searchAgents": "Buscar agentes",
+    "noAgents": "No hay otros agentes para abrir",
+    "loading": "Cargando…",
+    "limitReached": "Cierra un panel para abrir otro"
+  }
 }

@@ -1252,6 +1252,12 @@
     "modelLoaded": "已加载模型：{model}",
     "modelLoadFailed": "模型加载失败：{error}"
   },
+  "monetizationWrapperIndex": {
+    "bannerText": "获取访问权限，即可开始与 {agentName} 聊天",
+    "buttonLabel": "立即购买",
+    "agentFallbackName": "此智能体",
+    "accessGranted": "你现在可以访问 {agentName}。"
+  },
   "navBarEmbedNavBar": {
     "closeSidebar": "关闭侧边栏",
     "openSidebar": "打开侧边栏",
@@ -1843,7 +1849,11 @@
       "duplicateError": "{ext} 已在列表中。",
       "invalidError": "只能使用字母和数字，例如 json。",
       "clearAll": "全部清除",
-      "done": "完成"
+      "done": "完成",
+      "unsupportedTooltip": "此智能体的模型无法读取 .{ext} 文件。请在 LLM 选项卡中选择能读取它们的模型，然后在这里允许它们。",
+      "savedUnsupportedTooltip": "此智能体的模型无法读取 .{ext} 文件。移除后，在智能体使用能读取它们的模型之前，无法再添加回来。",
+      "savedUnsupportedNote": "此智能体的模型无法读取部分允许的文件类型，因此用户无法附加它们：{types}。",
+      "noFileUploads": "此智能体的模型无法读取文件，因此用户无法附加任何文件。请在 LLM 选项卡中选择能读取文件的模型。"
     },
     "enableDedicatedSandboxLabel": "启用专用沙盒",
     "enableDedicatedSandboxInfoAriaLabel": "关于启用专用沙盒的更多信息",
@@ -2066,5 +2076,18 @@
     "accountContent": "使用侧边栏底部的工具邀请成员、管理用户和群组、添加机密以及更改高级设置。"
   },
   "recordSkillStart": "录制技能",
-  "recordSkillStop": "停止录制（{count}）"
+  "recordSkillStop": "停止录制（{count}）",
+  "componentsChatAgentPanels": {
+    "dockLabel": "已打开",
+    "minimize": "最小化",
+    "maximize": "设为主代理",
+    "close": "关闭",
+    "closeNamed": "关闭 {name}",
+    "untitledAgent": "代理",
+    "addAgent": "添加代理",
+    "searchAgents": "搜索代理",
+    "noAgents": "没有其他代理可打开",
+    "loading": "加载中…",
+    "limitReached": "关闭一个面板以打开另一个"
+  }
 }

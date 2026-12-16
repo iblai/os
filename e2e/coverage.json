@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-13",
+  "lastUpdated": "2026-12-16",
   "summary": {
-    "totalCheckpoints": 1315,
-    "coveredCheckpoints": 1192,
+    "totalCheckpoints": 1340,
+    "coveredCheckpoints": 1199,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 80,
+    "pendingCheckpoints": 98,
     "percent": 100,
-    "totalJourneys": 126,
-    "activeJourneys": 124
+    "totalJourneys": 128,
+    "activeJourneys": 126
   },
   "journeys": [
     {
@@ -7194,12 +7194,12 @@
         },
         {
           "id": "aft-02",
-          "description": "The Allowed File Types dialog lists the 12 common types and a footer count; typing .JSON adds json under \"Added by You\"; a duplicate shows \"json is already in the list.\", js-on shows \"Use letters and numbers only, like json.\"; Clear All unticks everything",
+          "description": "The Allowed File Types dialog lists the 12 common types and a footer count; typing .JPEG adds jpeg under \"Added by You\"; a duplicate shows \"jpeg is already in the list.\", js-on shows \"Use letters and numbers only, like json.\"; Clear All unticks everything",
           "status": "covered"
         },
         {
           "id": "aft-03",
-          "description": "Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, json]; saving an unrelated setting does not resend it; reload and reopen shows the saved list",
+          "description": "Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, jpeg]; saving an unrelated setting does not resend it; reload and reopen shows the saved list",
           "status": "covered"
         },
         {
@@ -7219,7 +7219,57 @@
         },
         {
           "id": "aft-07",
-          "description": "Refusing report.exe toasts with a \"See allowed types\" link; clicking it dismisses the toast and opens \"File Types This Agent Accepts\" listing pdf, docx, png, json with the count of 4; searching .png filters to png, \"exe\" shows \".exe isn't one of them.\", Got It closes it; report.exe + notes.zip in one pick give one \"2 files can't be added: report.exe and notes.zip.\" toast",
+          "description": "Refusing report.exe toasts with a \"See allowed types\" link; clicking it dismisses the toast and opens \"File Types This Agent Accepts\" listing pdf, docx, png, jpeg with the count of 4; searching .png filters to png, \"exe\" shows \".exe isn't one of them.\", Got It closes it; report.exe + notes.zip in one pick give one \"2 files can't be added: report.exe and notes.zip.\" toast",
+          "status": "covered"
+        },
+        {
+          "id": "aft-08",
+          "description": "On a model that reads files (iblai-fast), md and mp3 are aria-disabled with the tooltip \"This agent's model can't read .md files. Choose a model that reads them in the LLM tab, then allow them here.\" and pdf is enabled; clicking md does not tick it; typing mp3 shows allowed-file-types-error with the same sentence and adds no chip; typing jpeg still adds a chip",
+          "status": "covered"
+        },
+        {
+          "id": "aft-09",
+          "description": "Grandfather rule: a settings PUT seeds [pdf, md]; the row note says \"...can't read some of the allowed file types, so users can't attach them: .md.\"; md is ticked and enabled with the once-removed tooltip; untick then re-tick works before Save; untick + Done + Save sends [pdf]; after reopen the note is gone and md is locked",
+          "status": "covered"
+        },
+        {
+          "id": "aft-10",
+          "description": "Chat with md allowed+saved on iblai-fast: accept has .pdf but not .md; notes.md toasts \"Your agent's model can't read .md files.\" and makes no upload-url request; pack.zip keeps the \".zip files aren't accepted by this agent.\" refusal; report.pdf attaches (S3 mocked)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-11",
+          "description": "With an empty allow-list the chat file input's accept lists the model's types and contains neither .md nor .mp3",
+          "status": "covered"
+        },
+        {
+          "id": "aft-12",
+          "description": "After switching the agent to deepseek-v3.2 (reads no files) with [pdf] saved: the row shows allowed-file-types-model-note \"This agent's model can't read files, so users can't attach any. Choose a model that reads them in the LLM tab.\"; saved pdf stays enabled and removable, docx/png are locked; Done + Save sends []; chat shows no composer plus button",
+          "status": "covered"
+        },
+        {
+          "id": "aft-13",
+          "description": "Real backend 400 (notes.txt declared as text/markdown, passes the browser check by extension): the toast reads \"notes.txt can't be attached. This file type is not supported by the selected AI model.\", never developer_error text, and the failed card offers Retry (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-14",
+          "description": "Signed in, a pasted image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-15",
+          "description": "Signed in, a whole-chat drag-and-drop image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-16",
+          "description": "Signed out on a guest-chat agent, a pasted image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-17",
+          "description": "Signed out on a guest-chat agent, a dropped image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)",
           "status": "covered"
         }
       ]
@@ -7496,7 +7546,8 @@
       "spec": "104-blocked-message-shows-saved-response.spec.ts",
       "sourceFiles": [
         "components/modals/edit-mentor-modal/tabs/safety-tab.tsx",
-        "components/modals/edit-prompt-modal.tsx"
+        "components/modals/edit-prompt-modal.tsx",
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -7506,22 +7557,42 @@
         },
         {
           "id": "sfr-02",
-          "description": "Issue #2883: a moderation block frame (string error, kind innappropriate_prompt, reason set, socket closed) shows the saved Moderation Response as the agent reply, no toast, reason text not on the page",
+          "description": "Issue #3068: a moderation block frame shows the Message Blocked by Safety Settings notice (chat-block-notice, data-blocked-by=moderation, role=status) with the frame text, no agent bubble, no toast, reason not on the page, the user's message stays",
           "status": "covered"
         },
         {
           "id": "sfr-03",
-          "description": "Issue #2883: a safety block frame (list-wrapped error) shows the saved Safety Response as the agent reply, no toast, reason text not on the page",
+          "description": "Issue #3068: a safety block frame (list-wrapped error joined with newlines) shows the Reply Blocked by Safety Settings notice, no agent bubble, no toast, no reason",
           "status": "covered"
         },
         {
           "id": "sfr-04",
-          "description": "Issue #2883: after a block the next message is sent on a new socket and answered normally with no toast",
+          "description": "Issue #3068: after a block the next message is sent on a new socket and answered normally with no toast",
           "status": "covered"
         },
         {
           "id": "sfr-05",
-          "description": "Issue #2883: a block arriving mid-stream replaces the partial answer with the saved response, no toast",
+          "description": "Issue #3068: a safety block arriving mid-stream removes the partial reply and shows the safety notice",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-06",
+          "description": "Issue #3068: a privacy block shows the Personal Information Detected notice; the picked model is kept, the message stays in the thread, the composer is empty and there is no toast",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-07",
+          "description": "Issue #3068: a PHI block shows the Health Information Detected notice; the picked model is kept, the message stays in the thread, the composer is empty and there is no toast",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-08",
+          "description": "Issue #3068: two blocks in a row show two notices and the internal reason is never on the page",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-09",
+          "description": "Issue #3068: after a reload a saved reply withheld_by safety_system shows as the safety notice, and one withheld_by output_controls stays an ordinary agent reply",
           "status": "covered"
         }
       ]
@@ -8217,6 +8288,219 @@
           "id": "cel-01",
           "description": "A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075)",
           "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "canvas-export-in-embedded-frames",
+      "name": "Canvas Export in Embedded Frames",
+      "spec": "120-canvas-export-in-embedded-frames.spec.ts",
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx",
+        "app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "fde-01",
+          "description": "Issue iblai-platform#2680: in a frame with our launcher's sandbox (allow-downloads), exporting a canvas document as Markdown downloads the file with its text and says it was exported",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
+        },
+        {
+          "id": "fde-02",
+          "description": "Issue iblai-platform#2680: in a frame without allow-downloads (our launcher before October 2026), exporting as PDF, Word and Markdown downloads each file through a small window, and each window closes on its own",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
+        },
+        {
+          "id": "fde-03",
+          "description": "Issue iblai-platform#2680: in a frame whose new windows stay sandboxed, Export downloads nothing and the app says downloads are (or may be) blocked, never that the document was exported",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
+        }
+      ]
+    },
+    {
+      "id": "agent-monetization",
+      "name": "Agent Monetization",
+      "spec": "121-agent-monetization.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/_components/monetization-wrapper/index.tsx",
+        "app/platform/_components/app-layout.tsx",
+        "hooks/monetization/access-gate.ts",
+        "hooks/monetization/use-monetization-check.ts",
+        "providers/index.tsx",
+        "components/modals/edit-mentor-modal/tabs/spend-caps-tab.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "mon-01",
+          "description": "An agent sold at one price (access check mocked as a 402 with that price) opens its plans dialog on load, named after the price (E2E Starter) and described as \"Get access to\" and the agent's name, showing $12.50/month, Secure checkout and an enabled Pay button",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-02",
+          "description": "An agent sold at two prices opens \"Choose your plan\" with a card per price (its name, $12.50/month or $120.50/year, and the first card's \"This includes:\" feature) and a Pay button on each",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-03",
+          "description": "Closing the plans dialog (Escape) leaves a banner across the top, \"Get access to start chatting with\" and the agent's name (after the credits banner, when it shows, is closed), whose Purchase Now reopens the dialog",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-04",
+          "description": "Pay shows a disabled Redirecting... while checkout answers, posts the price id to the agent's checkout endpoint (/api/billing/platforms/<tenant>/items/mentor/<agent>/checkout/) with this agent page as both success_url and cancel_url, and leaves for the Stripe Checkout URL it answers (a stub page)",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-05",
+          "description": "A checkout that fails (500) shows the toast \"Couldn't start checkout. Try again.\", keeps the dialog open on the agent page and Pay enabled again",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-06",
+          "description": "A checkout refused because the user already has access (400 naming the subscription) shows \"You already have access to this agent.\" instead of the generic error, with Pay enabled again",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-07",
+          "description": "An agent the user may use (access check 200, has_access true) shows no plans dialog, no banner and no Purchase Now",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-08",
+          "description": "A refusal with nothing to buy (402 with no prices) shows no paywall either",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-09",
+          "description": "Back from buying (?email=<own email>&platform_key=<tenant>&subscription_id=sub_e2e, access granted) the toast says \"You now have access to\" and the agent's name, the three params leave the address, the page stays on the agent, no sign-out request is made (any is aborted and counted) and the user is still signed in",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-10",
+          "description": "A link with the user's own email but no subscription_id only takes the params out of the address: no purchase toast, no sign-out request, still signed in",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-11",
+          "description": "Profile > Purchases (my-subscriptions mocked) lists the bought agent (1 purchase): its name, Agent, Active, \"E2E Starter — $12.50/month\", renewal and start dates; opening it shows its details (price, Renews On, Subscribed Since, Cancel Subscription) and Back returns to the list",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-12",
+          "description": "Admin who owns the organization's Stripe, not connected: Edit Agent > Billing > Monetization shows the connect card (data-testid=\"item-monetization-connect-stripe\") with Sell Access to this Agent, the connect-first line, Not Configured and an enabled Configure Stripe (not clicked), and no selling controls",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-13",
+          "description": "Admin who does not own it is told \"Stripe isn't connected for this organization yet. Ask your organization's owner to connect it.\", with no Configure Stripe and no selling controls",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-14",
+          "description": "Configure Stripe (onboarding mocked to send the browser straight back to its return_url, status switched to ready) reloads on Edit Agent > Billing > Monetization with the toast \"Stripe is connected. Set a price to start selling.\", stripe_return gone from the address and the selling controls shown; the onboarding request sends this page plus stripe_return=1 as return_url and refresh_url, and business_type company",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-15",
+          "description": "First price: Sell Access is locked (\"Add a price to start selling.\") until a price exists; the Add Price form (Monthly, default name Monthly plan, a note that adding turns Sell Access on) creates E2E Starter at $12.50/month, toasts Selling is on and Price created, turns Sell Access on and shows the checkout link ending /buy/<paywall id> with Copy Checkout Link; turning Sell Access off toasts Selling is off; the writes are PUT paywall (is_enabled true), POST price, PUT paywall (is_enabled false)",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-16",
+          "description": "Deleting the last price of an agent on sale turns Sell Access off and locks it, shows the Add Price form and says \"Sell Access was turned off because there's no price left. Add a price to sell again.\" (no Price deleted toast); the writes are DELETE price, then PUT paywall with is_enabled false",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-17",
+          "description": "Account > Monetization through ?profileTab=monetization (the link Stripe returns to) opens on Monetization; with Stripe ready it shows Configured, the charges and payouts line, Stripe Dashboard (not clicked) and Configured Items listing the agent (1 price, Active); opening it shows Sell Access on and the checkout link, and Back returns to the list",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-18",
+          "description": "Account > Monetization without Stripe shows Not Configured, \"Connect a Stripe account to enable monetization features.\", an enabled Configure Stripe (not clicked) and \"Connect Stripe first to configure paywalls.\", with no Configured Items",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        }
+      ]
+    },
+    {
+      "id": "agent-panels",
+      "name": "Agent Panels",
+      "spec": "122-agent-panels.spec.ts",
+      "sourceFiles": [
+        "lib/agent-panels.ts",
+        "hooks/use-agent-panels.ts",
+        "hooks/use-agent-directory.ts",
+        "components/chat/agent-panels.tsx",
+        "components/chat/agent-panel.tsx",
+        "components/chat/agent-avatar.tsx",
+        "components/chat/agent-panel-dock.tsx",
+        "components/chat/agent-panel-picker.tsx",
+        "app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx",
+        "messages/en.json"
+      ],
+      "checkpoints": [
+        {
+          "id": "pn-01",
+          "description": "The chat offers to open another agent beside the one in the URL, from the dock",
+          "status": "covered"
+        },
+        {
+          "id": "pn-02",
+          "description": "The picker leaves out the agent already in the URL — its conversation is keyed by agent, so a second view would be one thread twice",
+          "status": "covered"
+        },
+        {
+          "id": "pn-03",
+          "description": "An opened agent appears beside the main window as the app's own chat embedded, and is still there after a reload",
+          "status": "covered"
+        },
+        {
+          "id": "pn-04",
+          "description": "Minimizing parks an agent in the dock with its frame still loaded, and restoring brings it back; only Close ends a conversation",
+          "status": "covered"
+        },
+        {
+          "id": "pn-05",
+          "description": "Maximizing a panel gives it the URL, demotes the old main window into its slot, and carries each conversation into the session map its new home reads",
+          "status": "covered"
+        },
+        {
+          "id": "pn-06",
+          "description": "Closing an agent removes its panel and forgets it",
+          "status": "covered"
+        },
+        {
+          "id": "pn-07",
+          "description": "A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back",
+          "status": "covered"
+        },
+        {
+          "id": "pn-08",
+          "description": "On a window with no free slot a parked agent takes the main window, rather than a restore that nothing could act on",
+          "status": "covered"
         }
       ]
     },

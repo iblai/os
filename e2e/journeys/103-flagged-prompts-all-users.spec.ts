@@ -56,14 +56,15 @@ async function openAgentAs(page: Page, url: string, id: string) {
 }
 
 /**
- * Sends one chat message and waits for the verdict: a blocked prompt shows
- * the agent's refusal as a toast and no reply bubble.
+ * Sends one chat message and waits for the verdict: a reply, or for a blocked
+ * prompt the block notice (iblai-platform#3068; older SDKs showed a toast).
  */
 async function chatOnce(page: Page, text: string) {
   const chat = new ChatPage(page);
   await chat.sendMessage(text);
   await chat.aiMessages
     .first()
+    .or(chat.blockNotice().first())
     .or(page.locator('[data-sonner-toast]').first())
     .waitFor({ state: 'visible', timeout: 120_000 });
   // The refusal toast stays until closed and covers the next send button.

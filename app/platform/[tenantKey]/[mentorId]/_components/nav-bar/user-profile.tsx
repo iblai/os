@@ -71,7 +71,7 @@ export function UserProfile({
 
   console.log('[ENVS CONFIGS]: ', { config });
 
-  // URL sync for billing tab only
+  // URL sync for the Billing and Monetization tabs only
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -79,30 +79,33 @@ export function UserProfile({
   const [activeProfileTab, setActiveProfileTab] = useState<string>('basic');
   const isClosingRef = useRef(false);
 
-  // Open modal from URL param on mount/URL change (billing tab only)
+  // Open modal from URL param on mount/URL change. Stripe sends a seller back
+  // from connecting their account with ?profileTab=monetization.
   useEffect(() => {
     // Don't reopen if we're in the process of closing
     if (isClosingRef.current) {
       return;
     }
     const tabParam = searchParams.get('profileTab');
-    if (tabParam === 'billing' && !isProfileModalOpen) {
-      setActiveProfileTab('billing');
+    if (
+      (tabParam === 'billing' || tabParam === 'monetization') &&
+      !isProfileModalOpen
+    ) {
+      setActiveProfileTab(tabParam);
       setIsProfileModalOpen(true);
     }
   }, [searchParams, isProfileModalOpen]);
 
-  // Update URL when switching to/from billing tab
+  // Update URL when switching to/from the Billing or Monetization tab
   const handleTabChange = useCallback(
     (tabId: string) => {
       const params = new URLSearchParams(searchParams.toString());
-      if (tabId === 'billing') {
-        // Set URL param for billing tab
-        setActiveProfileTab('billing');
-        params.set('profileTab', 'billing');
+      if (tabId === 'billing' || tabId === 'monetization') {
+        setActiveProfileTab(tabId);
+        params.set('profileTab', tabId);
         router.replace(`${pathname}?${params.toString()}`, { scroll: false });
       } else {
-        // Clear URL param when leaving billing tab
+        // Clear URL param when leaving those tabs
         params.delete('profileTab');
         const newUrl = params.toString()
           ? `${pathname}?${params.toString()}`

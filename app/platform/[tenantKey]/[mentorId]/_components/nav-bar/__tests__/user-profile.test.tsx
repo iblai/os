@@ -304,6 +304,12 @@ vi.mock('@iblai/iblai-js/web-containers/next', () => ({
           Billing Tab
         </button>
         <button
+          data-testid="tab-change-monetization-btn"
+          onClick={() => props.onTabChange?.('monetization')}
+        >
+          Monetization Tab
+        </button>
+        <button
           data-testid="tab-change-basic-btn"
           onClick={() => props.onTabChange?.('basic')}
         >
@@ -577,6 +583,25 @@ describe('UserProfile', () => {
       );
     });
 
+    it('mirrors the Monetization tab into the URL like Billing', async () => {
+      const { default: userEvent } = await import(
+        '@testing-library/user-event'
+      );
+      const user = userEvent.setup();
+
+      render(<UserProfile />);
+
+      await user.click(screen.getByTestId('tab-change-monetization-btn'));
+
+      expect(mockRouterReplace).toHaveBeenCalledWith(
+        expect.stringContaining('profileTab=monetization'),
+        expect.any(Object),
+      );
+      expect(screen.getByTestId('active-tab')).toHaveTextContent(
+        'monetization',
+      );
+    });
+
     it('should handle tab change to non-billing tab', async () => {
       const { default: userEvent } = await import(
         '@testing-library/user-event'
@@ -704,6 +729,21 @@ describe('UserProfile', () => {
       await waitFor(() => {
         expect(screen.getByTestId('is-modal-open')).toHaveTextContent('true');
         expect(screen.getByTestId('active-tab')).toHaveTextContent('billing');
+      });
+    });
+
+    // Stripe sends a seller back from connecting their account with
+    // ?profileTab=monetization; it used to land on a closed profile.
+    it('should open the Monetization tab when profileTab=monetization in URL', async () => {
+      mockSearchParamsGet.mockReturnValue('monetization');
+
+      render(<UserProfile />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('is-modal-open')).toHaveTextContent('true');
+        expect(screen.getByTestId('active-tab')).toHaveTextContent(
+          'monetization',
+        );
       });
     });
 

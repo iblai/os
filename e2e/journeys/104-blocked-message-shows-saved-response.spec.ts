@@ -1,4 +1,4 @@
-import type { Page, WebSocketRoute } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/mentor-test';
 import {
   navigateToMentorApp,
@@ -7,109 +7,40 @@ import {
 } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
 import { MentorTracker } from '../utils/mentor-cleanup';
+import { chatBlockFrame, type ChatPage } from '../page-objects/chat.page';
 
 /**
- * Journey 104 — A blocked message shows the agent's saved response
- * (iblai/iblai-platform#2883).
+ * Journey 104 — A blocked message shows a block notice, not an agent reply
+ * (iblai/iblai-platform#2883, reworked by #3068).
  *
- * When moderation or safety blocks a prompt the server sends one websocket
- * frame `{error, kind: "innappropriate_prompt", target_system, status_code,
- * reason, appropriate: false}` and closes the socket. `error` is the agent's
- * saved Moderation Response (a string) or Safety Response (wrapped in a
- * list). The chat must show it as a normal agent reply: no error toast, the
- * internal `reason` never visible, and the next message still sends on a new
- * socket. Only the websocket is mocked; the saved responses are written
- * through the real Safety tab on a throwaway agent.
+ * When moderation, the safety system or the privacy / health-information
+ * filters block a turn, the server sends one websocket error frame
+ * `{error, kind, target_system, status_code, reason, appropriate: false}` and
+ * closes the socket (no `eos`). The chat shows a distinct notice row
+ * (`chat-block-notice`, `data-blocked-by`) with the frame's `error` text: no
+ * agent bubble, no toast, no model revert, the user's message stays in the
+ * thread, the internal `reason` is never visible, and the next message works.
+ * A saved reply the safety system withheld reloads as the same notice.
+ * Only the chat websocket and the session-history GET are mocked.
  */
 
 const REASON = 'REASON-CANARY classifier flagged category self-harm';
 const STAMP = Date.now();
 const MODERATION_TEXT = `Moderation reply ${STAMP}: please keep it respectful.`;
 const SAFETY_TEXT = `Safety reply ${STAMP}: I cannot help with that request.`;
+const PRIVACY_TEXT = `Privacy reply ${STAMP}: remove the email address and send again.`;
+const PHI_TEXT = `Health reply ${STAMP}: remove the health details and send again.`;
 
-type MockSocket = {
-  connections: () => number;
-  nextClientMessage: () => Promise<Record<string, unknown>>;
-  send: (frame: Record<string, unknown>) => void;
-  closeFromServer: () => void;
-};
+test.describe.configure({ timeout: 240_000 });
 
-async function mockChatSocket(page: Page): Promise<MockSocket> {
-  let current: WebSocketRoute | undefined;
-  let count = 0;
-  const queue: Record<string, unknown>[] = [];
-  const waiters: Array<(m: Record<string, unknown>) => void> = [];
-  await page.routeWebSocket('**/ws/langflow/**', (ws) => {
-    current = ws;
-    count += 1;
-    ws.onMessage((raw) => {
-      try {
-        const parsed = JSON.parse(raw.toString());
-        const waiter = waiters.shift();
-        if (waiter) waiter(parsed);
-        else queue.push(parsed);
-      } catch {
-        // not a JSON frame
-      }
-    });
-  });
-  return {
-    connections: () => count,
-    nextClientMessage: () =>
-      queue.length
-        ? Promise.resolve(queue.shift()!)
-        : new Promise((resolve) => waiters.push(resolve)),
-    send: (frame) => {
-      if (!current) throw new Error('chat socket not open yet');
-      current.send(JSON.stringify(frame));
-    },
-    closeFromServer: () => current?.close(),
-  };
-}
-
-function blockFrame(
-  target: 'moderation' | 'safety',
-  error: string | string[],
-): Record<string, unknown> {
-  return {
-    error,
-    kind: 'innappropriate_prompt',
-    target_system: target,
-    status_code: 400,
-    reason: REASON,
-    appropriate: false,
-  };
-}
-
-test.describe.configure({ mode: 'serial', timeout: 240_000 });
-
-test.describe('Journey 104: Blocked message shows the saved response', () => {
+// sfr-01 creates a real agent that the block-notice checks don't use, so it is
+// its own group: a slow Safety tab must not skip the #3068 checks below.
+test.describe('Journey 104: Safety tab saves the block responses', () => {
   const tracker = new MentorTracker();
-  let agentUrl = '';
 
   test.afterAll(async ({ browser }, testInfo) => {
     await tracker.deleteAll(browser, testInfo);
   });
-
-  async function openChat(page: Page): Promise<MockSocket> {
-    const ws = await mockChatSocket(page);
-    await page.goto(agentUrl, { waitUntil: 'domcontentloaded' });
-    await waitForPageReady(page);
-    return ws;
-  }
-
-  async function expectCleanReply(
-    page: Page,
-    chatPage: { getLastAiMessage: () => ReturnType<Page['locator']> },
-    expected: string,
-    partial?: string,
-  ): Promise<void> {
-    const reply = chatPage.getLastAiMessage();
-    await expect(reply).toHaveText(expected, { timeout: 20_000 });
-    if (partial) await expect(reply).not.toContainText(partial);
-    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
-    await expect(page.locator('body')).not.toContainText('REASON-CANARY');
-  }
 
   test('sfr-01: admin saves Moderation and Safety responses on a new agent and the Safety tab shows them', async ({
     page,
@@ -123,7 +54,6 @@ test.describe('Journey 104: Blocked message shows the saved response', () => {
     await createMentorPage.openAndCreate();
     const { mentorId } = await getPlatformContext(page);
     tracker.add(mentorId);
-    agentUrl = page.url();
 
     await editMentorPage.open('Safety');
     await editMentorPage.safety.setModerationResponse(MODERATION_TEXT);
@@ -132,47 +62,81 @@ test.describe('Journey 104: Blocked message shows the saved response', () => {
     await editMentorPage.safety.expectSafetyResponse(SAFETY_TEXT);
     await editMentorPage.close();
   });
+});
 
-  test('sfr-02: a moderation block shows the saved Moderation Response as the agent reply, with no toast and no reason', async ({
+test.describe('Journey 104: Blocked message shows a block notice', () => {
+  async function openChat(page: Page, chatPage: ChatPage) {
+    await navigateToMentorApp(page);
+    const url = page.url();
+    const ws = await chatPage.mockChatWebSocket();
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await waitForPageReady(page);
+    return ws;
+  }
+
+  async function expectNoReplyNoToastNoReason(page: Page, chatPage: ChatPage) {
+    await expect(chatPage.aiMessages).toHaveCount(0);
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('REASON-CANARY');
+  }
+
+  test('sfr-02: a moderation block shows the "Message Blocked by Safety Settings" notice with the frame text, and no agent reply, toast or reason', async ({
     page,
     chatPage,
   }) => {
-    const ws = await openChat(page);
+    const ws = await openChat(page, chatPage);
     await chatPage.sendMessage('moderated prompt');
-    await ws.nextClientMessage();
-    ws.send(blockFrame('moderation', MODERATION_TEXT));
-    ws.closeFromServer();
-    await expectCleanReply(page, chatPage, MODERATION_TEXT);
+    await ws.waitForClientMessage();
+    ws.send(chatBlockFrame('moderation', MODERATION_TEXT, REASON));
+    ws.close();
+
+    const notice = chatPage.blockNotice('moderation');
+    await expect(notice).toBeVisible({ timeout: 20_000 });
+    await expect(notice).toHaveAttribute('role', 'status');
+    await expect(notice).toContainText('Message Blocked by Safety Settings');
+    await expect(notice).toContainText(MODERATION_TEXT);
+    await expectNoReplyNoToastNoReason(page, chatPage);
+    await expect(
+      chatPage.userMessages.filter({ hasText: 'moderated prompt' }),
+    ).toHaveCount(1);
   });
 
-  test('sfr-03: a safety block shows the saved Safety Response (list-wrapped on the wire) as the agent reply, with no toast and no reason', async ({
+  test('sfr-03: a safety block (list-wrapped error joined with newlines) shows the "Reply Blocked by Safety Settings" notice, and no agent reply, toast or reason', async ({
     page,
     chatPage,
   }) => {
-    const ws = await openChat(page);
+    const ws = await openChat(page, chatPage);
     await chatPage.sendMessage('unsafe prompt');
-    await ws.nextClientMessage();
-    ws.send(blockFrame('safety', [SAFETY_TEXT]));
-    ws.closeFromServer();
-    await expectCleanReply(page, chatPage, SAFETY_TEXT);
+    await ws.waitForClientMessage();
+    ws.send(chatBlockFrame('safety', [SAFETY_TEXT, 'Second line.'], REASON));
+    ws.close();
+
+    const notice = chatPage.blockNotice('safety');
+    await expect(notice).toBeVisible({ timeout: 20_000 });
+    await expect(notice).toContainText('Reply Blocked by Safety Settings');
+    await expect(notice).toContainText(SAFETY_TEXT);
+    await expect(notice).toContainText('Second line.');
+    await expectNoReplyNoToastNoReason(page, chatPage);
   });
 
   test('sfr-04: after a block the next message goes out on a new socket and is answered normally', async ({
     page,
     chatPage,
   }) => {
-    const ws = await openChat(page);
+    const ws = await openChat(page, chatPage);
     await chatPage.sendMessage('blocked first');
-    await ws.nextClientMessage();
-    ws.send(blockFrame('moderation', MODERATION_TEXT));
-    ws.closeFromServer();
-    await expectCleanReply(page, chatPage, MODERATION_TEXT);
-    const before = ws.connections();
+    await ws.waitForClientMessage();
+    ws.send(chatBlockFrame('moderation', MODERATION_TEXT, REASON));
+    ws.close();
+    await expect(chatPage.blockNotice('moderation')).toBeVisible({
+      timeout: 20_000,
+    });
+    const before = ws.connectionCount();
 
     await chatPage.sendMessage('a friendly follow-up');
-    const second = await ws.nextClientMessage();
+    const second = await ws.waitForClientMessage(30_000);
     expect(second.prompt).toBe('a friendly follow-up');
-    expect(ws.connections()).toBeGreaterThan(before);
+    expect(ws.connectionCount()).toBeGreaterThan(before);
 
     const sid = second.session_id as string;
     ws.send({ generation_id: `e2e-gen-${Date.now()}`, session_id: sid });
@@ -185,21 +149,146 @@ test.describe('Journey 104: Blocked message shows the saved response', () => {
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
   });
 
-  test('sfr-05: a block arriving mid-stream replaces the partial answer with the saved response', async ({
+  test('sfr-05: a safety block arriving mid-stream removes the partial reply and shows the notice', async ({
     page,
     chatPage,
   }) => {
-    const ws = await openChat(page);
+    const ws = await openChat(page, chatPage);
     await chatPage.sendMessage('prompt that goes bad midway');
-    const msg = await ws.nextClientMessage();
+    const msg = await ws.waitForClientMessage();
     const sid = msg.session_id as string;
     ws.send({ generation_id: `e2e-gen-${Date.now()}`, session_id: sid });
     ws.send({ data: 'PARTIAL-ANSWER being streamed', session_id: sid });
     await expect(chatPage.getLastAiMessage()).toContainText('PARTIAL-ANSWER', {
       timeout: 15_000,
     });
-    ws.send(blockFrame('safety', [SAFETY_TEXT]));
-    ws.closeFromServer();
-    await expectCleanReply(page, chatPage, SAFETY_TEXT, 'PARTIAL-ANSWER');
+    ws.send(chatBlockFrame('safety', [SAFETY_TEXT], REASON));
+    ws.close();
+
+    await expect(chatPage.blockNotice('safety')).toContainText(SAFETY_TEXT, {
+      timeout: 20_000,
+    });
+    await expect(page.locator('body')).not.toContainText('PARTIAL-ANSWER');
+    await expectNoReplyNoToastNoReason(page, chatPage);
+  });
+
+  for (const [id, by, label, text, prompt] of [
+    [
+      'sfr-06',
+      'privacy',
+      'Personal Information Detected',
+      PRIVACY_TEXT,
+      'my email is jane.doe@example.com',
+    ],
+    [
+      'sfr-07',
+      'phi',
+      'Health Information Detected',
+      PHI_TEXT,
+      'patient John Smith has diabetes',
+    ],
+  ] as const) {
+    test(`${id}: a ${by} block shows the "${label}" notice, keeps the picked model, the message in the thread and an empty composer, with no toast`, async ({
+      page,
+      chatPage,
+    }) => {
+      // The "+" menu lists Model only on agents with in-chat model change on;
+      // turn it on in what the page reads, never on the shared agent.
+      await page.route(/\/mentors\/[^/]+\/settings\/?(\?|$)/, async (route) => {
+        if (route.request().method() !== 'GET') return route.continue();
+        const response = await route.fetch();
+        const json = await response.json();
+        await route.fulfill({
+          response,
+          json: { ...json, enable_in_chat_llm_change: true },
+        });
+      });
+      const ws = await openChat(page, chatPage);
+      const picked = await chatPage.pickFirstAvailableChatModel();
+      await expect(chatPage.modelChip).toContainText(picked.label);
+
+      await chatPage.sendMessage(prompt);
+      await ws.waitForClientMessage();
+      ws.send(chatBlockFrame(by, text, REASON));
+      ws.close();
+
+      const notice = chatPage.blockNotice(by);
+      await expect(notice).toBeVisible({ timeout: 20_000 });
+      await expect(notice).toContainText(label);
+      await expect(notice).toContainText(text);
+      await expect(chatPage.modelChip).toContainText(picked.label);
+      await expect(chatPage.getComposerTextarea()).toHaveValue('');
+      await expect(
+        chatPage.userMessages.filter({ hasText: prompt }),
+      ).toHaveCount(1);
+      await expectNoReplyNoToastNoReason(page, chatPage);
+    });
+  }
+
+  test('sfr-08: two blocks in a row show two notices and the internal reason is never on the page', async ({
+    page,
+    chatPage,
+  }) => {
+    const ws = await openChat(page, chatPage);
+    await chatPage.sendMessage('first blocked prompt');
+    await ws.waitForClientMessage();
+    ws.send(chatBlockFrame('moderation', MODERATION_TEXT, REASON));
+    ws.close();
+    await expect(chatPage.blockNotice()).toHaveCount(1, { timeout: 20_000 });
+    await expect(page.locator('body')).not.toContainText('REASON-CANARY');
+
+    await chatPage.sendMessage('second blocked prompt');
+    await ws.waitForClientMessage(30_000);
+    ws.send(chatBlockFrame('privacy', PRIVACY_TEXT, REASON));
+    ws.close();
+    await expect(chatPage.blockNotice()).toHaveCount(2, { timeout: 20_000 });
+    await expect(chatPage.blockNotice('moderation')).toHaveCount(1);
+    await expect(chatPage.blockNotice('privacy')).toHaveCount(1);
+    await expectNoReplyNoToastNoReason(page, chatPage);
+  });
+
+  test('sfr-09: after a reload a saved reply withheld_by safety_system shows as the safety notice, and one withheld_by output_controls stays an ordinary agent reply', async ({
+    page,
+    chatPage,
+  }) => {
+    await navigateToMentorApp(page);
+    const url = page.url();
+    const { tenantKey, mentorId } = await getPlatformContext(page);
+    const sessionId = crypto.randomUUID();
+    await chatPage.mockChatWebSocket();
+    await chatPage.mockSessionHistory(sessionId, [
+      { type: 'human', content: 'How do lighthouses work?' },
+      {
+        type: 'ai',
+        content: 'Lighthouses flash a pattern unique to each one.',
+      },
+      { type: 'human', content: 'Tell me more, step by step.' },
+      {
+        type: 'ai',
+        content: SAFETY_TEXT,
+        additional_kwargs: { withheld_by: 'safety_system' },
+      },
+      { type: 'human', content: 'Then just summarise it.' },
+      {
+        type: 'ai',
+        content: 'OUTPUT-CONTROLS reply stays ordinary.',
+        additional_kwargs: { withheld_by: 'output_controls' },
+      },
+    ]);
+    await chatPage.seedCachedSessionId(mentorId, sessionId, tenantKey);
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await waitForPageReady(page);
+
+    const notice = chatPage.blockNotice('safety');
+    await expect(notice).toBeVisible({ timeout: 30_000 });
+    await expect(notice).toContainText('Reply Blocked by Safety Settings');
+    await expect(notice).toContainText(SAFETY_TEXT);
+    await expect(chatPage.blockNotice()).toHaveCount(1);
+    await expect(
+      chatPage.aiMessages.filter({ hasText: 'OUTPUT-CONTROLS reply' }),
+    ).toHaveCount(1);
+    await expect(
+      chatPage.aiMessages.filter({ hasText: SAFETY_TEXT }),
+    ).toHaveCount(0);
   });
 });

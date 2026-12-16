@@ -27,9 +27,11 @@ import { filesReducer } from '@iblai/iblai-js/web-utils';
 import { chatSliceReducerShared } from '@iblai/iblai-js/web-utils';
 import {
   appleRestrictionReducer,
+  monetizationSlice,
   subscriptionReducer,
   topBannerReducer,
   type AppleRestrictionState,
+  type MonetizationState,
   type SubscriptionState,
   type TopBannerState,
 } from '@iblai/iblai-js/web-utils';
@@ -87,6 +89,7 @@ export const store = configureStore({
     topBanner: topBannerReducer as Reducer<TopBannerState>,
     subscription: subscriptionReducer as Reducer<SubscriptionState>,
     appleRestriction: appleRestrictionReducer as Reducer<AppleRestrictionState>,
+    monetization: monetizationSlice.reducer as Reducer<MonetizationState>,
     [providerAssociationApiSlice.reducerPath]:
       providerAssociationApiSlice.reducer,
     ...mentorReducer,

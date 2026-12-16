@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-13 | 1315 checkpoints (1192 covered, 80 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 126 journeys (124 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-16 | 1340 checkpoints (1199 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 128 journeys (126 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2542,19 +2542,29 @@ Issue #2731. Settings → Discovery → "Who Can Use This Agent?": the help line
 
 ---
 
-## Journey 96: Allowed File Types (7 checkpoints) — `journeys/96-allowed-file-types.spec.ts`
+## Journey 96: Allowed File Types (17 checkpoints) — `journeys/96-allowed-file-types.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/settings-tab.tsx`, `messages/en.json`
 
 Issue #2528. Settings → Capabilities ends with a File Uploads group whose Allowed File Types dialog sets the agent's `allowed_file_upload_extensions`; chat then limits the composer's file input and refuses other files with a toast. One throwaway agent (auto-deleted) is shared by the serial checkpoints. Only the S3 upload leg (and the 400 in aft-06) is mocked. The server's `file_error` WebSocket frame is not covered.
 
 - [x] aft-01: Admin opens Settings > Capabilities on a fresh agent: the last group is File Uploads (after Context Limits) with the "File Types Users Can Attach" row, its info tooltip and the Allowed File Types button, no count text
-- [x] aft-02: The Allowed File Types dialog lists the 12 common types and a footer count; typing .JSON adds json under "Added by You"; a duplicate shows "json is already in the list.", js-on shows "Use letters and numbers only, like json."; Clear All unticks everything
-- [x] aft-03: Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, json]; saving an unrelated setting does not resend it; reload and reopen shows the saved list
-- [x] aft-04: In chat the composer's file input accept is .pdf,.docx,.png,.json; report.exe and the extension-less README are refused with the toasts ".exe files aren't accepted by this agent." and "README has no file type, so this agent can't accept it." and not attached; report.pdf attaches (S3 leg mocked)
+- [x] aft-02: The Allowed File Types dialog lists the 12 common types and a footer count; typing .JPEG adds jpeg under "Added by You"; a duplicate shows "jpeg is already in the list.", js-on shows "Use letters and numbers only, like json."; Clear All unticks everything
+- [x] aft-03: Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, jpeg]; saving an unrelated setting does not resend it; reload and reopen shows the saved list
+- [x] aft-04: In chat the composer's file input accept is .pdf,.docx,.png,.jpeg; report.exe and the extension-less README are refused with the toasts ".exe files aren't accepted by this agent." and "README has no file type, so this agent can't accept it." and not attached; report.pdf attaches (S3 leg mocked)
 - [x] aft-05: Clear All + Save sends an empty list (everything allowed) and a csv then attaches with no refusal toast
 - [x] aft-06: Upload-URL 400 {"error":"This file type is not allowed for this mentor."} (mocked): the chip shows Retry and the toast says "<name> can't be used with this agent"
-- [x] aft-07: Refusing report.exe toasts with a "See allowed types" link; clicking it dismisses the toast and opens "File Types This Agent Accepts" listing pdf, docx, png, json with the count of 4; searching .png filters to png, "exe" shows ".exe isn't one of them.", Got It closes it; report.exe + notes.zip in one pick give one "2 files can't be added: report.exe and notes.zip." toast
+- [x] aft-07: Refusing report.exe toasts with a "See allowed types" link; clicking it dismisses the toast and opens "File Types This Agent Accepts" listing pdf, docx, png, jpeg with the count of 4; searching .png filters to png, "exe" shows ".exe isn't one of them.", Got It closes it; report.exe + notes.zip in one pick give one "2 files can't be added: report.exe and notes.zip." toast
+- [x] aft-08: On a model that reads files (iblai-fast), md and mp3 are `aria-disabled` with the tooltip "This agent's model can't read .md files. Choose a model that reads them in the LLM tab, then allow them here." and pdf is enabled; typing mp3 shows the same sentence in `allowed-file-types-error` and adds no chip (#3139)
+- [x] aft-09: Grandfather rule: a seeded saved md stays ticked and enabled with the once-removed tooltip and the row note "...can't read some of the allowed file types, so users can't attach them: .md."; untick/re-tick works before Save; untick + Save locks md after reopen (#3139)
+- [x] aft-10: Chat with md saved: accept excludes .md, notes.md toasts "Your agent's model can't read .md files." with no upload-url request, pack.zip keeps the allow-list refusal, report.pdf attaches (#3139)
+- [x] aft-11: Empty allow-list: the file input's accept has neither .md nor .mp3 (#3139)
+- [x] aft-12: Model that reads no files (deepseek-v3.2): `allowed-file-types-model-note` says users can't attach any; a saved pdf stays removable, other types are locked; chat shows no plus button (#3139)
+- [x] aft-13: Real backend 400 (notes.txt declared as text/markdown, passes the browser check by extension): the toast reads "notes.txt can't be attached. This file type is not supported by the selected AI model.", never developer_error text, and the failed card offers Retry (#3139, SDK #2344)
+- [x] aft-14: Signed in, a pasted image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)
+- [x] aft-15: Signed in, a whole-chat drag-and-drop image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)
+- [x] aft-16: Signed out on a guest-chat agent, a pasted image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)
+- [x] aft-17: Signed out on a guest-chat agent, a dropped image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)
 
 ---
 
@@ -2664,17 +2674,21 @@ Issue iblai-platform#2885. Safety › View Flagged Prompts used to send `usernam
 
 ---
 
-## Journey 104: Blocked Message Shows Saved Response (5 checkpoints) — `journeys/104-blocked-message-shows-saved-response.spec.ts`
+## Journey 104: Blocked Message Shows a Block Notice (9 checkpoints) — `journeys/104-blocked-message-shows-saved-response.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`
+**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`, `components/chat/sdk-chat.tsx`
 
-Issue iblai-platform#2883. When moderation or safety blocks a prompt the server sends one websocket frame (`error` = the agent's saved response, `kind` `innappropriate_prompt`, `target_system`, `reason`) and closes the socket; the chat must show the saved text as a normal agent reply, never a toast, never `reason`. The responses are saved through the real Safety tab on a throwaway agent (tracked with `MentorTracker`); only the chat websocket is mocked (`page.routeWebSocket`, counting connections). Needs the SDK `@iblai/web-utils` fix.
+Issues iblai-platform#2883 and #3068. When moderation, the safety system or the privacy / health-information filters block a turn, the server sends one websocket error frame (`error`, `kind`, `target_system`, `reason`, `status_code` 400, no `eos`) and closes the socket. The chat shows a distinct notice row (`[data-testid="chat-block-notice"][data-blocked-by=moderation|safety|privacy|phi]`, `role="status"`) with the `error` text: no agent bubble, no toast, no model revert, the user's message stays, `reason` is never visible. A saved reply with `additional_kwargs.withheld_by: "safety_system"` reloads as the safety notice; `output_controls` stays an ordinary reply. Only the chat websocket (`chatPage.mockChatWebSocket()`, frames via `chatBlockFrame()`) and the session-history GET (`chatPage.mockSessionHistory()`) are mocked; sfr-01 saves the responses through the real Safety tab on a throwaway agent (tracked with `MentorTracker`) in its own group, so sfr-02 to sfr-09 run even when it fails. Needs the SDK `@iblai/web-utils` fix.
 
 - [x] sfr-01: Admin saves a Moderation Response and a Safety Response on a new agent and the Safety tab shows both
-- [x] sfr-02: A moderation block frame shows the saved Moderation Response as the agent reply, no toast, no reason text
-- [x] sfr-03: A safety block frame (list-wrapped error) shows the saved Safety Response as the agent reply, no toast, no reason text
+- [x] sfr-02: A moderation block shows the Message Blocked by Safety Settings notice with the frame text; no agent bubble, toast or reason; the user's message stays
+- [x] sfr-03: A safety block (list-wrapped error) shows the Reply Blocked by Safety Settings notice; no agent bubble, toast or reason
 - [x] sfr-04: After a block the next message goes out on a new socket and is answered normally
-- [x] sfr-05: A block arriving mid-stream replaces the partial answer with the saved response
+- [x] sfr-05: A safety block arriving mid-stream removes the partial reply and shows the notice
+- [x] sfr-06: A privacy block shows the Personal Information Detected notice; model kept, message stays, composer empty, no toast
+- [x] sfr-07: A PHI block shows the Health Information Detected notice; model kept, message stays, composer empty, no toast
+- [x] sfr-08: Two blocks in a row show two notices; the internal reason is never on the page
+- [x] sfr-09: After a reload, a reply withheld_by safety_system shows as the safety notice and one withheld_by output_controls stays an ordinary agent reply
 
 ---
 
@@ -2811,6 +2825,18 @@ A certificate earned on the platform has a page anyone with the link can open an
 
 ---
 
+## Journey 120: Canvas Export in Embedded Frames (3 checkpoints) — `journeys/120-canvas-export-in-embedded-frames.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx` (the export itself lives in the SDK: `beginFileSave` in web-containers `lib/file-save.ts`, used by the canvas exports)
+
+Issue iblai-platform#2680. A frame whose `sandbox` lacks `allow-downloads` drops every download silently, so canvas Export said "Document exported" and no file arrived. The embedding page is served by `page.route` on the app's own origin with each sandbox, so the framed app keeps the test's sign-in; the document is put in the canvas with the chat's own artifact events. Each test accepts the file from the page or from a window it opened, since Chrome saves in a frame that allows downloads and Firefox and Safari use the window.
+
+- [x] fde-01: Our launcher's sandbox (allow-downloads): Export as Markdown downloads the file with its text and says it was exported
+- [x] fde-02: Without allow-downloads (our launcher before October 2026): PDF, Word and Markdown each download through a small window that closes on its own
+- [x] fde-03: New windows stay sandboxed: nothing downloads and the app says downloads are (or may be) blocked, never "exported"
+
+---
+
 ## Journey 117: Spend-Limit Status and Expired Sign-In (3 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
 
 **Source files:** `components/sign-in-again-prompt.tsx`, `lib/sign-in-again.ts`, `lib/host-session-refresh.ts`, `lib/handlers.ts`, `lib/utils.ts`, `lib/auth-recovery-lock.ts`, `lib/chat-auth-recovery.ts`, `providers/index.tsx`, `app/layout.tsx` (the status read itself lives in the SDK: `useSpendCapStatus` in web-containers, `getSpendCapStatus` in data-layer)
@@ -2897,3 +2923,47 @@ Issue iblai-platform#3106 (SDK `use-chat-v2.ts`, `@iblai/iblai-js` 4.3.2). The c
 The app forwards `console.error` to Sentry, and the SDK's chat socket used to log the last message it sent, so a user's message and the host page's HTML reached the error tracker on every chat error (iblai-platform#3075). The SDK now logs only a summary (ids, lengths). Runs over the mocked chat socket, so no chat quota is spent.
 
 - [ ] cel-01: A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075) _(pending: flip to covered once journey 113 runs green)_
+
+---
+
+## Journey 121: Agent Monetization (18 checkpoints, 18 pending) — `journeys/121-agent-monetization.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/_components/monetization-wrapper/index.tsx`, `app/platform/_components/app-layout.tsx`, `hooks/monetization/access-gate.ts`, `hooks/monetization/use-monetization-check.ts`, `providers/index.tsx`, `components/modals/edit-mentor-modal/tabs/spend-caps-tab.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx` (the plans dialog, Purchases and Monetization views live in the SDK: `packages/web-containers/src/components/modals/paywall-modal.tsx`, `profile/purchases/` and `profile/monetization/`)
+
+Selling an agent, from both sides, all against mocks from `e2e/utils/monetization-mock.ts`. The local app talks to the production backend, so every test first registers `guardBillingWrites`, which aborts any billing or Stripe Connect request other than a GET; the access check, checkout, Stripe Connect status and onboarding, the agent's paywall and prices, the paywalled items and the buyer's subscriptions are answered from per-test state, and Stripe Checkout is a stub page. The seller tests use the agent the account lands on and never create one. The purchase-return tests use only the signed-in user's own email and abort and count any sign-out request. Skips: the whole journey unless the tenant sells (`enable_monetization` from `current_tenant`, else the tenant's `tenants` entry; off on the CI tenant); the Edit Agent tests without admin access, a Billing tab or the `#can_sell_items` permission; the Account tests when Account has no Monetization tab.
+
+- [ ] mon-01: An agent sold at one price (access check mocked as a 402 with that price) opens its plans dialog on load, named after the price (E2E Starter) and described as "Get access to" and the agent's name, showing $12.50/month, Secure checkout and an enabled Pay button _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-02: An agent sold at two prices opens "Choose your plan" with a card per price (its name, $12.50/month or $120.50/year, and the first card's "This includes:" feature) and a Pay button on each _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-03: Closing the plans dialog (Escape) leaves a banner across the top, "Get access to start chatting with" and the agent's name (after the credits banner, when it shows, is closed), whose Purchase Now reopens the dialog _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-04: Pay shows a disabled Redirecting... while checkout answers, posts the price id to the agent's checkout endpoint (`/api/billing/platforms/<tenant>/items/mentor/<agent>/checkout/`) with this agent page as both `success_url` and `cancel_url`, and leaves for the Stripe Checkout URL it answers (a stub page) _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-05: A checkout that fails (500) shows the toast "Couldn't start checkout. Try again.", keeps the dialog open on the agent page and Pay enabled again _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-06: A checkout refused because the user already has access (400 naming the subscription) shows "You already have access to this agent." instead of the generic error, with Pay enabled again _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-07: An agent the user may use (access check 200, `has_access` true) shows no plans dialog, no banner and no Purchase Now _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-08: A refusal with nothing to buy (402 with no prices) shows no paywall either _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-09: Back from buying (`?email=<own email>&platform_key=<tenant>&subscription_id=sub_e2e`, access granted) the toast says "You now have access to" and the agent's name, the three params leave the address, the page stays on the agent, no sign-out request is made (any is aborted and counted) and the user is still signed in _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-10: A link with the user's own email but no `subscription_id` only takes the params out of the address: no purchase toast, no sign-out request, still signed in _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-11: Profile > Purchases (`my-subscriptions` mocked) lists the bought agent (1 purchase): its name, Agent, Active, "E2E Starter — $12.50/month", renewal and start dates; opening it shows its details (price, Renews On, Subscribed Since, Cancel Subscription) and Back returns to the list _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-12: Admin who owns the organization's Stripe, not connected: Edit Agent > Billing > Monetization shows the connect card (`item-monetization-connect-stripe`) with Sell Access to this Agent, the connect-first line, Not Configured and an enabled Configure Stripe (not clicked), and no selling controls _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-13: Admin who does not own it is told "Stripe isn't connected for this organization yet. Ask your organization's owner to connect it.", with no Configure Stripe and no selling controls _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-14: Configure Stripe (onboarding mocked to send the browser straight back to its `return_url`, status switched to ready) reloads on Edit Agent > Billing > Monetization with the toast "Stripe is connected. Set a price to start selling.", `stripe_return` gone from the address and the selling controls shown; the onboarding request sends this page plus `stripe_return=1` as `return_url` and `refresh_url`, and `business_type` company _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-15: First price: Sell Access is locked ("Add a price to start selling.") until a price exists; the Add Price form (Monthly, default name Monthly plan, a note that adding turns Sell Access on) creates E2E Starter at $12.50/month, toasts Selling is on and Price created, turns Sell Access on and shows the checkout link ending `/buy/<paywall id>` with Copy Checkout Link; turning Sell Access off toasts Selling is off; the writes are PUT paywall (`is_enabled` true), POST price, PUT paywall (`is_enabled` false) _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-16: Deleting the last price of an agent on sale turns Sell Access off and locks it, shows the Add Price form and says "Sell Access was turned off because there's no price left. Add a price to sell again." (no Price deleted toast); the writes are DELETE price, then PUT paywall with `is_enabled` false _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-17: Account > Monetization through `?profileTab=monetization` (the link Stripe returns to) opens on Monetization; with Stripe ready it shows Configured, the charges and payouts line, Stripe Dashboard (not clicked) and Configured Items listing the agent (1 price, Active); opening it shows Sell Access on and the checkout link, and Back returns to the list _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-18: Account > Monetization without Stripe shows Not Configured, "Connect a Stripe account to enable monetization features.", an enabled Configure Stripe (not clicked) and "Connect Stripe first to configure paywalls.", with no Configured Items _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+
+---
+
+## Journey 122: Agent Panels (8 checkpoints) — `journeys/122-agent-panels.spec.ts`
+
+**Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `hooks/use-agent-directory.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-avatar.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `messages/en.json`
+
+More than one agent on screen at once. The agent in the URL is the main window — leftmost, never closed, and the only one the address bar names; other agents open beside it as panels. A panel is the app's own chat embedded rather than a second `<Chat>`, because the SDK chat reads its session from one place in the store. That frame reads a different session map from its host (`session_id:framed` vs `session_id`), which is why maximizing has to carry each agent's conversation across — pn-05 pins it.
+
+- [x] pn-01: The chat offers to open another agent beside the one in the URL, from the dock
+- [x] pn-02: The picker leaves out the agent already in the URL — its conversation is keyed by agent, so a second view would be one thread twice
+- [x] pn-03: An opened agent appears beside the main window as the app's own chat embedded, and is still there after a reload
+- [x] pn-04: Minimizing parks an agent in the dock with its frame still loaded, and restoring brings it back; only Close ends a conversation
+- [x] pn-05: Maximizing a panel gives it the URL, demotes the old main window into its slot, and carries each conversation into the session map its new home reads
+- [x] pn-06: Closing an agent removes its panel and forgets it
+- [x] pn-07: A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back
+- [x] pn-08: On a window with no free slot a parked agent takes the main window, rather than a restore that nothing could act on

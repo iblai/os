@@ -1252,6 +1252,12 @@
     "modelLoaded": "Modèle chargé : {model}",
     "modelLoadFailed": "Impossible de charger le modèle : {error}"
   },
+  "monetizationWrapperIndex": {
+    "bannerText": "Accédez à {agentName} pour commencer à discuter",
+    "buttonLabel": "Acheter",
+    "agentFallbackName": "cet agent",
+    "accessGranted": "Vous avez maintenant accès à {agentName}."
+  },
   "navBarEmbedNavBar": {
     "closeSidebar": "Fermer la barre latérale",
     "openSidebar": "Ouvrir la barre latérale",
@@ -1843,7 +1849,11 @@
       "duplicateError": "{ext} est déjà dans la liste.",
       "invalidError": "Utilisez uniquement des lettres et des chiffres, comme json.",
       "clearAll": "Tout Effacer",
-      "done": "Terminé"
+      "done": "Terminé",
+      "unsupportedTooltip": "Le modèle de cet agent ne peut pas lire les fichiers .{ext}. Choisissez un modèle qui les lit dans l'onglet LLM, puis autorisez-les ici.",
+      "savedUnsupportedTooltip": "Le modèle de cet agent ne peut pas lire les fichiers .{ext}. Une fois retirés, vous ne pourrez plus les ajouter tant que l'agent n'utilise pas un modèle qui les lit.",
+      "savedUnsupportedNote": "Le modèle de cet agent ne peut pas lire certains des types de fichiers autorisés, les utilisateurs ne peuvent donc pas les joindre : {types}.",
+      "noFileUploads": "Le modèle de cet agent ne peut pas lire de fichiers, les utilisateurs ne peuvent donc rien joindre. Choisissez un modèle qui les lit dans l'onglet LLM."
     },
     "enableDedicatedSandboxLabel": "Activer le sandbox dédié",
     "enableDedicatedSandboxInfoAriaLabel": "Plus d'infos sur l'activation du sandbox dédié",
@@ -2066,5 +2076,18 @@
     "accountContent": "Invitez des personnes, gérez les utilisateurs et les groupes, ajoutez des secrets et modifiez les paramètres avancés avec les outils en bas de la barre latérale."
   },
   "recordSkillStart": "Enregistrer une compétence",
-  "recordSkillStop": "Arrêter l'enregistrement ({count})"
+  "recordSkillStop": "Arrêter l'enregistrement ({count})",
+  "componentsChatAgentPanels": {
+    "dockLabel": "Ouverts",
+    "minimize": "Réduire",
+    "maximize": "Définir comme agent principal",
+    "close": "Fermer",
+    "closeNamed": "Fermer {name}",
+    "untitledAgent": "Agent",
+    "addAgent": "Ajouter un agent",
+    "searchAgents": "Rechercher des agents",
+    "noAgents": "Aucun autre agent à ouvrir",
+    "loading": "Chargement…",
+    "limitReached": "Fermez un panneau pour en ouvrir un autre"
+  }
 }

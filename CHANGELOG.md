@@ -1,5 +1,114 @@
 # Changelog
 
+## [1.11.0](https://github.com/iblai/os/compare/v1.10.1...v1.11.0) (2026-12-16)
+
+### Features
+
+* **chat:** add an agent to the panels from the dock ([7588b4a](https://github.com/iblai/os/commit/7588b4ae111217b2f9fb87c118669e10fe7e6700))
+* **chat:** open other agents beside the one in the URL ([b329c55](https://github.com/iblai/os/commit/b329c55b4f6ec02bb71038a10c3f8f51f9aadf87))
+* **chat:** show the agent's own picture on its panel ([b44b650](https://github.com/iblai/os/commit/b44b650517f4c9e95db5b976220334a6aa9f98a9))
+
+### Bug Fixes
+
+* **chat:** a free slot decides whether a parked agent returns or takes over ([477c916](https://github.com/iblai/os/commit/477c91619d71718b51d5240e5231385350ad670a))
+* **chat:** a parked agent is reachable on a phone, and costs nothing there ([b3ca6f1](https://github.com/iblai/os/commit/b3ca6f19d005573d0fc296fa880d4917ba42a58b))
+* **chat:** a parked panel keeps its conversation, and stops nesting itself ([f284971](https://github.com/iblai/os/commit/f2849715d68f8813155c58cd32954177b82e0a5e))
+
+### Tests
+
+* **e2e:** cover the agent panels end to end ([d43ff80](https://github.com/iblai/os/commit/d43ff801615110dbca29a6f2fbe42a308fd29b3e))
+* give the chat page's mocks what the panels ask for ([1eeff02](https://github.com/iblai/os/commit/1eeff026fda778af120bda4ef7d8ef62eb761931))
+
+## [1.10.1](https://github.com/iblai/os/compare/v1.10.0...v1.10.1) (2026-12-16)
+
+### Tests
+
+* **e2e:** aft-12 checks the "+" menu has no file rows instead of expecting "+" gone ([a7f2217](https://github.com/iblai/os/commit/a7f221727c347d4dd2eb276ce203b31c33b3b33c))
+
+## [1.10.0](https://github.com/iblai/os/compare/v1.9.2...v1.10.0) (2026-12-14)
+
+### Features
+
+* sell agents through the paywall, with Stripe set up in place ([86a2c80](https://github.com/iblai/os/commit/86a2c80b5b5543bddefd8c709755e3091b2a7d77))
+
+### Chores
+
+* drop the dev-test patch suffix from the version ([3433c43](https://github.com/iblai/os/commit/3433c4347de4a06ac72b13e0c786fe4208be5e18))
+* package version updated for dev test ([feb0420](https://github.com/iblai/os/commit/feb0420d9d804583b82631bbb91d3e79f670c936))
+
+## [1.9.2](https://github.com/iblai/os/compare/v1.9.1...v1.9.2) (2026-12-14)
+
+### Chores
+
+* **deps:** bump @iblai/iblai-js to 4.6.1 ([b537dc4](https://github.com/iblai/os/commit/b537dc4e981b2d1c3cfbb9bf29245874d01e7305))
+
+### Tests
+
+* **e2e:** journey 96 covers the backend's refusal and signed-out paste and drop ([4bf12c4](https://github.com/iblai/os/commit/4bf12c4fa7444b4cbd3b4303a444c0ecf13a4639))
+
+## [1.9.1](https://github.com/iblai/os/compare/v1.9.0...v1.9.1) (2026-12-14)
+
+### Bug Fixes
+
+* **chat:** save canvas exports from embedded frames on iblai-js 4.4.2 ([0d96ca6](https://github.com/iblai/os/commit/0d96ca6df79ac169a2de223371f18bd2419d3aaf)), closes [iblai/iblai-platform#2680](https://github.com/iblai/iblai-platform/issues/2680) [iblai/iblai-web-frontend#2341](https://github.com/iblai/iblai-web-frontend/issues/2341)
+
+### Chores
+
+* **tauri:** record app-v0.95.37 downloads ([b00474f](https://github.com/iblai/os/commit/b00474fcff0007cf6998348ce53ad1caf2a9c6a3))
+* **tauri:** record app-v0.95.37 downloads ([d892440](https://github.com/iblai/os/commit/d892440792930f5d4f1ed57709ff8c027dd31d51))
+
+## [1.9.0](https://github.com/iblai/os/compare/v1.8.2...v1.9.0) (2026-12-14)
+
+### Features
+
+* **desktop:** let a passkey finish a sign-in ([280e08c](https://github.com/iblai/os/commit/280e08ce1ba4868547234057e5169911d43cf446))
+
+### Bug Fixes
+
+* **desktop:** do not lose the sign-in when the system session cannot open ([11a5151](https://github.com/iblai/os/commit/11a5151093e9fabc9deb2c6fd0013a4d7e9e8e6c))
+* **desktop:** keep a sign-in in sight when one is already open ([825ecb4](https://github.com/iblai/os/commit/825ecb40b5d0a635e451032d0b1db1b1e71a6379))
+
+### Chores
+
+* **tauri:** release app-v0.95.37 ([5ab9261](https://github.com/iblai/os/commit/5ab9261fb91ed047d049942a468a0033b40a1d20))
+
+## [1.8.2](https://github.com/iblai/os/compare/v1.8.1...v1.8.2) (2026-12-13)
+
+### Chores
+
+* bump iblai-js to 4.6.0 so blocked chat turns show as a notice ([a557407](https://github.com/iblai/os/commit/a55740707eda6cc808e1bb2a7918f67dcb175f6a))
+
+### Documentation
+
+* **e2e:** record journey 104 block-notice checkpoints in coverage ([57b3963](https://github.com/iblai/os/commit/57b3963c19160a1f272c1393e13f12c9ea2a40a9))
+* **e2e:** sync the coverage totals and journey 104's source file ([eb43190](https://github.com/iblai/os/commit/eb431903d7a6c46692986ca4d7ae7fe61010a1af))
+
+### Tests
+
+* **e2e:** add block-notice helpers to the chat page object ([cbe6c07](https://github.com/iblai/os/commit/cbe6c070c81e59129a5bd00a669e2b09c2ad4cab))
+* **e2e:** cover the block notice for every block type in journey 104 ([19d42a6](https://github.com/iblai/os/commit/19d42a65767eaabd90640f20cfebc1f749558591))
+* **e2e:** run the block-notice checks apart from the Safety-tab agent in journey 104 ([43fd409](https://github.com/iblai/os/commit/43fd4095a2fcfe56f8d769934f80fa0c06997e2c))
+* **e2e:** wait for the block notice in 103, enable in-chat model change for sfr-06/07 ([52057e5](https://github.com/iblai/os/commit/52057e573386b905bba5b4f687d75c69498764a7))
+
+## [1.8.1](https://github.com/iblai/os/compare/v1.8.0...v1.8.1) (2026-12-12)
+
+### Bug Fixes
+
+* **agent-settings:** pass the Allowed File Types labels iblai-js 4.5.0 added ([6d36e92](https://github.com/iblai/os/commit/6d36e922350a03a8571ee33e02cd2db5a189d6e7))
+
+### Chores
+
+* bump iblai-js to 4.5.0 so chat attaches only types the agent's model can read ([de0f7f6](https://github.com/iblai/os/commit/de0f7f6e05b4f193711f84fa46d3358ab9c8608f))
+
+### Documentation
+
+* **e2e:** journey 96 coverage for model-unsupported file types ([7304300](https://github.com/iblai/os/commit/730430058e342606da1bf6f379477945733a6fdf))
+
+### Tests
+
+* **e2e:** journey 96 attaches only types both allowed and supported by the agent's model ([c6cfa4a](https://github.com/iblai/os/commit/c6cfa4aa8db539c025b7727eb5568f72c4926428))
+* **e2e:** seed agent settings by API and read file type locks in the settings page object ([9a22b81](https://github.com/iblai/os/commit/9a22b812608f30a5f2461e86d42883a4ab09962f))
+
 ## [1.8.0](https://github.com/iblai/os/compare/v1.7.1...v1.8.0) (2026-12-11)
 
 ### Features
