@@ -112,6 +112,9 @@ vi.mock('@/hooks/use-tenant-object-metadata', () => ({
 
 vi.mock('@iblai/iblai-js/web-containers', () => ({
   Spinner: () => <div data-testid="spinner">Loading...</div>,
+  WebsiteApprovalStatus: ({ url }: { url: string }) => (
+    <p data-testid="website-approval-status">{url}</p>
+  ),
 }));
 
 vi.mock('@/components/ui/use-toast', () => ({
@@ -819,6 +822,27 @@ describe('EmbedTab', () => {
     const urlInput = screen.getByPlaceholderText('https://ibl.ai');
     fireEvent.change(urlInput, { target: { value: 'https://x.com' } });
     expect(mockSetCreateTokenError).toHaveBeenCalledWith('');
+  });
+
+  it('checks the website under Website URL for sign-in approval', () => {
+    renderEmbedTab(
+      { allowAnonymous: false },
+      { ...defaultFormValues, website_url: 'https://lms.example.edu' },
+    );
+    expect(screen.getByTestId('website-approval-status')).toHaveTextContent(
+      'https://lms.example.edu',
+    );
+  });
+
+  it('shows the token error in place of the approval line', () => {
+    renderEmbedTab(
+      { allowAnonymous: false, createTokenError: 'Bad URL' },
+      { ...defaultFormValues, website_url: 'https://lms.example.edu' },
+    );
+    expect(screen.getByText('Bad URL')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('website-approval-status'),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the token-generating label while loading', () => {
