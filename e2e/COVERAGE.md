@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-14 | 1332 checkpoints (1191 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 127 journeys (125 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-16 | 1342 checkpoints (1201 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 128 journeys (126 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2933,3 +2933,22 @@ Selling an agent, from both sides, all against mocks from `e2e/utils/monetizatio
 - [ ] mon-16: Deleting the last price of an agent on sale turns Sell Access off and locks it, shows the Add Price form and says "Sell Access was turned off because there's no price left. Add a price to sell again." (no Price deleted toast); the writes are DELETE price, then PUT paywall with `is_enabled` false _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
 - [ ] mon-17: Account > Monetization through `?profileTab=monetization` (the link Stripe returns to) opens on Monetization; with Stripe ready it shows Configured, the charges and payouts line, Stripe Dashboard (not clicked) and Configured Items listing the agent (1 price, Active); opening it shows Sell Access on and the checkout link, and Back returns to the list _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
 - [ ] mon-18: Account > Monetization without Stripe shows Not Configured, "Connect a Stripe account to enable monetization features.", an enabled Configure Stripe (not clicked) and "Connect Stripe first to configure paywalls.", with no Configured Items _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+
+---
+
+## Journey 123: Modal Link Access (10 checkpoints, 10 covered) — `journeys/123-modal-link-access.spec.ts`
+
+**Source files:** `hooks/use-modal-link-access.ts`, `hooks/use-admin-entry-access.ts`, `hooks/user-navigate.ts`, `features/rbac/rbac-slice.ts`, `providers/index.tsx`, `hooks/use-mentor-segments.ts`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
+
+A `?modal=` link opens a window only when the check that shows its normal entry point passes (iblai-platform#3133). Refused entries leave the URL (other params kept) with no toast. An admin in User view counts as non-admin; the switch is Redux-only, so those links are opened in-app (history.pushState + popstate) and the switch is restored in a `finally`.
+
+- [x] mla-01: A non-admin opening a link for each of invite_user, create_mentor, settings, edit_mentor and add_prompt sees no window, `modal` is removed from the URL, other query params stay and no error toast shows (iblai-platform#3133)
+- [x] mla-02: A non-admin opening edit_mentor links for the settings, prompts and llm tabs sees no Edit Agent window and `modal` is removed from the URL
+- [x] mla-03: A non-admin opening a stack of no_mentor_selected and invite_user gets the No Agent Selected window, no invite window, only no_mentor_selected left in the URL and other params kept
+- [x] mla-04: After a refused link is rewritten, browser Back returns to the page before it and Forward to the clean URL, and neither reopens a window
+- [x] mla-05: An admin opening invite_user, create_mentor and settings links gets each link's own window with its content (Invite Users, Create Agent with the name field, the My Agents list), with the link and other params kept in the URL
+- [x] mla-06: An admin opening edit_mentor links for the settings, prompts and llm tabs gets Edit Agent open on that tab's panel
+- [x] mla-07: An admin opening a stack of an unknown name and create_mentor gets the Create Agent window and only the unknown entry leaves the URL, other params kept
+- [x] mla-08: An admin in User view opening the four links in-app gets no window and `modal` leaves the URL (other params kept); back in Admin view the same four links open
+- [x] mla-09: An admin clicking New Agent, My Agents and Invites in the sidebar still opens each window, with its own entry in the URL (windows the app opens itself are not re-checked)
+- [x] mla-10: A link with an unknown modal name opens nothing and `modal` leaves the URL, other params kept, for a non-admin and an admin

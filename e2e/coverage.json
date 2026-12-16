@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-14",
+  "lastUpdated": "2026-12-16",
   "summary": {
-    "totalCheckpoints": 1332,
-    "coveredCheckpoints": 1191,
+    "totalCheckpoints": 1342,
+    "coveredCheckpoints": 1201,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
     "percent": 100,
-    "totalJourneys": 127,
-    "activeJourneys": 125
+    "totalJourneys": 128,
+    "activeJourneys": 126
   },
   "journeys": [
     {
@@ -8412,6 +8412,72 @@
           "description": "Account > Monetization without Stripe shows Not Configured, \"Connect a Stripe account to enable monetization features.\", an enabled Configure Stripe (not clicked) and \"Connect Stripe first to configure paywalls.\", with no Configured Items",
           "status": "pending",
           "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        }
+      ]
+    },
+    {
+      "id": "modal-link-access",
+      "name": "Modal Link Access",
+      "spec": "123-modal-link-access.spec.ts",
+      "sourceFiles": [
+        "hooks/use-modal-link-access.ts",
+        "hooks/use-admin-entry-access.ts",
+        "hooks/user-navigate.ts",
+        "features/rbac/rbac-slice.ts",
+        "providers/index.tsx",
+        "hooks/use-mentor-segments.ts",
+        "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "mla-01",
+          "description": "A non-admin opening a link for each of invite_user, create_mentor, settings, edit_mentor and add_prompt sees no window, `modal` is removed from the URL, other query params stay and no error toast shows (iblai-platform#3133)",
+          "status": "covered"
+        },
+        {
+          "id": "mla-02",
+          "description": "A non-admin opening edit_mentor links for the settings, prompts and llm tabs sees no Edit Agent window and `modal` is removed from the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-03",
+          "description": "A non-admin opening a stack of no_mentor_selected and invite_user gets the No Agent Selected window, no invite window, only no_mentor_selected left in the URL and other params kept",
+          "status": "covered"
+        },
+        {
+          "id": "mla-04",
+          "description": "After a refused link is rewritten, browser Back returns to the page before it and Forward to the clean URL, and neither reopens a window",
+          "status": "covered"
+        },
+        {
+          "id": "mla-05",
+          "description": "An admin opening invite_user, create_mentor and settings links gets each link's own window with its content (Invite Users, Create Agent with the name field, the My Agents list), with the link and other params kept in the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-06",
+          "description": "An admin opening edit_mentor links for the settings, prompts and llm tabs gets Edit Agent open on that tab's panel",
+          "status": "covered"
+        },
+        {
+          "id": "mla-07",
+          "description": "An admin opening a stack of an unknown name and create_mentor gets the Create Agent window and only the unknown entry leaves the URL, other params kept",
+          "status": "covered"
+        },
+        {
+          "id": "mla-08",
+          "description": "An admin in User view opening the four links in-app gets no window and `modal` leaves the URL (other params kept); back in Admin view the same four links open",
+          "status": "covered"
+        },
+        {
+          "id": "mla-09",
+          "description": "An admin clicking New Agent, My Agents and Invites in the sidebar still opens each window, with its own entry in the URL (windows the app opens itself are not re-checked)",
+          "status": "covered"
+        },
+        {
+          "id": "mla-10",
+          "description": "A link with an unknown modal name opens nothing and `modal` leaves the URL, other params kept, for a non-admin and an admin",
+          "status": "covered"
         }
       ]
     }
