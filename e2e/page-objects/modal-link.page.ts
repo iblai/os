@@ -163,6 +163,10 @@ export class ModalLinkPage {
   async mockAgentGrants(
     tenantKey: string,
     grants: Record<string, Record<string, boolean>>,
+    suggestedPrompts: { read: boolean; write: boolean } = {
+      read: true,
+      write: true,
+    },
   ): Promise<void> {
     await this.page.route(
       (url) => /\/users\/[^/]+\/mentors\/[^/]+\/settings\/$/.test(url.pathname),
@@ -180,6 +184,8 @@ export class ModalLinkPage {
               field: {
                 llm_provider: { read: true },
                 system_prompt: { read: true },
+                mentor_name: { read: true },
+                suggested_prompts: suggestedPrompts,
               },
             },
           },

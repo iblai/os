@@ -27,13 +27,15 @@ import {
  * right Edit Agent tab, mla-07 admin keeps other params and drops only the
  * unknown entry of a stack, mla-08 admin in User view refused then Admin view
  * opens the same links, mla-09 admin sidebar entry points still open and keep
- * their URL, mla-10 unknown name dropped for both roles, mla-11 a stack
- * waiting on platform permissions that never arrive is refused after the wait
- * (invite_user only), mla-12 non-admin edit_mentor opens on a tab their Edit
+ * their URL, mla-10 unknown name dropped for both roles, mla-11 a window
+ * waiting on platform permissions that never arrive stays in the URL unopened
+ * and holds back no allowed window, mla-12 non-admin edit_mentor opens on a tab their Edit
  * Agent menu shows, mla-13 refused for a tab the menu does not show, mla-14
  * add_prompt allowed where Prompts shows, mla-15 an analytics-only grant does
  * not open Edit Agent, mla-16 admin Back and Forward after a User view switch
- * reopen nothing, mla-17 admin back in Admin view still opens New Agent.
+ * reopen nothing, mla-17 admin back in Admin view still opens New Agent,
+ * mla-18 add_prompt refused without write access to suggested_prompts,
+ * mla-19 a link with no tab or a tab that no longer exists needs the Settings tab.
  */
 
 const NON_ADMIN_LINKS: { label: string; modal: LinkedModal }[] = [
@@ -60,9 +62,6 @@ function agentPath(page: Page): string {
 function tenantKeyOf(page: Page): string {
   return new URL(page.url()).pathname.split('/')[2];
 }
-
-// The gate stops waiting on platform permissions after 10 s.
-const PLATFORM_WAIT_BUDGET_MS = 25_000;
 
 test.describe('Journey 123: ?modal= link access', () => {
   test.describe('non-admin', () => {
@@ -160,7 +159,7 @@ test.describe('Journey 123: ?modal= link access', () => {
       expect(links.queryParam('keep')).toBe('yes');
     });
 
-    test('mla-11: non-admin opens a stack of no_mentor_selected and invite_user while platform permissions never arrive, nothing opens during the wait, then invite_user leaves the URL and the allowed window opens', async ({
+    test('mla-11: non-admin opens a stack of no_mentor_selected and invite_user while platform permissions never arrive, the No Agent window opens at once, no invite window shows and both entries stay in the URL', async ({
       nonadminPage,
     }) => {
       const links = new ModalLinkPage(nonadminPage);
@@ -173,45 +172,33 @@ test.describe('Journey 123: ?modal= link access', () => {
         ]),
         { waitUntil: 'domcontentloaded' },
       );
-      await expect
-        .poll(held, {
-          message: 'the platform permissions request should have been held',
-          timeout: 30_000,
-        })
-        .toBeGreaterThan(0);
-
-      await expect(links.anyDialog).toHaveCount(0);
-      expect(links.modalNames()).toEqual(['no_mentor_selected', 'invite_user']);
-
-      await expect(links.noAgentDialog).toBeVisible({
-        timeout: PLATFORM_WAIT_BUDGET_MS,
-      });
+      await expect(links.noAgentDialog).toBeVisible({ timeout: 30_000 });
+      await expect.poll(held, { timeout: 30_000 }).toBeGreaterThan(0);
       await expect(links.inviteDialog).toHaveCount(0);
-      expect(links.modalNames()).toEqual(['no_mentor_selected']);
+      expect(links.modalNames()).toEqual(['no_mentor_selected', 'invite_user']);
       await expect(links.toasts).toHaveCount(0);
     });
 
-    test('mla-11: non-admin opens an invite_user link alone while platform permissions never arrive, invite_user leaves the URL after the wait and no window opens', async ({
+    test('mla-11: non-admin opens an invite_user link while platform permissions never arrive, no window opens and invite_user stays in the URL while an unknown entry beside it leaves', async ({
       nonadminPage,
     }) => {
       const links = new ModalLinkPage(nonadminPage);
       const { held } = await links.holdPlatformPermissions();
 
       await nonadminPage.goto(
-        links.link(agentPath(nonadminPage), [{ name: 'invite_user' }], {
-          keep: 'yes',
-        }),
+        links.link(
+          agentPath(nonadminPage),
+          [{ name: 'invite_user' }, { name: 'not_a_real_modal' }],
+          { keep: 'yes' },
+        ),
         { waitUntil: 'domcontentloaded' },
       );
       await expect.poll(held, { timeout: 30_000 }).toBeGreaterThan(0);
-      await expect(links.inviteDialog).toHaveCount(0);
-
+      // The unknown entry leaves once the check settled, so the pending
+      // invite_user is known to have been left alone.
       await expect
-        .poll(() => links.hasModalParam(), {
-          message: 'invite_user should be refused once the wait is over',
-          timeout: PLATFORM_WAIT_BUDGET_MS,
-        })
-        .toBe(false);
+        .poll(() => links.modalNames(), { timeout: 30_000 })
+        .toEqual(['invite_user']);
       await expect(links.anyDialog).toHaveCount(0);
       expect(links.queryParam('keep')).toBe('yes');
     });
@@ -281,6 +268,65 @@ test.describe('Journey 123: ?modal= link access', () => {
       );
       await expect(links.addPromptDialog).toBeVisible({ timeout: 30_000 });
       expect(links.modalNames()).toEqual(['edit_mentor', 'add_prompt']);
+    });
+
+    test('mla-18: non-admin granted Prompts but with no write access to suggested prompts opens an add_prompt link, no Add New Prompt window opens and add_prompt leaves the URL while Edit Agent opens', async ({
+      nonadminPage,
+    }) => {
+      const links = new ModalLinkPage(nonadminPage);
+      await links.mockAgentGrants(tenantKeyOf(nonadminPage), SETUP_TAB_GRANTS, {
+        read: true,
+        write: false,
+      });
+      await links.openFresh(
+        links.link(agentPath(nonadminPage), [
+          { name: 'edit_mentor', tab: 'prompts' },
+          { name: 'add_prompt' },
+        ]),
+      );
+      await expect(links.editPanel('prompts')).toBeVisible({ timeout: 30_000 });
+      await expect
+        .poll(() => links.modalNames(), { timeout: 30_000 })
+        .toEqual(['edit_mentor']);
+      await expect(links.addPromptDialog).toHaveCount(0);
+      await expect(links.toasts).toHaveCount(0);
+    });
+
+    for (const tab of ['tools', undefined]) {
+      test(`mla-19: non-admin granted LLM and Prompts but not Settings opens an edit_mentor link ${tab ? `naming a tab that no longer exists (${tab})` : 'with no tab'}, no Edit Agent window opens (it would open on Settings) and \`modal\` leaves the URL`, async ({
+        nonadminPage,
+      }) => {
+        const links = new ModalLinkPage(nonadminPage);
+        await links.mockAgentGrants(
+          tenantKeyOf(nonadminPage),
+          SETUP_TAB_GRANTS,
+        );
+        await links.openFresh(
+          links.link(agentPath(nonadminPage), [{ name: 'edit_mentor', tab }]),
+        );
+        await links.expectRefused();
+        await expect(links.editDialog).toHaveCount(0);
+      });
+    }
+
+    test('mla-19: non-admin granted Settings too opens an edit_mentor link naming a tab that no longer exists (tools), Edit Agent opens on the Settings panel and the link stays in the URL', async ({
+      nonadminPage,
+    }) => {
+      const links = new ModalLinkPage(nonadminPage);
+      await links.mockAgentGrants(tenantKeyOf(nonadminPage), {
+        ...SETUP_TAB_GRANTS,
+        '': { view_prompts_menu: true, show_settings: true },
+      });
+      await links.openFresh(
+        links.link(agentPath(nonadminPage), [
+          { name: 'edit_mentor', tab: 'tools' },
+        ]),
+      );
+      await expect(links.editDialog).toBeVisible({ timeout: 30_000 });
+      await expect(links.editPanel('settings')).toBeVisible({
+        timeout: 30_000,
+      });
+      expect(links.modalNames()).toEqual(['edit_mentor']);
     });
 
     for (const modal of [
