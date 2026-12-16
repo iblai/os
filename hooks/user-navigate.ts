@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   useParams,
   usePathname,
@@ -23,7 +23,7 @@ import {
   MODALS,
   UserType,
 } from '@/lib/constants';
-import { AppDispatch } from '@/store';
+import { AppDispatch, RootState } from '@/store';
 import {
   ChartLine,
   Globe2,
@@ -62,9 +62,15 @@ const areModalStacksEqual = (
   // Simple stringify comparison. For more complex scenarios, a more robust deep equal function might be needed.
   return JSON.stringify(stackA) === JSON.stringify(stackB);
 };
-// Modal stacks this page opened itself, from a control the person could see.
-// Any other `?modal=` came from a link and must pass `useModalLinkAccess`.
+// Modal stacks the app opened itself in this tab, from a control the person
+// could see at the time. Any other `?modal=` came from a link and must pass
+// `useModalLinkAccess`. Emptied when the User/Admin view flips, so Back can't
+// replay a window opened under the other view.
 const inAppModalParams = new Set<string>();
+
+export function resetInAppModalParamsForTests() {
+  inAppModalParams.clear();
+}
 
 export function useNavigate() {
   const router = useRouter();
@@ -163,6 +169,17 @@ export function useNavigate() {
   const stackFromURL = useMemo(() => parseModalStack(), [parseModalStack]);
   const linkAccess = useModalLinkAccess(stackFromURL);
   const linkAccessKey = linkAccess.join(',');
+
+  const isInstructorMode = useSelector(
+    (state: RootState) => state.user?.isInstructorMode,
+  );
+  const viewOpenedIn = useRef(isInstructorMode);
+  // Declared before the sync below so the Set is emptied before it reads it.
+  useEffect(() => {
+    if (viewOpenedIn.current === isInstructorMode) return;
+    viewOpenedIn.current = isInstructorMode;
+    inAppModalParams.clear();
+  }, [isInstructorMode]);
 
   // Synchronize Redux state from URL when modalParam changes
   useEffect(() => {

@@ -4,8 +4,12 @@ import { render, cleanup, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 
-import { useNavigate } from '@/hooks/user-navigate';
+import {
+  resetInAppModalParamsForTests,
+  useNavigate,
+} from '@/hooks/user-navigate';
 import { modalReducer, type ModalInfo } from '@/features/navigation/slice';
+import { userReducer, userSliceActions } from '@/features/users/slice';
 import { mentorApiSlice } from '@iblai/iblai-js/data-layer';
 
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
@@ -47,6 +51,7 @@ function createTestStore() {
   return configureStore({
     reducer: {
       modals: modalReducer,
+      user: userReducer,
       [mentorApiSlice.reducerPath]: mentorApiSlice.reducer,
     },
     middleware: (getDefaultMiddleware) =>
@@ -96,6 +101,7 @@ describe('useNavigate — ?modal= links', () => {
     pushMock.mockReset();
     replaceMock.mockReset();
     verdicts = {};
+    resetInAppModalParamsForTests();
   });
 
   it('opens a window the link may open', () => {
@@ -154,11 +160,15 @@ describe('useNavigate — ?modal= links', () => {
     expect(replaceMock).toHaveBeenCalledTimes(1);
   });
 
-  it('does not rewrite the URL again on re-render while it settles', () => {
-    const { rerender } = renderWithLink([{ name: 'invite_user' }]);
+  it('settles on the rewritten URL without rewriting it again', () => {
+    const { store, rerender } = renderWithLink([{ name: 'invite_user' }]);
+    rerender();
+    expect(replaceMock).toHaveBeenCalledTimes(1);
+    mockSearchParamsRaw = replaceMock.mock.calls[0][0].split('?')[1] ?? '';
     rerender();
     rerender();
     expect(replaceMock).toHaveBeenCalledTimes(1);
+    expect(store.getState().modals.modalStack).toEqual([]);
   });
 
   it('never gates a window the page opened itself', () => {
@@ -169,6 +179,30 @@ describe('useNavigate — ?modal= links', () => {
     rerender();
     expect(replaceMock).not.toHaveBeenCalled();
     expect(api.modalStack).toEqual([{ name: 'invite_user' }]);
+  });
+
+  it('gates a window the page opened once the User/Admin view has flipped', () => {
+    verdicts = { create_mentor: 'allowed' };
+    const { store, rerender } = renderWithLink(null);
+    act(() => api.openCreateMentorModal());
+    const opened = pushMock.mock.calls.at(-1)?.[0].split('?')[1];
+    mockSearchParamsRaw = opened;
+    rerender();
+    act(() => api.closeModal());
+    mockSearchParamsRaw = '';
+    rerender();
+
+    verdicts = {};
+    act(() => {
+      store.dispatch(userSliceActions.setIsInstructorMode(false));
+    });
+    // Browser Back replays the URL that had the window open.
+    mockSearchParamsRaw = opened;
+    rerender();
+    expect(store.getState().modals.modalStack).toEqual([]);
+    expect(replaceMock).toHaveBeenCalledWith('/platform/tenant123/mentor456', {
+      scroll: false,
+    });
   });
 
   it('never gates the edit window opened on a newly made agent', () => {
