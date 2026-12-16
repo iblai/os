@@ -61,6 +61,11 @@ vi.mock('@/lib/mentor-segments', () => ({
 
 vi.mock('@/hooks/use-user', () => ({ useUsername: () => 'learner' }));
 
+let tenantMetadata: Record<string, unknown> = {};
+vi.mock('@/hooks/use-tenant-object-metadata', () => ({
+  useTenantObjectMetadata: () => tenantMetadata,
+}));
+
 vi.mock('@/hooks/use-user-type', () => ({
   useUserType: () => ({ isUserTypeAllowed: () => false }),
 }));
@@ -87,6 +92,7 @@ describe('useModalLinkAccess', () => {
     enableRBAC = true;
     settingsQuery = { data: { mentor_id: 7 }, isSuccess: true, isError: false };
     visibleSegments = [];
+    tenantMetadata = {};
     params = { tenantKey: 'acme', mentorId: 'agent-1' };
     settingsQueryMock.mockReset();
     filterMock.mockReset();
@@ -198,6 +204,14 @@ describe('useModalLinkAccess', () => {
     it('waits on platform permissions before refusing Invites', () => {
       rbac.platformPermissionsLoaded = false;
       expect(verdict({ name: 'invite_user' })).toBe('pending');
+    });
+
+    it('does not wait on platform permissions the tenant never loads', () => {
+      rbac.platformPermissionsLoaded = false;
+      tenantMetadata = {
+        spa_domains: { mentor: { active: true, domain: 'agents.acme.org' } },
+      };
+      expect(verdict({ name: 'invite_user' })).toBe('denied');
     });
 
     it('keeps waiting on platform permissions however long they take', () => {

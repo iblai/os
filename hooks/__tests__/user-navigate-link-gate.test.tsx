@@ -151,22 +151,20 @@ describe('useNavigate — ?modal= links', () => {
     ]);
   });
 
-  it('opens the allowed windows while another still waits on its answer', () => {
+  it('holds the whole link while one window waits, then opens it in order', () => {
     verdicts = { no_mentor_selected: 'allowed', invite_user: 'pending' };
     const { store, rerender } = renderWithLink([
-      { name: 'no_mentor_selected' },
       { name: 'invite_user' },
-    ]);
-    expect(store.getState().modals.modalStack).toEqual([
       { name: 'no_mentor_selected' },
     ]);
+    expect(store.getState().modals.modalStack).toEqual([]);
     expect(replaceMock).not.toHaveBeenCalled();
 
     verdicts = { no_mentor_selected: 'allowed', invite_user: 'allowed' };
     rerender();
     expect(store.getState().modals.modalStack).toEqual([
-      { name: 'no_mentor_selected' },
       { name: 'invite_user' },
+      { name: 'no_mentor_selected' },
     ]);
   });
 

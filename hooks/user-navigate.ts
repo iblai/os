@@ -176,7 +176,6 @@ export function useNavigate() {
 
   // Synchronize Redux state from URL when modalParam changes
   useEffect(() => {
-    let stack = stackFromURL;
     if (modalParam && !inAppModalParams.has(inAppKey(modalParam))) {
       const permitted = stackFromURL.filter(
         (_, i) => linkAccess[i] !== 'denied',
@@ -191,13 +190,13 @@ export function useNavigate() {
         });
         return;
       }
-      // A window still waiting on its answer stays in the URL, unopened, and
-      // never holds back the ones already allowed.
-      stack = stackFromURL.filter((_, i) => linkAccess[i] === 'allowed');
+      // The whole link waits, so in-app navigation can't drop or reorder a
+      // window that is still waiting on its answer.
+      if (linkAccess.includes('pending')) return;
     }
     // Only dispatch if the stack from URL is different from the one in Redux
-    if (!areModalStacksEqual(stack, currentModalStackFromRedux)) {
-      dispatch(setModalStack(stack));
+    if (!areModalStacksEqual(stackFromURL, currentModalStackFromRedux)) {
+      dispatch(setModalStack(stackFromURL));
     }
     // `linkAccess` is a fresh array every render; its key is what changes.
   }, [

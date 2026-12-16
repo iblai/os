@@ -15,6 +15,7 @@ import {
   filterMentorSegments,
   mentorSegmentConfigFlags,
 } from '@/lib/mentor-segments';
+import { useTenantObjectMetadata } from '@/hooks/use-tenant-object-metadata';
 import { useUsername } from '@/hooks/use-user';
 import { useUserType } from '@/hooks/use-user-type';
 import { config } from '@/lib/config';
@@ -68,6 +69,12 @@ export function useModalLinkAccess(stack: ModalInfo[]): ModalLinkAccess[] {
   const platformPermissionsLoaded = useAppSelector(
     selectPlatformPermissionsLoaded,
   );
+
+  // The SDK's TenantProvider never loads platform permissions for a tenant
+  // with an active mentor domain, so a link must not wait on them there.
+  const tenantMetadata = useTenantObjectMetadata();
+  const platformPermissionsComing =
+    !platformPermissionsLoaded && !tenantMetadata?.spa_domains?.mentor?.active;
 
   const needsAgentSegments =
     !isAdmin && stack.some((modal) => AGENT_WINDOWS.includes(modal.name));
@@ -149,7 +156,7 @@ export function useModalLinkAccess(stack: ModalInfo[]): ModalLinkAccess[] {
         if (showsInvites) return 'allowed';
         return (isLiveAdmin || !isAdmin) &&
           config.enableRBAC() &&
-          !platformPermissionsLoaded
+          platformPermissionsComing
           ? 'pending'
           : 'denied';
       default:
