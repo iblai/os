@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-16",
   "summary": {
-    "totalCheckpoints": 1340,
-    "coveredCheckpoints": 1199,
+    "totalCheckpoints": 1341,
+    "coveredCheckpoints": 1200,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
@@ -8096,6 +8096,11 @@
           "description": "Issue iblai-platform#3074: with the status read failing as a 502 HTML page, opening a chat reads it once and three more minutes on the page clock make no retry",
           "status": "pending",
           "note": "Runs on @iblai/iblai-js 4.2.2, the release that carries iblai/iblai-platform#3074 (the spend-limit status read on events, no timer, no retries); flip to covered once journey 117 runs green."
+        },
+        {
+          "id": "scs-04",
+          "description": "Issue iblai-platform#3147: after a minute on the page clock, hiding and showing the tab while the browser is offline reads no spend-limit status (not even after the 3 second wait); going back online reads it exactly once, it succeeds, and no error is logged for it",
+          "status": "covered"
         }
       ]
     },

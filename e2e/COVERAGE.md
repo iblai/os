@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-16 | 1340 checkpoints (1199 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 128 journeys (126 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-16 | 1341 checkpoints (1200 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 128 journeys (126 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2837,7 +2837,7 @@ Issue iblai-platform#2680. A frame whose `sandbox` lacks `allow-downloads` drops
 
 ---
 
-## Journey 117: Spend-Limit Status and Expired Sign-In (3 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
+## Journey 117: Spend-Limit Status and Expired Sign-In (4 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
 
 **Source files:** `components/sign-in-again-prompt.tsx`, `lib/sign-in-again.ts`, `lib/host-session-refresh.ts`, `lib/handlers.ts`, `lib/utils.ts`, `lib/auth-recovery-lock.ts`, `lib/chat-auth-recovery.ts`, `providers/index.tsx`, `app/layout.tsx` (the status read itself lives in the SDK: `useSpendCapStatus` in web-containers, `getSpendCapStatus` in data-layer)
 
@@ -2846,6 +2846,7 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 - [ ] scs-01: Opening a chat reads the spend-limit status once; three minutes on the page clock read nothing more; a finished reply reads it once more _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [ ] scs-02: Embedded, with the status read refused (401) and a page that never answers: one status read, one request to the page for new tokens, then a "Sign In Again" dialog with one Sign In button after 10 seconds; three more minutes read nothing _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [ ] scs-03: With the status read failing as a 502, opening a chat reads it once and three minutes on the page clock make no retry _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
+- [x] scs-04: After a minute on the page clock, hiding and showing the tab while offline reads no spend-limit status (not after the 3 second wait either); coming back online reads it exactly once, successfully, with no error logged _(issue iblai-platform#3147)_
 
 ---
 
