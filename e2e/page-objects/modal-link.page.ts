@@ -111,18 +111,18 @@ export class ModalLinkPage {
   }
 
   /** The app drops a refused entry from the URL once its check settled. */
-  async expectModalParamRemoved(): Promise<void> {
+  async expectModalParamRemoved(timeout = 30_000): Promise<void> {
     await expect
       .poll(() => this.hasModalParam(), {
         message: '`modal` should be removed from the URL',
-        timeout: 30_000,
+        timeout,
       })
       .toBe(false);
   }
 
   /** Nothing opened, the link's `modal` is gone and no error toast shows. */
-  async expectRefused(): Promise<void> {
-    await this.expectModalParamRemoved();
+  async expectRefused(timeout?: number): Promise<void> {
+    await this.expectModalParamRemoved(timeout);
     await expect(this.anyDialog).toHaveCount(0);
     await expect(this.noAgentDialog).toHaveCount(0);
     await expect(this.toasts).toHaveCount(0);
@@ -157,6 +157,42 @@ export class ModalLinkPage {
         for (const route of pending.splice(0)) await route.continue();
       },
     };
+  }
+
+  /**
+   * Answers the platform-scoped RBAC permissions request itself: a grant
+   * map for `/platforms/<tenant>/`, or an HTTP error when `status` is not
+   * 200. Returns how many requests it answered, so a test can prove the app
+   * asked. Register before navigating.
+   */
+  async mockPlatformPermissions(
+    tenantKey: string,
+    answer: { status?: number; canInvite?: boolean },
+  ): Promise<{ answered: () => number }> {
+    let answered = 0;
+    await this.page.route(
+      (url) => url.pathname.includes('/api/core/rbac/permissions/check'),
+      async (route) => {
+        const resources: string[] =
+          route.request().postDataJSON()?.resources ?? [];
+        if (!resources.some((r) => /^\/platforms\/[^/]+\/$/.test(r))) {
+          await route.continue();
+          return;
+        }
+        answered += 1;
+        const status = answer.status ?? 200;
+        if (status !== 200) {
+          await route.fulfill({ status, json: { detail: 'mocked failure' } });
+          return;
+        }
+        await route.fulfill({
+          json: {
+            [`/platforms/${tenantKey}/`]: { can_invite: !!answer.canInvite },
+          },
+        });
+      },
+    );
+    return { answered: () => answered };
   }
 
   /**

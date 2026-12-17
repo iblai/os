@@ -30,7 +30,8 @@ import {
  * opens the same links, mla-09 admin sidebar entry points still open and keep
  * their URL, mla-10 unknown name dropped for both roles, mla-11 a link
  * waiting on platform permissions is held whole, and on a tenant with an
- * active mentor domain invite_user is refused at once, mla-12 non-admin edit_mentor opens on a tab their Edit
+ * active mentor domain the app asks for them itself: can_invite opens
+ * Invites, no can_invite or an HTTP 500 refuses invite_user, mla-12 non-admin edit_mentor opens on a tab their Edit
  * Agent menu shows, mla-13 refused for a tab the menu does not show, mla-14
  * add_prompt allowed where Prompts shows, mla-15 an analytics-only grant does
  * not open Edit Agent, mla-16 admin Back and Forward after a User view switch
@@ -187,24 +188,63 @@ test.describe('Journey 123: ?modal= link access', () => {
       await expect(links.toasts).toHaveCount(0);
     });
 
-    test('mla-11: non-admin on a tenant with an active mentor domain opens an invite_user link while platform permissions never arrive, no window opens and invite_user leaves the URL at once with other params kept', async ({
-      nonadminPage,
-    }) => {
-      const links = new ModalLinkPage(nonadminPage);
-      const { rewritten } = await links.mockActiveMentorDomain(
-        tenantKeyOf(nonadminPage),
-      );
-      await links.holdPlatformPermissions();
+    const activeDomainCases: {
+      label: string;
+      answer: { status?: number; canInvite?: boolean };
+      opens: boolean;
+      retried?: boolean;
+    }[] = [
+      {
+        label:
+          'the app asks for platform permissions itself and the answer grants can_invite, the Invites window opens and invite_user stays in the URL',
+        answer: { canInvite: true },
+        opens: true,
+      },
+      {
+        label:
+          'the app asks for platform permissions itself and the answer lacks can_invite, no window opens and invite_user leaves the URL with other params kept',
+        answer: { canInvite: false },
+        opens: false,
+      },
+      {
+        label:
+          'the app asks for platform permissions itself and the request fails with HTTP 500, the link is refused and does not hang, other params kept',
+        answer: { status: 500 },
+        opens: false,
+        retried: true,
+      },
+    ];
+    for (const { label, answer, opens, retried } of activeDomainCases) {
+      test(`mla-11: non-admin on a tenant with an active mentor domain opens an invite_user link, ${label}`, async ({
+        nonadminPage,
+      }) => {
+        // The data layer retries a failing request with backoff before it
+        // gives up, so a 500 is refused only after about 30 seconds.
+        if (retried) test.setTimeout(150_000);
+        const links = new ModalLinkPage(nonadminPage);
+        const tenantKey = tenantKeyOf(nonadminPage);
+        const { rewritten } = await links.mockActiveMentorDomain(tenantKey);
+        const { answered } = await links.mockPlatformPermissions(
+          tenantKey,
+          answer,
+        );
 
-      await links.openFresh(
-        links.link(agentPath(nonadminPage), [{ name: 'invite_user' }], {
-          keep: 'yes',
-        }),
-      );
-      expect(rewritten()).toBeGreaterThan(0);
-      await links.expectRefused();
-      expect(links.queryParam('keep')).toBe('yes');
-    });
+        await links.openFresh(
+          links.link(agentPath(nonadminPage), [{ name: 'invite_user' }], {
+            keep: 'yes',
+          }),
+        );
+        expect(rewritten()).toBeGreaterThan(0);
+        if (opens) {
+          await expect(links.inviteDialog).toBeVisible({ timeout: 30_000 });
+          expect(links.modalNames()).toEqual(['invite_user']);
+        } else {
+          await links.expectRefused(retried ? 90_000 : undefined);
+        }
+        expect(answered()).toBeGreaterThan(0);
+        expect(links.queryParam('keep')).toBe('yes');
+      });
+    }
 
     test('mla-12: non-admin opens an edit_mentor link for the llm tab on an agent where the menu shows LLM (grants mocked), and Edit Agent opens on that tab', async ({
       nonadminPage,
