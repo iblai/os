@@ -59,11 +59,13 @@ vi.mock('@/lib/mentor-segments', () => ({
   mentorSegmentConfigFlags: () => ({ isBaseAgent: true }),
 }));
 
-vi.mock('@/hooks/use-user', () => ({ useUsername: () => 'learner' }));
+let username: string | null;
+vi.mock('@/hooks/use-user', () => ({ useUsername: () => username }));
 
-let tenantMetadata: Record<string, unknown> = {};
-vi.mock('@/hooks/use-tenant-object-metadata', () => ({
-  useTenantObjectMetadata: () => tenantMetadata,
+const onDemandMock = vi.fn();
+vi.mock('@/hooks/use-platform-permissions-on-demand', () => ({
+  usePlatformPermissionsOnDemand: (tenantKey?: string, enabled?: boolean) =>
+    onDemandMock(tenantKey, enabled),
 }));
 
 vi.mock('@/hooks/use-user-type', () => ({
@@ -92,7 +94,8 @@ describe('useModalLinkAccess', () => {
     enableRBAC = true;
     settingsQuery = { data: { mentor_id: 7 }, isSuccess: true, isError: false };
     visibleSegments = [];
-    tenantMetadata = {};
+    onDemandMock.mockReset();
+    username = 'learner';
     params = { tenantKey: 'acme', mentorId: 'agent-1' };
     settingsQueryMock.mockReset();
     filterMock.mockReset();
@@ -206,21 +209,35 @@ describe('useModalLinkAccess', () => {
       expect(verdict({ name: 'invite_user' })).toBe('pending');
     });
 
-    it('does not wait on platform permissions the tenant never loads', () => {
+    it('asks for platform permissions itself while an Invites link waits', () => {
       rbac.platformPermissionsLoaded = false;
-      tenantMetadata = {
-        spa_domains: { mentor: { active: true, domain: 'agents.acme.org' } },
-      };
-      expect(verdict({ name: 'invite_user' })).toBe('denied');
+      verdict({ name: 'invite_user' });
+      expect(onDemandMock).toHaveBeenLastCalledWith('acme', true);
     });
 
-    it('keeps waiting on platform permissions however long they take', () => {
+    it('asks for nothing when no Invites link waits on them', () => {
       rbac.platformPermissionsLoaded = false;
-      const { result, rerender } = renderHook(() =>
-        useModalLinkAccess([{ name: 'invite_user' }]),
-      );
-      rerender();
-      expect(result.current).toEqual(['pending']);
+      verdict({ name: 'create_mentor' });
+      expect(onDemandMock).toHaveBeenLastCalledWith('acme', false);
+    });
+
+    it('asks for nothing for someone signed out', () => {
+      username = null;
+      rbac.platformPermissionsLoaded = false;
+      expect(verdict({ name: 'invite_user' })).toBe('denied');
+      expect(onDemandMock).toHaveBeenLastCalledWith('acme', false);
+    });
+
+    it('asks for nothing once platform permissions are in', () => {
+      verdict({ name: 'invite_user' });
+      expect(onDemandMock).toHaveBeenLastCalledWith('acme', false);
+    });
+
+    it('asks for nothing when the entry point already shows Invites', () => {
+      access = { ...entry, showsInvites: true };
+      rbac.platformPermissionsLoaded = false;
+      expect(verdict({ name: 'invite_user' })).toBe('allowed');
+      expect(onDemandMock).toHaveBeenLastCalledWith('acme', false);
     });
 
     it('does not wait when RBAC is off', () => {
