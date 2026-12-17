@@ -200,10 +200,11 @@ test.describe('Journey 122: agent panels', () => {
     expect(open).toStrictEqual([]);
   });
 
-  // pn-08 — restoring needs a free slot. A phone has none, so the pill took
-  // the main window; before this it changed a flag nothing could act on and
-  // the tap did nothing at all.
-  test('a parked agent takes the main window where no slot is free', async ({
+  // pn-08 — a phone has no row to restore into at all, so the pill takes the
+  // main window instead; before this it changed a flag nothing could act on
+  // and the tap did nothing. A window that has a row restores into it, parking
+  // whoever it displaces — pinned in lib/__tests__/agent-panels.test.ts.
+  test('a parked agent takes the main window where there is no row', async ({
     page,
   }) => {
     const mainId = page.url().split('/').pop()?.split('?')[0] ?? '';
