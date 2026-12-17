@@ -26,6 +26,7 @@ const REPORTED_MATH_ERRORS =
   /MarkdownLatexResidueError|MarkdownMathRenderError/;
 
 test.describe('Journey 118: Chat maths while a reply streams', () => {
+  test.setTimeout(240_000);
   let tenantKey = '';
   let mentorId = '';
   let envelopeBodies: string[] = [];
@@ -119,8 +120,12 @@ test.describe('Journey 118: Chat maths while a reply streams', () => {
     await expect(chatPage.sendButton).toBeEnabled({ timeout: 10_000 });
     // Same settle as `chatPage.sendMessage()`: an early click is not dispatched.
     await chatPage.page.waitForTimeout(5_000);
+    // A new chat that finishes starting after the fill clears the composer.
+    if ((await composer.inputValue()) !== prompt) await composer.fill(prompt);
+    await expect(composer).toHaveValue(prompt);
+    await expect(chatPage.sendButton).toBeEnabled({ timeout: 10_000 });
     await chatPage.sendButton.click();
-    const clientMessage = await ws.waitForClientMessage();
+    const clientMessage = await ws.waitForClientMessage(30_000);
     expect(clientMessage.prompt).toBe(prompt);
     const sid =
       typeof clientMessage.session_id === 'string'
@@ -248,6 +253,201 @@ test.describe('Journey 118: Chat maths while a reply streams', () => {
     const finishedText = await visibleText(aiMessage);
     expect(finishedText).not.toContain('\\\\(');
     expect(finishedText).not.toContain('\\dfrac');
+
+    await expectSentryInterceptionWorks(page);
+    expect(reportedMathErrors()).toEqual([]);
+  });
+
+  // ── cmst-03..06: maths written without markers (finished replies) ─────────
+
+  /** Sends `prompt`, plays `reply` as one finished answer, returns its element. */
+  async function playFinishedReply(
+    page: Page,
+    chatPage: ChatPage,
+    prompt: string,
+    reply: string,
+  ) {
+    const ws = await chatPage.mockChatWebSocket();
+    await gotoReadyChat(page, chatPage);
+    const sid = await sendAndCaptureSession(chatPage, ws, prompt);
+    ws.send({ generation_id: `e2e-gen-${Date.now()}`, session_id: sid });
+    ws.send({ data: reply, session_id: sid });
+    ws.send({ eos: true, session_id: sid });
+    const aiMessage = chatPage.getLastAiMessage();
+    await expect(aiMessage).toContainText(/\S/, { timeout: 15_000 });
+    await expect(
+      page.getByRole('button', { name: /stop streaming/i }),
+    ).toHaveCount(0, { timeout: 15_000 });
+    return aiMessage;
+  }
+
+  test('a finished reply with maths written without markers renders every formula as maths and reports nothing', async ({
+    page,
+    chatPage,
+  }) => {
+    const aiMessage = await playFinishedReply(
+      page,
+      chatPage,
+      'Give me quick maths facts.',
+      [
+        'The angle is 90^\\circ.',
+        'Demand \\uparrow, price \\downarrow.',
+        'The value \\lambda \\approx 0.5.',
+        'The term \\left( x + 1 \\right) doubles.',
+        '| Symbol | Meaning |\n|---|---|\n| \\alpha | first |\n| \\beta \\times 2 | second |',
+      ].join('\n\n'),
+    );
+
+    // One formula at least per paragraph and per table cell that holds one.
+    await expect
+      .poll(() => aiMessage.locator('.katex').count(), { timeout: 15_000 })
+      .toBeGreaterThanOrEqual(6);
+    await expect(aiMessage.locator('.katex-error')).toHaveCount(0);
+    await expect(aiMessage.locator('td .katex')).toHaveCount(2);
+
+    const text = await visibleText(aiMessage);
+    for (const command of [
+      '\\circ',
+      '\\uparrow',
+      '\\downarrow',
+      '\\lambda',
+      '\\approx',
+      '\\left',
+      '\\right',
+      '\\alpha',
+      '\\beta',
+      '\\times',
+    ]) {
+      expect(text, `${command} is not shown as raw text`).not.toContain(
+        command,
+      );
+    }
+    await expect(aiMessage.locator('.katex', { hasText: '90' })).toHaveCount(1);
+
+    await expectSentryInterceptionWorks(page);
+    expect(reportedMathErrors()).toEqual([]);
+  });
+
+  test('a finished reply with brackets that lost their backslash renders each as one formula', async ({
+    page,
+    chatPage,
+  }) => {
+    const aiMessage = await playFinishedReply(
+      page,
+      chatPage,
+      'Give me two formulas.',
+      'Angle first\n\n( \\theta = 90^\\circ )\n\nThen revenue\n\n[ \\text{Revenue} = 5 \\times 3 ]',
+    );
+
+    await expect(aiMessage.locator('.katex')).toHaveCount(2, {
+      timeout: 15_000,
+    });
+    await expect(aiMessage.locator('.katex-error')).toHaveCount(0);
+    const text = await visibleText(aiMessage);
+    expect(text).not.toMatch(/[()[\]]/);
+    expect(text).not.toContain('\\');
+    expect(text).toContain('Revenue');
+
+    await expectSentryInterceptionWorks(page);
+    expect(reportedMathErrors()).toEqual([]);
+  });
+
+  test('a finished reply with # and \\cdot inside \\text{} renders without a KaTeX error and a lone \\text{} shows its words', async ({
+    page,
+    chatPage,
+  }) => {
+    const aiMessage = await playFinishedReply(
+      page,
+      chatPage,
+      'Give me text-in-maths formulas.',
+      [
+        'Boxes: $x = \\frac{1500}{\\text{# small boxes}}$',
+        'Heat: $c = 4.18\\ \\text{J/(g\\cdot{}^\\circ C)}$',
+        'Next, \\text{Revenue} is the total.',
+      ].join('\n\n'),
+    );
+
+    await expect(aiMessage.locator('.katex')).toHaveCount(2, {
+      timeout: 15_000,
+    });
+    await expect(aiMessage.locator('.katex-error')).toHaveCount(0);
+    const text = await visibleText(aiMessage);
+    expect(text).toMatch(/small\s+boxes/);
+    expect(text).toContain('Revenue is the total.');
+    expect(text).not.toContain('\\text');
+
+    await expectSentryInterceptionWorks(page);
+    expect(reportedMathErrors()).toEqual([]);
+  });
+
+  test('a finished reply with a code span, a Windows path and ordinary parentheses keeps them literal', async ({
+    page,
+    chatPage,
+  }) => {
+    const aiMessage = await playFinishedReply(
+      page,
+      chatPage,
+      'Give me things that look like maths but are not.',
+      [
+        'Write `\\approx` for "about".',
+        'The file is C:\\Users\\to\\file today.',
+        'See the note ( page 4 ) for details.',
+      ].join('\n\n'),
+    );
+
+    await expect(
+      aiMessage.locator('code', { hasText: '\\approx' }),
+    ).toHaveCount(1, { timeout: 15_000 });
+    const text = await visibleText(aiMessage);
+    expect(text).toContain('C:\\Users\\to\\file');
+    expect(text).toContain('( page 4 )');
+    await expect(aiMessage.locator('.katex')).toHaveCount(0);
+
+    await expectSentryInterceptionWorks(page);
+    expect(reportedMathErrors()).toEqual([]);
+  });
+
+  test('a finished reply with an unknown command keeps it as written, is not a formula and is still reported', async ({
+    page,
+    chatPage,
+  }) => {
+    const aiMessage = await playFinishedReply(
+      page,
+      chatPage,
+      'Say something with a made-up command.',
+      'The made-up command \\notarealcommand stays as written.',
+    );
+
+    const text = await visibleText(aiMessage);
+    expect(text).toContain('\\notarealcommand');
+    await expect(aiMessage.locator('.katex')).toHaveCount(0);
+    await expectSentryInterceptionWorks(page);
+    // A command nobody knows is a real problem, so it is still reported.
+    expect(reportedMathErrors().length).toBeGreaterThan(0);
+  });
+
+  test('a finished reply with $$ formulas written over several lines renders each one and reports nothing', async ({
+    page,
+    chatPage,
+  }) => {
+    const aiMessage = await playFinishedReply(
+      page,
+      chatPage,
+      'Show me the formulas for speed, force and energy.',
+      [
+        'The speed is\n$$\nv = \\frac{d}{t}\n$$.',
+        'We have $$\nF = m a\n$$ for any mass.',
+        '$$\nE = m c^2$$',
+      ].join('\n\n'),
+    );
+
+    await expect(aiMessage.locator('.katex')).toHaveCount(3, {
+      timeout: 15_000,
+    });
+    await expect(aiMessage.locator('.katex-error')).toHaveCount(0);
+    const text = await visibleText(aiMessage);
+    expect(text).not.toContain('$$');
+    expect(text).not.toContain('\\frac');
 
     await expectSentryInterceptionWorks(page);
     expect(reportedMathErrors()).toEqual([]);

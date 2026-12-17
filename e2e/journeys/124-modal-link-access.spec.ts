@@ -9,7 +9,7 @@ import {
 } from '../page-objects/modal-link.page';
 
 /**
- * Journey 123: ?modal= links respect who may open the window (iblai-platform#3133)
+ * Journey 124: ?modal= links respect who may open the window (iblai-platform#3133)
  *
  * A `?modal=[{"name":"..."}]` link opens a window only when the check that
  * shows its normal entry point passes (invite_user = Invites, create_mentor =
@@ -65,7 +65,7 @@ function tenantKeyOf(page: Page): string {
   return new URL(page.url()).pathname.split('/')[2];
 }
 
-test.describe('Journey 123: ?modal= link access', () => {
+test.describe('Journey 124: ?modal= link access', () => {
   test.describe('non-admin', () => {
     test.beforeEach(async ({ nonadminPage }) => {
       await navigateToMentorApp(nonadminPage);

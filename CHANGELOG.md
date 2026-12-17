@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.12.1](https://github.com/iblai/os/compare/v1.12.0...v1.12.1) (2026-12-17)
+
+### Bug Fixes
+
+* **chat:** render $$ formulas written over several lines ([9aa9804](https://github.com/iblai/os/commit/9aa98041a14fd278862fe8e60f62d5e0274f6dd2))
+* **deps:** vite 8.1.7 for GHSA-p4f5-76q4-ffq7 ([1ec2cb8](https://github.com/iblai/os/commit/1ec2cb89a8b3af8231ec1edb927b11dffee84fb5))
+
+### Chores
+
+* **deps:** bump iblai-js to 4.8.2 ([d728b4b](https://github.com/iblai/os/commit/d728b4ba0c1df321d18627a734d803ba50426b39)), closes [iblai-web-frontend#2348](https://github.com/iblai/iblai-web-frontend/issues/2348) [iblai-web-frontend#2347](https://github.com/iblai/iblai-web-frontend/issues/2347)
+
+### Tests
+
+* **e2e:** cover chat maths without markers and offline time tracking ([f433da1](https://github.com/iblai/os/commit/f433da153db6406df42287e951ee119e419e2833)), closes [iblai/iblai-platform#3119](https://github.com/iblai/iblai-platform/issues/3119)
+* **e2e:** renumber time-tracking journey to 123 ([da5804b](https://github.com/iblai/os/commit/da5804b33c5c3cd70099ff1be8aacb0d546ffdec))
+* **e2e:** spend-cap status is not read while offline after a tab return ([278c4b6](https://github.com/iblai/os/commit/278c4b641ad3cb3a6e815cd7be82562d15d41076)), closes [iblai-platform#3147](https://github.com/iblai/iblai-platform/issues/3147)
+* pin the new $$ line-ending rule in the remark-math patch check ([edd46e5](https://github.com/iblai/os/commit/edd46e5a46e50a331765201f1baca6dc99ca3844)), closes [iblai-web-frontend#2347](https://github.com/iblai/iblai-web-frontend/issues/2347)
+
 ## [1.12.0](https://github.com/iblai/os/compare/v1.11.0...v1.12.0) (2026-12-16)
 
 ### Features

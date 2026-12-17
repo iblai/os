@@ -2,14 +2,14 @@
   "version": 2,
   "lastUpdated": "2026-12-16",
   "summary": {
-    "totalCheckpoints": 1365,
-    "coveredCheckpoints": 1224,
+    "totalCheckpoints": 1374,
+    "coveredCheckpoints": 1233,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
     "percent": 100,
-    "totalJourneys": 128,
-    "activeJourneys": 126
+    "totalJourneys": 129,
+    "activeJourneys": 127
   },
   "journeys": [
     {
@@ -8116,6 +8116,11 @@
           "description": "Issue iblai-platform#3074: with the status read failing as a 502 HTML page, opening a chat reads it once and three more minutes on the page clock make no retry",
           "status": "pending",
           "note": "Runs on @iblai/iblai-js 4.2.2, the release that carries iblai/iblai-platform#3074 (the spend-limit status read on events, no timer, no retries); flip to covered once journey 117 runs green."
+        },
+        {
+          "id": "scs-04",
+          "description": "Issue iblai-platform#3147: after a minute on the page clock, hiding and showing the tab while the browser is offline reads no spend-limit status (not even after the 3 second wait); going back online reads it exactly once, it succeeds, and no error is logged for it",
+          "status": "covered"
         }
       ]
     },
@@ -8133,6 +8138,36 @@
         {
           "id": "cmst-02",
           "description": "A finished reply with a dollar price inside a formula (\\($1,080 \\times 2\\)) and a double-escaped formula (\\\\(\\\\dfrac{1}{2}\\\\)) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-03",
+          "description": "A finished reply with maths written without markers (90^\\circ, \\uparrow / \\downarrow, \\lambda \\approx, \\left( … \\right), commands in table cells) renders every formula as maths, shows no raw backslash command, and reports nothing to Sentry",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-04",
+          "description": "Brackets that lost their backslash, ( \\theta = 90^\\circ ) and [ \\text{Revenue} = 5 \\times 3 ], each render as one formula with no leftover brackets and no Sentry report",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-05",
+          "description": "# and \\cdot / ^\\circ inside \\text{} render without a KaTeX error or Sentry report, and a lone \\text{Revenue} in prose shows just its words",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-06",
+          "description": "A code span (`\\approx`), a Windows path (C:\\Users\\to\\file) and ordinary parentheses ( page 4 ) stay literal with no formula and no Sentry report",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-07",
+          "description": "An unknown command (\\notarealcommand) stays as written, is not turned into a formula, and is still reported to Sentry",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-08",
+          "description": "$$ formulas written over several lines (closer followed by a full stop or words, closer on the formula's last line, prose before the opener) each render as maths with no raw $$ and no Sentry report",
           "status": "covered"
         }
       ]
@@ -8495,9 +8530,30 @@
       ]
     },
     {
+      "id": "time-tracking-offline",
+      "name": "Time tracking offline and on failure",
+      "spec": "123-time-tracking-offline.spec.ts",
+      "sourceFiles": [
+        "hooks/use-mentor-time-tracking.tsx",
+        "providers/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "tto-01",
+          "description": "Offline for two 30-second tracking intervals: no time update request is sent and the time is kept in localStorage (time_tracking_pending); back online, exactly one request carries the summed count and the original timestamp",
+          "status": "covered"
+        },
+        {
+          "id": "tto-02",
+          "description": "A time update answered with a 502 keeps the time (still pending) and the next send carries it with the original timestamp, after which nothing is left pending",
+          "status": "covered"
+        }
+      ]
+    },
+    {
       "id": "modal-link-access",
       "name": "Modal Link Access",
-      "spec": "123-modal-link-access.spec.ts",
+      "spec": "124-modal-link-access.spec.ts",
       "sourceFiles": [
         "hooks/use-modal-link-access.ts",
         "hooks/use-admin-entry-access.ts",
