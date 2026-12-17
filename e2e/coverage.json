@@ -8560,7 +8560,7 @@
         },
         {
           "id": "mla-11",
-          "description": "A non-admin whose platform permissions are still pending (RBAC on, request held) opening a stack of no_mentor_selected and invite_user sees no window and keeps both entries in the URL; once the permissions arrive the No Agent Selected window opens, no invite window shows and only no_mentor_selected is left. On a tenant whose metadata says it has an active mentor domain (tenants list rewritten), an invite_user link opens nothing and invite_user leaves the URL at once, other params kept (needs RBAC enabled)",
+          "description": "A non-admin whose platform permissions are still pending (RBAC on, request held) opening a stack of no_mentor_selected and invite_user sees no window and keeps both entries in the URL; once the permissions arrive the No Agent Selected window opens, no invite window shows and only no_mentor_selected is left. On a tenant whose metadata says it has an active mentor domain (tenants list rewritten), where the provider never asks, the app sends the platform permissions request itself: an answer granting can_invite opens the Invites window, an answer without it or an HTTP 500 refuses invite_user (leaves the URL, other params kept, no hang); each asserts the app sent the request (needs RBAC enabled)",
           "status": "covered"
         },
         {
