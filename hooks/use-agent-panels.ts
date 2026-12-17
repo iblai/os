@@ -102,6 +102,13 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
         ...main,
       });
       if (!next) return;
+      // Nothing is moved for a swap that cannot happen: work out where this
+      // is going first, so a path we do not recognise leaves both
+      // conversations and the stored panels exactly as they were.
+      const parts = (pathname ?? '').split('/');
+      const base = parts.length >= 3 ? parts.slice(0, 3).join('/') : '';
+      if (!base) return;
+
       // The two agents change which session map they read: the main window's
       // lives under `session_id`, a panel frame's under `session_id:framed`.
       // Without moving them, each would look in the map it was never written
@@ -113,21 +120,13 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
       setPanels(next.panels);
       // Deliberately NOT `navigateToMentor`: that clears the target agent's
       // cached session to start it fresh, which is right for switching agents
-      // and would throw away the conversation the person just maximized. The
-      // path alone keeps every session where it is.
-      //
-      // Built from the platform path this page already has — `/platform/<org>`
-      // — and keeping whatever the URL carries, so a shareable-link token or
-      // an embed flag survives the swap.
-      const parts = (pathname ?? '').split('/');
-      const base = parts.length >= 3 ? parts.slice(0, 3).join('/') : '';
-      if (!base) return;
+      // and would throw away the conversation just maximized.
       const query = search?.toString();
       router.push(
         `${base}/${next.nextMainMentorId}${query ? `?${query}` : ''}`,
       );
     },
-    [panels, mainMentorId, tenantKey, pathname, router],
+    [panels, mainMentorId, tenantKey, pathname, search, router],
   );
 
   const { visible, docked } = useMemo(() => {

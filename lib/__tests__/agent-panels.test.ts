@@ -23,6 +23,7 @@ import {
   NARROWEST,
   type AgentPanel,
 } from '@/lib/agent-panels';
+import { embedContextQuery } from '@/lib/embed-context';
 
 const MAIN = 'main-agent';
 const panel = (mentorId: string, minimized = false): AgentPanel => ({
@@ -261,6 +262,39 @@ describe('bringing an agent on screen', () => {
     expect(next.find((p) => p.mentorId === 'b')?.minimized).toBe(false);
   });
 
+  // Showing is the first `capacity` that are not minimized, so clearing the
+  // flag alone would leave the clicked agent behind one nearer the front —
+  // the click would park somebody and bring up the WRONG agent.
+  it('brings the agent asked for, not the next one in the row', () => {
+    const next = showPanel(open('a', 'b', 'c'), 'c', 1);
+    // On screen is the first `capacity` that are not minimized.
+    const onScreen = next.filter((p) => !p.minimized).slice(0, 1);
+    expect(onScreen.map((p) => p.mentorId)).toStrictEqual(['c']);
+  });
+
+  it('keeps every other agent open, just parked', () => {
+    const next = showPanel(open('a', 'b', 'c'), 'c', 1);
+    expect(next.map((p) => p.mentorId).sort()).toStrictEqual(['a', 'b', 'c']);
+  });
+
+  // Panels are keyed by agent, so moving one in the array moves its DOM node,
+  // and moving an `<iframe>` reloads it — restoring one agent would have
+  // reloaded the conversations of the panels still on screen.
+  it('never changes the order, so no frame is remounted', () => {
+    const before = open('a', 'b', 'c');
+    const after = showPanel(before, 'c', 1);
+    expect(after.map((p) => p.mentorId)).toStrictEqual(
+      before.map((p) => p.mentorId),
+    );
+  });
+
+  it('parks nobody when the agent already fits', () => {
+    const panels = [panel('b'), panel('a', true)];
+    const next = showPanel(panels, 'a', 2);
+    expect(next.map((p) => p.mentorId)).toStrictEqual(['b', 'a']);
+    expect(next.every((p) => !p.minimized)).toBe(true);
+  });
+
   it('displaces nobody while a slot is free', () => {
     const next = showPanel([panel('a'), panel('b', true)], 'b', 2);
     expect(next.every((p) => !p.minimized)).toBe(true);
@@ -349,9 +383,52 @@ describe('moving conversations between the two session maps', () => {
 });
 
 describe('telling a panel frame from any other embed', () => {
-  // An embed is a host page's frame; a panel is this page's own, signed in as
-  // this person. The agent's custom JavaScript must not run in the second.
-  it('is true only for a panel’s own address', () => {
+  const at = (search: string) => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, search },
+    });
+  };
+
+  // This asserted only `false`, and would have passed had the guard always
+  // returned false — which is the failure that matters, since it is what
+  // lets the agent's script run in the person's own signed-in frame.
+  it('is true for a panel’s own address', () => {
+    at('?embed=true&agent-panel=true');
+    expect(isAgentPanelFrame()).toBe(true);
+  });
+
+  it('is false for an ordinary embed', () => {
+    at('?embed=true');
+    expect(isAgentPanelFrame()).toBe(false);
+  });
+
+  it('is false at the top level', () => {
+    at('');
+    expect(isAgentPanelFrame()).toBe(false);
+  });
+
+  // A navigation inside the frame lands on a path built from the embed
+  // context. Dropped there, the guard fails OPEN and the agent's scripts run
+  // in this person's signed-in frame — so the key is in EMBED_CONTEXT_KEYS
+  // and this is what proves it.
+  // A navigation inside the frame builds its path from `embedContextQuery()`.
+  // With the marker missing from EMBED_CONTEXT_KEYS it was dropped there, the
+  // guard then failed OPEN, and the agent's own scripts ran in this person's
+  // signed-in frame — the thing the guard exists to stop.
+  it('keeps the marker on a path the frame navigates to', () => {
+    at('?embed=true&agent-panel=true');
+    expect(embedContextQuery()).toContain('agent-panel=true');
+  });
+
+  // And if a navigation strips the query entirely, the stored context still
+  // says what this frame is.
+  // Only the exact value counts: a host putting anything else there must not
+  // be able to turn the agent's script back on.
+  it('takes nothing but the exact value for it', () => {
+    at('?agent-panel=1');
+    expect(isAgentPanelFrame()).toBe(false);
+    at('?agent-panel=TRUE');
     expect(isAgentPanelFrame()).toBe(false);
   });
 });

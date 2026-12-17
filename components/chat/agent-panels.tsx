@@ -120,12 +120,10 @@ export function AgentPanels({ children }: Props) {
         canAddHere={capacity > 0}
         canOpenMore={canOpenMore}
         onOpen={open}
-        // Restoring needs a free slot. Without one — a phone, or a window
-        // already showing all it can — the agent takes the main window
-        // instead. Keyed on a free slot, not on capacity: with room for two
-        // and three open, the third pill would otherwise call restore on a
-        // panel that is not minimized and nothing would happen.
-        onRestore={visible.length < capacity ? restore : promote}
+        // Restore makes its own room: `showPanel` parks whoever it displaces,
+        // so a full row is no reason to go to the main window. Only a window
+        // with no slot at all — a phone — has nowhere to put it.
+        onRestore={capacity > 0 ? restore : promote}
         onClose={close}
       />
     </div>

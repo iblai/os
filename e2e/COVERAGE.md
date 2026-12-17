@@ -2943,9 +2943,9 @@ Selling an agent, from both sides, all against mocks from `e2e/utils/monetizatio
 
 ---
 
-## Journey 122: Agent Panels (8 checkpoints) — `journeys/122-agent-panels.spec.ts`
+## Journey 122: Agent Panels (9 checkpoints) — `journeys/122-agent-panels.spec.ts`
 
-**Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `hooks/use-agent-directory.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-avatar.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `messages/en.json`
+**Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `hooks/use-agent-directory.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-avatar.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `providers/index.tsx`, `messages/en.json`
 
 More than one agent on screen at once. The agent in the URL is the main window — leftmost, never closed, and the only one the address bar names; other agents open beside it as panels. A panel is the app's own chat embedded rather than a second `<Chat>`, because the SDK chat reads its session from one place in the store. That frame reads a different session map from its host (`session_id:framed` vs `session_id`), which is why maximizing has to carry each agent's conversation across — pn-05 pins it.
 
@@ -2956,4 +2956,5 @@ More than one agent on screen at once. The agent in the URL is the main window �
 - [x] pn-05: Maximizing a panel gives it the URL, demotes the old main window into its slot, and carries each conversation into the session map its new home reads
 - [x] pn-06: Closing an agent removes its panel and forgets it
 - [x] pn-07: A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back
-- [x] pn-08: On a window with no free slot a parked agent takes the main window, rather than a restore that nothing could act on
+- [x] pn-08: On a window with no slot at all — a phone — a parked agent takes the main window; where there is a row it is restored into it, parking whoever it displaces
+- [x] pn-09: A panel's address says it is one, and the app skips the agent's own CSS and JavaScript there — an embed runs them because it is a host page's frame, while a panel is this page's own, signed in as this person

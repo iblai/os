@@ -34,6 +34,11 @@ export const EMBED_CONTEXT_KEYS = [
   QUERY_PARAMS.ALLOW_MENTOR_SELECTION,
   QUERY_PARAMS.ALLOW_FULLSCREEN,
   QUERY_PARAMS.ENABLE_COWORK,
+  // Listed so a navigation inside a panel's frame keeps the marker on the
+  // next URL. Nothing READS it from here: this copy lives in sessionStorage,
+  // which every same-origin frame in the tab shares, so a sibling embed would
+  // start calling itself a panel. `isAgentPanelFrame()` reads the live URL.
+  QUERY_PARAMS.AGENT_PANEL,
 ] as const;
 
 const STORAGE_KEY = 'ibl:embed-context';

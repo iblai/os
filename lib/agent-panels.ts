@@ -10,7 +10,7 @@
  * no session bookkeeping — the URL changes, and each side reads the session its
  * agent already had.
  */
-import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
+import { LOCAL_STORAGE_KEYS, QUERY_PARAMS } from '@/lib/constants';
 
 /** How many panels may sit beside the main window at once. */
 export const MAX_PANELS = 3;
@@ -157,18 +157,27 @@ export function showPanel(
   mentorId: string,
   capacity: number,
 ): AgentPanel[] {
-  const wanted = panels.find((p) => p.mentorId === mentorId);
-  if (!wanted || capacity <= 0) return panels;
+  const index = panels.findIndex((p) => p.mentorId === mentorId);
+  if (index < 0 || capacity <= 0) return panels;
 
   const shown = panels.filter((p) => !p.minimized).slice(0, capacity);
   if (shown.some((p) => p.mentorId === mentorId)) return panels;
 
-  // Full: the last one on screen gives up its slot.
-  const displaced = shown.length >= capacity ? shown[shown.length - 1] : null;
+  // Order is never changed, only the flags. Panels are keyed by agent, so
+  // moving one in the array moves its DOM node — and moving an `<iframe>`
+  // reloads it, which would reload the conversations of the panels left on
+  // screen. Showing is the first `capacity` that are not minimized, so the
+  // way to bring this one on screen is to park the ones ahead of it until
+  // there is room, nearest first.
+  const ahead = panels
+    .slice(0, index)
+    .filter((p) => !p.minimized)
+    .map((p) => p.mentorId);
+  const toPark = new Set(ahead.slice(Math.max(0, capacity - 1)));
+
   return panels.map((p) => {
     if (p.mentorId === mentorId) return { ...p, minimized: false };
-    if (displaced && p.mentorId === displaced.mentorId)
-      return { ...p, minimized: true };
+    if (toPark.has(p.mentorId)) return { ...p, minimized: true };
     return p;
   });
 }
@@ -206,7 +215,7 @@ export function maximizePanel(
  * a conversation. A frame carries its own store, and the app already gives a
  * same-origin frame its own session map, so each panel keeps its own thread.
  */
-export const PANEL_PARAM = 'agent-panel';
+export const PANEL_PARAM = QUERY_PARAMS.AGENT_PANEL;
 
 export function panelSrc(tenantKey: string, mentorId: string): string {
   // `embed` strips the app chrome a panel has no room for; `agent-panel` says
@@ -284,12 +293,13 @@ export function swapStoredSessions(
 export function isAgentPanelFrame(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    if (new URLSearchParams(window.location.search).get(PANEL_PARAM) === 'true')
-      return true;
+    return (
+      new URLSearchParams(window.location.search).get(PANEL_PARAM) === 'true'
+    );
   } catch {
     // A URL we cannot parse is not a panel.
+    return false;
   }
-  return false;
 }
 
 /** Guards the one case that would make two panels share a conversation. */

@@ -220,6 +220,31 @@ test.describe('Journey 122: agent panels', () => {
     await expect(page.getByTestId(`agent-dock-pill-${mainId}`)).toBeVisible();
   });
 
+  // pn-09 — an embed runs the agent's own CSS and JavaScript because it is a
+  // host page's frame, usually on another origin. A panel is this page's own
+  // frame, signed in as this person: the same script could read their token
+  // and reach into their main window, so a panel says which it is and the
+  // app skips it.
+  test('a panel asks the app not to run the agent’s own scripts', async ({
+    page,
+  }) => {
+    const name = await openFirstAgent(page);
+    test.skip(!name, 'this platform has only one agent');
+
+    const src = await page
+      .getByTestId(/^agent-panel-frame-/)
+      .first()
+      .getAttribute('src');
+    expect(src).toContain('agent-panel=true');
+
+    // The marker is what the guard reads. Checked on the frame's address
+    // rather than inside it: asserting `#mentor-custom-js` is absent would
+    // prove nothing, since that node exists only for an agent that has custom
+    // JS at all. That the marker survives a navigation INSIDE the frame is
+    // pinned by the unit test over `embedContextQuery`, which is where the
+    // carrying happens.
+  });
+
   // pn-07 — a chat squeezed into a third of a phone is worse than one in the
   // dock, so narrowing parks rather than closing.
   test('a phone-width window keeps the main window alone and parks the rest', async ({

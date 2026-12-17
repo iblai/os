@@ -43,6 +43,11 @@ export const QUERY_PARAMS = {
   REDIRECT_TO: 'redirect-to',
   TENANT: 'tenant',
   EMBED: 'embed',
+  // Marks the app's own frame inside an agent panel. Carried in the embed
+  // context like the other flags: dropped on an in-frame navigation, the app
+  // would stop telling a panel from a host page's embed and run the agent's
+  // own scripts in this person's signed-in frame.
+  AGENT_PANEL: 'agent-panel',
   INTERNAL_PREVIEW: 'internalPreview',
   MODE: 'mode',
   SHOW_CLOSE_BUTTON: 'show-close-button',
