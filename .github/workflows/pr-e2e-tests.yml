@@ -122,7 +122,8 @@ jobs:
           head_sha: ${{ github.event.pull_request.head.sha }}
           base_sha: ${{ github.event.pull_request.base.sha }}
           app_image: ${{ needs.build-app-image.outputs.image-uri }}
-          dispatch_token: ${{ secrets.DEPLOY_OPS_DISPATCH_TOKEN }}
+          dispatch_app_client_id: ${{ vars.DEPLOY_DISPATCH_APP_CLIENT_ID }}
+          dispatch_app_key: ${{ secrets.DEPLOY_DISPATCH_APP_KEY }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
 
       # MUST stay here as a JOB step — it cannot live inside the action.
@@ -135,10 +136,21 @@ jobs:
       # The run id comes from a FILE the action writes at dispatch time, not from
       # `steps.e2e.outputs.run_id` — a composite action's declared outputs are only published when
       # it COMPLETES, and by definition it has not completed here.
+      # The App's token, made here: the action's own expires with the action, and this step runs after it.
+      - name: Token for iblai/iblai-deploy-ops
+        id: ops-token
+        if: cancelled()
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.DEPLOY_DISPATCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEPLOY_DISPATCH_APP_KEY }}
+          owner: iblai
+          repositories: iblai-deploy-ops
+          permission-actions: write
       - name: Cancel the dispatched central run if this caller is cancelled
         if: cancelled()
         env:
-          GH_TOKEN: ${{ secrets.DEPLOY_OPS_DISPATCH_TOKEN }}
+          GH_TOKEN: ${{ steps.ops-token.outputs.token }}
         run: |
           F="$RUNNER_TEMP/pr-e2e-run-id"
           [ -s "$F" ] || { echo "no central run was dispatched — nothing to cancel"; exit 0; }

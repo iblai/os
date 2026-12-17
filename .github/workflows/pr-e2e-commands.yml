@@ -41,6 +41,15 @@ jobs:
     if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/')
     runs-on: ubuntu-latest
     steps:
+      - name: Token for iblai/iblai-deploy-ops
+        id: ops-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.DEPLOY_DISPATCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEPLOY_DISPATCH_APP_KEY }}
+          owner: iblai
+          repositories: iblai-deploy-ops
+          permission-actions: write
       - uses: iblai/pr-e2e-action/command@v1
         with:
           source_repo: os
@@ -49,10 +58,10 @@ jobs:
           comment_author: ${{ github.event.comment.user.login }}
           comment_id: ${{ github.event.comment.id }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          dispatch_token: ${{ secrets.DEPLOY_OPS_DISPATCH_TOKEN }}
+          dispatch_token: ${{ steps.ops-token.outputs.token }}
           # REQUIRED for /retest. A label set with GITHUB_TOKEN raises NO events (GitHub's loop
           # prevention), so the recycle succeeds and no test run ever starts — verified on os#381,
           # where a recycle by github-actions[bot] triggered nothing while the same recycle by a
-          # human did. DEPLOY_OPS_DISPATCH_TOKEN is scoped to iblai-deploy-ops and 403s here, so
+          # human did. The deploy dispatch App's token is scoped to iblai-deploy-ops and 403s here, so
           # this needs its own PAT with Issues + Pull requests write on this repo.
           label_token: ${{ secrets.PR_E2E_LABEL_TOKEN }}
