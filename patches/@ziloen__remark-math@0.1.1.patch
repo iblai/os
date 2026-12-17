@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index 6091c520d82832e267b0276ab9cec7df427e6ec8..317a61d461652dcc3579c9dc6a6652ef043abc96 100644
+index 6091c520d82832e267b0276ab9cec7df427e6ec8..913af429dc9da9fb7985bd83afccdbfcef21d899 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -236,7 +236,10 @@ function processHtmlChildren(children, tags) {
@@ -42,15 +42,17 @@ index 6091c520d82832e267b0276ab9cec7df427e6ec8..317a61d461652dcc3579c9dc6a6652ef
  		result.push(node);
  		phrasing = [];
  	};
-@@ -611,6 +620,7 @@ function mathText(options) {
+@@ -611,6 +627,9 @@ function mathText(options) {
  		let sizeOpen = 0;
  		let sizeClose = 0;
  		let backslashRun = 0;
 +		let afterWhitespace = false;
++		let sawData = false;
++		let crossesLines = false;
  		let candidate;
  		let container;
  		let opener;
-@@ -644,6 +654,7 @@ function mathText(options) {
+@@ -644,6 +663,7 @@ function mathText(options) {
  					effects.consume(code);
  					effects.exit("mathTextData");
  					backslashRun = 0;
@@ -58,25 +60,30 @@ index 6091c520d82832e267b0276ab9cec7df427e6ec8..317a61d461652dcc3579c9dc6a6652ef
  					return between;
  				}
  				candidate = effects.enter(sizeOpen === 2 ? "mathTextDisplaySequence" : "mathTextSequence");
-@@ -655,15 +666,10 @@ function mathText(options) {
+@@ -655,15 +675,22 @@ function mathText(options) {
  				effects.consume(code);
  				effects.exit("space");
  				backslashRun = 0;
 +				afterWhitespace = true;
  				return between;
  			}
--			if (markdownLineEnding(code)) {
--				effects.enter(types.lineEnding);
--				effects.consume(code);
--				effects.exit(types.lineEnding);
--				backslashRun = 0;
--				return between;
--			}
-+			if (markdownLineEnding(code)) return nok(code);
+ 			if (markdownLineEnding(code)) {
++				// A line ending ends a dollar span (issue #2441: `price is $$5` swallowed
++				// the lines below it), unless the `$$` ended its own line: that opens a
++				// formula written over several lines, and a price never ends a line.
++				if (sizeOpen !== 2 || !(crossesLines || !sawData)) return nok(code);
++				crossesLines = true;
+ 				effects.enter(types.lineEnding);
+ 				effects.consume(code);
+ 				effects.exit(types.lineEnding);
+ 				backslashRun = 0;
+ 				return between;
+ 			}
++			sawData = true;
  			effects.enter("mathTextData");
  			return data(code);
  		}
-@@ -674,20 +680,21 @@ function mathText(options) {
+@@ -674,20 +701,21 @@ function mathText(options) {
  			}
  			effects.consume(code);
  			backslashRun = code === codes.backslash ? backslashRun + 1 : 0;
@@ -104,7 +111,7 @@ index 6091c520d82832e267b0276ab9cec7df427e6ec8..317a61d461652dcc3579c9dc6a6652ef
  			candidate.type = "mathTextData";
  			backslashRun = 0;
  			return data(code);
-@@ -812,7 +819,7 @@ const resolveMathText = (events) => {
+@@ -812,7 +840,7 @@ const resolveMathText = (events) => {
  	return events;
  };
  const previousDollar = function(code) {

@@ -15,11 +15,18 @@ import { navigateToMentorApp } from '../utils/auth';
  * unanswered request for new tokens shows a "Sign In Again" dialog.
  *
  * `page.clock` fast-forwards the minutes a timer would have fired in.
+ *
+ * scs-04 (iblai-platform#3147): returning to the tab after a minute reads the
+ * status after a 3 second wait, never while the browser is offline, and once
+ * when it is back online. Before, the read fired at once, offline, and failed
+ * with a logged network error.
  */
 
 const STATUS = '/spend-caps/status/';
 const THREE_MINUTES = 3 * 60_000;
 const HOST_ANSWER_TIMEOUT = 10_000;
+const STALE_AFTER = 61_000;
+const TAB_RETURN_DELAY = 3_500;
 
 function recordStatusReads(page: Page): Request[] {
   const reads: Request[] = [];
@@ -128,5 +135,60 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
 
     await page.clock.runFor(THREE_MINUTES);
     expect(reads).toHaveLength(1);
+  });
+
+  test('scs-04: user hides and shows the tab while offline and the spend-limit status is not read until the browser is back online, then once, with no error logged', async ({
+    page,
+    context,
+  }) => {
+    await page.clock.install();
+    const reads = recordStatusReads(page);
+    const responses: number[] = [];
+    page.on('response', (response) => {
+      if (response.url().includes(STATUS)) responses.push(response.status());
+    });
+    const errors: string[] = [];
+    page.on('console', (message) => {
+      if (
+        message.type() === 'error' &&
+        `${message.text()} ${message.location().url}`.includes(STATUS)
+      ) {
+        errors.push(message.text());
+      }
+    });
+    page.on('requestfailed', (request) => {
+      if (request.url().includes(STATUS))
+        errors.push(request.failure()?.errorText ?? 'failed');
+    });
+
+    await navigateToMentorApp(page);
+    await expect.poll(() => reads.length, { timeout: 120_000 }).toBe(1);
+    await expect.poll(() => responses.length).toBe(1);
+
+    await page.clock.runFor(STALE_AFTER);
+    await context.setOffline(true);
+    const setVisibility = (state: 'hidden' | 'visible') =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          get: () => value,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, state);
+    await setVisibility('hidden');
+    await setVisibility('visible');
+
+    await page.clock.runFor(TAB_RETURN_DELAY);
+    expect(reads, 'no status read while the browser is offline').toHaveLength(
+      1,
+    );
+
+    await context.setOffline(false);
+    await expect.poll(() => reads.length).toBe(2);
+    await page.clock.runFor(TAB_RETURN_DELAY);
+    await expect.poll(() => responses.length).toBe(2);
+    expect(reads, 'exactly one read after coming back online').toHaveLength(2);
+    expect(responses[1]).toBe(200);
+    expect(errors).toEqual([]);
   });
 });
