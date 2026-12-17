@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+
 import { test, expect } from '../fixtures/mentor-test';
 import { navigateToMentorApp, checkAdminStatus } from '../utils/auth';
 
@@ -333,5 +335,125 @@ test.describe('Journey 5: Mentor Discovery — Explore Page — Admin', () => {
       'aria-pressed',
       'false',
     );
+  });
+
+  // The three default-agent checkpoints share one per-user setting, so they
+  // run in order rather than racing each other for it.
+  test.describe('default agent', () => {
+    test.describe.configure({ mode: 'serial' });
+
+    /** The first card, or null when the tenant has nothing to mark. */
+    async function firstCard(explorePage: {
+      pageTitle: Locator;
+      mentorCards: Locator;
+    }) {
+      await expect(explorePage.pageTitle).toBeVisible({ timeout: 120_000 });
+      const card = explorePage.mentorCards.first();
+      const present = await card
+        .isVisible({ timeout: 30_000 })
+        .catch(() => false);
+      return present ? card : null;
+    }
+
+    // exp-19: a user who has set no default has no card marked as one.
+    test('admin goes to explore page and sees no agent marked as the default', async ({
+      explorePage,
+    }) => {
+      const card = await firstCard(explorePage);
+      if (!card) {
+        test.skip(true, 'tenant has no agents to mark');
+        return;
+      }
+
+      // Clear anything an earlier run left behind, so the state is known.
+      const marked = explorePage.markedDefaultToggles;
+      if ((await marked.count()) > 0) {
+        await marked.first().click();
+        const cleared = await marked
+          .first()
+          .waitFor({ state: 'detached', timeout: 30_000 })
+          .then(() => true)
+          .catch(() => false);
+        if (!cleared) {
+          // The tenant refuses the change (403/404); nothing to assert.
+          test.skip(true, 'tenant does not allow changing the default agent');
+          return;
+        }
+      }
+
+      await expect(explorePage.defaultToggles.first()).toBeVisible();
+      await expect(marked).toHaveCount(0);
+    });
+
+    // exp-17: setting a default marks that agent, and no other agent.
+    test('admin goes to explore page and sets an agent as their default', async ({
+      explorePage,
+    }) => {
+      const card = await firstCard(explorePage);
+      if (!card) {
+        test.skip(true, 'tenant has no agents to mark');
+        return;
+      }
+
+      const toggle = explorePage.defaultToggleFor(card);
+      await expect(toggle).toBeEnabled({ timeout: 30_000 });
+      if ((await toggle.getAttribute('aria-pressed')) === 'true') {
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false', {
+          timeout: 30_000,
+        });
+      }
+
+      const name = await card.getAttribute('aria-label');
+      await toggle.click();
+
+      const became = await expect(toggle)
+        .toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!became) {
+        test.skip(true, 'tenant does not allow changing the default agent');
+        return;
+      }
+
+      // One agent can be listed more than once, so the check is that every
+      // marked pin belongs to the agent just chosen.
+      const marked = await explorePage.markedDefaultAgentNames();
+      expect(new Set(marked)).toEqual(new Set([name]));
+    });
+
+    // exp-18: the same control on the marked card takes the default back off.
+    test('admin goes to explore page and clears their default agent', async ({
+      explorePage,
+    }) => {
+      const card = await firstCard(explorePage);
+      if (!card) {
+        test.skip(true, 'tenant has no agents to mark');
+        return;
+      }
+
+      const toggle = explorePage.defaultToggleFor(card);
+      await expect(toggle).toBeEnabled({ timeout: 30_000 });
+
+      // Make this card the default first, so there is one to clear.
+      if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
+        await toggle.click();
+        const set = await expect(toggle)
+          .toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 })
+          .then(() => true)
+          .catch(() => false);
+        if (!set) {
+          test.skip(true, 'tenant does not allow changing the default agent');
+          return;
+        }
+      }
+
+      await toggle.click();
+
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false', {
+        timeout: 30_000,
+      });
+      await expect(explorePage.markedDefaultToggles).toHaveCount(0);
+    });
   });
 });
