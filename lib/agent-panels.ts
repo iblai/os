@@ -143,15 +143,7 @@ export function setMinimized(
   return panels.map((p) => (p.mentorId === mentorId ? { ...p, minimized } : p));
 }
 
-/**
- * Brings an agent on screen, making room by parking the last one shown.
- *
- * Which panels show is the first `capacity` that are not minimized, so
- * clearing the flag alone leaves an agent exactly where it was whenever the
- * row is already full — a laptop with the sidebar open fits one, and the
- * second agent's pill did nothing at all. Moving it to the front of the row
- * and minimizing whoever it displaces means a click always shows something.
- */
+/** Brings an agent on screen, parking the ones ahead of it to make room. */
 export function showPanel(
   panels: AgentPanel[],
   mentorId: string,

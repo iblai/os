@@ -408,10 +408,6 @@ describe('telling a panel frame from any other embed', () => {
     expect(isAgentPanelFrame()).toBe(false);
   });
 
-  // A navigation inside the frame lands on a path built from the embed
-  // context. Dropped there, the guard fails OPEN and the agent's scripts run
-  // in this person's signed-in frame — so the key is in EMBED_CONTEXT_KEYS
-  // and this is what proves it.
   // A navigation inside the frame builds its path from `embedContextQuery()`.
   // With the marker missing from EMBED_CONTEXT_KEYS it was dropped there, the
   // guard then failed OPEN, and the agent's own scripts ran in this person's
@@ -421,8 +417,6 @@ describe('telling a panel frame from any other embed', () => {
     expect(embedContextQuery()).toContain('agent-panel=true');
   });
 
-  // And if a navigation strips the query entirely, the stored context still
-  // says what this frame is.
   // Only the exact value counts: a host putting anything else there must not
   // be able to turn the agent's script back on.
   it('takes nothing but the exact value for it', () => {
