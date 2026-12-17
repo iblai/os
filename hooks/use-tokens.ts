@@ -7,8 +7,11 @@ export function useDmToken() {
   return token;
 }
 
+/**
+ * @deprecated The AXD token is being retired; this returns the Data Manager
+ * token, which is what the app authenticates with. Call `useDmToken` instead
+ * (iblai-platform#3086).
+ */
 export function useAxdToken() {
-  const [token] = useLocalStorage(LOCAL_STORAGE_KEYS.AXD_TOKEN_KEY, '');
-
-  return token;
+  return useDmToken();
 }

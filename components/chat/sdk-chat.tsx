@@ -41,7 +41,7 @@ import { useSkillRecordingContext } from '@/providers/skill-recording-provider';
 import { useCodeShownHere } from '@/hooks/use-code-shown-here';
 import { useMentorSettings } from '@/hooks/use-mentors/use-mentor-settings';
 import { useOpencodeSkillSync } from '@/hooks/use-opencode-skill-sync';
-import { useAxdToken } from '@/hooks/use-tokens';
+import { useDmToken } from '@/hooks/use-tokens';
 import {
   useUsername,
   useUserIsStudent,
@@ -228,7 +228,7 @@ export function SdkChat({
   const mentorId = getMentorId() ?? mentorIdParam;
   const clientToolsEnabled = useClientToolsEnabled();
   const username = useUsername();
-  const axdToken = useAxdToken();
+  const dmToken = useDmToken();
   const { userTenants } = useUserTenants();
   const { visitingTenant } = useVisitingTenant();
   const userIsStudent = useUserIsStudent();
@@ -365,7 +365,7 @@ export function SdkChat({
       username={username}
       userTenants={userTenants}
       visitingTenant={visitingTenant ?? undefined}
-      axdToken={axdToken}
+      axdToken={dmToken}
       mentorId={mentorId}
       tenantKey={tenantKey}
       userIsStudent={userIsStudent}

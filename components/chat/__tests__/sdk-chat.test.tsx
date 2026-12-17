@@ -156,7 +156,7 @@ const handle402Error = vi.fn();
 vi.mock('@/hooks/monetization/use-paywall-aware-402', () => ({
   usePaywallAware402ErrorCheck: () => ({ handle402Error }),
 }));
-vi.mock('@/hooks/use-tokens', () => ({ useAxdToken: () => 'axd-token' }));
+vi.mock('@/hooks/use-tokens', () => ({ useDmToken: () => 'axd-token' }));
 vi.mock('@/hooks/use-user', () => ({
   useUsername: () => 'jane',
   useUserIsStudent: () => true,
