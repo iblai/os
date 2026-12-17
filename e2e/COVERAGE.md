@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-16 | 1374 checkpoints (1233 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 129 journeys (127 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-18 | 1385 checkpoints (1244 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 131 journeys (129 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -90,7 +90,7 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 5: Mentor Discovery — Explore Page (16 checkpoints) — `journeys/05-mentor-discovery-explore-page.spec.ts`
+## Journey 5: Mentor Discovery — Explore Page (19 checkpoints) — `journeys/05-mentor-discovery-explore-page.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/[mentorId]/explore/page.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/explore-page-content.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/search-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/mentor-categories.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/mentor-card-with-star.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/custom-mentors-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/default-mentors-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/featured-mentors-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/starred-mentors-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/empty-state.tsx`
 
@@ -107,6 +107,9 @@ When adding a new page or modifying an existing user flow:
 - [x] Clicking a mentor card navigates to that mentor and allows chatting
 - [x] Custom mentor creation button is visible for admins
 - [x] Star/unstar a mentor updates the Favorites section
+- [x] Setting a mentor as the user's default marks that card and no other
+- [x] Clicking the control on the default mentor clears it, leaving no default
+- [x] A user with no default sees no card marked as one
 - [x] Header "Create Agent" button opens the create dialog for admins
 - [x] Clear search button empties the search box
 - [x] "Featured" filter toggles on and off with a single click

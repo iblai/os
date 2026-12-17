@@ -16,6 +16,8 @@ export class ExplorePage {
   readonly pageTitle: Locator;
   readonly searchInput: Locator;
   readonly mentorCards: Locator;
+  readonly defaultToggles: Locator;
+  readonly markedDefaultToggles: Locator;
   readonly seeMoreButton: Locator;
   readonly featuredSection: Locator;
   readonly favoritesSection: Locator;
@@ -58,6 +60,12 @@ export class ExplorePage {
     this.mentorCards = page.getByRole('listitem', {
       name: /^explore agent:/i,
     });
+    this.defaultToggles = page.locator('[data-default-toggle]');
+    // One agent can be listed in several sections (Starred, Featured, Custom,
+    // All), so a single default marks one pin per listing, not one in total.
+    this.markedDefaultToggles = page.locator(
+      '[data-default-toggle][aria-pressed="true"]',
+    );
     this.seeMoreButton = page
       .getByRole('button', { name: /load more|see more/i })
       .first();
@@ -133,6 +141,30 @@ export class ExplorePage {
       await expect(menuItem).toBeVisible({ timeout: 3_000 });
       await menuItem.click();
     }
+  }
+
+  defaultToggleFor(card: Locator): Locator {
+    return card.locator('[data-default-toggle]');
+  }
+
+  /**
+   * Names of the agents currently marked as the default. One agent listed in
+   * several sections contributes its name once per listing, so a correct
+   * default yields a single distinct name.
+   */
+  async markedDefaultAgentNames(): Promise<string[]> {
+    const total = await this.mentorCards.count();
+    const names: string[] = [];
+    for (let i = 0; i < total; i++) {
+      const card = this.mentorCards.nth(i);
+      const marked = await card
+        .locator('[data-default-toggle][aria-pressed="true"]')
+        .count();
+      if (marked > 0) {
+        names.push((await card.getAttribute('aria-label')) ?? '');
+      }
+    }
+    return names;
   }
 
   async clickFirstMentorCard(): Promise<void> {

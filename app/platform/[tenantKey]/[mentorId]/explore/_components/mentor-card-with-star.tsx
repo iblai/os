@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useTranslations } from 'next-intl';
-import { Star, Loader2, Sparkles } from 'lucide-react';
+import { Star, Loader2, Sparkles, Pin } from 'lucide-react';
 
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -34,19 +34,37 @@ interface MentorCardWithStarProps {
 
 export function MentorCardWithStar({ mentor }: MentorCardWithStarProps) {
   const t = useTranslations('exploreMentorCard');
-  const { handleMentorClick, toggleFavorite, togglingMentorId, username } =
-    useExplorePageContext();
+  const {
+    handleMentorClick,
+    toggleFavorite,
+    togglingMentorId,
+    username,
+    defaultMentorUniqueId,
+    togglingDefaultMentorId,
+    toggleDefaultMentor,
+  } = useExplorePageContext();
 
   const mentorId = String(mentor.id);
   const isStarred = mentor.starred === true;
   const isToggling = togglingMentorId === mentorId;
-  const isDisabled = isToggling || !username;
+  // Signed out the control stays live: the click starts the sign-in that makes
+  // it work, rather than being a greyed button that explains nothing.
+  const isDisabled = isToggling;
   const category = (mentor.categories ?? [])
     .map((c) => (typeof c === 'string' ? c : c?.name))
     .find(Boolean);
   const favoriteLabel = isStarred
     ? t('removeFromFavorites')
     : t('addToFavorites');
+  const favoriteTooltip = username ? favoriteLabel : t('signInToFavorite');
+
+  // A user has at most one default, so the pin is filled on exactly one card
+  // and the same control takes it back off.
+  const isDefault =
+    !!mentor.unique_id && mentor.unique_id === defaultMentorUniqueId;
+  const isSettingDefault = togglingDefaultMentorId === mentorId;
+  const defaultLabel = isDefault ? t('removeAsDefault') : t('setAsDefault');
+  const defaultTooltip = username ? defaultLabel : t('signInToSetDefault');
 
   const handleCardClick = () => {
     handleMentorClick(mentor);
@@ -54,7 +72,11 @@ export function MentorCardWithStar({ mentor }: MentorCardWithStarProps) {
 
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
     // Don't navigate if the star button is focused
-    if ((e.target as HTMLElement).closest('[data-favorite-toggle]')) {
+    if (
+      (e.target as HTMLElement).closest(
+        '[data-favorite-toggle],[data-default-toggle]',
+      )
+    ) {
       return;
     }
     if (e.key === 'Enter' || e.key === ' ') {
@@ -105,6 +127,37 @@ export function MentorCardWithStar({ mentor }: MentorCardWithStarProps) {
             </div>
           )}
         </div>
+        {mentor.unique_id && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                data-default-toggle
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleDefaultMentor(mentor, e);
+                }}
+                className="-mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-[#38A1E5] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label={defaultTooltip}
+                aria-pressed={isDefault}
+                disabled={isSettingDefault}
+              >
+                {isSettingDefault ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#38A1E5]" />
+                ) : (
+                  <Pin
+                    className={`h-4 w-4 ${
+                      isDefault
+                        ? 'fill-[#38A1E5] text-[#38A1E5]'
+                        : 'text-gray-400 group-hover:text-gray-500 hover:text-[#38A1E5]'
+                    }`}
+                  />
+                )}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{defaultTooltip}</TooltipContent>
+          </Tooltip>
+        )}
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -115,7 +168,7 @@ export function MentorCardWithStar({ mentor }: MentorCardWithStarProps) {
                 toggleFavorite(mentor, e);
               }}
               className="-mt-1 -mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-[#38A1E5] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-              aria-label={favoriteLabel}
+              aria-label={favoriteTooltip}
               disabled={isDisabled}
             >
               {isToggling ? (
@@ -131,7 +184,7 @@ export function MentorCardWithStar({ mentor }: MentorCardWithStarProps) {
               )}
             </button>
           </TooltipTrigger>
-          <TooltipContent>{favoriteLabel}</TooltipContent>
+          <TooltipContent>{favoriteTooltip}</TooltipContent>
         </Tooltip>
       </div>
       {mentor.description && (

@@ -709,7 +709,11 @@
     "pageTitle": "Explorar agentes",
     "clearSearch": "Borrar búsqueda",
     "createAgentButton": "Crear agente",
-    "createAgentAriaLabel": "Crear nuevo agente"
+    "createAgentAriaLabel": "Crear nuevo agente",
+    "setDefaultFailed": "No pudimos establecer ese agente como predeterminado. Inténtalo de nuevo.",
+    "removeDefaultFailed": "No pudimos quitar ese agente como predeterminado. Inténtalo de nuevo.",
+    "addFavoriteFailed": "No pudimos añadir ese agente a tus favoritos. Inténtalo de nuevo.",
+    "removeFavoriteFailed": "No pudimos quitar ese agente de tus favoritos. Inténtalo de nuevo."
   },
   "exploreFeaturedMentorsSection": {
     "heading": "Destacados",
@@ -752,7 +756,11 @@
     "featured": "Destacado",
     "addToFavorites": "Añadir a favoritos",
     "removeFromFavorites": "Quitar de favoritos",
-    "updatedOn": "Actualizado el {date}"
+    "updatedOn": "Actualizado el {date}",
+    "setAsDefault": "Establecer como predeterminado",
+    "removeAsDefault": "Quitar como predeterminado",
+    "signInToSetDefault": "Inicia sesión para establecer tu agente predeterminado",
+    "signInToFavorite": "Inicia sesión para añadir favoritos"
   },
   "flaggedPromptsDeleteModerationLogModal": {
     "title": "Eliminar registro de moderación",

@@ -356,6 +356,21 @@
           "id": "exp-16",
           "description": "Featured filter toggles on and off with a single click",
           "status": "covered"
+        },
+        {
+          "id": "exp-17",
+          "description": "Setting a mentor as the user's default marks that card and no other",
+          "status": "covered"
+        },
+        {
+          "id": "exp-18",
+          "description": "Clicking the control on the default mentor clears it, leaving no default",
+          "status": "covered"
+        },
+        {
+          "id": "exp-19",
+          "description": "A user with no default sees no card marked as one",
+          "status": "covered"
         }
       ]
     },

@@ -4,6 +4,7 @@ import React from 'react';
 import { useTranslations } from 'next-intl';
 import { useDebounce } from 'use-debounce';
 import { Search, Loader2, Plus, X } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { useUsername } from '@/hooks/use-user';
 import {
@@ -11,6 +12,9 @@ import {
   useStarMentorMutation,
   useUnstarMentorMutation,
   useGetSearchGlobalQuery,
+  useGetRecentlyAccessedMentorsQuery,
+  useSetDefaultMentorMutation,
+  useClearDefaultMentorMutation,
 } from '@iblai/iblai-js/data-layer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -175,6 +179,111 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
   const [starMentor] = useStarMentorMutation();
   const [unstarMentor] = useUnstarMentorMutation();
 
+  const [setDefaultMentor] = useSetDefaultMentorMutation();
+  const [clearDefaultMentor] = useClearDefaultMentorMutation();
+  const [togglingDefaultMentorId, setTogglingDefaultMentorId] = React.useState<
+    string | null
+  >(null);
+
+  // The recently-accessed response carries the default alongside recent and
+  // starred, so the dedicated default-mentor endpoint is never called. Set and
+  // clear invalidate `mentors`, which this query provides, so the pin follows.
+  const { data: recentlyAccessed } = useGetRecentlyAccessedMentorsQuery(
+    {
+      org: tenantKey,
+      // @ts-expect-error - userId is passed but not in generated API types
+      userId: username as string,
+    },
+    { skip: !tenantKey || !username },
+  );
+  const serverDefaultUniqueId =
+    (
+      recentlyAccessed as {
+        default_mentor?: { unique_id?: string; mentor?: string } | null;
+      }
+    )?.default_mentor?.unique_id ??
+    (recentlyAccessed as { default_mentor?: { mentor?: string } | null })
+      ?.default_mentor?.mentor ??
+    null;
+
+  // A change shows on the pin as soon as it succeeds. Waiting for the
+  // invalidated query to come back makes a successful click look like a
+  // no-op, and a second click would then read the stale value and set the
+  // default again instead of clearing it.
+  const [pendingDefault, setPendingDefault] = React.useState<
+    string | null | undefined
+  >(undefined);
+  const defaultsInFlight = React.useRef(0);
+  const lastSeenResponse = React.useRef(recentlyAccessed);
+  React.useEffect(() => {
+    if (recentlyAccessed === lastSeenResponse.current) return;
+    lastSeenResponse.current = recentlyAccessed;
+    // A fresh response with nothing still in flight is the truth, even when it
+    // disagrees with what the last click asked for.
+    if (defaultsInFlight.current === 0) setPendingDefault(undefined);
+  }, [recentlyAccessed]);
+  const defaultMentorUniqueId =
+    pendingDefault !== undefined ? pendingDefault : serverDefaultUniqueId;
+
+  const toggleDefaultMentor = React.useCallback(
+    async (mentor: any, event: React.MouseEvent) => {
+      event.stopPropagation();
+
+      if (!isLoggedIn()) {
+        redirectToAuthSpaJoinTenant(tenantKey);
+        return;
+      }
+
+      if (!username || !tenantKey) return;
+
+      const uniqueId = mentor?.unique_id ?? '';
+      if (!uniqueId) return;
+
+      // Clicking the mentor that is already the default clears it, so the
+      // control answers for both directions and there is nowhere else to go
+      // to undo it.
+      const isDefault = uniqueId === defaultMentorUniqueId;
+      setTogglingDefaultMentorId(String(mentor.id));
+      defaultsInFlight.current += 1;
+
+      try {
+        if (isDefault) {
+          await clearDefaultMentor({
+            org: tenantKey,
+            userId: username,
+          }).unwrap();
+          setPendingDefault(null);
+        } else {
+          await setDefaultMentor({
+            org: tenantKey,
+            userId: username,
+            mentor: uniqueId,
+          }).unwrap();
+          setPendingDefault(uniqueId);
+        }
+      } catch {
+        toast.error(
+          isDefault ? t('removeDefaultFailed') : t('setDefaultFailed'),
+        );
+      } finally {
+        defaultsInFlight.current -= 1;
+        // Only this card's spinner: a click on another card while this one is
+        // still running must not stop its neighbour spinning.
+        setTogglingDefaultMentorId((current) =>
+          current === String(mentor.id) ? null : current,
+        );
+      }
+    },
+    [
+      username,
+      tenantKey,
+      defaultMentorUniqueId,
+      setDefaultMentor,
+      clearDefaultMentor,
+      t,
+    ],
+  );
+
   const facets = allFacetsData?.facets;
 
   const toggleFavorite = React.useCallback(
@@ -209,13 +318,15 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
           }).unwrap();
         }
         //await Promise.all([refetchMentors(), refetchStarredMentors(), refetchCustomMentors()]);
-      } catch (error) {
-        console.error('Error toggling favorite:', error);
+      } catch {
+        toast.error(
+          isStarred ? t('removeFavoriteFailed') : t('addFavoriteFailed'),
+        );
       } finally {
         setTogglingMentorId(null);
       }
     },
-    [username, tenantKey, starMentor, unstarMentor],
+    [username, tenantKey, starMentor, unstarMentor, t],
   );
 
   const handleMentorClick = React.useCallback(
@@ -251,6 +362,9 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
     includeMainPublicMentors,
     togglingMentorId,
     toggleFavorite,
+    defaultMentorUniqueId,
+    togglingDefaultMentorId,
+    toggleDefaultMentor,
     handleMentorClick,
     starredMentorsLoading,
     setStarredMentorsLoading,
