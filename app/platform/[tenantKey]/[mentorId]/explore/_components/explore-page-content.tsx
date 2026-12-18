@@ -236,19 +236,21 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
   >(undefined);
   const defaultsInFlight = React.useRef(0);
   const changeStartedAt = React.useRef(0);
+  const changeAcceptedAt = React.useRef(0);
   const latestClick = React.useRef(0);
   React.useEffect(() => {
     if (pendingDefault === undefined || defaultsInFlight.current > 0) return;
     if (isFetching) return;
-    // Both measured from when the change was SENT, not when it came back: RTK
-    // fires the invalidation refetch while handling the mutation's fulfilment,
-    // so that refetch is stamped before this component learns the change is
-    // done. The request has to have been asked for after the change — one
-    // already in flight predates it — AND to have answered since, because a
-    // refetch that failed keeps its start stamp while `data` stays stale, and
-    // trusting that reverts the pin to the default just replaced.
+    // Asked for after the change was sent, so a request already in flight when
+    // the pin was clicked cannot answer for it.
     if ((startedTimeStamp ?? 0) < changeStartedAt.current) return;
-    if ((fulfilledTimeStamp ?? 0) < changeStartedAt.current) return;
+    // And answered after the server accepted the change, which rules out both a
+    // refetch that failed (RTK keeps its start stamp while `data` stays stale)
+    // and one that came back inside the mutation's own round trip, before the
+    // change had been applied. Either would revert the pin to the default the
+    // user just replaced. RTK fires the invalidation refetch while handling the
+    // mutation's fulfilment, so that one is always stamped after acceptance.
+    if ((fulfilledTimeStamp ?? 0) < changeAcceptedAt.current) return;
     // A later response wins even when it disagrees, so the pin cannot be left
     // showing something the server never accepted.
     setPendingDefault(undefined);
@@ -293,6 +295,7 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
             org: tenantKey,
             userId: username,
           }).unwrap();
+          changeAcceptedAt.current = Date.now();
           if (thisClick === latestClick.current) setPendingDefault(null);
         } else {
           await setDefaultMentor({
@@ -300,6 +303,7 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
             userId: username,
             mentor: uniqueId,
           }).unwrap();
+          changeAcceptedAt.current = Date.now();
           if (thisClick === latestClick.current) setPendingDefault(uniqueId);
         }
       } catch {
