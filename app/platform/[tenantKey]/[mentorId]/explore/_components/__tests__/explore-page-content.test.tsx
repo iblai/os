@@ -228,8 +228,20 @@ describe('ExplorePageContent', () => {
     data: { id: 1, name: 'Agent', created_by: createdBy },
   });
 
+  let lastRender: ReturnType<typeof render> | null = null;
+
   const renderComponent = () => {
-    return render(
+    lastRender = render(
+      <TooltipProvider>
+        <ExplorePageContent tenantKey="test-tenant" />
+      </TooltipProvider>,
+    );
+    return lastRender;
+  };
+
+  /** Re-runs the component so it reads the query mock's new return value. */
+  const rerenderComponent = () => {
+    lastRender?.rerender(
       <TooltipProvider>
         <ExplorePageContent tenantKey="test-tenant" />
       </TooltipProvider>,
@@ -239,6 +251,7 @@ describe('ExplorePageContent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     capturedContextValue = null;
+    lastRender = null;
     mockAllowMentorSelection = false;
 
     // Default mock implementations
@@ -507,6 +520,87 @@ describe('ExplorePageContent', () => {
         "We couldn't remove that agent as your default. Please try again.",
       );
       expect(capturedContextValue?.defaultMentorUniqueId).toBe('mentor-abc');
+    });
+
+    // The optimistic pin must give way to the server once a refetch issued for
+    // the change comes back. RTK stamps that refetch while handling the
+    // mutation's fulfilment, so it is always stamped before the component sees
+    // the change finish — a guard measured from the finish never fires.
+    it('gives way to the server once the change has been re-read', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      // RTK stamps the invalidation refetch while handling the mutation's
+      // fulfilment — so it is stamped here, before the component's `finally`
+      // runs. The pause makes that ordering measurable.
+      let refetchStartedAt = 0;
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockImplementation(async () => {
+          refetchStartedAt = Date.now();
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          return {};
+        }),
+      });
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+        startedTimeStamp: Date.now() - 60_000,
+        isFetching: false,
+      });
+
+      renderComponent();
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'agent-one' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
+
+      // The server kept something else, and the pin must follow it rather than
+      // stay put.
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'agent-two' } },
+        startedTimeStamp: refetchStartedAt,
+        isFetching: false,
+      });
+      rerenderComponent();
+
+      await waitFor(() =>
+        expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-two'),
+      );
+    });
+
+    // A response for a request that predates the change cannot answer for it.
+    it('ignores a response that was already in flight when the pin was clicked', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockResolvedValue({}),
+      });
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+        startedTimeStamp: Date.now(),
+        isFetching: false,
+      });
+
+      renderComponent();
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'agent-one' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      // Issued well before the click, so its stale answer must not win.
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: null },
+        startedTimeStamp: Date.now() - 60_000,
+        isFetching: false,
+      });
+      rerenderComponent();
+
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
     });
 
     // A second pin clicked while the first is still running must not stop the

@@ -223,15 +223,17 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
     string | null | undefined
   >(undefined);
   const defaultsInFlight = React.useRef(0);
-  const settledAt = React.useRef(0);
+  const changeStartedAt = React.useRef(0);
   const latestClick = React.useRef(0);
   React.useEffect(() => {
     if (pendingDefault === undefined || defaultsInFlight.current > 0) return;
     if (isFetching) return;
-    // Only a request STARTED after the change settled can speak for it. Judging
-    // by arrival instead lets one that was already in flight land afterwards
-    // and pass as the answer, emptying the pin and leaving it wrong.
-    if ((startedTimeStamp ?? 0) <= settledAt.current) return;
+    // Measured from when the change was SENT, not when it came back: RTK fires
+    // the invalidation refetch while handling the mutation's fulfilment, so
+    // that refetch is stamped before this component learns the change is done.
+    // Judging by arrival instead lets a request that was already in flight land
+    // afterwards and pass as the answer, emptying the pin.
+    if ((startedTimeStamp ?? 0) < changeStartedAt.current) return;
     // A later response wins even when it disagrees, so the pin cannot be left
     // showing something the server never accepted.
     setPendingDefault(undefined);
@@ -268,6 +270,7 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
       // click rather than the slowest request, which would otherwise show an
       // agent the user has already changed their mind about.
       const thisClick = (latestClick.current += 1);
+      changeStartedAt.current = Date.now();
 
       try {
         if (isDefault) {
@@ -290,7 +293,6 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
         );
       } finally {
         defaultsInFlight.current -= 1;
-        settledAt.current = Date.now();
         setTogglingDefaultMentorIds((current) => {
           const next = new Set(current);
           next.delete(String(mentor.id));
