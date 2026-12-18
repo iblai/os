@@ -2088,6 +2088,7 @@
     "searchAgents": "搜索代理",
     "noAgents": "没有其他代理可打开",
     "loading": "加载中…",
-    "limitReached": "关闭一个面板以打开另一个"
+    "limitReached": "关闭一个面板以打开另一个",
+    "loadFailed": "无法加载列表。请重新打开。"
   }
 }

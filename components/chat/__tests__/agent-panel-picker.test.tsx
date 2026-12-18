@@ -14,6 +14,7 @@ const list = (
   items: { unique_id?: string; name?: string; profile_image?: string }[],
   isLoading = false,
   isUninitialized = false,
+  error: unknown = undefined,
 ) =>
   mentors.mockReturnValue({
     mentors: items,
@@ -21,6 +22,7 @@ const list = (
     setSearchQuery,
     isLoading,
     isUninitialized,
+    error,
   });
 
 const AGENTS = [
@@ -89,6 +91,19 @@ describe('AgentPanelPicker', () => {
     // pn-10 waits for this or a choice to tell a platform with no second agent
     // from a list that has not arrived, and skips on the answer.
     expect(screen.getByTestId('agent-picker-empty')).toBeInTheDocument();
+  });
+
+  // A list that failed to arrive says nothing about how many agents there
+  // are. Saying "none to open" sent anyone reading it looking for agents they
+  // have — and pn-10 skips itself on that line, so a failed request would have
+  // been recorded as a covered checkpoint.
+  it('says a failed list failed, not that there are none', async () => {
+    list([], false, false, { status: 500 });
+    show();
+    await userEvent.click(screen.getByTestId('agent-picker-open'));
+    expect(screen.getByTestId('agent-picker-error')).toBeInTheDocument();
+    expect(screen.queryByTestId('agent-picker-empty')).toBeNull();
+    expect(screen.queryByText('No other agents to open')).toBeNull();
   });
 
   it('says it is still loading rather than showing an empty list', async () => {

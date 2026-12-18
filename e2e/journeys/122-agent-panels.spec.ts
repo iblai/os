@@ -60,26 +60,26 @@ function platformOf(page: Page): string {
   return page.url().split('/')[4] ?? '';
 }
 
-/** Opens the first agent the picker offers, and returns its name. */
-async function openFirstAgent(page: Page): Promise<string> {
+/**
+ * Opens the first agent the picker still offers, and returns its name — or ''
+ * where this platform has none left, which the callers skip on.
+ *
+ * The picker fetches its list when it opens, so waiting for that to settle is
+ * what tells "no agent left to open" from "it has not arrived yet". Asserting
+ * a choice is visible instead would make the '' unreachable and every skip
+ * behind it dead, failing on a slow or short list after a 30s timeout; trusting
+ * the empty line alone would skip on a failed request, with the ledger still
+ * claiming the checkpoint. A request that failed says so separately and is
+ * raised here rather than read as an answer.
+ */
+async function openAgent(page: Page): Promise<string> {
   await page.getByTestId('agent-picker-open').click();
-  const first = page.getByTestId(/^agent-picker-choice-/).first();
-  await expect(first).toBeVisible();
-  const name = (await first.textContent())?.trim() ?? '';
-  await first.click();
-  return name;
-}
-
-/** The picker leaves out what is already open, so this is a second agent. */
-async function openAnotherAgent(page: Page): Promise<string> {
-  await page.getByTestId('agent-picker-open').click();
-  // The list is fetched when the picker opens, so waiting for it to settle is
-  // what tells "this platform has no other agent" from "it has not arrived
-  // yet". Without the wait the caller skips for the wrong reason while the
-  // ledger goes on claiming the checkpoint.
   await page.waitForSelector(
-    '[data-testid^="agent-picker-choice-"], [data-testid="agent-picker-empty"]',
+    '[data-testid^="agent-picker-choice-"], [data-testid="agent-picker-empty"], [data-testid="agent-picker-error"]',
   );
+  if (await page.getByTestId('agent-picker-error').isVisible()) {
+    throw new Error('the agent picker could not load its list');
+  }
   const choice = page.getByTestId(/^agent-picker-choice-/).first();
   if ((await choice.count()) === 0) {
     await page.keyboard.press('Escape');
@@ -122,7 +122,7 @@ test.describe('Journey 122: agent panels', () => {
   test('an opened agent appears beside the main window and is remembered', async ({
     page,
   }) => {
-    const name = await openFirstAgent(page);
+    const name = await openAgent(page);
     test.skip(!name, 'this platform has only one agent');
 
     const panel = page.getByTestId(/^agent-panel-[^f]/).first();
@@ -141,7 +141,7 @@ test.describe('Journey 122: agent panels', () => {
   test('minimizing moves an agent to the dock and restoring brings it back', async ({
     page,
   }) => {
-    const name = await openFirstAgent(page);
+    const name = await openAgent(page);
     test.skip(!name, 'this platform has only one agent');
 
     await page
@@ -166,7 +166,7 @@ test.describe('Journey 122: agent panels', () => {
     page,
   }) => {
     const mainId = page.url().split('/').pop()?.split('?')[0] ?? '';
-    const name = await openFirstAgent(page);
+    const name = await openAgent(page);
     test.skip(!name || !mainId, 'need two agents and an agent in the URL');
 
     // The panel's conversation, as the panel's own frame stored it. Snapshotting
@@ -205,7 +205,7 @@ test.describe('Journey 122: agent panels', () => {
 
   // pn-06
   test('closing an agent removes it and forgets it', async ({ page }) => {
-    const name = await openFirstAgent(page);
+    const name = await openAgent(page);
     test.skip(!name, 'this platform has only one agent');
 
     await page
@@ -228,17 +228,32 @@ test.describe('Journey 122: agent panels', () => {
     page,
   }) => {
     const mainId = page.url().split('/').pop()?.split('?')[0] ?? '';
-    const name = await openFirstAgent(page);
-    test.skip(!name || !mainId, 'need two agents and an agent in the URL');
+    const first = await openAgent(page);
+    // Two panels, so the demoted agent has to win its slot rather than being
+    // the only one left to fill it.
+    const second = await openAgent(page);
+    test.skip(
+      !first || !second || !mainId,
+      'need three agents and an agent in the URL',
+    );
 
     await page.setViewportSize({ width: 390, height: 844 });
-    const pill = page.getByTestId(/^agent-dock-restore-/).first();
+    // The second pill, so the agent arriving takes the second slot and has to
+    // beat the panel ahead of it to be the one shown.
+    const pill = page.getByTestId(/^agent-dock-restore-/).nth(1);
     await expect(pill).toBeVisible();
     await pill.click();
 
     // It holds the URL now, and the agent that did is in the dock.
     await expect(page).not.toHaveURL(new RegExp(`/${mainId}(\\?|$)`));
     await expect(page.getByTestId(`agent-dock-pill-${mainId}`)).toBeVisible();
+
+    // One slot, and the agent that was the main window a moment ago is the one
+    // in it. Nothing raised the panel it replaced — a phone maximizes straight
+    // from the dock — so inheriting that standing left it behind the panel
+    // ahead of it the moment a row appeared.
+    await page.setViewportSize({ width: 900, height: 844 });
+    await expect(page.getByTestId(`agent-panel-frame-${mainId}`)).toBeVisible();
   });
 
   // pn-09 — an embed runs the agent's own CSS and JavaScript because it is a
@@ -249,7 +264,7 @@ test.describe('Journey 122: agent panels', () => {
   test('a panel asks the app not to run the agent’s own scripts', async ({
     page,
   }) => {
-    const name = await openFirstAgent(page);
+    const name = await openAgent(page);
     test.skip(!name, 'this platform has only one agent');
 
     const frame = page.getByTestId(/^agent-panel-frame-/).first();
@@ -269,7 +284,7 @@ test.describe('Journey 122: agent panels', () => {
   test('a phone-width window keeps the main window alone and parks the rest', async ({
     page,
   }) => {
-    const name = await openFirstAgent(page);
+    const name = await openAgent(page);
     test.skip(!name, 'this platform has only one agent');
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -291,8 +306,8 @@ test.describe('Journey 122: agent panels', () => {
   }) => {
     // One slot beside the main window, so opening two leaves one in the dock.
     await page.setViewportSize({ width: 900, height: 844 });
-    const first = await openFirstAgent(page);
-    const second = await openAnotherAgent(page);
+    const first = await openAgent(page);
+    const second = await openAgent(page);
     test.skip(!first || !second, 'this platform has fewer than three agents');
 
     // Frames stay mounted while off screen — that is what keeps a parked
