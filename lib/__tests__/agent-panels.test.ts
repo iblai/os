@@ -199,6 +199,18 @@ describe('maximizing', () => {
     expect(result?.panels[0].minimized).toBe(false);
   });
 
+  // Not minimized is not the same as on screen: the slots go to the panels
+  // asked for most recently, so an agent arriving with no standing loses its
+  // slot to one that has some — and the agent the person is now reading would
+  // be the one in the dock.
+  it('seats the arriving agent where the clicked one sat', () => {
+    const row = showPanel([panel('a'), panel('b')], 'b', 1);
+    const result = maximizePanel(row, 'b', { mentorId: MAIN, name: 'Main' });
+    expect(
+      visiblePanels(result?.panels ?? [], 1).map((p) => p.mentorId),
+    ).toStrictEqual([MAIN]);
+  });
+
   it('refuses an agent that is not open, or the main window itself', () => {
     expect(maximizePanel([panel('a')], 'nope', { mentorId: MAIN })).toBeNull();
     expect(maximizePanel([panel('a')], MAIN, { mentorId: MAIN })).toBeNull();

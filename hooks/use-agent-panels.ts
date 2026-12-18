@@ -90,7 +90,7 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
     [commit, panels],
   );
 
-  // Brings it on screen, parking whoever it displaces when the row is full.
+  // Brings it on screen, raising it above the others when the row is full.
   const restore = useCallback(
     (mentorId: string) => commit(showPanel(panels, mentorId, capacity)),
     [commit, panels, capacity],

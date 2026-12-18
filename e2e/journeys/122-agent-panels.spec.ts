@@ -70,6 +70,19 @@ async function openFirstAgent(page: Page): Promise<string> {
   return name;
 }
 
+/** The picker leaves out what is already open, so this is a second agent. */
+async function openAnotherAgent(page: Page): Promise<string> {
+  await page.getByTestId('agent-picker-open').click();
+  const choice = page.getByTestId(/^agent-picker-choice-/).first();
+  if ((await choice.count()) === 0) {
+    await page.keyboard.press('Escape');
+    return '';
+  }
+  const name = (await choice.textContent())?.trim() ?? '';
+  await choice.click();
+  return name;
+}
+
 test.describe('Journey 122: agent panels', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(DESKTOP);
@@ -202,8 +215,8 @@ test.describe('Journey 122: agent panels', () => {
 
   // pn-08 — a phone has no row to restore into at all, so the pill takes the
   // main window instead; before this it changed a flag nothing could act on
-  // and the tap did nothing. A window that has a row restores into it, parking
-  // whoever it displaces — pinned in lib/__tests__/agent-panels.test.ts.
+  // and the tap did nothing. A window that has a row restores into it,
+  // raising it above the others — pn-10.
   test('a parked agent takes the main window where there is no row', async ({
     page,
   }) => {
@@ -260,5 +273,33 @@ test.describe('Journey 122: agent panels', () => {
     // Parked, not closed: widening brings the conversation back.
     await page.setViewportSize(DESKTOP);
     await expect(page.getByTestId(/^agent-panel-frame-/).first()).toBeVisible();
+  });
+
+  // pn-10 — a panel pushed off a full row to make space for another is NOT
+  // parked: it keeps its place, so widening brings it back. It used to be
+  // flagged exactly as a panel the person had minimized, which no resize
+  // clears, so the displaced agent was gone for good.
+  test('an agent displaced from a full row comes back when the window widens', async ({
+    page,
+  }) => {
+    // One slot beside the main window, so opening two leaves one in the dock.
+    await page.setViewportSize({ width: 900, height: 844 });
+    const first = await openFirstAgent(page);
+    const second = await openAnotherAgent(page);
+    test.skip(!first || !second, 'this platform has fewer than three agents');
+
+    // Frames stay mounted while off screen — that is what keeps a parked
+    // conversation alive — so count the ones actually shown.
+    const shown = page.locator('[data-testid^="agent-panel-frame-"]:visible');
+    await expect(shown).toHaveCount(1);
+
+    await page
+      .getByTestId(/^agent-dock-restore-/)
+      .first()
+      .click();
+    await expect(shown).toHaveCount(1);
+
+    await page.setViewportSize(DESKTOP);
+    await expect(shown).toHaveCount(2);
   });
 });

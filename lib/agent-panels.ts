@@ -154,7 +154,7 @@ export function setMinimized(
   return panels.map((p) => (p.mentorId === mentorId ? { ...p, minimized } : p));
 }
 
-/** Brings an agent on screen, parking the ones ahead of it to make room. */
+/** Brings an agent on screen, raising it above the others to make room. */
 export function showPanel(
   panels: AgentPanel[],
   mentorId: string,
@@ -229,6 +229,10 @@ export function maximizePanel(
     name: main.name,
     image: main.image,
     minimized: false,
+    // The arriving agent takes the slot's standing with its position. Without
+    // this it arrives with none and a narrow row shows somebody else — the
+    // agent the person is now reading would go to the dock.
+    shownAt: panels[index].shownAt,
   };
   return { nextMainMentorId: mentorId, panels: next };
 }

@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-18",
   "summary": {
-    "totalCheckpoints": 1364,
-    "coveredCheckpoints": 1223,
+    "totalCheckpoints": 1365,
+    "coveredCheckpoints": 1224,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
@@ -8525,12 +8525,17 @@
         },
         {
           "id": "pn-08",
-          "description": "On a window with no slot at all — a phone — a parked agent takes the main window; where there is a row it is restored into it, parking whoever it displaces",
+          "description": "On a window with no row at all — a phone — a parked agent takes the main window; where there is a row it is restored into it, raised above the others",
           "status": "covered"
         },
         {
           "id": "pn-09",
           "description": "A panel's address says it is one, and the app skips the agent's own CSS and JavaScript there — an embed runs them because it is a host page's frame, while a panel is this page's own, signed in as this person",
+          "status": "covered"
+        },
+        {
+          "id": "pn-10",
+          "description": "An agent displaced from a full row keeps its place rather than being parked, so widening the window brings it back",
           "status": "covered"
         }
       ]
