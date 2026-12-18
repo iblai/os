@@ -82,8 +82,10 @@ function getHeaders(service: SERVICES) {
         Authorization: `Token ${getAuthItem(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY)}`,
       };
     case SERVICES.AXD:
+      // A Data Manager endpoint with its own base url; the DM authenticates it
+      // with the DM token (iblai-platform#3086).
       return {
-        Authorization: `Token ${getAuthItem(LOCAL_STORAGE_KEYS.AXD_TOKEN_KEY)}`,
+        Authorization: `Token ${getAuthItem(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY)}`,
       };
     default:
       return {

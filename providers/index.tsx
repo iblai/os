@@ -189,7 +189,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           return;
         }
       }
-      if (!payload?.axd_token) {
+      if (!payload?.dm_token) {
         return;
       }
 
@@ -198,7 +198,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       // again. Acting on an identical payload therefore loops forever: save,
       // reload, receive the same data, save. Only act on a real change.
       const unchanged =
-        getAuthItem('axd_token') === payload.axd_token &&
         getAuthItem('dm_token') === payload.dm_token &&
         getAuthItem('tenant') === payload.tenant;
       if (unchanged || isDeadHostSession(payload)) {

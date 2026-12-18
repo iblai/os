@@ -2581,9 +2581,9 @@ Issue #2528. Settings → Capabilities ends with a File Uploads group whose Allo
 
 Issue iblai-platform#2743. A `?token=<share token>` link now rides in the chat frame's `shareable_link_token` while `token` stays the user's own credential (empty for anonymous) and `token_type` is no longer sent. One throwaway public agent with a real shareable link (auto-deleted) is shared by the serial checkpoints; only the chat WebSocket is mocked.
 
-- [x] slf-01: Signed-in user on the share-link URL: frame shareable_link_token equals the URL token, token is the user's axd token, token_type is not "link"
+- [x] slf-01: Signed-in user on the share-link URL: frame shareable_link_token equals the URL token, token is the user's DM token, token_type is not "link"
 - [x] slf-02: Anonymous visitor on the share-link URL: shareable_link_token set, token empty, no token_type "link", mocked reply renders
-- [x] slf-03: Signed-in user without ?token: no shareable_link_token key, token is the axd token, mocked reply renders
+- [x] slf-03: Signed-in user without ?token: no shareable_link_token key, token is the DM token, mocked reply renders
 
 ---
 

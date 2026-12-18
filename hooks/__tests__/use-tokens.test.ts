@@ -54,13 +54,13 @@ describe('use-tokens', () => {
   });
 
   describe('useAxdToken', () => {
-    it('should return axd token from localStorage', () => {
+    it('should return the dm token, which it now reads', () => {
       mockUseLocalStorage.mockReturnValue(['test-axd-token', vi.fn(), vi.fn()]);
 
       const { result } = renderHook(() => useAxdToken());
 
       expect(result.current).toBe('test-axd-token');
-      expect(mockUseLocalStorage).toHaveBeenCalledWith('axd_token', '');
+      expect(mockUseLocalStorage).toHaveBeenCalledWith('dm_token', '');
     });
 
     it('should return empty string when no token stored', () => {

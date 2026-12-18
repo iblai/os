@@ -43,8 +43,8 @@ function hadSignedInSession(): boolean {
   return Boolean(getAuthItem(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY));
 }
 
-function sessionFingerprint(axd: unknown, dm: unknown): string {
-  return `${axd}\n${dm}`;
+function sessionFingerprint(dm: unknown): string {
+  return String(dm);
 }
 
 // The host re-sends the session it could not refresh every time this frame
@@ -54,10 +54,7 @@ function rememberDeadHostSession(): void {
   try {
     sessionStorage.setItem(
       DEAD_HOST_SESSION_KEY,
-      sessionFingerprint(
-        getAuthItem(LOCAL_STORAGE_KEYS.AXD_TOKEN_KEY),
-        getAuthItem(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY),
-      ),
+      sessionFingerprint(getAuthItem(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY)),
     );
   } catch {
     // Storage blocked: the prompt still shows.
@@ -65,14 +62,11 @@ function rememberDeadHostSession(): void {
 }
 
 /** True for the session the host already failed to refresh. */
-export function isDeadHostSession(payload: {
-  axd_token?: unknown;
-  dm_token?: unknown;
-}): boolean {
+export function isDeadHostSession(payload: { dm_token?: unknown }): boolean {
   try {
     return (
       sessionStorage.getItem(DEAD_HOST_SESSION_KEY) ===
-      sessionFingerprint(payload.axd_token, payload.dm_token)
+      sessionFingerprint(payload.dm_token)
     );
   } catch {
     return false;

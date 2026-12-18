@@ -122,7 +122,6 @@ export function useIframeHandlers() {
     // for nothing (and used to re-trigger the reload loop). Only act on a real
     // change.
     const unchanged =
-      getAuthItem('axd_token') === payload.axd_token &&
       getAuthItem('dm_token') === payload.dm_token &&
       getAuthItem('tenant') === payload.tenant;
     if (unchanged) return;

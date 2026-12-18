@@ -205,9 +205,11 @@ describe('features/utils', () => {
       });
     });
 
-    it('still sends the AXD token for AXD endpoints', () => {
+    // AXD-marked endpoints are Data Manager endpoints, and the DM accepts the
+    // DM token on all of them (iblai-platform#3086).
+    it('sends the DM token for AXD endpoints', () => {
       expect(getAuthHeaders(SERVICES.AXD, 'getTenantMetadata')).toEqual({
-        Authorization: 'Token axd-token-value',
+        Authorization: 'Token dm-token-value',
       });
     });
 

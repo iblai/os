@@ -17,8 +17,9 @@ import { MentorTracker } from '../utils/mentor-cleanup';
  * made `useChat` (`@iblai/web-utils`) send the link in the chat frame's
  * `token` field with `token_type: "link"`, REPLACING the user's own
  * credential. Now the frame carries `shareable_link_token: <link>` and
- * `token` stays the user's own axd token (empty for an anonymous visitor);
- * no `token_type` is sent. A frame with no link has no `shareable_link_token`
+ * `token` stays the user's own credential — the DM token since
+ * iblai-platform#3086 — and is empty for an anonymous visitor; no
+ * `token_type` is sent. A frame with no link has no `shareable_link_token`
  * key at all.
  *
  * The chat socket is mocked with `ChatPage.mockChatWebSocket()` so the
@@ -120,8 +121,8 @@ test.describe('Journey 97: Shareable-link chat frame token', () => {
     chatPage,
   }) => {
     await navigateToMentorApp(page);
-    const axd = await page.evaluate(() => localStorage.getItem('axd_token'));
-    expect(axd, 'signed-in user must have an axd_token').toBeTruthy();
+    const dmToken = await page.evaluate(() => localStorage.getItem('dm_token'));
+    expect(dmToken, 'signed-in user must have a dm_token').toBeTruthy();
 
     const { frame } = await openAndSend(
       chatPage,
@@ -129,7 +130,7 @@ test.describe('Journey 97: Shareable-link chat frame token', () => {
       'share link signed-in',
     );
     expect(frame.shareable_link_token).toBe(shareToken);
-    expect(frame.token).toBe(axd);
+    expect(frame.token).toBe(dmToken);
     expect(frame.token).not.toBe(shareToken);
     expect(frame.token_type).not.toBe('link');
   });
@@ -164,14 +165,14 @@ test.describe('Journey 97: Shareable-link chat frame token', () => {
     chatPage,
   }) => {
     await navigateToMentorApp(page);
-    const axd = await page.evaluate(() => localStorage.getItem('axd_token'));
+    const dmToken = await page.evaluate(() => localStorage.getItem('dm_token'));
     const { ws, frame } = await openAndSend(
       chatPage,
       chatUrl(false),
       'plain chat no link',
     );
     expect(frame).not.toHaveProperty('shareable_link_token');
-    expect(frame.token).toBe(axd);
+    expect(frame.token).toBe(dmToken);
     await replyAndAssertRendered(chatPage, ws, frame, 'Plain mocked reply 97');
   });
 });
