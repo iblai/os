@@ -193,6 +193,7 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
   const {
     data: recentlyAccessed,
     startedTimeStamp,
+    fulfilledTimeStamp,
     isFetching,
   } = useGetRecentlyAccessedMentorsQuery(
     {
@@ -228,16 +229,19 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
   React.useEffect(() => {
     if (pendingDefault === undefined || defaultsInFlight.current > 0) return;
     if (isFetching) return;
-    // Measured from when the change was SENT, not when it came back: RTK fires
-    // the invalidation refetch while handling the mutation's fulfilment, so
-    // that refetch is stamped before this component learns the change is done.
-    // Judging by arrival instead lets a request that was already in flight land
-    // afterwards and pass as the answer, emptying the pin.
+    // Both measured from when the change was SENT, not when it came back: RTK
+    // fires the invalidation refetch while handling the mutation's fulfilment,
+    // so that refetch is stamped before this component learns the change is
+    // done. The request has to have been asked for after the change — one
+    // already in flight predates it — AND to have answered since, because a
+    // refetch that failed keeps its start stamp while `data` stays stale, and
+    // trusting that reverts the pin to the default just replaced.
     if ((startedTimeStamp ?? 0) < changeStartedAt.current) return;
+    if ((fulfilledTimeStamp ?? 0) < changeStartedAt.current) return;
     // A later response wins even when it disagrees, so the pin cannot be left
     // showing something the server never accepted.
     setPendingDefault(undefined);
-  }, [startedTimeStamp, isFetching, pendingDefault]);
+  }, [startedTimeStamp, fulfilledTimeStamp, isFetching, pendingDefault]);
   const defaultMentorUniqueId =
     pendingDefault !== undefined ? pendingDefault : serverDefaultUniqueId;
 
