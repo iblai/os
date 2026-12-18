@@ -343,6 +343,30 @@ test.describe('Journey 5: Mentor Discovery — Explore Page — Admin', () => {
   test.describe('default agent', () => {
     test.describe.configure({ mode: 'serial' });
 
+    /**
+     * Waits for the pin to reach `pressed`. A flip that never happens is only
+     * forgivable when the app says the change was refused — otherwise it is a
+     * regression, and skipping would hide it behind a green checkpoint.
+     */
+    async function expectPinned(
+      explorePage: { defaultChangeRefused: Locator },
+      toggle: Locator,
+      pressed: boolean,
+    ): Promise<boolean> {
+      const flipped = await expect(toggle)
+        .toHaveAttribute('aria-pressed', String(pressed), { timeout: 30_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (flipped) return true;
+      if (await isVisibleWithin(explorePage.defaultChangeRefused, 5_000)) {
+        test.skip(true, 'tenant does not allow changing the default agent');
+        return false;
+      }
+      throw new Error(
+        `the pin did not become aria-pressed="${pressed}" and the app reported no refusal`,
+      );
+    }
+
     /** The first card, or null when the tenant has nothing to mark. */
     async function firstCard(explorePage: {
       pageTitle: Locator;
@@ -376,9 +400,13 @@ test.describe('Journey 5: Mentor Discovery — Explore Page — Admin', () => {
           .then(() => true)
           .catch(() => false);
         if (!cleared) {
-          // The tenant refuses the change (403/404); nothing to assert.
-          test.skip(true, 'tenant does not allow changing the default agent');
-          return;
+          if (await isVisibleWithin(explorePage.defaultChangeRefused, 5_000)) {
+            test.skip(true, 'tenant does not allow changing the default agent');
+            return;
+          }
+          throw new Error(
+            'the default did not clear and the app reported no refusal',
+          );
         }
       }
 
@@ -408,19 +436,18 @@ test.describe('Journey 5: Mentor Discovery — Explore Page — Admin', () => {
       const agentId = await card.getAttribute('data-agent-id');
       await toggle.click();
 
-      const became = await expect(toggle)
-        .toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 })
-        .then(() => true)
-        .catch(() => false);
-      if (!became) {
-        test.skip(true, 'tenant does not allow changing the default agent');
-        return;
-      }
+      if (!(await expectPinned(explorePage, toggle, true))) return;
 
       // One agent can be listed more than once, so the check is that every
-      // marked pin belongs to the agent just chosen.
-      const marked = await explorePage.markedDefaultAgentIds();
-      expect(new Set(marked)).toEqual(new Set([agentId]));
+      // marked pin belongs to the agent just chosen. Polled because the scan
+      // walks the cards one at a time and can otherwise straddle the swap from
+      // the optimistic value to the server's, mixing two states into one set.
+      await expect
+        .poll(
+          async () => [...new Set(await explorePage.markedDefaultAgentIds())],
+          { timeout: 30_000 },
+        )
+        .toEqual([agentId]);
     });
 
     // exp-18: the same control on the marked card takes the default back off.
@@ -439,14 +466,7 @@ test.describe('Journey 5: Mentor Discovery — Explore Page — Admin', () => {
       // Make this card the default first, so there is one to clear.
       if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
         await toggle.click();
-        const set = await expect(toggle)
-          .toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 })
-          .then(() => true)
-          .catch(() => false);
-        if (!set) {
-          test.skip(true, 'tenant does not allow changing the default agent');
-          return;
-        }
+        if (!(await expectPinned(explorePage, toggle, true))) return;
       }
 
       await toggle.click();
