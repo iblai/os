@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import {
   useParams,
   usePathname,
@@ -23,7 +23,7 @@ import {
   MODALS,
   UserType,
 } from '@/lib/constants';
-import { AppDispatch } from '@/store';
+import { AppDispatch, RootState } from '@/store';
 import {
   ChartLine,
   Globe2,
@@ -51,6 +51,7 @@ import { useTenantContext } from '@iblai/iblai-js/web-utils';
 import { useLocalStorage } from './use-local-storage';
 import { useAllowMentorSelection } from './use-allow-mentor-selection';
 import { withMentorSelectionEmbedParams } from '@/lib/allow-mentor-selection';
+import { useModalLinkAccess } from './use-modal-link-access';
 
 // Helper to deeply compare modal stacks
 const areModalStacksEqual = (
@@ -61,6 +62,16 @@ const areModalStacksEqual = (
   // Simple stringify comparison. For more complex scenarios, a more robust deep equal function might be needed.
   return JSON.stringify(stackA) === JSON.stringify(stackB);
 };
+// Modal stacks the app opened itself in this tab, from a control the person
+// could see at the time, keyed by the User/Admin view they were opened in so
+// Back can't replay one under the other view. Any other `?modal=` came from
+// a link and must pass `useModalLinkAccess`.
+const inAppModalParams = new Set<string>();
+
+export function resetInAppModalParamsForTests() {
+  inAppModalParams.clear();
+}
+
 export function useNavigate() {
   const router = useRouter();
   const pathname = usePathname();
@@ -106,6 +117,10 @@ export function useNavigate() {
     },
   );
   const dispatch = useDispatch<AppDispatch>();
+  const isInstructorMode = useSelector(
+    (state: RootState) => state.user?.isInstructorMode,
+  );
+  const inAppKey = (modal: string) => `${isInstructorMode}|${modal}`;
 
   const modalParam = searchParams.get('modal');
   const currentModalStackFromRedux = useSelector(selectModalStack);
@@ -155,14 +170,43 @@ export function useNavigate() {
     }
   }, [modalParam]);
 
+  const stackFromURL = useMemo(() => parseModalStack(), [parseModalStack]);
+  const linkAccess = useModalLinkAccess(stackFromURL);
+  const linkAccessKey = linkAccess.join(',');
+
   // Synchronize Redux state from URL when modalParam changes
   useEffect(() => {
-    const stackFromURL = parseModalStack();
+    if (modalParam && !inAppModalParams.has(inAppKey(modalParam))) {
+      const permitted = stackFromURL.filter(
+        (_, i) => linkAccess[i] !== 'denied',
+      );
+      if (permitted.length !== stackFromURL.length) {
+        const params = new URLSearchParams(searchParams.toString());
+        if (permitted.length) params.set('modal', JSON.stringify(permitted));
+        else params.delete('modal');
+        const query = params.toString();
+        router.replace(query ? `${pathname}?${query}` : pathname, {
+          scroll: false,
+        });
+        return;
+      }
+      // The whole link waits, so in-app navigation can't drop or reorder a
+      // window that is still waiting on its answer.
+      if (linkAccess.includes('pending')) return;
+    }
     // Only dispatch if the stack from URL is different from the one in Redux
     if (!areModalStacksEqual(stackFromURL, currentModalStackFromRedux)) {
       dispatch(setModalStack(stackFromURL));
     }
-  }, [modalParam, dispatch, parseModalStack, currentModalStackFromRedux]);
+    // `linkAccess` is a fresh array every render; its key is what changes.
+  }, [
+    modalParam,
+    stackFromURL,
+    linkAccessKey,
+    isInstructorMode,
+    dispatch,
+    currentModalStackFromRedux,
+  ]);
 
   // Create a new URLSearchParams instance for building URLs
   const createSearchParams = useCallback(
@@ -229,9 +273,11 @@ export function useNavigate() {
   const openModal = useCallback(
     (modalName: string, tab?: string, mentorId?: string) => {
       const newStack = getUpdatedModalStack(modalName, tab, mentorId);
-      navigateWithSearchParams({ modal: JSON.stringify(newStack) });
+      const modal = JSON.stringify(newStack);
+      inAppModalParams.add(inAppKey(modal));
+      navigateWithSearchParams({ modal });
     },
-    [currentModalStackFromRedux, navigateWithSearchParams],
+    [currentModalStackFromRedux, navigateWithSearchParams, isInstructorMode],
   );
 
   // Close the top-most modal
@@ -248,13 +294,11 @@ export function useNavigate() {
       // Remove the modal param entirely, plus any tab-scoped params.
       navigateWithSearchParams({ modal: null, ...clearedTabParams });
     } else {
-      const newStack = currentModalStackFromRedux.slice(0, -1);
-      navigateWithSearchParams({
-        modal: JSON.stringify(newStack),
-        ...clearedTabParams,
-      });
+      const modal = JSON.stringify(currentModalStackFromRedux.slice(0, -1));
+      inAppModalParams.add(inAppKey(modal));
+      navigateWithSearchParams({ modal, ...clearedTabParams });
     }
-  }, [currentModalStackFromRedux, navigateWithSearchParams]);
+  }, [currentModalStackFromRedux, navigateWithSearchParams, isInstructorMode]);
 
   // Change the tab of the current modal
   const changeModalTab = useCallback(
@@ -271,12 +315,11 @@ export function useNavigate() {
       const clearedTabParams = Object.fromEntries(
         Object.values(DATASETS_TAB_URL_PARAMS).map((key) => [key, null]),
       );
-      navigateWithSearchParams({
-        modal: JSON.stringify(newStack),
-        ...clearedTabParams,
-      });
+      const modal = JSON.stringify(newStack);
+      inAppModalParams.add(inAppKey(modal));
+      navigateWithSearchParams({ modal, ...clearedTabParams });
     },
-    [currentModalStackFromRedux, navigateWithSearchParams],
+    [currentModalStackFromRedux, navigateWithSearchParams, isInstructorMode],
   );
 
   // Helper functions using Redux selectors directly
@@ -375,6 +418,11 @@ export function useNavigate() {
         saveCachedSessionId(newCachedSessionId);
         setDetermineUserPath(false);
         const needsSwitching = shouldAddSwitchingParam(newMentorId);
+        if (prependStackParam?.startsWith('modal=')) {
+          inAppModalParams.add(
+            inAppKey(prependStackParam.slice('modal='.length)),
+          );
+        }
         const queryString = prependStackParam
           ? `?${prependStackParam}${needsSwitching ? '&switching-mentor=true' : ''}`
           : needsSwitching

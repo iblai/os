@@ -56,6 +56,11 @@ const mocked = vi.hoisted(() => ({
 }));
 
 // ---- Mock modules ----
+// The link gate has its own tests; these cover the navigation around it.
+vi.mock('@/hooks/use-modal-link-access', () => ({
+  useModalLinkAccess: (stack: unknown[]) => stack.map(() => 'allowed'),
+}));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocked.push }),
   usePathname: () => mocked.pathname,

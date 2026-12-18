@@ -2,14 +2,14 @@
   "version": 2,
   "lastUpdated": "2026-12-16",
   "summary": {
-    "totalCheckpoints": 1355,
-    "coveredCheckpoints": 1214,
+    "totalCheckpoints": 1374,
+    "coveredCheckpoints": 1233,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
     "percent": 100,
-    "totalJourneys": 128,
-    "activeJourneys": 126
+    "totalJourneys": 129,
+    "activeJourneys": 127
   },
   "journeys": [
     {
@@ -8546,6 +8546,117 @@
         {
           "id": "tto-02",
           "description": "A time update answered with a 502 keeps the time (still pending) and the next send carries it with the original timestamp, after which nothing is left pending",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "modal-link-access",
+      "name": "Modal Link Access",
+      "spec": "124-modal-link-access.spec.ts",
+      "sourceFiles": [
+        "hooks/use-modal-link-access.ts",
+        "hooks/use-admin-entry-access.ts",
+        "hooks/user-navigate.ts",
+        "features/rbac/rbac-slice.ts",
+        "providers/index.tsx",
+        "hooks/use-mentor-segments.ts",
+        "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "mla-01",
+          "description": "A non-admin opening a link for each of invite_user, create_mentor, settings, edit_mentor and add_prompt sees no window, `modal` is removed from the URL, other query params stay and no error toast shows (iblai-platform#3133)",
+          "status": "covered"
+        },
+        {
+          "id": "mla-02",
+          "description": "A non-admin opening edit_mentor links for the settings, prompts and llm tabs sees no Edit Agent window and `modal` is removed from the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-03",
+          "description": "A non-admin opening a stack of no_mentor_selected and invite_user gets the No Agent Selected window, no invite window, only no_mentor_selected left in the URL and other params kept",
+          "status": "covered"
+        },
+        {
+          "id": "mla-04",
+          "description": "After a refused link is rewritten, browser Back returns to the page before it and Forward to the clean URL, and neither reopens a window",
+          "status": "covered"
+        },
+        {
+          "id": "mla-05",
+          "description": "An admin opening invite_user, create_mentor and settings links gets each link's own window with its content (Invite Users, Create Agent with the name field, the My Agents list), with the link and other params kept in the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-06",
+          "description": "An admin opening edit_mentor links for the settings, prompts and llm tabs gets Edit Agent open on that tab's panel",
+          "status": "covered"
+        },
+        {
+          "id": "mla-07",
+          "description": "An admin opening a stack of an unknown name and create_mentor gets the Create Agent window and only the unknown entry leaves the URL, other params kept",
+          "status": "covered"
+        },
+        {
+          "id": "mla-08",
+          "description": "An admin in User view opening the four links in-app gets no window and `modal` leaves the URL (other params kept); back in Admin view the same four links open",
+          "status": "covered"
+        },
+        {
+          "id": "mla-09",
+          "description": "An admin clicking New Agent, My Agents and Invites in the sidebar still opens each window, with its own entry in the URL (windows the app opens itself are not re-checked)",
+          "status": "covered"
+        },
+        {
+          "id": "mla-10",
+          "description": "A link with an unknown modal name opens nothing and `modal` leaves the URL, other params kept, for a non-admin and an admin",
+          "status": "covered"
+        },
+        {
+          "id": "mla-11",
+          "description": "A non-admin whose platform permissions are still pending (RBAC on, request held) opening a stack of no_mentor_selected and invite_user sees no window and keeps both entries in the URL; once the permissions arrive the No Agent Selected window opens, no invite window shows and only no_mentor_selected is left. On a tenant whose metadata says it has an active mentor domain (tenants list rewritten), where the provider never asks, the app sends the platform permissions request itself: an answer granting can_invite opens the Invites window, an answer without it or an HTTP 500 refuses invite_user (leaves the URL, other params kept, no hang); each asserts the app sent the request (needs RBAC enabled)",
+          "status": "covered"
+        },
+        {
+          "id": "mla-12",
+          "description": "A non-admin opening an edit_mentor link for the llm tab, on an agent whose Edit Agent menu shows LLM, gets Edit Agent open on the LLM panel with other params kept",
+          "status": "covered"
+        },
+        {
+          "id": "mla-13",
+          "description": "A non-admin opening an edit_mentor link for a tab their Edit Agent menu does not show (audit_log, api) on an agent where other tabs show sees no window and `modal` leaves the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-14",
+          "description": "A non-admin opening add_prompt on an agent whose menu shows Prompts keeps add_prompt in the URL (the unknown entry of the stack leaves) and gets the Add New Prompt window in a stack with the Prompts tab",
+          "status": "covered"
+        },
+        {
+          "id": "mla-15",
+          "description": "A non-admin whose only agent grant is view_analytics (mentor-scoped RBAC response rewritten) opening edit_mentor with no tab or with tab=analytics sees no Edit Agent window and `modal` leaves the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-16",
+          "description": "An admin who opens New Agent from the sidebar, closes it and switches the header to User view (no reload) gets no window and no `modal` in the URL on browser Back or Forward; Admin view is restored afterwards",
+          "status": "covered"
+        },
+        {
+          "id": "mla-17",
+          "description": "An admin who switches to User view and back to Admin view can still open New Agent from the sidebar, with create_mentor in the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-18",
+          "description": "A non-admin granted Prompts but without write access to suggested prompts opening add_prompt (beside the Prompts tab) gets no Add New Prompt window and add_prompt leaves the URL while Edit Agent opens",
+          "status": "covered"
+        },
+        {
+          "id": "mla-19",
+          "description": "A non-admin granted LLM and Prompts but not Settings opening edit_mentor with no tab, or a tab name that no longer exists (tools), gets no Edit Agent window and `modal` leaves the URL; granted Settings too, the tools link opens Edit Agent on the Settings panel and stays in the URL",
           "status": "covered"
         }
       ]

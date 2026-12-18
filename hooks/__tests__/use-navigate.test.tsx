@@ -23,6 +23,11 @@ vi.mock('@sentry/nextjs', () => ({
 let mockSearchParamsRaw = '';
 const pushMock = vi.fn();
 
+// The link gate has its own tests; these cover the navigation around it.
+vi.mock('@/hooks/use-modal-link-access', () => ({
+  useModalLinkAccess: (stack: unknown[]) => stack.map(() => 'allowed'),
+}));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
     push: pushMock,

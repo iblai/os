@@ -29,6 +29,11 @@ global.URL.revokeObjectURL = vi.fn();
 const pushMock = vi.fn();
 let mockSearchParamsRaw = '';
 
+// The link gate has its own tests; these cover the navigation around it.
+vi.mock('@/hooks/use-modal-link-access', () => ({
+  useModalLinkAccess: (stack: unknown[]) => stack.map(() => 'allowed'),
+}));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock }),
   usePathname: () => '/platform/tenant123/mentor456',

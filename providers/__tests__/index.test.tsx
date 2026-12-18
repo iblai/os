@@ -223,6 +223,7 @@ vi.mock('@/features/rbac/rbac-slice', () => ({
   // the permissions object is empty in both cases.
   markMentorPermissionsLoaded: () => ({ type: 'rbac/markMentorLoaded' }),
   resetMentorPermissionsLoaded: () => ({ type: 'rbac/resetMentorLoaded' }),
+  markPlatformPermissionsLoaded: () => ({ type: 'rbac/markPlatformLoaded' }),
 }));
 
 // ── data-layer ──────────────────────────────────────────────────────────────
@@ -1956,6 +1957,16 @@ describe('Providers', () => {
       expect(mockDispatch).toHaveBeenCalledWith({
         type: 'rbac/update',
         payload: {},
+      });
+    });
+
+    it('marks platform permissions loaded, even when the request failed', () => {
+      renderProviders();
+      const fn =
+        capturedTenantProviderProps.onLoadPlatformPermissions as Function;
+      fn(undefined);
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: 'rbac/markPlatformLoaded',
       });
     });
   });
