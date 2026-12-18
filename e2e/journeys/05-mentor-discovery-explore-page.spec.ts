@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 
 import { test, expect } from '../fixtures/mentor-test';
 import { navigateToMentorApp, checkAdminStatus } from '../utils/auth';
+import { isVisibleWithin } from '../utils/resilient';
 
 test.describe('Journey 5: Mentor Discovery — Explore Page — Non-Admin', () => {
   test.beforeEach(async ({ nonadminPage, nonadminSidebarPage }) => {
@@ -345,14 +346,14 @@ test.describe('Journey 5: Mentor Discovery — Explore Page — Admin', () => {
     /** The first card, or null when the tenant has nothing to mark. */
     async function firstCard(explorePage: {
       pageTitle: Locator;
-      mentorCards: Locator;
+      agentCards: Locator;
     }) {
       await expect(explorePage.pageTitle).toBeVisible({ timeout: 120_000 });
-      const card = explorePage.mentorCards.first();
-      const present = await card
-        .isVisible({ timeout: 30_000 })
-        .catch(() => false);
-      return present ? card : null;
+      const card = explorePage.agentCards.first();
+      // isVisible()'s timeout is a no-op, so waiting needs isVisibleWithin or
+      // the cards (which land seconds after the title) read as absent and
+      // every checkpoint below skips without asserting anything.
+      return (await isVisibleWithin(card, 30_000)) ? card : null;
     }
 
     // exp-19: a user who has set no default has no card marked as one.
