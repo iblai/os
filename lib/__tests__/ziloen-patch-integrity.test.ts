@@ -38,9 +38,9 @@ describe('@ziloen/remark-math patch integrity', () => {
       expect(source).toContain('afterWhitespace');
     });
 
-    it('keeps the no-span-across-a-line-ending rule', () => {
+    it('keeps the no-span-across-a-line-ending rule, except after a `$$` that ends its line', () => {
       expect(source).toContain(
-        'if (markdownLineEnding(code)) return nok(code);',
+        'if (sizeOpen !== 2 || !(crossesLines || !sawData)) return nok(code);',
       );
     });
 

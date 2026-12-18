@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-16 | 1346 checkpoints (1205 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 127 journeys (125 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-16 | 1355 checkpoints (1214 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 128 journeys (126 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2844,7 +2844,7 @@ Issue iblai-platform#2680. A frame whose `sandbox` lacks `allow-downloads` drops
 
 ---
 
-## Journey 117: Spend-Limit Status and Expired Sign-In (3 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
+## Journey 117: Spend-Limit Status and Expired Sign-In (4 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
 
 **Source files:** `components/sign-in-again-prompt.tsx`, `lib/sign-in-again.ts`, `lib/host-session-refresh.ts`, `lib/handlers.ts`, `lib/utils.ts`, `lib/auth-recovery-lock.ts`, `lib/chat-auth-recovery.ts`, `providers/index.tsx`, `app/layout.tsx` (the status read itself lives in the SDK: `useSpendCapStatus` in web-containers, `getSpendCapStatus` in data-layer)
 
@@ -2853,10 +2853,11 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 - [ ] scs-01: Opening a chat reads the spend-limit status once; three minutes on the page clock read nothing more; a finished reply reads it once more _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [ ] scs-02: Embedded, with the status read refused (401) and a page that never answers: one status read, one request to the page for new tokens, then a "Sign In Again" dialog with one Sign In button after 10 seconds; three more minutes read nothing _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [ ] scs-03: With the status read failing as a 502, opening a chat reads it once and three minutes on the page clock make no retry _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
+- [x] scs-04: After a minute on the page clock, hiding and showing the tab while offline reads no spend-limit status (not after the 3 second wait either); coming back online reads it exactly once, successfully, with no error logged _(issue iblai-platform#3147)_
 
 ---
 
-## Journey 118: Chat maths while a reply streams (2 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
+## Journey 118: Chat maths while a reply streams (8 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
 
 **Source files:** `components/chat/sdk-chat.tsx`
 
@@ -2864,6 +2865,12 @@ While an AI reply streams, a formula is cut at any character (`\df`, `\dfr`). Th
 
 - [x] cmst-01: A reply streamed in small chunks, cut inside `\[\displaystyle\dfrac{a}{b}\]` and `\(v=\dfrac{d}{t}\)` and with reasoning text streaming too, ends with both formulas rendered as maths (no KaTeX error, no raw LaTeX) and no Sentry report of MarkdownLatexResidueError or MarkdownMathRenderError, during or after the stream
 - [x] cmst-02: A finished reply with a dollar price inside a formula (`\($1,080 \times 2\)`) and a double-escaped formula (`\\(\\dfrac{1}{2}\\)`) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry
+- [x] cmst-03: A finished reply with maths written without markers (`90^\circ`, `\uparrow` / `\downarrow`, `\lambda \approx`, `\left( … \right)`, commands in table cells) renders every formula as maths, shows no raw backslash command, and reports nothing to Sentry
+- [x] cmst-04: Brackets that lost their backslash, `( \theta = 90^\circ )` and `[ \text{Revenue} = 5 \times 3 ]`, each render as one formula with no leftover brackets and no Sentry report
+- [x] cmst-05: `#` and `\cdot` / `^\circ` inside `\text{}` render without a KaTeX error or Sentry report, and a lone `\text{Revenue}` in prose shows just its words
+- [x] cmst-06: A code span (`\approx`), a Windows path (`C:\Users\to\file`) and ordinary parentheses `( page 4 )` stay literal with no formula and no Sentry report
+- [x] cmst-07: An unknown command (`\notarealcommand`) stays as written, is not turned into a formula, and is still reported to Sentry
+- [x] cmst-08: `$$` formulas written over several lines (closer followed by a full stop or words, closer on the formula's last line, prose before the opener) each render as maths with no raw `$$` and no Sentry report
 
 ---
 
@@ -2958,3 +2965,14 @@ More than one agent on screen at once. The agent in the URL is the main window �
 - [x] pn-07: A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back
 - [x] pn-08: On a window with no slot at all — a phone — a parked agent takes the main window; where there is a row it is restored into it, parking whoever it displaces
 - [x] pn-09: A panel's address says it is one, and the app skips the agent's own CSS and JavaScript there — an embed runs them because it is a host page's frame, while a panel is this page's own, signed in as this person
+
+## Journey 123: Time tracking offline and on failure (2 checkpoints) — `journeys/123-time-tracking-offline.spec.ts`
+
+**Source files:** `hooks/use-mentor-time-tracking.tsx`, `providers/index.tsx` (the tracker itself lives in the SDK)
+
+Issue iblai-platform#3119. The app sends time spent on a page every 30 seconds. Offline nothing is sent: the time waits in localStorage (`time_tracking_pending:<user>`) and one request carries the sum with the original timestamp when the browser is back online. A refused send (502) keeps the time and the retry carries it. Real 30-second intervals are waited out (faking the page clock would freeze the app's own timers); the endpoint is answered locally.
+
+- [x] tto-01: Offline for two 30-second tracking intervals: no time update request is sent and the time is kept in localStorage; back online, exactly one request carries the summed count and the original timestamp
+- [x] tto-02: A time update answered with a 502 keeps the time (still pending) and the next send carries it with the original timestamp, after which nothing is left pending
+
+---

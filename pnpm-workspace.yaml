@@ -32,8 +32,10 @@ overrides:
   zod: '>=4.6.6 <5'
   zip: '9.0.5'
   # Floor raised to 8.1.6 for GHSA-587h-7wmj-h5pm (launch-editor existence
-  # check bypass on Windows, >=8.0.0 <=8.1.5). Dev server only.
-  vite: '>=8.1.6 <8.2'
+  # check bypass on Windows, >=8.0.0 <=8.1.5), then to 8.1.7 for
+  # GHSA-p4f5-76q4-ffq7 (network-exposed dev server RCE, >=8.0.0 <8.1.7).
+  # Dev server only.
+  vite: '>=8.1.7 <8.2'
   # GHSA-c475-qrg2-pj4r — quadratic-time CPU DoS in Client.list()'s Unix
   # directory-listing parser (RE_LINE backtracking), affecting <=6.2.0; 6.2.1 is
   # the only patched release. Surfaced by `pnpm audit` (high), which blocks the
