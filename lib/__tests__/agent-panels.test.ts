@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   MAX_PANELS,
@@ -17,13 +17,15 @@ import {
   TOP_SESSION_KEY,
   FRAMED_SESSION_KEY,
   isAgentPanelFrame,
+  PANEL_FRAME_NAME,
+  PANEL_PARAM,
   capacityFor,
   MAIN_MIN_WIDTH,
   PANEL_MIN_WIDTH,
   NARROWEST,
   type AgentPanel,
 } from '@/lib/agent-panels';
-import { embedContextQuery } from '@/lib/embed-context';
+import { EMBED_CONTEXT_KEYS, embedContextQuery } from '@/lib/embed-context';
 
 const MAIN = 'main-agent';
 const panel = (mentorId: string, minimized = false): AgentPanel => ({
@@ -390,6 +392,10 @@ describe('telling a panel frame from any other embed', () => {
     });
   };
 
+  afterEach(() => {
+    window.name = '';
+  });
+
   // This asserted only `false`, and would have passed had the guard always
   // returned false — which is the failure that matters, since it is what
   // lets the agent's script run in the person's own signed-in frame.
@@ -408,13 +414,29 @@ describe('telling a panel frame from any other embed', () => {
     expect(isAgentPanelFrame()).toBe(false);
   });
 
-  // A navigation inside the frame builds its path from `embedContextQuery()`.
-  // With the marker missing from EMBED_CONTEXT_KEYS it was dropped there, the
-  // guard then failed OPEN, and the agent's own scripts ran in this person's
-  // signed-in frame — the thing the guard exists to stop.
-  it('keeps the marker on a path the frame navigates to', () => {
+  // The reset this module exists for wipes the query string. The frame's name
+  // is what survives it, so the guard still holds and the agent's script stays
+  // out of this person's signed-in frame.
+  it('is true from the frame’s name alone, with no query left', () => {
+    at('');
+    window.name = PANEL_FRAME_NAME;
+    expect(isAgentPanelFrame()).toBe(true);
+  });
+
+  it('is false for a frame carrying any other name', () => {
+    at('?embed=true');
+    window.name = 'some-host-frame';
+    expect(isAgentPanelFrame()).toBe(false);
+  });
+
+  // The marker must never reach the embed context: that copy lives in
+  // sessionStorage, which the whole tab shares, so a sibling same-origin frame
+  // recovering from the store would inherit it and quietly stop applying the
+  // agent's own CSS and JavaScript.
+  it('keeps the marker out of the tab-wide embed context', () => {
     at('?embed=true&agent-panel=true');
-    expect(embedContextQuery()).toContain('agent-panel=true');
+    expect(embedContextQuery()).not.toContain('agent-panel');
+    expect(EMBED_CONTEXT_KEYS).not.toContain(PANEL_PARAM);
   });
 
   // Only the exact value counts: a host putting anything else there must not

@@ -31,6 +31,7 @@ beforeEach(() => {
   mockGet.mockReturnValue(null);
   window.sessionStorage.clear();
   window.history.replaceState({}, '', '/');
+  window.name = '';
   topLevel();
 });
 
@@ -154,12 +155,20 @@ describe('useShowCloseButton', () => {
   // An agent panel carries Close in its own title bar. A second one inside
   // the frame would be two controls for one decision.
   it('is off inside an agent panel, which has its own Close', () => {
-    params({ embed: 'true', 'agent-panel': 'true' });
+    window.history.replaceState({}, '', '/?embed=true&agent-panel=true');
     expect(renderHook(() => useShowCloseButton()).result.current).toBe(false);
   });
 
   it('stays off in a panel even when a host asked for a close button', () => {
-    params({ 'agent-panel': 'true', 'show-close-button': 'true' });
+    window.history.replaceState({}, '', '/?agent-panel=true');
+    params({ 'show-close-button': 'true' });
+    expect(renderHook(() => useShowCloseButton()).result.current).toBe(false);
+  });
+
+  // The frame keeps its name through a navigation that drops the query, so
+  // Close does not come back inside a panel after one.
+  it('stays off in a panel whose query has been dropped', () => {
+    window.name = 'ibl-agent-panel';
     expect(renderHook(() => useShowCloseButton()).result.current).toBe(false);
   });
 });

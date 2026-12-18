@@ -1,7 +1,7 @@
 import { useSearchParams } from 'next/navigation';
 
 import { QUERY_PARAMS } from '@/lib/constants';
-import { PANEL_PARAM } from '@/lib/agent-panels';
+import { isAgentPanelFrame } from '@/lib/agent-panels';
 import { getEmbedContext } from '@/lib/embed-context';
 
 // The `agent-ai` web component always stamps `mode=anonymous` on its iframe URL;
@@ -19,7 +19,7 @@ export function useShowCloseButton(): boolean {
 
   // An agent panel carries Close in its own title bar. A second one inside
   // the frame would be two controls for one decision.
-  if (readParam(PANEL_PARAM) === 'true') return false;
+  if (isAgentPanelFrame()) return false;
   if (readParam(QUERY_PARAMS.SHOW_CLOSE_BUTTON) === 'true') return true;
   // The Embed tab's own preview iframe mirrors the bubble embed, so it keeps the
   // close affordance even though it carries `mode=anonymous`.

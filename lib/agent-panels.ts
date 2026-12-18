@@ -209,6 +209,18 @@ export function maximizePanel(
  */
 export const PANEL_PARAM = QUERY_PARAMS.AGENT_PANEL;
 
+/**
+ * The `name` the parent gives a panel's frame.
+ *
+ * `window.name` belongs to the frame, not the document: it is set before the
+ * first load, survives every same-origin navigation inside that frame —
+ * including the hard `location.href` resets that wipe the query string — and
+ * no sibling frame can read it. The query parameter alone could not do this
+ * job: carrying it through a reset meant storing it, and the only store that
+ * survives one is `sessionStorage`, which the whole tab shares.
+ */
+export const PANEL_FRAME_NAME = 'ibl-agent-panel';
+
 export function panelSrc(tenantKey: string, mentorId: string): string {
   // `embed` strips the app chrome a panel has no room for; `agent-panel` says
   // which kind of embed this is, so the app inside can tell it is a panel —
@@ -284,6 +296,7 @@ export function swapStoredSessions(
  */
 export function isAgentPanelFrame(): boolean {
   if (typeof window === 'undefined') return false;
+  if (window.name === PANEL_FRAME_NAME) return true;
   try {
     return (
       new URLSearchParams(window.location.search).get(PANEL_PARAM) === 'true'

@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-16",
+  "lastUpdated": "2026-12-18",
   "summary": {
-    "totalCheckpoints": 1355,
-    "coveredCheckpoints": 1214,
+    "totalCheckpoints": 1364,
+    "coveredCheckpoints": 1223,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
     "percent": 100,
-    "totalJourneys": 128,
-    "activeJourneys": 126
+    "totalJourneys": 130,
+    "activeJourneys": 128
   },
   "journeys": [
     {

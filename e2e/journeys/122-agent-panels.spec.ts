@@ -232,18 +232,16 @@ test.describe('Journey 122: agent panels', () => {
     const name = await openFirstAgent(page);
     test.skip(!name, 'this platform has only one agent');
 
-    const src = await page
-      .getByTestId(/^agent-panel-frame-/)
-      .first()
-      .getAttribute('src');
-    expect(src).toContain('agent-panel=true');
+    const frame = page.getByTestId(/^agent-panel-frame-/).first();
+    expect(await frame.getAttribute('src')).toContain('agent-panel=true');
+    // Carries the marker through a navigation that drops the query string.
+    expect(await frame.getAttribute('name')).toBe('ibl-agent-panel');
 
-    // The marker is what the guard reads. Checked on the frame's address
-    // rather than inside it: asserting `#mentor-custom-js` is absent would
-    // prove nothing, since that node exists only for an agent that has custom
-    // JS at all. That the marker survives a navigation INSIDE the frame is
-    // pinned by the unit test over `embedContextQuery`, which is where the
-    // carrying happens.
+    // Both markers are checked on the frame rather than inside it: asserting
+    // `#mentor-custom-js` is absent would prove nothing, since that node
+    // exists only for an agent that has custom JS at all. That the guard
+    // actually withholds the agent's code is pinned in
+    // providers/__tests__/index.test.tsx.
   });
 
   // pn-07 — a chat squeezed into a third of a phone is worse than one in the
