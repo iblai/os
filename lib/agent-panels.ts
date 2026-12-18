@@ -25,8 +25,14 @@ export interface AgentPanel {
   name?: string;
   /** The agent's picture. Its initial stands in until this loads, or for good. */
   image?: string;
-  /** Collapsed to the dock. The conversation stays open. */
+  /** Collapsed to the dock by the person. The conversation stays open. */
   minimized: boolean;
+  /**
+   * Bumped each time this panel is asked for, deciding which of the open
+   * panels get the slots a narrow window leaves. Not a time: a counter, so a
+   * saved row restores the same way it looked.
+   */
+  shownAt?: number;
 }
 
 /** An agent being opened, as the picker knows it. */
@@ -80,6 +86,10 @@ function clean(panels: unknown, mainMentorId: string): AgentPanel[] {
       name: typeof panel?.name === 'string' ? panel.name : undefined,
       image: typeof panel?.image === 'string' ? panel.image : undefined,
       minimized: panel?.minimized === true,
+      shownAt:
+        typeof panel?.shownAt === 'number' && Number.isFinite(panel.shownAt)
+          ? panel.shownAt
+          : undefined,
     });
     if (out.length === MAX_PANELS) break;
   }
@@ -153,26 +163,49 @@ export function showPanel(
   const index = panels.findIndex((p) => p.mentorId === mentorId);
   if (index < 0 || capacity <= 0) return panels;
 
-  const shown = panels.filter((p) => !p.minimized).slice(0, capacity);
-  if (shown.some((p) => p.mentorId === mentorId)) return panels;
+  // Order is never changed, and nobody else's flags are touched. Panels are
+  // keyed by agent, so moving one in the array moves its DOM node — and moving
+  // an `<iframe>` reloads it, which would reload the conversations of the
+  // panels left on screen. Asking for this one only raises it above the
+  // others: whoever it pushes off the row keeps `minimized: false`, so
+  // widening the window brings them straight back. Parking a panel is the
+  // person's own decision, never a side effect of showing another.
+  const cleared = panels.map((p) =>
+    p.mentorId === mentorId ? { ...p, minimized: false } : p,
+  );
+  // Raised only when it has to be. A panel opened into a row with room to
+  // spare never jumps the queue, so narrowing the window still keeps the
+  // leftmost panels rather than reshuffling which one survives.
+  if (visiblePanels(cleared, capacity).some((p) => p.mentorId === mentorId)) {
+    return cleared;
+  }
+  const top = cleared.reduce((n, p) => Math.max(n, p.shownAt ?? 0), 0);
+  return cleared.map((p) =>
+    p.mentorId === mentorId ? { ...p, shownAt: top + 1 } : p,
+  );
+}
 
-  // Order is never changed, only the flags. Panels are keyed by agent, so
-  // moving one in the array moves its DOM node — and moving an `<iframe>`
-  // reloads it, which would reload the conversations of the panels left on
-  // screen. Showing is the first `capacity` that are not minimized, so the
-  // way to bring this one on screen is to park the ones ahead of it until
-  // there is room, nearest first.
-  const ahead = panels
-    .slice(0, index)
-    .filter((p) => !p.minimized)
-    .map((p) => p.mentorId);
-  const toPark = new Set(ahead.slice(Math.max(0, capacity - 1)));
-
-  return panels.map((p) => {
-    if (p.mentorId === mentorId) return { ...p, minimized: false };
-    if (toPark.has(p.mentorId)) return { ...p, minimized: true };
-    return p;
-  });
+/**
+ * The panels a window this wide shows, in the row's own order.
+ *
+ * One rule, used by the row and by `showPanel`, so the two cannot disagree
+ * about what is already on screen.
+ */
+export function visiblePanels(
+  panels: AgentPanel[],
+  capacity: number,
+): AgentPanel[] {
+  const room = Math.max(0, capacity);
+  // Equal `shownAt` keeps the row's own order, which is what a window wide
+  // enough for everything shows.
+  const wanted = new Set(
+    panels
+      .filter((p) => !p.minimized)
+      .sort((a, b) => (b.shownAt ?? 0) - (a.shownAt ?? 0))
+      .slice(0, room)
+      .map((p) => p.mentorId),
+  );
+  return panels.filter((p) => wanted.has(p.mentorId));
 }
 
 /**

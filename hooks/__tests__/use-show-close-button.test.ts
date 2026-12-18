@@ -167,6 +167,17 @@ describe('useShowCloseButton', () => {
     expect(renderHook(() => useShowCloseButton()).result.current).toBe(false);
   });
 
+  // This route is rendered on the server too, where there is no window and so
+  // no frame to ask: the address is all the server has. Without this the HTML
+  // it serves would carry a Close button until hydration removed it again.
+  // Only the frame checks gate the agent's own scripts, so reading the address
+  // here costs a top-level page nothing but its Close button.
+  it('is off from the address alone, which is all a server render has', () => {
+    topLevel();
+    params({ 'agent-panel': 'true' });
+    expect(renderHook(() => useShowCloseButton()).result.current).toBe(false);
+  });
+
   // The frame keeps its name through a navigation that drops the query, so
   // Close does not come back inside a panel after one.
   it('stays off in a panel whose query has been dropped', () => {

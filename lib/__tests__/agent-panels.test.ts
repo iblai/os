@@ -13,6 +13,7 @@ import {
   sharesSessionWith,
   writePanels,
   showPanel,
+  visiblePanels,
   swapStoredSessions,
   TOP_SESSION_KEY,
   FRAMED_SESSION_KEY,
@@ -28,6 +29,7 @@ import {
 import {
   EMBED_CONTEXT_KEYS,
   embedContextQuery,
+  isEmbedMode,
   persistEmbedContextFromUrl,
 } from '@/lib/embed-context';
 
@@ -259,23 +261,36 @@ describe('how many fit', () => {
 describe('bringing an agent on screen', () => {
   const open = (...ids: string[]) => ids.map((id) => panel(id));
 
-  // Which panels show is the first `capacity` that are not minimized, so
-  // clearing the flag alone leaves an agent where it was when the row is full
-  // — a laptop fits one, and the second agent's pill did nothing at all.
-  it('parks the last one shown to make room', () => {
+  // A full row used to be made by flagging whoever was displaced `minimized`,
+  // which is the person's own decision and survives a resize: the displaced
+  // panel was parked for good and widening never brought it back.
+  it('makes room without parking anybody', () => {
     const next = showPanel(open('a', 'b'), 'b', 1);
-    expect(next.find((p) => p.mentorId === 'a')?.minimized).toBe(true);
-    expect(next.find((p) => p.mentorId === 'b')?.minimized).toBe(false);
+    expect(next.every((p) => !p.minimized)).toBe(true);
+    expect(visiblePanels(next, 1).map((p) => p.mentorId)).toStrictEqual(['b']);
   });
 
-  // Showing is the first `capacity` that are not minimized, so clearing the
-  // flag alone would leave the clicked agent behind one nearer the front —
-  // the click would park somebody and bring up the WRONG agent.
+  // The bug that cost pn-07 its promise: the displaced panel stayed parked.
+  it('gives a displaced agent its slot back when the window widens', () => {
+    const next = showPanel(open('a', 'b'), 'b', 1);
+    expect(visiblePanels(next, 2).map((p) => p.mentorId)).toStrictEqual([
+      'a',
+      'b',
+    ]);
+  });
+
+  // Clearing the flag alone would leave the agent asked for behind one nearer
+  // the front, so the click brought up the WRONG agent.
   it('brings the agent asked for, not the next one in the row', () => {
     const next = showPanel(open('a', 'b', 'c'), 'c', 1);
-    // On screen is the first `capacity` that are not minimized.
-    const onScreen = next.filter((p) => !p.minimized).slice(0, 1);
-    expect(onScreen.map((p) => p.mentorId)).toStrictEqual(['c']);
+    expect(visiblePanels(next, 1).map((p) => p.mentorId)).toStrictEqual(['c']);
+  });
+
+  // Opening into a row with room to spare must not jump the queue, or
+  // narrowing later would keep the newest panel instead of the leftmost.
+  it('raises nobody who already fits', () => {
+    const next = showPanel(open('a', 'b'), 'b', 3);
+    expect(next.every((p) => p.shownAt === undefined)).toBe(true);
   });
 
   it('keeps every other agent open, just parked', () => {
@@ -473,6 +488,14 @@ describe('telling a panel frame from any other embed', () => {
     // A panel is an embed by construction, and `/sso-login-complete` honours a
     // return path only with this on it.
     expect(query).toContain('embed=true');
+  });
+
+  // A panel that reported "not embedded" would render the whole app — nav
+  // bar, sidebar, a dock of its own — inside the panel column.
+  it('counts as embedded on the frame’s name alone', () => {
+    at('');
+    window.name = PANEL_FRAME_NAME;
+    expect(isEmbedMode()).toBe(true);
   });
 
   // Never from the store, though: that copy is tab-wide, so a sibling

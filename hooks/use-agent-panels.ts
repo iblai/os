@@ -19,6 +19,7 @@ import {
   removePanel,
   setMinimized,
   showPanel,
+  visiblePanels,
   swapStoredSessions,
   writePanels,
 } from '@/lib/agent-panels';
@@ -130,14 +131,14 @@ export function useAgentPanels(capacity: number): AgentPanelsApi {
   );
 
   const { visible, docked } = useMemo(() => {
-    const room = Math.max(0, capacity);
-    const shown: AgentPanel[] = [];
-    const parked: AgentPanel[] = [];
-    for (const panel of panels) {
-      if (!panel.minimized && shown.length < room) shown.push(panel);
-      else parked.push(panel);
-    }
-    return { visible: shown, docked: parked };
+    // A panel a narrower window pushed off is not minimized and keeps its
+    // place, so widening brings it back with nothing to remember.
+    const shown = visiblePanels(panels, capacity);
+    const onScreen = new Set(shown.map((p) => p.mentorId));
+    return {
+      visible: shown,
+      docked: panels.filter((p) => !onScreen.has(p.mentorId)),
+    };
   }, [panels, capacity]);
 
   return {

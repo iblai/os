@@ -120,7 +120,7 @@ export function AgentPanels({ children }: Props) {
         canAddHere={capacity > 0}
         canOpenMore={canOpenMore}
         onOpen={open}
-        // Restore makes its own room: `showPanel` parks whoever it displaces,
+        // Restore makes its own room by raising this panel above the others,
         // so a full row is no reason to go to the main window. Only a window
         // with no slot at all — a phone — has nowhere to put it.
         onRestore={capacity > 0 ? restore : promote}

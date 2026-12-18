@@ -103,7 +103,12 @@ export function getEmbedContext(): EmbedContext | null {
 
 /** Whether the app should render in embedded mode (URL or persisted). */
 export function isEmbedMode(): boolean {
-  return getEmbedContext()?.embed === 'true';
+  if (getEmbedContext()?.embed === 'true') return true;
+  // A panel is an embed by construction. Asked separately because the frame
+  // can know it is a panel when neither the address nor the store says
+  // anything — and a panel that reported "not embedded" would render the whole
+  // app, nav bar and dock and all, inside the panel column.
+  return isAgentPanelFrame();
 }
 
 /**
