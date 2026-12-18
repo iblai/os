@@ -40,7 +40,7 @@ export function MentorCardWithStar({ mentor }: MentorCardWithStarProps) {
     togglingMentorId,
     username,
     defaultMentorUniqueId,
-    togglingDefaultMentorId,
+    togglingDefaultMentorIds,
     toggleDefaultMentor,
   } = useExplorePageContext();
 
@@ -58,11 +58,11 @@ export function MentorCardWithStar({ mentor }: MentorCardWithStarProps) {
     : t('addToFavorites');
   const favoriteTooltip = username ? favoriteLabel : t('signInToFavorite');
 
-  // A user has at most one default, so the pin is filled on exactly one card
-  // and the same control takes it back off.
+  // A user has at most one default, and the same control takes it back off. An
+  // agent listed in several sections shows a filled pin in each.
   const isDefault =
     !!mentor.unique_id && mentor.unique_id === defaultMentorUniqueId;
-  const isSettingDefault = togglingDefaultMentorId === mentorId;
+  const isSettingDefault = togglingDefaultMentorIds.has(mentorId);
   const defaultLabel = isDefault ? t('removeAsDefault') : t('setAsDefault');
   const defaultTooltip = username ? defaultLabel : t('signInToSetDefault');
 
@@ -92,6 +92,10 @@ export function MentorCardWithStar({ mentor }: MentorCardWithStarProps) {
       tabIndex={0}
       onKeyDown={handleCardKeyDown}
       aria-label={`Explore agent: ${mentor.name}. ${mentor.description || ''}`}
+      // Identifies the agent a card stands for without relying on its label:
+      // the Default Agents section labels its listitem wrapper too, with
+      // different text, so a label match finds one agent twice.
+      data-agent-id={mentor.unique_id}
     >
       <div className="flex items-start gap-3">
         <Avatar className="h-11 w-11 shrink-0 rounded-full ring-1 ring-gray-200">

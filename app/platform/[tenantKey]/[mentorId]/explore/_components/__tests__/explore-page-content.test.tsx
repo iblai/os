@@ -455,7 +455,7 @@ describe('ExplorePageContent', () => {
       });
 
       // Nothing is left spinning once it has failed.
-      expect(capturedContextValue?.togglingDefaultMentorId).toBeNull();
+      expect(capturedContextValue?.togglingDefaultMentorIds.size).toBe(0);
     });
 
     it('says so in plain words when the default cannot be set', async () => {
@@ -507,6 +507,61 @@ describe('ExplorePageContent', () => {
         "We couldn't remove that agent as your default. Please try again.",
       );
       expect(capturedContextValue?.defaultMentorUniqueId).toBe('mentor-abc');
+    });
+
+    // A second pin clicked while the first is still running must not stop the
+    // first card spinning.
+    it('keeps each card spinning through its own change', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+      });
+      let releaseFirst: (() => void) | undefined;
+      mockSetDefaultMentor
+        .mockReturnValueOnce({
+          unwrap: () =>
+            new Promise<void>((resolve) => {
+              releaseFirst = () => resolve();
+            }),
+        })
+        .mockReturnValueOnce({ unwrap: vi.fn().mockResolvedValue({}) });
+
+      renderComponent();
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+
+      let first: Promise<void> | undefined;
+      await act(async () => {
+        first = capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'agent-one' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+      await waitFor(() =>
+        expect(
+          capturedContextValue?.togglingDefaultMentorIds.has('mentor-1'),
+        ).toBe(true),
+      );
+
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-2', unique_id: 'agent-two' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      // The second finishing must leave the first one spinning.
+      expect(
+        capturedContextValue?.togglingDefaultMentorIds.has('mentor-1'),
+      ).toBe(true);
+      expect(
+        capturedContextValue?.togglingDefaultMentorIds.has('mentor-2'),
+      ).toBe(false);
+
+      await act(async () => {
+        releaseFirst?.();
+        await first;
+      });
+      expect(capturedContextValue?.togglingDefaultMentorIds.size).toBe(0);
     });
 
     // A token with no username is a half-finished session: signing in again is

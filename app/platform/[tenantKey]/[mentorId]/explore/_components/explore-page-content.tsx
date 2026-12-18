@@ -181,9 +181,10 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
 
   const [setDefaultMentor] = useSetDefaultMentorMutation();
   const [clearDefaultMentor] = useClearDefaultMentorMutation();
-  const [togglingDefaultMentorId, setTogglingDefaultMentorId] = React.useState<
-    string | null
-  >(null);
+  // One entry per pin still running: a second click must not stop the first
+  // card spinning.
+  const [togglingDefaultMentorIds, setTogglingDefaultMentorIds] =
+    React.useState<ReadonlySet<string>>(() => new Set());
 
   // The recently-accessed response carries the default alongside recent and
   // starred, so the dedicated default-mentor endpoint is never called. Set and
@@ -250,7 +251,9 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
       // control answers for both directions and there is nowhere else to go
       // to undo it.
       const isDefault = uniqueId === defaultMentorUniqueId;
-      setTogglingDefaultMentorId(String(mentor.id));
+      setTogglingDefaultMentorIds((current) =>
+        new Set(current).add(String(mentor.id)),
+      );
       defaultsInFlight.current += 1;
 
       try {
@@ -275,11 +278,11 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
       } finally {
         defaultsInFlight.current -= 1;
         settledAt.current = Date.now();
-        // Only this card's spinner: a click on another card while this one is
-        // still running must not stop its neighbour spinning.
-        setTogglingDefaultMentorId((current) =>
-          current === String(mentor.id) ? null : current,
-        );
+        setTogglingDefaultMentorIds((current) => {
+          const next = new Set(current);
+          next.delete(String(mentor.id));
+          return next;
+        });
       }
     },
     [
@@ -371,7 +374,7 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
     togglingMentorId,
     toggleFavorite,
     defaultMentorUniqueId,
-    togglingDefaultMentorId,
+    togglingDefaultMentorIds,
     toggleDefaultMentor,
     handleMentorClick,
     starredMentorsLoading,

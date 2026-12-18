@@ -35,7 +35,7 @@ describe('MentorCardWithStar', () => {
     togglingMentorId: null,
     toggleFavorite: mockToggleFavorite,
     defaultMentorUniqueId: null,
-    togglingDefaultMentorId: null,
+    togglingDefaultMentorIds: new Set<string>(),
     toggleDefaultMentor: vi.fn(),
     handleMentorClick: mockHandleMentorClick,
     starredMentorsLoading: false,

@@ -74,7 +74,7 @@ export const mockExplorePageContext: ExplorePageContextValue = {
   togglingMentorId: null,
   toggleFavorite: vi.fn(),
   defaultMentorUniqueId: null,
-  togglingDefaultMentorId: null,
+  togglingDefaultMentorIds: new Set<string>(),
   toggleDefaultMentor: vi.fn(),
   handleMentorClick: vi.fn(),
   starredMentorsLoading: false,
