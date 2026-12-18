@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-18",
   "summary": {
-    "totalCheckpoints": 1365,
-    "coveredCheckpoints": 1224,
+    "totalCheckpoints": 1367,
+    "coveredCheckpoints": 1226,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
@@ -8536,6 +8536,16 @@
         {
           "id": "pn-10",
           "description": "An agent displaced from a full row keeps its place rather than being parked, so widening the window brings it back",
+          "status": "covered"
+        },
+        {
+          "id": "pn-11",
+          "description": "An agent demoted by a maximize on a phone keeps a slot as soon as the window is wide enough for a row",
+          "status": "covered"
+        },
+        {
+          "id": "pn-12",
+          "description": "A refused agent list says it could not load rather than that there are no agents to open",
           "status": "covered"
         }
       ]

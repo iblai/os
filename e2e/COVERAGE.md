@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-18 | 1365 checkpoints (1224 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 130 journeys (128 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-18 | 1367 checkpoints (1226 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 130 journeys (128 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2950,7 +2950,7 @@ Selling an agent, from both sides, all against mocks from `e2e/utils/monetizatio
 
 ---
 
-## Journey 122: Agent Panels (10 checkpoints) — `journeys/122-agent-panels.spec.ts`
+## Journey 122: Agent Panels (12 checkpoints) — `journeys/122-agent-panels.spec.ts`
 
 **Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `hooks/use-agent-directory.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-avatar.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `providers/index.tsx`, `messages/en.json`
 
@@ -2966,6 +2966,8 @@ More than one agent on screen at once. The agent in the URL is the main window �
 - [x] pn-08: On a window with no row at all — a phone — a parked agent takes the main window; where there is a row it is restored into it, raised above the others
 - [x] pn-09: A panel's address says it is one, and the app skips the agent's own CSS and JavaScript there — an embed runs them because it is a host page's frame, while a panel is this page's own, signed in as this person
 - [x] pn-10: An agent displaced from a full row keeps its place rather than being parked, so widening the window brings it back
+- [x] pn-11: An agent demoted by a maximize on a phone keeps a slot as soon as the window is wide enough for a row
+- [x] pn-12: A refused agent list says it could not load rather than that there are no agents to open
 
 ## Journey 123: Time tracking offline and on failure (2 checkpoints) — `journeys/123-time-tracking-offline.spec.ts`
 

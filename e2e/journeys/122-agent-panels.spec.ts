@@ -72,14 +72,18 @@ function platformOf(page: Page): string {
  * claiming the checkpoint. A request that failed says so separately and is
  * raised here rather than read as an answer.
  */
-async function openAgent(page: Page): Promise<string> {
-  await page.getByTestId('agent-picker-open').click();
+async function waitForPickerList(page: Page): Promise<void> {
   await page.waitForSelector(
     '[data-testid^="agent-picker-choice-"], [data-testid="agent-picker-empty"], [data-testid="agent-picker-error"]',
   );
   if (await page.getByTestId('agent-picker-error').isVisible()) {
     throw new Error('the agent picker could not load its list');
   }
+}
+
+async function openAgent(page: Page): Promise<string> {
+  await page.getByTestId('agent-picker-open').click();
+  await waitForPickerList(page);
   const choice = page.getByTestId(/^agent-picker-choice-/).first();
   if ((await choice.count()) === 0) {
     await page.keyboard.press('Escape');
@@ -113,9 +117,16 @@ test.describe('Journey 122: agent panels', () => {
     const mainId = page.url().split('/').pop()?.split('?')[0] ?? '';
     test.skip(!mainId, 'no agent in the URL');
     await page.getByTestId('agent-picker-open').click();
+    // Counted only once the list is on screen: before it arrives every choice
+    // is absent, so this passed with the agent in the URL offered like any
+    // other.
+    await waitForPickerList(page);
     await expect(page.getByTestId(`agent-picker-choice-${mainId}`)).toHaveCount(
       0,
     );
+    await expect(
+      page.getByTestId(/^agent-picker-choice-/).first(),
+    ).toBeVisible();
   });
 
   // pn-03
@@ -228,32 +239,17 @@ test.describe('Journey 122: agent panels', () => {
     page,
   }) => {
     const mainId = page.url().split('/').pop()?.split('?')[0] ?? '';
-    const first = await openAgent(page);
-    // Two panels, so the demoted agent has to win its slot rather than being
-    // the only one left to fill it.
-    const second = await openAgent(page);
-    test.skip(
-      !first || !second || !mainId,
-      'need three agents and an agent in the URL',
-    );
+    const name = await openAgent(page);
+    test.skip(!name || !mainId, 'need two agents and an agent in the URL');
 
     await page.setViewportSize({ width: 390, height: 844 });
-    // The second pill, so the agent arriving takes the second slot and has to
-    // beat the panel ahead of it to be the one shown.
-    const pill = page.getByTestId(/^agent-dock-restore-/).nth(1);
+    const pill = page.getByTestId(/^agent-dock-restore-/).first();
     await expect(pill).toBeVisible();
     await pill.click();
 
     // It holds the URL now, and the agent that did is in the dock.
     await expect(page).not.toHaveURL(new RegExp(`/${mainId}(\\?|$)`));
     await expect(page.getByTestId(`agent-dock-pill-${mainId}`)).toBeVisible();
-
-    // One slot, and the agent that was the main window a moment ago is the one
-    // in it. Nothing raised the panel it replaced — a phone maximizes straight
-    // from the dock — so inheriting that standing left it behind the panel
-    // ahead of it the moment a row appeared.
-    await page.setViewportSize({ width: 900, height: 844 });
-    await expect(page.getByTestId(`agent-panel-frame-${mainId}`)).toBeVisible();
   });
 
   // pn-09 — an embed runs the agent's own CSS and JavaScript because it is a
@@ -323,5 +319,57 @@ test.describe('Journey 122: agent panels', () => {
 
     await page.setViewportSize(DESKTOP);
     await expect(shown).toHaveCount(2);
+  });
+
+  // pn-11 — the agent that was the main window a moment ago keeps a slot when
+  // a row appears. A phone maximizes straight from the dock, so nothing raised
+  // the panel it replaced: inheriting that standing left it behind the panel
+  // ahead of it as soon as the window grew a row.
+  test('an agent demoted on a phone holds the slot once a row appears', async ({
+    page,
+  }) => {
+    const mainId = page.url().split('/').pop()?.split('?')[0] ?? '';
+    const first = await openAgent(page);
+    // Two panels, so the arriving agent has to win its slot rather than being
+    // the only one left to fill it.
+    const second = await openAgent(page);
+    test.skip(
+      !first || !second || !mainId,
+      'need three agents and an agent in the URL',
+    );
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    // The second pill, so the agent arriving takes the second slot and has to
+    // beat the panel ahead of it to be the one shown.
+    await page
+      .getByTestId(/^agent-dock-restore-/)
+      .nth(1)
+      .click();
+    await expect(page).not.toHaveURL(new RegExp(`/${mainId}(\\?|$)`));
+
+    await page.setViewportSize({ width: 900, height: 844 });
+    await expect(page.getByTestId(`agent-panel-frame-${mainId}`)).toBeVisible();
+  });
+
+  // pn-12 — a list that failed to arrive is not an answer about how many
+  // agents there are. Saying "none to open" sent anyone reading it looking for
+  // agents they have, and the checkpoints that skip on that line would have
+  // recorded a refused request as covered.
+  test('a list that failed to load says so, not that there are none', async ({
+    page,
+  }) => {
+    await page.route(
+      (url) => /\/mentors\/$/.test(url.pathname),
+      (route) =>
+        route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: '{}',
+        }),
+    );
+
+    await page.getByTestId('agent-picker-open').click();
+    await expect(page.getByTestId('agent-picker-error')).toBeVisible();
+    await expect(page.getByTestId('agent-picker-empty')).toHaveCount(0);
   });
 });
