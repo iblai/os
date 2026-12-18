@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.13.0](https://github.com/iblai/os/compare/v1.12.1...v1.13.0) (2026-12-18)
+
+### Features
+
+* authenticate Data Manager calls with the DM token ([a508cfe](https://github.com/iblai/os/commit/a508cfe49f57bb16358112d6c0602f59b0e33e15)), closes [iblai-platform#3086](https://github.com/iblai/iblai-platform/issues/3086)
+
+### Bug Fixes
+
+* read the session token in isLoggedIn, and compare chat frames to it ([2fa5623](https://github.com/iblai/os/commit/2fa56237015d2149ac1ce898786f796b92e29a4f)), closes [#761](https://github.com/iblai/os/issues/761)
+
 ## [1.12.1](https://github.com/iblai/os/compare/v1.12.0...v1.12.1) (2026-12-17)
 
 ### Bug Fixes
