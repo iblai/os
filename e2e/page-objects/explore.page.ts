@@ -61,11 +61,11 @@ export class ExplorePage {
     this.mentorCards = page.getByRole('listitem', {
       name: /^explore agent:/i,
     });
-    // Every agent card carries this label (mentor-card-with-star.tsx), whereas
-    // only the Default Agents section labels its role=listitem wrapper — so
-    // `mentorCards` sees that section alone and misses pins in Favorites,
-    // Custom and Featured.
-    this.agentCards = page.locator('[aria-label^="Explore agent:"]');
+    // One element per rendered card, in every section. `mentorCards` matches
+    // only the Default Agents section (the one that labels its listitem
+    // wrapper), and matching that label instead finds those cards twice —
+    // the wrapper and the card carry different text.
+    this.agentCards = page.locator('[data-agent-id]');
     this.defaultToggles = page.locator('[data-default-toggle]');
     // One agent can be listed in several sections (Starred, Featured, Custom,
     // All), so a single default marks one pin per listing, not one in total.
@@ -154,24 +154,24 @@ export class ExplorePage {
   }
 
   /**
-   * Names of the agents currently marked as the default. One agent listed in
-   * several sections contributes its name once per listing, so a correct
-   * default yields a single distinct name.
+   * Ids of the agents currently marked as the default. One agent listed in
+   * several sections contributes its id once per listing, so a correct
+   * default yields a single distinct id.
    */
-  async markedDefaultAgentNames(): Promise<string[]> {
+  async markedDefaultAgentIds(): Promise<string[]> {
     const total = await this.agentCards.count();
-    const names: string[] = [];
+    const ids: string[] = [];
     for (let i = 0; i < total; i++) {
       const card = this.agentCards.nth(i);
       const marked = await card
         .locator('[data-default-toggle][aria-pressed="true"]')
         .count();
       if (marked > 0) {
-        const label = await card.getAttribute('aria-label');
-        if (label) names.push(label);
+        const id = await card.getAttribute('data-agent-id');
+        if (id) ids.push(id);
       }
     }
-    return names;
+    return ids;
   }
 
   async clickFirstMentorCard(): Promise<void> {

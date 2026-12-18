@@ -25,7 +25,7 @@ export interface ExplorePageContextValue {
    * Read from the recently-accessed response rather than asked for on its own.
    */
   defaultMentorUniqueId: string | null;
-  togglingDefaultMentorId: string | null;
+  togglingDefaultMentorIds: ReadonlySet<string>;
   toggleDefaultMentor: (mentor: any, event: React.MouseEvent) => Promise<void>;
   handleMentorClick: (mentor: any) => void;
   starredMentorsLoading: boolean;

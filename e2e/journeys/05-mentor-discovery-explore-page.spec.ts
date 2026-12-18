@@ -405,7 +405,7 @@ test.describe('Journey 5: Mentor Discovery — Explore Page — Admin', () => {
         });
       }
 
-      const name = await card.getAttribute('aria-label');
+      const agentId = await card.getAttribute('data-agent-id');
       await toggle.click();
 
       const became = await expect(toggle)
@@ -419,8 +419,8 @@ test.describe('Journey 5: Mentor Discovery — Explore Page — Admin', () => {
 
       // One agent can be listed more than once, so the check is that every
       // marked pin belongs to the agent just chosen.
-      const marked = await explorePage.markedDefaultAgentNames();
-      expect(new Set(marked)).toEqual(new Set([name]));
+      const marked = await explorePage.markedDefaultAgentIds();
+      expect(new Set(marked)).toEqual(new Set([agentId]));
     });
 
     // exp-18: the same control on the marked card takes the default back off.
