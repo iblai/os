@@ -16,6 +16,7 @@ import {
   useSetDefaultMentorMutation,
   useClearDefaultMentorMutation,
 } from '@iblai/iblai-js/data-layer';
+import type { DefaultMentor } from '@iblai/iblai-js/data-layer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useNavigate } from '@/hooks/user-navigate';
@@ -189,24 +190,30 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
   // The recently-accessed response carries the default alongside recent and
   // starred, so the dedicated default-mentor endpoint is never called. Set and
   // clear invalidate `mentors`, which this query provides, so the pin follows.
-  const { data: recentlyAccessed, fulfilledTimeStamp } =
-    useGetRecentlyAccessedMentorsQuery(
-      {
-        org: tenantKey,
-        // @ts-expect-error - userId is passed but not in generated API types
-        userId: username as string,
-      },
-      { skip: !tenantKey || !username },
-    );
+  const {
+    data: recentlyAccessed,
+    startedTimeStamp,
+    isFetching,
+  } = useGetRecentlyAccessedMentorsQuery(
+    {
+      org: tenantKey,
+      // @ts-expect-error - userId is passed but not in generated API types
+      userId: username as string,
+    },
+    { skip: !tenantKey || !username },
+  );
+  // The generated type for this endpoint says `RecentlyAccessedMentor[]`, but
+  // the response is an object — the SDK reads `starred_mentors` and
+  // `recent_mentors` off it the same way.
+  const usersDefault = (
+    recentlyAccessed as unknown as {
+      default_mentor?: (DefaultMentor & { mentor?: string }) | null;
+    }
+  )?.default_mentor;
+  // Matched against each card's `unique_id`, so only the id identifies it; the
+  // `slug` and `name` the payload also carries would mark the wrong card.
   const serverDefaultUniqueId =
-    (
-      recentlyAccessed as {
-        default_mentor?: { unique_id?: string; mentor?: string } | null;
-      }
-    )?.default_mentor?.unique_id ??
-    (recentlyAccessed as { default_mentor?: { mentor?: string } | null })
-      ?.default_mentor?.mentor ??
-    null;
+    usersDefault?.unique_id ?? usersDefault?.mentor ?? null;
 
   // A change shows on the pin as soon as it succeeds. Waiting for the
   // invalidated query to come back makes a successful click look like a
@@ -220,14 +227,15 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
   const latestClick = React.useRef(0);
   React.useEffect(() => {
     if (pendingDefault === undefined || defaultsInFlight.current > 0) return;
-    // Only a response fetched after the change settled can speak for it. One
-    // that was already in flight when the pin was clicked predates the change,
-    // and treating it as the answer empties the pin and leaves it wrong.
-    if ((fulfilledTimeStamp ?? 0) <= settledAt.current) return;
+    if (isFetching) return;
+    // Only a request STARTED after the change settled can speak for it. Judging
+    // by arrival instead lets one that was already in flight land afterwards
+    // and pass as the answer, emptying the pin and leaving it wrong.
+    if ((startedTimeStamp ?? 0) <= settledAt.current) return;
     // A later response wins even when it disagrees, so the pin cannot be left
     // showing something the server never accepted.
     setPendingDefault(undefined);
-  }, [fulfilledTimeStamp, pendingDefault]);
+  }, [startedTimeStamp, isFetching, pendingDefault]);
   const defaultMentorUniqueId =
     pendingDefault !== undefined ? pendingDefault : serverDefaultUniqueId;
 

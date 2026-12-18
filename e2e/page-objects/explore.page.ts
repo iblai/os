@@ -17,6 +17,7 @@ export class ExplorePage {
   readonly searchInput: Locator;
   readonly mentorCards: Locator;
   readonly agentCards: Locator;
+  readonly defaultChangeRefused: Locator;
   readonly defaultToggles: Locator;
   readonly markedDefaultToggles: Locator;
   readonly seeMoreButton: Locator;
@@ -67,6 +68,11 @@ export class ExplorePage {
     // the wrapper and the card carry different text.
     this.agentCards = page.locator('[data-agent-id]');
     this.defaultToggles = page.locator('[data-default-toggle]');
+    // The app's own words when the change was refused. Lets a test tell a
+    // tenant that will not allow it from a change that is simply broken.
+    this.defaultChangeRefused = page.getByText(
+      /We couldn't (set|remove) that agent as your default/i,
+    );
     // One agent can be listed in several sections (Starred, Featured, Custom,
     // All), so a single default marks one pin per listing, not one in total.
     this.markedDefaultToggles = page.locator(
