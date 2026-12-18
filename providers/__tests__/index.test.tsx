@@ -164,6 +164,8 @@ const mockSaveUserObjectToLocalStorage = vi.fn();
 const mockInitializeDataLayer = vi.fn();
 const mockRedirectToAuthSpa = vi.fn();
 const mockHandleTenantSwitch = vi.fn();
+import { PANEL_FRAME_NAME } from '@/lib/agent-panels';
+
 const mockIsInIframe = vi.fn(() => false);
 
 vi.mock('@/lib/utils', () => ({
@@ -2334,15 +2336,7 @@ describe('Providers', () => {
   // ── CSS style branches ────────────────────────────────────────────────
 
   describe('external and embed CSS', () => {
-    it('renders defaultEmbedCSS when set via iframe middleware', async () => {
-      mockIsInIframe.mockReturnValue(true);
-      mockUnwrap.mockResolvedValueOnce({
-        allow_anonymous: true,
-        custom_css: 'body { color: blue; }',
-        mentor_visibility: 'viewable_by_anyone',
-      });
-      renderProviders();
-      // Execute the platform middleware to trigger setExternalCSS and setDefaultEmbedCSS
+    async function runPlatformMiddleware() {
       const mw = capturedAuthProviderProps.middleware as Map<RegExp, Function>;
       let platformFn: Function | undefined;
       for (const [key, fn] of mw.entries()) {
@@ -2354,7 +2348,52 @@ describe('Providers', () => {
       await act(async () => {
         await platformFn!();
       });
-      // After state update, component should re-render with CSS
+    }
+
+    const AGENT_CSS = 'body { color: blue; }';
+    const AGENT_JS = 'window.__agentRan = true;';
+
+    // Reset here, not after the assertion: a failing assertion would otherwise
+    // leak the name and run every later test in this file as a panel frame.
+    afterEach(() => {
+      window.name = '';
+    });
+
+    it('runs the agent’s own CSS and JavaScript in an ordinary embed', async () => {
+      mockIsInIframe.mockReturnValue(true);
+      mockUnwrap.mockResolvedValueOnce({
+        allow_anonymous: true,
+        custom_css: AGENT_CSS,
+        custom_javascript: AGENT_JS,
+        mentor_visibility: 'viewable_by_anyone',
+      });
+      const { container } = renderProviders();
+      await runPlatformMiddleware();
+
+      expect(container.innerHTML).toContain(AGENT_CSS);
+    });
+
+    // A panel is this page's own frame, signed in as this person, so the
+    // agent's script would read their tokens and reach into their main window.
+    // Without this the guard could be deleted and every suite stayed green:
+    // providers/index.tsx is on the coverage gate's skip list, and pn-09 only
+    // reads the frame's address. One `if` gates the CSS and the JavaScript
+    // together, and only the CSS reaches the DOM here — `next/script` with
+    // `afterInteractive` renders nothing under jsdom, so asserting on the
+    // script would pass with the guard deleted.
+    it('keeps the agent’s own CSS and JavaScript out of a panel frame', async () => {
+      mockIsInIframe.mockReturnValue(true);
+      window.name = PANEL_FRAME_NAME;
+      mockUnwrap.mockResolvedValueOnce({
+        allow_anonymous: true,
+        custom_css: AGENT_CSS,
+        custom_javascript: AGENT_JS,
+        mentor_visibility: 'viewable_by_anyone',
+      });
+      const { container } = renderProviders();
+      await runPlatformMiddleware();
+
+      expect(container.innerHTML).not.toContain(AGENT_CSS);
     });
   });
 

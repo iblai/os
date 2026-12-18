@@ -2088,6 +2088,7 @@
     "searchAgents": "Rechercher des agents",
     "noAgents": "Aucun autre agent à ouvrir",
     "loading": "Chargement…",
-    "limitReached": "Fermez un panneau pour en ouvrir un autre"
+    "limitReached": "Fermez un panneau pour en ouvrir un autre",
+    "loadFailed": "Impossible de charger la liste. Fermez-la puis rouvrez-la."
   }
 }

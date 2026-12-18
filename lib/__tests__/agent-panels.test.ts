@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   MAX_PANELS,
@@ -13,16 +13,25 @@ import {
   sharesSessionWith,
   writePanels,
   showPanel,
+  visiblePanels,
   swapStoredSessions,
   TOP_SESSION_KEY,
   FRAMED_SESSION_KEY,
   isAgentPanelFrame,
+  PANEL_FRAME_NAME,
+  PANEL_PARAM,
   capacityFor,
   MAIN_MIN_WIDTH,
   PANEL_MIN_WIDTH,
   NARROWEST,
   type AgentPanel,
 } from '@/lib/agent-panels';
+import {
+  EMBED_CONTEXT_KEYS,
+  embedContextQuery,
+  isEmbedMode,
+  persistEmbedContextFromUrl,
+} from '@/lib/embed-context';
 
 const MAIN = 'main-agent';
 const panel = (mentorId: string, minimized = false): AgentPanel => ({
@@ -190,6 +199,30 @@ describe('maximizing', () => {
     expect(result?.panels[0].minimized).toBe(false);
   });
 
+  // Not minimized is not the same as on screen: the slots go to the panels
+  // asked for most recently, so an agent arriving with no standing loses its
+  // slot to one that has some — and the agent the person is now reading would
+  // be the one in the dock.
+  it('seats the arriving agent where the clicked one sat', () => {
+    const row = showPanel([panel('a'), panel('b')], 'b', 1);
+    const result = maximizePanel(row, 'b', { mentorId: MAIN, name: 'Main' });
+    expect(
+      visiblePanels(result?.panels ?? [], 1).map((p) => p.mentorId),
+    ).toStrictEqual([MAIN]);
+  });
+
+  // A phone maximizes from the dock without ever raising the clicked panel —
+  // there is no slot for `showPanel` to raise it into — so inheriting its
+  // standing would leave the demoted agent behind a staler panel as soon as
+  // the window grew a row.
+  it('seats the arriving agent even when nothing raised the clicked one', () => {
+    const row = [panel('a'), panel('b')];
+    const result = maximizePanel(row, 'b', { mentorId: MAIN, name: 'Main' });
+    expect(
+      visiblePanels(result?.panels ?? [], 1).map((p) => p.mentorId),
+    ).toStrictEqual([MAIN]);
+  });
+
   it('refuses an agent that is not open, or the main window itself', () => {
     expect(maximizePanel([panel('a')], 'nope', { mentorId: MAIN })).toBeNull();
     expect(maximizePanel([panel('a')], MAIN, { mentorId: MAIN })).toBeNull();
@@ -252,13 +285,59 @@ describe('how many fit', () => {
 describe('bringing an agent on screen', () => {
   const open = (...ids: string[]) => ids.map((id) => panel(id));
 
-  // Which panels show is the first `capacity` that are not minimized, so
-  // clearing the flag alone leaves an agent where it was when the row is full
-  // — a laptop fits one, and the second agent's pill did nothing at all.
-  it('parks the last one shown to make room', () => {
+  // A full row used to be made by flagging whoever was displaced `minimized`,
+  // which is the person's own decision and survives a resize: the displaced
+  // panel was parked for good and widening never brought it back.
+  it('makes room without parking anybody', () => {
     const next = showPanel(open('a', 'b'), 'b', 1);
-    expect(next.find((p) => p.mentorId === 'a')?.minimized).toBe(true);
-    expect(next.find((p) => p.mentorId === 'b')?.minimized).toBe(false);
+    expect(next.every((p) => !p.minimized)).toBe(true);
+    expect(visiblePanels(next, 1).map((p) => p.mentorId)).toStrictEqual(['b']);
+  });
+
+  // The bug that cost pn-07 its promise: the displaced panel stayed parked.
+  it('gives a displaced agent its slot back when the window widens', () => {
+    const next = showPanel(open('a', 'b'), 'b', 1);
+    expect(visiblePanels(next, 2).map((p) => p.mentorId)).toStrictEqual([
+      'a',
+      'b',
+    ]);
+  });
+
+  // Clearing the flag alone would leave the agent asked for behind one nearer
+  // the front, so the click brought up the WRONG agent.
+  it('brings the agent asked for, not the next one in the row', () => {
+    const next = showPanel(open('a', 'b', 'c'), 'c', 1);
+    expect(visiblePanels(next, 1).map((p) => p.mentorId)).toStrictEqual(['c']);
+  });
+
+  // Opening into a row with room to spare must not jump the queue, or
+  // narrowing later would keep the newest panel instead of the leftmost.
+  it('raises nobody who already fits', () => {
+    const next = showPanel(open('a', 'b'), 'b', 3);
+    expect(next.every((p) => p.shownAt === undefined)).toBe(true);
+  });
+
+  it('keeps every other agent open, just parked', () => {
+    const next = showPanel(open('a', 'b', 'c'), 'c', 1);
+    expect(next.map((p) => p.mentorId).sort()).toStrictEqual(['a', 'b', 'c']);
+  });
+
+  // Panels are keyed by agent, so moving one in the array moves its DOM node,
+  // and moving an `<iframe>` reloads it — restoring one agent would have
+  // reloaded the conversations of the panels still on screen.
+  it('never changes the order, so no frame is remounted', () => {
+    const before = open('a', 'b', 'c');
+    const after = showPanel(before, 'c', 1);
+    expect(after.map((p) => p.mentorId)).toStrictEqual(
+      before.map((p) => p.mentorId),
+    );
+  });
+
+  it('parks nobody when the agent already fits', () => {
+    const panels = [panel('b'), panel('a', true)];
+    const next = showPanel(panels, 'a', 2);
+    expect(next.map((p) => p.mentorId)).toStrictEqual(['b', 'a']);
+    expect(next.every((p) => !p.minimized)).toBe(true);
   });
 
   it('displaces nobody while a slot is free', () => {
@@ -349,9 +428,125 @@ describe('moving conversations between the two session maps', () => {
 });
 
 describe('telling a panel frame from any other embed', () => {
-  // An embed is a host page's frame; a panel is this page's own, signed in as
-  // this person. The agent's custom JavaScript must not run in the second.
-  it('is true only for a panel’s own address', () => {
+  const at = (search: string) => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, search },
+    });
+  };
+
+  // A panel is a frame, so every case here has to look like one.
+  const framed = () =>
+    Object.defineProperty(window, 'top', {
+      configurable: true,
+      value: { name: 'host-page' },
+    });
+  const topLevel = () =>
+    Object.defineProperty(window, 'top', { configurable: true, value: window });
+
+  beforeEach(framed);
+
+  afterEach(() => {
+    window.name = '';
+    window.sessionStorage.clear();
+    topLevel();
+  });
+
+  // `redirect-to` is origin-wide localStorage holding whole URLs, so a sign-in
+  // in another tab can send a TOP-LEVEL window to a panel's address. Rendering
+  // the whole app as a chrome-less panel there is the bug this prevents.
+  it('is false at the top level even with the marker in the address', () => {
+    topLevel();
+    at('?embed=true&agent-panel=true');
+    expect(isAgentPanelFrame()).toBe(false);
+  });
+
+  // This asserted only `false`, and would have passed had the guard always
+  // returned false — which is the failure that matters, since it is what
+  // lets the agent's script run in the person's own signed-in frame.
+  it('is true for a panel’s own address', () => {
+    at('?embed=true&agent-panel=true');
+    expect(isAgentPanelFrame()).toBe(true);
+  });
+
+  it('is false for an ordinary embed', () => {
+    at('?embed=true');
+    expect(isAgentPanelFrame()).toBe(false);
+  });
+
+  it('is false at the top level', () => {
+    at('');
+    expect(isAgentPanelFrame()).toBe(false);
+  });
+
+  // The reset this module exists for wipes the query string. The frame's name
+  // is what survives it, so the guard still holds and the agent's script stays
+  // out of this person's signed-in frame.
+  it('is true from the frame’s name alone, with no query left', () => {
+    at('');
+    window.name = PANEL_FRAME_NAME;
+    expect(isAgentPanelFrame()).toBe(true);
+  });
+
+  it('is false for a frame carrying any other name', () => {
+    at('?embed=true');
+    window.name = 'some-host-frame';
+    expect(isAgentPanelFrame()).toBe(false);
+  });
+
+  // A panel's own navigations keep the marker, read live rather than stored:
+  // `window.name` is cleared when the frame is sent to another origin, which
+  // the popup-blocked sign-in does, so the address has to carry it back.
+  it('puts the marker on a path a panel navigates to', () => {
+    at('?embed=true&agent-panel=true');
+    expect(embedContextQuery()).toContain('agent-panel=true');
+  });
+
+  // The case the second carrier exists for: the name is gone and the address
+  // is bare, and the query a navigation builds still says what this frame is.
+  it('marks a path from the frame’s name with nothing else to go on', () => {
+    at('');
+    window.name = PANEL_FRAME_NAME;
+    const query = embedContextQuery();
+    expect(query).toContain('agent-panel=true');
+    // A panel is an embed by construction, and `/sso-login-complete` honours a
+    // return path only with this on it.
+    expect(query).toContain('embed=true');
+  });
+
+  // A panel that reported "not embedded" would render the whole app — nav
+  // bar, sidebar, a dock of its own — inside the panel column.
+  it('counts as embedded on the frame’s name alone', () => {
+    at('');
+    window.name = PANEL_FRAME_NAME;
+    expect(isEmbedMode()).toBe(true);
+  });
+
+  // Never from the store, though: that copy is tab-wide, so a sibling
+  // same-origin frame would inherit it and quietly stop applying the agent's
+  // own CSS and JavaScript. The frame is framed throughout, so the stored copy
+  // IS read — without that this choreography could not fail.
+  it('keeps the marker out of the tab-wide embed context', () => {
+    expect(EMBED_CONTEXT_KEYS).not.toContain(PANEL_PARAM);
+
+    at('?embed=true&agent-panel=true');
+    persistEmbedContextFromUrl();
+    expect(window.sessionStorage.getItem('ibl:embed-context')).toContain(
+      'embed',
+    );
+
+    // The sibling: same tab, same store, its own frame name and a bare address
+    // so the stored copy is what answers.
+    at('');
+    expect(embedContextQuery()).not.toContain('agent-panel');
+  });
+
+  // Only the exact value counts: a host putting anything else there must not
+  // be able to turn the agent's script back on.
+  it('takes nothing but the exact value for it', () => {
+    at('?agent-panel=1');
+    expect(isAgentPanelFrame()).toBe(false);
+    at('?agent-panel=TRUE');
     expect(isAgentPanelFrame()).toBe(false);
   });
 });

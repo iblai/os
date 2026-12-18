@@ -10,7 +10,11 @@ import {
 } from '@/components/ui/tooltip';
 import { AgentAvatar } from '@/components/chat/agent-avatar';
 import { cn } from '@/lib/utils';
-import { type AgentPanel as Panel, panelSrc } from '@/lib/agent-panels';
+import {
+  type AgentPanel as Panel,
+  PANEL_FRAME_NAME,
+  panelSrc,
+} from '@/lib/agent-panels';
 
 interface Props {
   panel: Panel;
@@ -108,6 +112,9 @@ export function AgentPanel({
         // which would show the previous agent's conversation while it loads.
         key={panel.mentorId}
         title={name}
+        // Tells the app inside that it is a panel even after a navigation has
+        // dropped the query string. See PANEL_FRAME_NAME.
+        name={PANEL_FRAME_NAME}
         src={panelSrc(tenantKey, panel.mentorId)}
         className="min-h-0 flex-1 border-0"
         data-testid={`agent-panel-frame-${panel.mentorId}`}

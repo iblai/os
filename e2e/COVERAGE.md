@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-16 | 1355 checkpoints (1214 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 128 journeys (126 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-18 | 1367 checkpoints (1226 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 130 journeys (128 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2950,9 +2950,9 @@ Selling an agent, from both sides, all against mocks from `e2e/utils/monetizatio
 
 ---
 
-## Journey 122: Agent Panels (8 checkpoints) — `journeys/122-agent-panels.spec.ts`
+## Journey 122: Agent Panels (12 checkpoints) — `journeys/122-agent-panels.spec.ts`
 
-**Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `hooks/use-agent-directory.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-avatar.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `messages/en.json`
+**Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `hooks/use-agent-directory.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-avatar.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `providers/index.tsx`, `messages/en.json`
 
 More than one agent on screen at once. The agent in the URL is the main window — leftmost, never closed, and the only one the address bar names; other agents open beside it as panels. A panel is the app's own chat embedded rather than a second `<Chat>`, because the SDK chat reads its session from one place in the store. That frame reads a different session map from its host (`session_id:framed` vs `session_id`), which is why maximizing has to carry each agent's conversation across — pn-05 pins it.
 
@@ -2963,7 +2963,11 @@ More than one agent on screen at once. The agent in the URL is the main window �
 - [x] pn-05: Maximizing a panel gives it the URL, demotes the old main window into its slot, and carries each conversation into the session map its new home reads
 - [x] pn-06: Closing an agent removes its panel and forgets it
 - [x] pn-07: A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back
-- [x] pn-08: On a window with no free slot a parked agent takes the main window, rather than a restore that nothing could act on
+- [x] pn-08: On a window with no row at all — a phone — a parked agent takes the main window; where there is a row it is restored into it, raised above the others
+- [x] pn-09: A panel's address says it is one, and the app skips the agent's own CSS and JavaScript there — an embed runs them because it is a host page's frame, while a panel is this page's own, signed in as this person
+- [x] pn-10: An agent displaced from a full row keeps its place rather than being parked, so widening the window brings it back
+- [x] pn-11: An agent demoted by a maximize on a phone keeps a slot as soon as the window is wide enough for a row
+- [x] pn-12: A refused agent list says it could not load rather than that there are no agents to open
 
 ## Journey 123: Time tracking offline and on failure (2 checkpoints) — `journeys/123-time-tracking-offline.spec.ts`
 

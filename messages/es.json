@@ -2088,6 +2088,7 @@
     "searchAgents": "Buscar agentes",
     "noAgents": "No hay otros agentes para abrir",
     "loading": "Cargando…",
-    "limitReached": "Cierra un panel para abrir otro"
+    "limitReached": "Cierra un panel para abrir otro",
+    "loadFailed": "No se pudo cargar la lista. Ciérrala y vuelve a abrirla."
   }
 }
