@@ -11,6 +11,7 @@
  * agent already had.
  */
 import { LOCAL_STORAGE_KEYS, QUERY_PARAMS } from '@/lib/constants';
+import { isInIframe } from '@/lib/utils';
 
 /** How many panels may sit beside the main window at once. */
 export const MAX_PANELS = 3;
@@ -296,6 +297,11 @@ export function swapStoredSessions(
  */
 export function isAgentPanelFrame(): boolean {
   if (typeof window === 'undefined') return false;
+  // A panel is a frame. Saying so here keeps a top-level page that inherited
+  // the marker from somewhere out of panel mode — `redirect-to` is origin-wide
+  // localStorage and holds whole URLs, so a sign-in in another tab can send a
+  // top-level window to a panel's address.
+  if (!isInIframe()) return false;
   if (window.name === PANEL_FRAME_NAME) return true;
   try {
     return (

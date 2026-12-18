@@ -396,8 +396,30 @@ describe('telling a panel frame from any other embed', () => {
     });
   };
 
+  // A panel is a frame, so every case here has to look like one.
+  const framed = () =>
+    Object.defineProperty(window, 'top', {
+      configurable: true,
+      value: { name: 'host-page' },
+    });
+  const topLevel = () =>
+    Object.defineProperty(window, 'top', { configurable: true, value: window });
+
+  beforeEach(framed);
+
   afterEach(() => {
     window.name = '';
+    window.sessionStorage.clear();
+    topLevel();
+  });
+
+  // `redirect-to` is origin-wide localStorage holding whole URLs, so a sign-in
+  // in another tab can send a TOP-LEVEL window to a panel's address. Rendering
+  // the whole app as a chrome-less panel there is the bug this prevents.
+  it('is false at the top level even with the marker in the address', () => {
+    topLevel();
+    at('?embed=true&agent-panel=true');
+    expect(isAgentPanelFrame()).toBe(false);
   });
 
   // This asserted only `false`, and would have passed had the guard always
@@ -441,17 +463,34 @@ describe('telling a panel frame from any other embed', () => {
     expect(embedContextQuery()).toContain('agent-panel=true');
   });
 
+  // The case the second carrier exists for: the name is gone and the address
+  // is bare, and the query a navigation builds still says what this frame is.
+  it('marks a path from the frame’s name with nothing else to go on', () => {
+    at('');
+    window.name = PANEL_FRAME_NAME;
+    const query = embedContextQuery();
+    expect(query).toContain('agent-panel=true');
+    // A panel is an embed by construction, and `/sso-login-complete` honours a
+    // return path only with this on it.
+    expect(query).toContain('embed=true');
+  });
+
   // Never from the store, though: that copy is tab-wide, so a sibling
   // same-origin frame would inherit it and quietly stop applying the agent's
-  // own CSS and JavaScript.
+  // own CSS and JavaScript. The frame is framed throughout, so the stored copy
+  // IS read — without that this choreography could not fail.
   it('keeps the marker out of the tab-wide embed context', () => {
     expect(EMBED_CONTEXT_KEYS).not.toContain(PANEL_PARAM);
 
     at('?embed=true&agent-panel=true');
     persistEmbedContextFromUrl();
+    expect(window.sessionStorage.getItem('ibl:embed-context')).toContain(
+      'embed',
+    );
 
-    // The sibling: same tab, same store, its own frame name and address.
-    at('?embed=true');
+    // The sibling: same tab, same store, its own frame name and a bare address
+    // so the stored copy is what answers.
+    at('');
     expect(embedContextQuery()).not.toContain('agent-panel');
   });
 
