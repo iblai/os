@@ -623,6 +623,48 @@ describe('ExplorePageContent', () => {
       expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
     });
 
+    // Asked for after the click, but answered inside the mutation's own round
+    // trip — so it saw the server before the change was applied.
+    it('ignores a re-read that answered before the change was accepted', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      let answeredAt = 0;
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockImplementation(async () => {
+          // A refetch starts and comes back while the save is still in flight.
+          answeredAt = Date.now();
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          return {};
+        }),
+      });
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'agent-old' } },
+        startedTimeStamp: Date.now() - 60_000,
+        fulfilledTimeStamp: Date.now() - 60_000,
+        isFetching: false,
+      });
+
+      renderComponent();
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'agent-one' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
+
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'agent-old' } },
+        startedTimeStamp: answeredAt,
+        fulfilledTimeStamp: answeredAt,
+        isFetching: false,
+      });
+      rerenderComponent();
+
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
+    });
+
     // A response for a request that predates the change cannot answer for it.
     it('ignores a response that was already in flight when the pin was clicked', async () => {
       mockIsLoggedIn.mockReturnValue(true);
