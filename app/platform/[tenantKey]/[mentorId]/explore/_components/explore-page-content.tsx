@@ -188,14 +188,15 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
   // The recently-accessed response carries the default alongside recent and
   // starred, so the dedicated default-mentor endpoint is never called. Set and
   // clear invalidate `mentors`, which this query provides, so the pin follows.
-  const { data: recentlyAccessed } = useGetRecentlyAccessedMentorsQuery(
-    {
-      org: tenantKey,
-      // @ts-expect-error - userId is passed but not in generated API types
-      userId: username as string,
-    },
-    { skip: !tenantKey || !username },
-  );
+  const { data: recentlyAccessed, fulfilledTimeStamp } =
+    useGetRecentlyAccessedMentorsQuery(
+      {
+        org: tenantKey,
+        // @ts-expect-error - userId is passed but not in generated API types
+        userId: username as string,
+      },
+      { skip: !tenantKey || !username },
+    );
   const serverDefaultUniqueId =
     (
       recentlyAccessed as {
@@ -214,14 +215,17 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
     string | null | undefined
   >(undefined);
   const defaultsInFlight = React.useRef(0);
-  const lastSeenResponse = React.useRef(recentlyAccessed);
+  const settledAt = React.useRef(0);
   React.useEffect(() => {
-    if (recentlyAccessed === lastSeenResponse.current) return;
-    lastSeenResponse.current = recentlyAccessed;
-    // A fresh response with nothing still in flight is the truth, even when it
-    // disagrees with what the last click asked for.
-    if (defaultsInFlight.current === 0) setPendingDefault(undefined);
-  }, [recentlyAccessed]);
+    if (pendingDefault === undefined || defaultsInFlight.current > 0) return;
+    // Only a response fetched after the change settled can speak for it. One
+    // that was already in flight when the pin was clicked predates the change,
+    // and treating it as the answer empties the pin and leaves it wrong.
+    if ((fulfilledTimeStamp ?? 0) <= settledAt.current) return;
+    // A later response wins even when it disagrees, so the pin cannot be left
+    // showing something the server never accepted.
+    setPendingDefault(undefined);
+  }, [fulfilledTimeStamp, pendingDefault]);
   const defaultMentorUniqueId =
     pendingDefault !== undefined ? pendingDefault : serverDefaultUniqueId;
 
@@ -229,12 +233,15 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
     async (mentor: any, event: React.MouseEvent) => {
       event.stopPropagation();
 
-      if (!isLoggedIn()) {
+      // A token without a username is a half-finished session, and signing in
+      // again is the only way out of it — so it takes the same route as being
+      // signed out rather than leaving the control dead.
+      if (!isLoggedIn() || !username) {
         redirectToAuthSpaJoinTenant(tenantKey);
         return;
       }
 
-      if (!username || !tenantKey) return;
+      if (!tenantKey) return;
 
       const uniqueId = mentor?.unique_id ?? '';
       if (!uniqueId) return;
@@ -267,6 +274,7 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
         );
       } finally {
         defaultsInFlight.current -= 1;
+        settledAt.current = Date.now();
         // Only this card's spinner: a click on another card while this one is
         // still running must not stop its neighbour spinning.
         setTogglingDefaultMentorId((current) =>
@@ -290,12 +298,12 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
     async (mentor: any, event: React.MouseEvent) => {
       event.stopPropagation();
 
-      if (!isLoggedIn()) {
+      if (!isLoggedIn() || !username) {
         redirectToAuthSpaJoinTenant(tenantKey);
         return;
       }
 
-      if (!username || !tenantKey) return;
+      if (!tenantKey) return;
 
       const isStarred = (mentor as any)?.starred === true;
 

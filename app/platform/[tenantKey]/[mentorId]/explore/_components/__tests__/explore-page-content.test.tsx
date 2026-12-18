@@ -509,6 +509,31 @@ describe('ExplorePageContent', () => {
       expect(capturedContextValue?.defaultMentorUniqueId).toBe('mentor-abc');
     });
 
+    // A token with no username is a half-finished session: signing in again is
+    // the only way out, so the pin must not be a dead click.
+    it('sends a half-signed-in user to sign in instead of doing nothing', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      mockUseUsername.mockReturnValue(null);
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+      });
+
+      renderComponent();
+
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'mentor-abc' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      expect(mockRedirectToAuthSpaJoinTenant).toHaveBeenCalledWith(
+        'test-tenant',
+      );
+      expect(mockSetDefaultMentor).not.toHaveBeenCalled();
+    });
+
     // Without this a successful click looks like a no-op until the invalidated
     // query comes back, and a second click would set again instead of clear.
     it('moves the pin as soon as the change succeeds', async () => {

@@ -16,6 +16,7 @@ export class ExplorePage {
   readonly pageTitle: Locator;
   readonly searchInput: Locator;
   readonly mentorCards: Locator;
+  readonly agentCards: Locator;
   readonly defaultToggles: Locator;
   readonly markedDefaultToggles: Locator;
   readonly seeMoreButton: Locator;
@@ -60,6 +61,11 @@ export class ExplorePage {
     this.mentorCards = page.getByRole('listitem', {
       name: /^explore agent:/i,
     });
+    // Every agent card carries this label (mentor-card-with-star.tsx), whereas
+    // only the Default Agents section labels its role=listitem wrapper — so
+    // `mentorCards` sees that section alone and misses pins in Favorites,
+    // Custom and Featured.
+    this.agentCards = page.locator('[aria-label^="Explore agent:"]');
     this.defaultToggles = page.locator('[data-default-toggle]');
     // One agent can be listed in several sections (Starred, Featured, Custom,
     // All), so a single default marks one pin per listing, not one in total.
@@ -153,15 +159,16 @@ export class ExplorePage {
    * default yields a single distinct name.
    */
   async markedDefaultAgentNames(): Promise<string[]> {
-    const total = await this.mentorCards.count();
+    const total = await this.agentCards.count();
     const names: string[] = [];
     for (let i = 0; i < total; i++) {
-      const card = this.mentorCards.nth(i);
+      const card = this.agentCards.nth(i);
       const marked = await card
         .locator('[data-default-toggle][aria-pressed="true"]')
         .count();
       if (marked > 0) {
-        names.push((await card.getAttribute('aria-label')) ?? '');
+        const label = await card.getAttribute('aria-label');
+        if (label) names.push(label);
       }
     }
     return names;
