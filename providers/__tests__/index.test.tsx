@@ -2353,6 +2353,12 @@ describe('Providers', () => {
     const AGENT_CSS = 'body { color: blue; }';
     const AGENT_JS = 'window.__agentRan = true;';
 
+    // Reset here, not after the assertion: a failing assertion would otherwise
+    // leak the name and run every later test in this file as a panel frame.
+    afterEach(() => {
+      window.name = '';
+    });
+
     it('runs the agent’s own CSS and JavaScript in an ordinary embed', async () => {
       mockIsInIframe.mockReturnValue(true);
       mockUnwrap.mockResolvedValueOnce({
@@ -2388,7 +2394,6 @@ describe('Providers', () => {
       await runPlatformMiddleware();
 
       expect(container.innerHTML).not.toContain(AGENT_CSS);
-      window.name = '';
     });
   });
 

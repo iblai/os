@@ -22,6 +22,7 @@
 
 import { QUERY_PARAMS } from '@/lib/constants';
 import { isInIframe } from '@/lib/utils';
+import { isAgentPanelFrame } from '@/lib/agent-panels';
 
 export const EMBED_CONTEXT_KEYS = [
   QUERY_PARAMS.EMBED,
@@ -111,10 +112,20 @@ export function isEmbedMode(): boolean {
  */
 export function embedContextQuery(): string {
   const ctx = getEmbedContext();
-  if (!ctx) return '';
+  const panel = isAgentPanelFrame();
+  if (!ctx && !panel) return '';
   const params = new URLSearchParams();
   for (const key of EMBED_CONTEXT_KEYS) {
-    if (ctx[key] !== undefined) params.set(key, ctx[key]);
+    if (ctx?.[key] !== undefined) params.set(key, ctx[key]);
+  }
+  if (panel) {
+    // The marker's second carrier, and the reason it is read live and never
+    // stored: `window.name` is cleared when a frame is navigated to another
+    // origin, which the popup-blocked sign-in does to a panel
+    // (`signInAgain`), so on the way back only the address can say what this
+    // frame is. A panel is an embed by construction — see `panelSrc`.
+    params.set(QUERY_PARAMS.EMBED, 'true');
+    params.set(QUERY_PARAMS.AGENT_PANEL, 'true');
   }
   const qs = params.toString();
   return qs ? `?${qs}` : '';

@@ -25,7 +25,11 @@ import {
   NARROWEST,
   type AgentPanel,
 } from '@/lib/agent-panels';
-import { EMBED_CONTEXT_KEYS, embedContextQuery } from '@/lib/embed-context';
+import {
+  EMBED_CONTEXT_KEYS,
+  embedContextQuery,
+  persistEmbedContextFromUrl,
+} from '@/lib/embed-context';
 
 const MAIN = 'main-agent';
 const panel = (mentorId: string, minimized = false): AgentPanel => ({
@@ -429,14 +433,26 @@ describe('telling a panel frame from any other embed', () => {
     expect(isAgentPanelFrame()).toBe(false);
   });
 
-  // The marker must never reach the embed context: that copy lives in
-  // sessionStorage, which the whole tab shares, so a sibling same-origin frame
-  // recovering from the store would inherit it and quietly stop applying the
-  // agent's own CSS and JavaScript.
-  it('keeps the marker out of the tab-wide embed context', () => {
+  // A panel's own navigations keep the marker, read live rather than stored:
+  // `window.name` is cleared when the frame is sent to another origin, which
+  // the popup-blocked sign-in does, so the address has to carry it back.
+  it('puts the marker on a path a panel navigates to', () => {
     at('?embed=true&agent-panel=true');
-    expect(embedContextQuery()).not.toContain('agent-panel');
+    expect(embedContextQuery()).toContain('agent-panel=true');
+  });
+
+  // Never from the store, though: that copy is tab-wide, so a sibling
+  // same-origin frame would inherit it and quietly stop applying the agent's
+  // own CSS and JavaScript.
+  it('keeps the marker out of the tab-wide embed context', () => {
     expect(EMBED_CONTEXT_KEYS).not.toContain(PANEL_PARAM);
+
+    at('?embed=true&agent-panel=true');
+    persistEmbedContextFromUrl();
+
+    // The sibling: same tab, same store, its own frame name and address.
+    at('?embed=true');
+    expect(embedContextQuery()).not.toContain('agent-panel');
   });
 
   // Only the exact value counts: a host putting anything else there must not
