@@ -562,6 +562,10 @@ describe('ExplorePageContent', () => {
         await first;
       });
       expect(capturedContextValue?.togglingDefaultMentorIds.size).toBe(0);
+
+      // The first request finished last, but the second was the last click, so
+      // that is the one the pin follows.
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-two');
     });
 
     // A token with no username is a half-finished session: signing in again is
