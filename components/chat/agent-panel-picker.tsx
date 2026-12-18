@@ -90,7 +90,12 @@ export function AgentPanelPicker({ taken, canOpenMore, onOpen }: Props) {
             <p className="px-1 py-2 text-xs text-gray-500">{t('loading')}</p>
           )}
           {!waiting && choices.length === 0 && (
-            <p className="px-1 py-2 text-xs text-gray-500">{t('noAgents')}</p>
+            <p
+              className="px-1 py-2 text-xs text-gray-500"
+              data-testid="agent-picker-empty"
+            >
+              {t('noAgents')}
+            </p>
           )}
           {choices.map((agent) => (
             <button

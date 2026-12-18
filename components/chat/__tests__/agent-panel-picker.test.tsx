@@ -86,6 +86,9 @@ describe('AgentPanelPicker', () => {
     show();
     await userEvent.click(screen.getByTestId('agent-picker-open'));
     expect(screen.getByText('No other agents to open')).toBeInTheDocument();
+    // pn-10 waits for this or a choice to tell a platform with no second agent
+    // from a list that has not arrived, and skips on the answer.
+    expect(screen.getByTestId('agent-picker-empty')).toBeInTheDocument();
   });
 
   it('says it is still loading rather than showing an empty list', async () => {

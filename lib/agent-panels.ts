@@ -224,15 +224,18 @@ export function maximizePanel(
   const index = panels.findIndex((p) => p.mentorId === mentorId);
   if (index < 0 || !main.mentorId || mentorId === main.mentorId) return null;
   const next = [...panels];
+  const top = panels.reduce((n, p) => Math.max(n, p.shownAt ?? 0), 0);
   next[index] = {
     mentorId: main.mentorId,
     name: main.name,
     image: main.image,
     minimized: false,
-    // The arriving agent takes the slot's standing with its position. Without
-    // this it arrives with none and a narrow row shows somebody else — the
-    // agent the person is now reading would go to the dock.
-    shownAt: panels[index].shownAt,
+    // Raised above the row, not merely given the clicked panel's standing: the
+    // agent arriving here was the main window a moment ago, and on a phone
+    // nothing raised the clicked panel either (`showPanel` returns early with
+    // no slots), so inheriting would leave it beaten by a staler panel once
+    // the window widens.
+    shownAt: top + 1,
   };
   return { nextMainMentorId: mentorId, panels: next };
 }

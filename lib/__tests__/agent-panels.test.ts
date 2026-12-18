@@ -211,6 +211,18 @@ describe('maximizing', () => {
     ).toStrictEqual([MAIN]);
   });
 
+  // A phone maximizes from the dock without ever raising the clicked panel —
+  // there is no slot for `showPanel` to raise it into — so inheriting its
+  // standing would leave the demoted agent behind a staler panel as soon as
+  // the window grew a row.
+  it('seats the arriving agent even when nothing raised the clicked one', () => {
+    const row = [panel('a'), panel('b')];
+    const result = maximizePanel(row, 'b', { mentorId: MAIN, name: 'Main' });
+    expect(
+      visiblePanels(result?.panels ?? [], 1).map((p) => p.mentorId),
+    ).toStrictEqual([MAIN]);
+  });
+
   it('refuses an agent that is not open, or the main window itself', () => {
     expect(maximizePanel([panel('a')], 'nope', { mentorId: MAIN })).toBeNull();
     expect(maximizePanel([panel('a')], MAIN, { mentorId: MAIN })).toBeNull();

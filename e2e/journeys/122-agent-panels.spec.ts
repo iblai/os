@@ -73,6 +73,13 @@ async function openFirstAgent(page: Page): Promise<string> {
 /** The picker leaves out what is already open, so this is a second agent. */
 async function openAnotherAgent(page: Page): Promise<string> {
   await page.getByTestId('agent-picker-open').click();
+  // The list is fetched when the picker opens, so waiting for it to settle is
+  // what tells "this platform has no other agent" from "it has not arrived
+  // yet". Without the wait the caller skips for the wrong reason while the
+  // ledger goes on claiming the checkpoint.
+  await page.waitForSelector(
+    '[data-testid^="agent-picker-choice-"], [data-testid="agent-picker-empty"]',
+  );
   const choice = page.getByTestId(/^agent-picker-choice-/).first();
   if ((await choice.count()) === 0) {
     await page.keyboard.press('Escape');
