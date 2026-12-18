@@ -578,7 +578,7 @@ export function isLoggedIn() {
     typeof localStorage?.getItem !== 'function'
   )
     return false;
-  return !!getAuthItem('axd_token');
+  return !!getAuthItem(LOCAL_STORAGE_KEYS.AUTH_TOKEN);
 }
 
 export function isHtml(str: string) {

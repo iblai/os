@@ -7305,7 +7305,7 @@
       "checkpoints": [
         {
           "id": "slf-01",
-          "description": "Signed-in user opens /platform/<tenant>/<agent>?token=<share token>: the chat frame carries shareable_link_token equal to the URL token, token stays the user's own axd token, and token_type is not \"link\" (chat WebSocket mocked)",
+          "description": "Signed-in user opens /platform/<tenant>/<agent>?token=<share token>: the chat frame carries shareable_link_token equal to the URL token, token stays the user's own DM token, and token_type is not \"link\" (chat WebSocket mocked)",
           "status": "covered"
         },
         {
@@ -7315,7 +7315,7 @@
         },
         {
           "id": "slf-03",
-          "description": "Signed-in user chats with no ?token: the frame has no shareable_link_token key, token is the axd token, and the mocked reply renders",
+          "description": "Signed-in user chats with no ?token: the frame has no shareable_link_token key, token is the DM token, and the mocked reply renders",
           "status": "covered"
         }
       ]

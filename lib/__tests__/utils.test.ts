@@ -63,8 +63,8 @@ import { config } from '@/lib/config';
 // Mock the constants and config
 vi.mock('@/lib/constants', () => ({
   LOCAL_STORAGE_KEYS: {
-    AUTH_TOKEN: 'axd_token',
-    TOKEN_EXPIRY: 'axd_token_expires',
+    AUTH_TOKEN: 'dm_token',
+    TOKEN_EXPIRY: 'dm_token_expires',
     REDIRECT_TO: 'redirect-to',
     CURRENT_TENANT: 'current_tenant',
     USER_DATA: 'userData',
@@ -1188,9 +1188,16 @@ describe('isLoggedIn function', () => {
     localStorageMock.clear();
   });
 
-  it('should return true when token exists', () => {
-    localStorageMock.setItem('axd_token', 'test-token');
+  it('should return true when the session token exists', () => {
+    localStorageMock.setItem('dm_token', 'test-token');
     expect(isLoggedIn()).toBe(true);
+  });
+
+  // The AXD token is on its way out and is not what the app authenticates
+  // with, so one left in storage must not read as a session.
+  it('does not take a stray axd token for a session', () => {
+    localStorageMock.setItem('axd_token', 'test-token');
+    expect(isLoggedIn()).toBe(false);
   });
 
   it('should return false when token does not exist', () => {
