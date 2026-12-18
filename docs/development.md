@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Node.js 25.3.0+** (we recommend using [nvm](https://github.com/nvm-sh/nvm))
+- **Node.js 26.15.0+** (we recommend using [nvm](https://github.com/nvm-sh/nvm))
 - **pnpm 10+** — `npm install -g pnpm`
 
 ## Quick Start
