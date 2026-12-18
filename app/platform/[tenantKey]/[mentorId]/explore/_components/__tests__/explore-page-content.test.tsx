@@ -239,9 +239,16 @@ describe('ExplorePageContent', () => {
     return lastRender;
   };
 
-  /** Re-runs the component so it reads the query mock's new return value. */
+  /**
+   * Re-runs the component so it reads the query mock's new return value.
+   * Throws rather than no-opping: a test asserting a value STAYED put would
+   * otherwise pass without the component ever re-reading the mock.
+   */
   const rerenderComponent = () => {
-    lastRender?.rerender(
+    if (!lastRender) {
+      throw new Error('rerenderComponent called before renderComponent');
+    }
+    lastRender.rerender(
       <TooltipProvider>
         <ExplorePageContent tenantKey="test-tenant" />
       </TooltipProvider>,
@@ -561,6 +568,7 @@ describe('ExplorePageContent', () => {
       mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
         data: { default_mentor: { unique_id: 'agent-two' } },
         startedTimeStamp: refetchStartedAt,
+        fulfilledTimeStamp: Date.now(),
         isFetching: false,
       });
       rerenderComponent();
@@ -568,6 +576,51 @@ describe('ExplorePageContent', () => {
       await waitFor(() =>
         expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-two'),
       );
+    });
+
+    // A refetch that failed keeps its start stamp while `data` stays stale, so
+    // trusting it reverts the pin to the default the user just replaced.
+    it('ignores a re-read that failed', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      let refetchStartedAt = 0;
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockImplementation(async () => {
+          refetchStartedAt = Date.now();
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          return {};
+        }),
+      });
+      const staleFulfilled = Date.now() - 60_000;
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'agent-old' } },
+        startedTimeStamp: staleFulfilled,
+        fulfilledTimeStamp: staleFulfilled,
+        isFetching: false,
+      });
+
+      renderComponent();
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'agent-one' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
+
+      // The refetch was issued for the change but failed: RTK keeps the new
+      // start stamp, the old fulfilment, and the pre-change data.
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'agent-old' } },
+        startedTimeStamp: refetchStartedAt,
+        fulfilledTimeStamp: staleFulfilled,
+        isFetching: false,
+        isError: true,
+      });
+      rerenderComponent();
+
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
     });
 
     // A response for a request that predates the change cannot answer for it.
