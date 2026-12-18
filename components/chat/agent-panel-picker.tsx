@@ -97,8 +97,11 @@ export function AgentPanelPicker({ taken, canOpenMore, onOpen }: Props) {
           )}
           {/* Said apart from "none to open": a list that failed to arrive is
               not an answer about how many agents there are, and saying it was
-              sent anyone reading it looking for agents they have. */}
-          {!waiting && Boolean(error) && (
+              sent anyone reading it looking for agents they have. Only when
+              there is nothing to show, though — a refetch that fails over a
+              list already fetched keeps the list, and a failure notice above
+              agents the person can click says the opposite of what they see. */}
+          {!waiting && Boolean(error) && choices.length === 0 && (
             <p
               className="px-1 py-2 text-xs text-gray-500"
               data-testid="agent-picker-error"

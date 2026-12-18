@@ -23,6 +23,15 @@ import { waitForPageReady } from '../utils/resilient';
  */
 
 const DESKTOP = { width: 1600, height: 900 };
+/**
+ * Wide enough for the main window and exactly one panel.
+ *
+ * The row is measured, not the window: the sidebar and the page's own padding
+ * come off first, so a viewport near the threshold can leave no slot at all
+ * and take the dock and the picker with it. The tests that use this assert the
+ * slot count they expect rather than trusting the arithmetic.
+ */
+const ONE_SLOT = { width: 1040, height: 844 };
 
 /** The panels the app has stored for this platform, as the app reads them. */
 async function storedPanels(page: Page): Promise<unknown> {
@@ -300,8 +309,7 @@ test.describe('Journey 122: agent panels', () => {
   test('an agent displaced from a full row comes back when the window widens', async ({
     page,
   }) => {
-    // One slot beside the main window, so opening two leaves one in the dock.
-    await page.setViewportSize({ width: 900, height: 844 });
+    // Opened wide, where the picker is certainly there to open them with.
     const first = await openAgent(page);
     const second = await openAgent(page);
     test.skip(!first || !second, 'this platform has fewer than three agents');
@@ -309,6 +317,10 @@ test.describe('Journey 122: agent panels', () => {
     // Frames stay mounted while off screen — that is what keeps a parked
     // conversation alive — so count the ones actually shown.
     const shown = page.locator('[data-testid^="agent-panel-frame-"]:visible');
+    await expect(shown).toHaveCount(2);
+
+    // One slot now, so one of the two is pushed off the row.
+    await page.setViewportSize(ONE_SLOT);
     await expect(shown).toHaveCount(1);
 
     await page
@@ -347,7 +359,10 @@ test.describe('Journey 122: agent panels', () => {
       .click();
     await expect(page).not.toHaveURL(new RegExp(`/${mainId}(\\?|$)`));
 
-    await page.setViewportSize({ width: 900, height: 844 });
+    // One slot, and the agent that just held the main window is the one in it.
+    await page.setViewportSize(ONE_SLOT);
+    const shown = page.locator('[data-testid^="agent-panel-frame-"]:visible');
+    await expect(shown).toHaveCount(1);
     await expect(page.getByTestId(`agent-panel-frame-${mainId}`)).toBeVisible();
   });
 

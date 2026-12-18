@@ -106,6 +106,17 @@ describe('AgentPanelPicker', () => {
     expect(screen.queryByText('No other agents to open')).toBeNull();
   });
 
+  // A refetch that fails over a list already fetched keeps the list. Saying it
+  // could not be loaded above agents the person can see and click says the
+  // opposite of what is on screen.
+  it('says nothing failed while there are still agents to open', async () => {
+    list(AGENTS, false, false, { status: 500 });
+    show();
+    await userEvent.click(screen.getByTestId('agent-picker-open'));
+    expect(screen.getByTestId('agent-picker-choice-a')).toBeInTheDocument();
+    expect(screen.queryByTestId('agent-picker-error')).toBeNull();
+  });
+
   it('says it is still loading rather than showing an empty list', async () => {
     list([], true);
     show();
