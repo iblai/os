@@ -217,6 +217,7 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
   >(undefined);
   const defaultsInFlight = React.useRef(0);
   const settledAt = React.useRef(0);
+  const latestClick = React.useRef(0);
   React.useEffect(() => {
     if (pendingDefault === undefined || defaultsInFlight.current > 0) return;
     // Only a response fetched after the change settled can speak for it. One
@@ -255,6 +256,10 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
         new Set(current).add(String(mentor.id)),
       );
       defaultsInFlight.current += 1;
+      // Requests can finish out of order, and the pin must follow the last
+      // click rather than the slowest request, which would otherwise show an
+      // agent the user has already changed their mind about.
+      const thisClick = (latestClick.current += 1);
 
       try {
         if (isDefault) {
@@ -262,14 +267,14 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
             org: tenantKey,
             userId: username,
           }).unwrap();
-          setPendingDefault(null);
+          if (thisClick === latestClick.current) setPendingDefault(null);
         } else {
           await setDefaultMentor({
             org: tenantKey,
             userId: username,
             mentor: uniqueId,
           }).unwrap();
-          setPendingDefault(uniqueId);
+          if (thisClick === latestClick.current) setPendingDefault(uniqueId);
         }
       } catch {
         toast.error(
