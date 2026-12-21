@@ -52,6 +52,7 @@ describe('useHydrateMentorRbac', () => {
           '/mentors/7/documents/',
           '/mentors/7/tools/',
           '/mentors/7/prompts/',
+          '/mentors/7/channels/',
         ],
       },
     });

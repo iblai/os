@@ -25,6 +25,7 @@ import {
   LineChart,
   CircleDollarSign,
   Hand,
+  MessagesSquare,
   type LucideIcon,
 } from 'lucide-react';
 import { MentorVisibilityEnum } from '@iblai/iblai-api';
@@ -64,6 +65,11 @@ export type MentorSegmentConfigFlags = {
    * when the type cannot be determined (see `resolveIsBaseAgentMentor`).
    */
   isBaseAgent: boolean;
+  /**
+   * True when this deployment has agent channels on
+   * (`NEXT_PUBLIC_ENABLE_AGENT_CHANNELS`). Gates the Channels tab.
+   */
+  isAgentChannelsEnabled: boolean;
 };
 
 /**
@@ -508,6 +514,24 @@ export const MENTOR_SEGMENTS: MentorSegment[] = [
     navCategory: 'integrations',
   },
   {
+    value: MODALS.EDIT_MENTOR.tabs.channels,
+    label: 'Channels',
+    labelKey: 'channels',
+    icon: MessagesSquare,
+    userTypes: [UserType.ADMIN],
+    // An RBAC grant is an alternative to `userTypes`, so this opens the tab to
+    // a non-admin who may list the agent's channels: its owner, but nobody the
+    // agent is merely shared with. With RBAC off the tab stays admins-only.
+    rbacResource: (mentorDbId) => `/mentors/${mentorDbId}/channels/#list`,
+    permissionFieldsCheck: [],
+    mentorVisibility: [
+      MentorVisibilityEnum.VIEWABLE_BY_TENANT_ADMINS,
+      MentorVisibilityEnum.VIEWABLE_BY_TENANT_STUDENTS,
+    ],
+    enabledThroughConfig: (flags) => flags.isAgentChannelsEnabled,
+    navCategory: 'integrations',
+  },
+  {
     value: MODALS.EDIT_MENTOR.tabs.api,
     label: 'API',
     labelKey: 'api',
@@ -725,5 +749,6 @@ export function mentorSegmentConfigFlags(
     isScreenshareEnabled,
     isVoiceCallEnabled,
     isBaseAgent,
+    isAgentChannelsEnabled: config.enableAgentChannels(),
   };
 }

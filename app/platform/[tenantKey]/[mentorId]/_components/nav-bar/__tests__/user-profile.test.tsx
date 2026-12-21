@@ -22,8 +22,10 @@ const {
   mockFetchTenantMetadata,
   mockOnAccountDeleted,
   learnerMode,
+  agentChannels,
 } = vi.hoisted(() => ({
   learnerMode: { isInstructorMode: true, toggleLearnerMode: vi.fn() },
+  agentChannels: { on: false },
   mockRouterPush: vi.fn(),
   mockRouterReplace: vi.fn(),
   mockSearchParamsGet: vi.fn(),
@@ -107,6 +109,7 @@ vi.mock('@/lib/config', () => ({
     defaultSupportPhoneNumber: () => '(571) 293-0242',
     enableSupportPhone: () => false,
     enableGradebookTab: () => false,
+    enableAgentChannels: () => agentChannels.on,
     enableRBAC: () => false,
     iblTemplateMentor: () => 'default-mentor',
   },
@@ -252,6 +255,10 @@ vi.mock('@iblai/iblai-js/web-containers/next', () => ({
         </span>
         <span data-testid="current-spa">{props.currentSPA || ''}</span>
         <span data-testid="mentor-id">{props.mentorId || ''}</span>
+        <span data-testid="show-channels">{String(props.showChannels)}</span>
+        <span data-testid="show-connected-apps">
+          {String(props.showConnectedApps)}
+        </span>
         <button
           data-testid="profile-btn"
           onClick={() => props.onProfileClick?.()}
@@ -354,6 +361,7 @@ describe('UserProfile', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     capturedCallbacks = {};
+    agentChannels.on = false;
     mockSearchParamsGet.mockReturnValue(null);
     mockSearchParamsToString.mockReturnValue('');
     mockIsStripeActivated.mockReturnValue(false);
@@ -779,6 +787,68 @@ describe('UserProfile', () => {
 
       expect(screen.getByTestId('is-modal-open')).toHaveTextContent('false');
     });
+
+    describe('profileTab=connectedApps (the chat\'s "Chat on" popup)', () => {
+      const openFromUrl = async (query: string) => {
+        agentChannels.on = true;
+        mockSearchParamsGet.mockImplementation((key: string) =>
+          new URLSearchParams(query).get(key),
+        );
+        mockSearchParamsToString.mockReturnValue(query);
+        render(<UserProfile />);
+        await waitFor(() => {
+          expect(screen.getByTestId('is-modal-open')).toHaveTextContent('true');
+        });
+      };
+
+      it('opens Profile on Channels with agent channels on', async () => {
+        await openFromUrl('profileTab=connectedApps');
+
+        expect(screen.getByTestId('active-tab')).toHaveTextContent(
+          'connectedApps',
+        );
+      });
+
+      it('is ignored while agent channels are off', () => {
+        mockSearchParamsGet.mockReturnValue('connectedApps');
+
+        render(<UserProfile />);
+
+        expect(screen.getByTestId('is-modal-open')).toHaveTextContent('false');
+        expect(screen.getByTestId('active-tab')).toHaveTextContent('basic');
+      });
+
+      it('is cleared from the URL when Profile closes', async () => {
+        await openFromUrl('other=value&profileTab=connectedApps');
+
+        act(() => {
+          capturedCallbacks.onModalOpenChange?.(false);
+        });
+
+        expect(mockRouterReplace).toHaveBeenCalledWith(
+          '/platform/test-tenant/mentor-1?other=value',
+          { scroll: false },
+        );
+        expect(screen.getByTestId('is-modal-open')).toHaveTextContent('false');
+        expect(screen.getByTestId('active-tab')).toHaveTextContent('basic');
+      });
+
+      // The SDK Profile reports leaving Channels as onTabChange(''), the
+      // way Account reports leaving Billing.
+      it('is cleared from the URL on switching to another tab', async () => {
+        await openFromUrl('profileTab=connectedApps');
+
+        act(() => {
+          capturedCallbacks.onTabChange?.('');
+        });
+
+        expect(mockRouterReplace).toHaveBeenCalledWith(
+          '/platform/test-tenant/mentor-1',
+          { scroll: false },
+        );
+        expect(screen.getByTestId('is-modal-open')).toHaveTextContent('true');
+      });
+    });
   });
 
   describe('plan parsing', () => {
@@ -943,6 +1013,35 @@ describe('UserProfile', () => {
       render(<UserProfile />);
 
       expect(screen.getByTestId('mentor-id')).toHaveTextContent('mentor-1');
+    });
+
+    it("keeps the organization's and the Profile's Channels off while agent channels are off", () => {
+      render(<UserProfile />);
+
+      expect(screen.getByTestId('show-channels')).toHaveTextContent('false');
+      expect(screen.getByTestId('show-connected-apps')).toHaveTextContent(
+        'false',
+      );
+    });
+
+    it("turns the organization's and the Profile's Channels on when agent channels are on", () => {
+      agentChannels.on = true;
+      render(<UserProfile />);
+
+      expect(screen.getByTestId('show-channels')).toHaveTextContent('true');
+      expect(screen.getByTestId('show-connected-apps')).toHaveTextContent(
+        'true',
+      );
+    });
+
+    it('turns both on in an embed too', () => {
+      agentChannels.on = true;
+      render(<UserProfile embed />);
+
+      expect(screen.getByTestId('show-channels')).toHaveTextContent('true');
+      expect(screen.getByTestId('show-connected-apps')).toHaveTextContent(
+        'true',
+      );
     });
   });
 
