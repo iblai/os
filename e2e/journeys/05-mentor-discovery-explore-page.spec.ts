@@ -1,5 +1,8 @@
+import type { Locator } from '@playwright/test';
+
 import { test, expect } from '../fixtures/mentor-test';
 import { navigateToMentorApp, checkAdminStatus } from '../utils/auth';
+import { isVisibleWithin } from '../utils/resilient';
 
 test.describe('Journey 5: Mentor Discovery — Explore Page — Non-Admin', () => {
   test.beforeEach(async ({ nonadminPage, nonadminSidebarPage }) => {
@@ -333,5 +336,151 @@ test.describe('Journey 5: Mentor Discovery — Explore Page — Admin', () => {
       'aria-pressed',
       'false',
     );
+  });
+
+  // The three default-agent checkpoints share one per-user setting, so they
+  // run in order rather than racing each other for it.
+  test.describe('default agent', () => {
+    test.describe.configure({ mode: 'serial' });
+
+    /**
+     * Awaits `expectation` while watching for the app's refusal message at the
+     * same time — the toast lives about four seconds, so looking for it only
+     * after a 30s wait has failed always misses it, and a tenant that refuses
+     * the change would be reported as a regression.
+     *
+     * Returns false when the change was refused (the test is skipped), true
+     * when it went through, and throws when neither happened: a change that
+     * silently fails to take effect is a regression, not a reason to skip.
+     */
+    async function orRefused(
+      explorePage: { defaultChangeRefused: Locator },
+      expectation: Promise<unknown>,
+      whatFailed: string,
+    ): Promise<boolean> {
+      const outcome = await Promise.race([
+        expectation.then(() => 'done' as const).catch(() => 'stuck' as const),
+        explorePage.defaultChangeRefused
+          .waitFor({ state: 'visible', timeout: 30_000 })
+          .then(() => 'refused' as const)
+          .catch(() => 'stuck' as const),
+      ]);
+
+      if (outcome === 'done') return true;
+      if (outcome === 'refused') {
+        test.skip(true, 'tenant does not allow changing the default agent');
+        return false;
+      }
+      throw new Error(`${whatFailed} and the app reported no refusal`);
+    }
+
+    /** Clicks a pin and waits for it to reach `pressed`. */
+    async function setPin(
+      explorePage: { defaultChangeRefused: Locator },
+      toggle: Locator,
+      pressed: boolean,
+    ): Promise<boolean> {
+      await toggle.click();
+      return orRefused(
+        explorePage,
+        expect(toggle).toHaveAttribute('aria-pressed', String(pressed), {
+          timeout: 30_000,
+        }),
+        `the pin did not become aria-pressed="${pressed}"`,
+      );
+    }
+
+    /** The first card, or null when the tenant has nothing to mark. */
+    async function firstCard(explorePage: {
+      pageTitle: Locator;
+      agentCards: Locator;
+    }) {
+      await expect(explorePage.pageTitle).toBeVisible({ timeout: 120_000 });
+      const card = explorePage.agentCards.first();
+      // isVisible()'s timeout is a no-op, so waiting needs isVisibleWithin or
+      // the cards (which land seconds after the title) read as absent and
+      // every checkpoint below skips without asserting anything.
+      return (await isVisibleWithin(card, 30_000)) ? card : null;
+    }
+
+    // exp-19: a user who has set no default has no card marked as one.
+    test('admin goes to explore page and sees no agent marked as the default', async ({
+      explorePage,
+    }) => {
+      const card = await firstCard(explorePage);
+      if (!card) {
+        test.skip(true, 'tenant has no agents to mark');
+        return;
+      }
+
+      // Clear anything an earlier run left behind, so the state is known.
+      const marked = explorePage.markedDefaultToggles;
+      if ((await marked.count()) > 0) {
+        await marked.first().click();
+        const cleared = await orRefused(
+          explorePage,
+          expect(marked).toHaveCount(0, { timeout: 30_000 }),
+          'the default did not clear',
+        );
+        if (!cleared) return;
+      }
+
+      await expect(explorePage.defaultToggles.first()).toBeVisible();
+      await expect(marked).toHaveCount(0);
+    });
+
+    // exp-17: setting a default marks that agent, and no other agent.
+    test('admin goes to explore page and sets an agent as their default', async ({
+      explorePage,
+    }) => {
+      const card = await firstCard(explorePage);
+      if (!card) {
+        test.skip(true, 'tenant has no agents to mark');
+        return;
+      }
+
+      const toggle = explorePage.defaultToggleFor(card);
+      await expect(toggle).toBeEnabled({ timeout: 30_000 });
+      if ((await toggle.getAttribute('aria-pressed')) === 'true') {
+        // A refusal here would otherwise fail before the checkpoint can skip.
+        if (!(await setPin(explorePage, toggle, false))) return;
+      }
+
+      const agentId = await card.getAttribute('data-agent-id');
+      if (!(await setPin(explorePage, toggle, true))) return;
+
+      // One agent can be listed more than once, so the check is that every
+      // marked pin belongs to the agent just chosen. Polled because the scan
+      // walks the cards one at a time and can otherwise straddle the swap from
+      // the optimistic value to the server's, mixing two states into one set.
+      await expect
+        .poll(
+          async () => [...new Set(await explorePage.markedDefaultAgentIds())],
+          { timeout: 30_000 },
+        )
+        .toEqual([agentId]);
+    });
+
+    // exp-18: the same control on the marked card takes the default back off.
+    test('admin goes to explore page and clears their default agent', async ({
+      explorePage,
+    }) => {
+      const card = await firstCard(explorePage);
+      if (!card) {
+        test.skip(true, 'tenant has no agents to mark');
+        return;
+      }
+
+      const toggle = explorePage.defaultToggleFor(card);
+      await expect(toggle).toBeEnabled({ timeout: 30_000 });
+
+      // Make this card the default first, so there is one to clear.
+      if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
+        if (!(await setPin(explorePage, toggle, true))) return;
+      }
+
+      if (!(await setPin(explorePage, toggle, false))) return;
+      await expect(explorePage.markedDefaultToggles).toHaveCount(0);
+    });
   });
 });

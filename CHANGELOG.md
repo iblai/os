@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.15.0](https://github.com/iblai/os/compare/v1.14.0...v1.15.0) (2026-12-21)
+
+### Features
+
+* **explore:** let a user pick the agent they land on ([8b37558](https://github.com/iblai/os/commit/8b375585949b68532a47e0eca2c036640d9a5d3f))
+
+### Bug Fixes
+
+* **explore:** follow the last pin clicked, not the slowest request ([517d591](https://github.com/iblai/os/commit/517d5915593837db65b289b7750b17b79bc71730))
+* **explore:** identify a pinned agent by id, and give each pin its own spinner ([23919e6](https://github.com/iblai/os/commit/23919e634a8353251a6c5e81340931850c8d935c))
+* **explore:** judge a response by when it was asked for, and stop skipping real failures ([0bf8a18](https://github.com/iblai/os/commit/0bf8a18e438d9a7cf2013ed78692f7a4039d37c5))
+* **explore:** make the default-agent checkpoints assert, and the pin honest ([c8f1002](https://github.com/iblai/os/commit/c8f100231b3fa837f2a867132f415a80c6023609))
+* **explore:** measure the guard from when the change was sent, and test it ([062453a](https://github.com/iblai/os/commit/062453a053845170007b5f3fb83896f851b36d40))
+* **explore:** require the re-read to have succeeded before trusting it ([09b44c6](https://github.com/iblai/os/commit/09b44c610062b4aa59fe09f1ca9c9a96229a6958))
+* **explore:** trust a re-read only once the change was accepted ([be8aec5](https://github.com/iblai/os/commit/be8aec5166211d051c844aebf5184dda5eb4d080))
+
+### Chores
+
+* **deps:** take the SDK release carrying the default-agent endpoints ([74ec3b8](https://github.com/iblai/os/commit/74ec3b899579c0f43c019ce351611e3adca36eba))
+
 ## [1.14.0](https://github.com/iblai/os/compare/v1.13.0...v1.14.0) (2026-12-18)
 
 ### Features

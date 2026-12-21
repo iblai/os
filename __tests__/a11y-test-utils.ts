@@ -2,11 +2,13 @@ import React from 'react';
 import { test, expect } from 'vitest';
 import { axe, AxeCore } from 'vitest-axe';
 import { render } from '@testing-library/react';
-import { configureStore } from '@reduxjs/toolkit';
+import { configureStore, type EnhancedStore } from '@reduxjs/toolkit';
 import { mentorApiSlice, memoryApiSlice } from '@iblai/iblai-js/data-layer';
 import { modalReducer } from '@/features/navigation/slice';
 
-export function createTestStore() {
+// Annotated, not inferred: the inferred type names types the SDK declares but
+// does not export (TS4058). Tests only pass this to <Provider>.
+export function createTestStore(): EnhancedStore {
   return configureStore({
     reducer: {
       modals: modalReducer,

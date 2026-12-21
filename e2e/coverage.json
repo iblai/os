@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-16",
+  "lastUpdated": "2026-12-21",
   "summary": {
-    "totalCheckpoints": 1376,
-    "coveredCheckpoints": 1235,
+    "totalCheckpoints": 1387,
+    "coveredCheckpoints": 1246,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
     "percent": 100,
-    "totalJourneys": 129,
-    "activeJourneys": 127
+    "totalJourneys": 131,
+    "activeJourneys": 129
   },
   "journeys": [
     {
@@ -356,6 +356,21 @@
           "id": "exp-16",
           "description": "Featured filter toggles on and off with a single click",
           "status": "covered"
+        },
+        {
+          "id": "exp-17",
+          "description": "Setting a mentor as the user's default marks that card and no other",
+          "status": "covered"
+        },
+        {
+          "id": "exp-18",
+          "description": "Clicking the control on the default mentor clears it, leaving no default",
+          "status": "covered"
+        },
+        {
+          "id": "exp-19",
+          "description": "A user with no default sees no card marked as one",
+          "status": "covered"
         }
       ]
     },
@@ -501,7 +516,9 @@
       "id": "mentor-settings-tab-unique-id",
       "name": "Mentor Settings Tab — Unique ID",
       "spec": "07-mentor-settings-tab-unique-id.spec.ts",
-      "sourceFiles": ["components/modals/edit-mentor-modal/settings-tab.tsx"],
+      "sourceFiles": [
+        "components/modals/edit-mentor-modal/settings-tab.tsx"
+      ],
       "checkpoints": [
         {
           "id": "uid-01",
@@ -593,7 +610,9 @@
       "id": "chat-file-upload",
       "name": "Chat File Upload",
       "spec": "08-chat-file-upload.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "upl-01",
@@ -646,7 +665,9 @@
       "id": "voice-chat",
       "name": "Voice Chat",
       "spec": "09-voice-chat.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "vc-01",
@@ -870,7 +891,9 @@
       "id": "canvas-embed",
       "name": "Canvas — Embed",
       "spec": "11-canvas-embed.spec.ts",
-      "sourceFiles": ["components/modals/edit-mentor-modal/tabs/embed-tab.tsx"],
+      "sourceFiles": [
+        "components/modals/edit-mentor-modal/tabs/embed-tab.tsx"
+      ],
       "checkpoints": [
         {
           "id": "ce-01",
@@ -1085,7 +1108,9 @@
       "id": "anonymous-public-access",
       "name": "Anonymous / Public Access",
       "spec": "14-anonymous-public-access.spec.ts",
-      "sourceFiles": ["app/platform/[tenantKey]/[mentorId]/page.tsx"],
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/page.tsx"
+      ],
       "checkpoints": [
         {
           "id": "anon-01",
@@ -1177,7 +1202,9 @@
       "id": "my-mentors-modal",
       "name": "My Mentors Modal",
       "spec": "16-my-mentors-modal.spec.ts",
-      "sourceFiles": ["components/modals/my-mentors-modal.tsx"],
+      "sourceFiles": [
+        "components/modals/my-mentors-modal.tsx"
+      ],
       "status": "deprecated",
       "deprecatedIn": "#1431",
       "deprecatedReason": "Feature removed; agent discovery consolidated to the Explore sidebar. Spec file is a stub.",
@@ -2361,7 +2388,9 @@
       "id": "advanced-css-js-customization",
       "name": "Advanced CSS / JS Customization",
       "spec": "30-advanced-css-js-customization.spec.ts",
-      "sourceFiles": ["components/modals/advanced-settings-modal.tsx"],
+      "sourceFiles": [
+        "components/modals/advanced-settings-modal.tsx"
+      ],
       "checkpoints": [
         {
           "id": "css-01",
@@ -3011,7 +3040,9 @@
       "id": "copy-mentor",
       "name": "Copy Mentor",
       "spec": "36-copy-mentor.spec.ts",
-      "sourceFiles": ["components/modals/edit-mentor-modal/settings-tab.tsx"],
+      "sourceFiles": [
+        "components/modals/edit-mentor-modal/settings-tab.tsx"
+      ],
       "checkpoints": [
         {
           "id": "cpm-01",
@@ -3074,7 +3105,9 @@
       "id": "voice-call-screen-share-canvas",
       "name": "Voice Call and Screen Share in Canvas View",
       "spec": "37-voice-call-and-screen-share-in-canvas.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "vsc-01",
@@ -3127,7 +3160,9 @@
       "id": "tenant-memory-system-toggle",
       "name": "Tenant Memory System Toggle",
       "spec": "38-tenant-memory-system-toggle.spec.ts",
-      "sourceFiles": ["components/modals/settings-modal.tsx"],
+      "sourceFiles": [
+        "components/modals/settings-modal.tsx"
+      ],
       "checkpoints": [
         {
           "id": "tms-01",
@@ -3358,7 +3393,9 @@
       "id": "persistent-chat-input-label",
       "name": "Persistent Chat Input Label (WCAG 3.3.2)",
       "spec": "43-persistent-chat-input-label.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "pcil-01",
@@ -4140,7 +4177,9 @@
       "id": "chat-paste-to-attachment",
       "name": "Chat Paste-to-Attachment",
       "spec": "54-chat-paste-to-attachment.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "pta-01",
@@ -4808,7 +4847,9 @@
       "id": "shareable-link-rbac-bypass",
       "name": "Shareable Link RBAC Bypass",
       "spec": "64-shareable-link-rbac-bypass.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "shl-01",
@@ -5493,7 +5534,9 @@
       "id": "voice-to-text",
       "name": "Voice-to-Text Dictation",
       "spec": "09b-voice-to-text.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "vtt-01",
@@ -5521,7 +5564,9 @@
       "id": "chat-url-prompt-injection",
       "name": "Chat URL ?prompt= Auto-Injection",
       "spec": "chat-url-prompt-injection.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "upi-01",
@@ -5827,7 +5872,9 @@
       "id": "mentor-tools-tab",
       "name": "Mentor Tools Tab",
       "spec": "77-mentor-tools-tab.spec.ts",
-      "sourceFiles": ["components/modals/edit-mentor-modal/tabs/tools-tab.tsx"],
+      "sourceFiles": [
+        "components/modals/edit-mentor-modal/tabs/tools-tab.tsx"
+      ],
       "status": "deprecated",
       "deprecatedIn": "#2838",
       "deprecatedReason": "Tools tab removed; each tool is now a capability switch (journey 108). Spec file is a stub.",
@@ -5887,7 +5934,9 @@
       "id": "mentor-api-tab",
       "name": "Mentor API Tab",
       "spec": "78-mentor-api-tab.spec.ts",
-      "sourceFiles": ["components/modals/edit-mentor-modal/tabs/api-tab.tsx"],
+      "sourceFiles": [
+        "components/modals/edit-mentor-modal/tabs/api-tab.tsx"
+      ],
       "checkpoints": [
         {
           "id": "api-01",
@@ -6182,7 +6231,9 @@
       "id": "composer-redesign",
       "name": "Composer Redesign",
       "spec": "79-composer-redesign.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "cr-01",
@@ -6788,7 +6839,9 @@
       "id": "camera-dialog-pointer-events",
       "name": "Camera Dialog Leaves Page Clickable",
       "spec": "87-camera-dialog-pointer-events.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "camera-01",
@@ -6811,7 +6864,9 @@
       "id": "create-agent-category-wheel-scroll",
       "name": "Create Agent Category Wheel Scroll",
       "spec": "88-create-agent-category-wheel-scroll.spec.ts",
-      "sourceFiles": ["components/modals/create-mentor-modal.tsx"],
+      "sourceFiles": [
+        "components/modals/create-mentor-modal.tsx"
+      ],
       "checkpoints": [
         {
           "id": "promptsave-01",
@@ -6956,7 +7011,9 @@
       "id": "users-models",
       "name": "User Models",
       "spec": "92-users-models.spec.ts",
-      "sourceFiles": ["components/modals/edit-mentor-modal/llm-tab.tsx"],
+      "sourceFiles": [
+        "components/modals/edit-mentor-modal/llm-tab.tsx"
+      ],
       "checkpoints": [
         {
           "id": "um-01",
@@ -7453,7 +7510,9 @@
       "id": "org-logo-refresh",
       "name": "Sidebar Logo Refresh After Upload",
       "spec": "100-org-logo-refresh.spec.ts",
-      "sourceFiles": ["components/logo.tsx"],
+      "sourceFiles": [
+        "components/logo.tsx"
+      ],
       "checkpoints": [
         {
           "id": "logo-01",
@@ -7481,7 +7540,9 @@
       "id": "create-agent-field-permissions",
       "name": "Create Agent Field Permissions",
       "spec": "101-create-agent-field-permissions.spec.ts",
-      "sourceFiles": ["components/modals/create-mentor-modal.tsx"],
+      "sourceFiles": [
+        "components/modals/create-mentor-modal.tsx"
+      ],
       "checkpoints": [
         {
           "id": "cafp-01",
@@ -7667,7 +7728,9 @@
       "id": "retrieved-documents-preview",
       "name": "Retrieved Documents Preview",
       "spec": "102-retrieved-documents-preview.spec.ts",
-      "sourceFiles": ["middleware.ts"],
+      "sourceFiles": [
+        "middleware.ts"
+      ],
       "checkpoints": [
         {
           "id": "rdp-01",
@@ -7773,7 +7836,9 @@
       "id": "retry-latest-answer",
       "name": "Retry Only On The Newest Answer",
       "spec": "107-retry-latest-answer.spec.ts",
-      "sourceFiles": ["components/chat/index.tsx"],
+      "sourceFiles": [
+        "components/chat/index.tsx"
+      ],
       "checkpoints": [
         {
           "id": "rla-01",
@@ -8138,7 +8203,9 @@
       "id": "chat-math-streaming-telemetry",
       "name": "Chat maths while a reply streams",
       "spec": "118-chat-math-streaming-telemetry.spec.ts",
-      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx"
+      ],
       "checkpoints": [
         {
           "id": "cmst-01",
@@ -8289,7 +8356,9 @@
       "id": "chat-connection-drop",
       "name": "Chat connection drop",
       "spec": "119-chat-connection-drop.spec.ts",
-      "sourceFiles": ["app/platform/[tenantKey]/[mentorId]/page.tsx"],
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/page.tsx"
+      ],
       "checkpoints": [
         {
           "id": "ccd-01",
@@ -8317,7 +8386,10 @@
       "id": "chat-error-logs-no-conversation",
       "name": "Chat Error Logs Never Carry The Conversation",
       "spec": "113-chat-error-logs-never-leak-conversation.spec.ts",
-      "sourceFiles": ["lib/handlers.ts", "providers/index.tsx"],
+      "sourceFiles": [
+        "lib/handlers.ts",
+        "providers/index.tsx"
+      ],
       "checkpoints": [
         {
           "id": "cel-01",
