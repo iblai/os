@@ -373,6 +373,17 @@ test.describe('Journey 122: agent panels', () => {
   test('a list that failed to load says so, not that there are none', async ({
     page,
   }) => {
+    // The data layer retries a 5xx five times with exponential backoff from a
+    // second — about 31 seconds — and the query stays loading the whole time,
+    // so the refusal cannot land inside the default 5 s expect budget. A 4xx
+    // would fail fast (`NEVER_RETRY_STATUSES`), but a server error is the
+    // failure this checkpoint is named for, so the wait is the honest way to
+    // assert it. Above the config's 120 s default rather than equal to it:
+    // this test spends a slow navigate, then the backoff, then the wait on
+    // top of each other, and a number equal to the default would also clamp a
+    // deliberately raised TEST_TIMEOUT back down.
+    test.setTimeout(180_000);
+
     await page.route(
       (url) => /\/mentors\/$/.test(url.pathname),
       (route) =>
@@ -384,7 +395,17 @@ test.describe('Journey 122: agent panels', () => {
     );
 
     await page.getByTestId('agent-picker-open').click();
-    await expect(page.getByTestId('agent-picker-error')).toBeVisible();
+
+    // Anchored to the mounted list: asked any earlier, "there is no empty
+    // state" is merely true of a popover that has not rendered yet, and would
+    // pass with the loading branch deleted. (The flash itself is pinned by the
+    // unit test in components/chat/__tests__/agent-panel-picker.test.tsx.)
+    await expect(page.getByTestId('agent-picker-list')).toBeVisible();
+    await expect(page.getByTestId('agent-picker-empty')).toHaveCount(0);
+
+    await expect(page.getByTestId('agent-picker-error')).toBeVisible({
+      timeout: 60_000,
+    });
     await expect(page.getByTestId('agent-picker-empty')).toHaveCount(0);
   });
 });
