@@ -123,11 +123,16 @@ async function openEmbedWithDeadSignIn(
   chatUrl: string,
 ) {
   const context = await newDeadSignInContext(browser, page);
+  const refused: string[] = [];
+  context.on('response', (response) => {
+    if (response.status() === 401) refused.push(response.url());
+  });
   const host = await context.newPage();
   const hostPage = await serveHostPage(host, chatUrl);
   await host.goto(hostPage.url, { waitUntil: 'domcontentloaded' });
   return {
     host,
+    refused,
     frame: host.frameLocator('#app'),
     close: async () => {
       await context.close();
@@ -281,7 +286,7 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
     let mentorId = '';
     let chatUrl = '';
 
-    test('scs-05: on an agent anyone may use, the chat opens for a visitor with no Sign In Again dialog and the dead sign-in is gone from the frame', async ({
+    test('scs-05: on an agent anyone may use, after the server refuses the dead sign-in the chat opens and answers a visitor with no Sign In Again dialog, and the dead sign-in is gone from the frame', async ({
       page,
       browser,
       createMentorPage,
@@ -298,16 +303,26 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
       });
       chatUrl = `${MENTOR_NEXTJS_HOST}/platform/${ctx.tenantKey}/${mentorId}?embed=true&mode=anonymous&extra-body-classes=iframed-externally`;
 
-      const { close, host, frame } = await openEmbedWithDeadSignIn(
+      const { close, host, frame, refused } = await openEmbedWithDeadSignIn(
         browser,
         page,
         chatUrl,
       );
       try {
         // 10 s for the host to answer, then the frame reloads as a visitor.
-        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible({
-          timeout: 120_000,
-        });
+        const input = frame.getByPlaceholder('Ask anything');
+        await expect(input).toBeVisible({ timeout: 120_000 });
+        await expect(frame.getByTestId('sign-in-again-prompt')).toHaveCount(0);
+        // The server really refused the dead sign-in: without a 401 the
+        // visitor fallback was never exercised.
+        expect(refused.length).toBeGreaterThan(0);
+
+        await input.fill('Hi! Reply with one short sentence.');
+        await input.press('Enter');
+        await expect(frame.getByTestId('ai-message-body').first()).toHaveText(
+          /\S/,
+          { timeout: 90_000 },
+        );
         await expect(frame.getByTestId('sign-in-again-prompt')).toHaveCount(0);
 
         const appFrame = host.frames().find((f) => f !== host.mainFrame());

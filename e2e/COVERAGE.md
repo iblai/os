@@ -2854,7 +2854,7 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 - [ ] scs-02: Embedded, with the status read refused (401) and a page that never answers: one status read, one request to the page for new tokens, then a "Sign In Again" dialog with one Sign In button after 10 seconds; three more minutes read nothing _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [ ] scs-03: With the status read failing as a 502, opening a chat reads it once and three minutes on the page clock make no retry _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [x] scs-04: After a minute on the page clock, hiding and showing the tab while offline reads no spend-limit status (not after the 3 second wait either); coming back online reads it exactly once, successfully, with no error logged _(issue iblai-platform#3147)_
-- [x] scs-05: Embedded on a page from another site, on an agent anyone may use, with a refused saved sign-in and a page that never answers, the chat opens for a visitor with no Sign In Again dialog and the frame holds no dm_token or userData
+- [x] scs-05: Embedded on a page from another site, on an agent anyone may use, with a refused saved sign-in and a page that never answers, the server answers 401, the chat opens and answers a visitor's message with no Sign In Again dialog and the frame holds no dm_token or userData
 - [x] scs-06: Same setup on an agent that needs a sign-in: the Sign In Again dialog still shows
 
 ---

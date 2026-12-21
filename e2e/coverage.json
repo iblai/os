@@ -8124,7 +8124,7 @@
         },
         {
           "id": "scs-05",
-          "description": "Embedded on a page from another site, on an agent anyone may use, with a saved sign-in the server refuses and a page that never answers: the chat opens for a visitor (Ask anything is shown), no Sign In Again dialog appears, and the frame no longer holds the dead dm_token or userData",
+          "description": "Embedded on a page from another site, on an agent anyone may use, with a saved sign-in the server refuses and a page that never answers: the server answers 401, the chat opens for a visitor (Ask anything is shown) and answers a message, no Sign In Again dialog appears, and the frame no longer holds the dead dm_token or userData",
           "status": "covered"
         },
         {
