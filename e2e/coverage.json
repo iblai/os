@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-16",
   "summary": {
-    "totalCheckpoints": 1374,
-    "coveredCheckpoints": 1233,
+    "totalCheckpoints": 1376,
+    "coveredCheckpoints": 1235,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
@@ -8120,6 +8120,16 @@
         {
           "id": "scs-04",
           "description": "Issue iblai-platform#3147: after a minute on the page clock, hiding and showing the tab while the browser is offline reads no spend-limit status (not even after the 3 second wait); going back online reads it exactly once, it succeeds, and no error is logged for it",
+          "status": "covered"
+        },
+        {
+          "id": "scs-05",
+          "description": "Embedded on a page from another site, on an agent anyone may use, with a saved sign-in the server refuses and a page that never answers: the chat opens for a visitor (Ask anything is shown), no Sign In Again dialog appears, and the frame no longer holds the dead dm_token or userData",
+          "status": "covered"
+        },
+        {
+          "id": "scs-06",
+          "description": "Same setup on an agent that needs a sign-in: the Sign In Again dialog still shows",
           "status": "covered"
         }
       ]

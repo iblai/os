@@ -1,6 +1,15 @@
-import type { Page, Request } from '@playwright/test';
+import http from 'http';
+import type { AddressInfo } from 'net';
+import type { Browser, Page, Request } from '@playwright/test';
 import { test, expect } from '../fixtures/mentor-test';
-import { navigateToMentorApp } from '../utils/auth';
+import { MENTOR_NEXTJS_HOST, generateMentorName } from '../fixtures/test-data';
+import {
+  checkAdminStatus,
+  getPlatformContext,
+  navigateToMentorApp,
+} from '../utils/auth';
+import { putMentorSettings } from '../utils/mentor-settings-api';
+import { waitForPageReady } from '../utils/resilient';
 
 /**
  * Journey 117 — Spend-limit status reads and an expired sign-in
@@ -20,6 +29,12 @@ import { navigateToMentorApp } from '../utils/auth';
  * status after a 3 second wait, never while the browser is offline, and once
  * when it is back online. Before, the read fired at once, offline, and failed
  * with a logged network error.
+ *
+ * scs-05 / scs-06 (expired sign-in on an embed whose host never answers): an
+ * agent anyone may open shows the chat to a visitor instead of "Sign In
+ * Again" and the frame drops the dead sign-in; an agent that needs a sign-in
+ * still shows the prompt. The host page is a different origin from the app (a
+ * same-origin parent is an agent panel, which keeps the prompt).
  */
 
 const STATUS = '/spend-caps/status/';
@@ -48,6 +63,77 @@ function embeddingPage(chatUrl: string): string {
   });
 </script>
 <iframe id="app" src="${chatUrl}"></iframe>`;
+}
+
+// Another site's page that frames the chat and never answers it. Chromium
+// refuses a page it counts as public (even a routed fake one) that frames a
+// localhost app (local network access), so against a local app the page is
+// served from a real loopback port, a different origin from the app.
+async function serveHostPage(
+  host: Page,
+  chatUrl: string,
+): Promise<{ url: string; close: () => Promise<void> }> {
+  const body = embeddingPage(chatUrl);
+  if (new URL(chatUrl).hostname !== 'localhost') {
+    const url = 'https://host.example.test/';
+    await host.route(url, (route) =>
+      route.fulfill({ contentType: 'text/html', body }),
+    );
+    return { url, close: async () => {} };
+  }
+  const server = http.createServer((_req, res) => {
+    res.setHeader('content-type', 'text/html');
+    res.end(body);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}/`,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+// The settings endpoint sometimes takes longer than the helper's 20 s limit.
+async function putSettingsWithRetry(
+  page: Page,
+  mentorId: string,
+  body: Record<string, unknown>,
+): Promise<void> {
+  await expect(async () => putMentorSettings(page, mentorId, body)).toPass({
+    intervals: [1_000],
+    timeout: 90_000,
+  });
+}
+
+async function newDeadSignInContext(browser: Browser, page: Page) {
+  const state = await page.context().storageState();
+  for (const origin of state.origins) {
+    for (const item of origin.localStorage) {
+      if (item.name === 'dm_token' || item.name === 'axd_token') {
+        item.value = item.value.replace(/[0-9a-f]/gi, '0');
+      }
+    }
+  }
+  return browser.newContext({ storageState: state });
+}
+
+async function openEmbedWithDeadSignIn(
+  browser: Browser,
+  page: Page,
+  chatUrl: string,
+) {
+  const context = await newDeadSignInContext(browser, page);
+  const host = await context.newPage();
+  const hostPage = await serveHostPage(host, chatUrl);
+  await host.goto(hostPage.url, { waitUntil: 'domcontentloaded' });
+  return {
+    host,
+    frame: host.frameLocator('#app'),
+    close: async () => {
+      await context.close();
+      await hostPage.close();
+    },
+  };
 }
 
 test.describe.configure({ mode: 'serial', timeout: 300_000 });
@@ -190,5 +276,74 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
     expect(reads, 'exactly one read after coming back online').toHaveLength(2);
     expect(responses[1]).toBe(200);
     expect(errors).toEqual([]);
+  });
+  test.describe('an embedded chat whose saved sign-in is dead', () => {
+    let mentorId = '';
+    let chatUrl = '';
+
+    test('scs-05: on an agent anyone may use, the chat opens for a visitor with no Sign In Again dialog and the dead sign-in is gone from the frame', async ({
+      page,
+      browser,
+      createMentorPage,
+    }) => {
+      await navigateToMentorApp(page);
+      test.skip(!(await checkAdminStatus(page)), 'Requires admin access');
+      await createMentorPage.openAndCreate(generateMentorName());
+      await waitForPageReady(page);
+      const ctx = await getPlatformContext(page);
+      mentorId = ctx.mentorId;
+      await putSettingsWithRetry(page, mentorId, {
+        mentor_visibility: 'viewable_by_anyone',
+        allow_anonymous: true,
+      });
+      chatUrl = `${MENTOR_NEXTJS_HOST}/platform/${ctx.tenantKey}/${mentorId}?embed=true&mode=anonymous&extra-body-classes=iframed-externally`;
+
+      const { close, host, frame } = await openEmbedWithDeadSignIn(
+        browser,
+        page,
+        chatUrl,
+      );
+      try {
+        // 10 s for the host to answer, then the frame reloads as a visitor.
+        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible({
+          timeout: 120_000,
+        });
+        await expect(frame.getByTestId('sign-in-again-prompt')).toHaveCount(0);
+
+        const appFrame = host.frames().find((f) => f !== host.mainFrame());
+        const kept = await appFrame!.evaluate(() => ({
+          dm: localStorage.getItem('dm_token'),
+          user: localStorage.getItem('userData'),
+        }));
+        expect(kept).toEqual({ dm: null, user: null });
+      } finally {
+        await close();
+      }
+    });
+
+    test('scs-06: on an agent that needs a sign-in, the Sign In Again dialog still shows when the host never answers', async ({
+      page,
+      browser,
+    }) => {
+      test.skip(!mentorId, 'scs-05 setup did not run');
+      await navigateToMentorApp(page, chatUrl.split('?')[0]);
+      await putSettingsWithRetry(page, mentorId, {
+        mentor_visibility: 'viewable_by_tenant_admins',
+        allow_anonymous: false,
+      });
+
+      const { close, frame } = await openEmbedWithDeadSignIn(
+        browser,
+        page,
+        chatUrl,
+      );
+      try {
+        await expect(frame.getByTestId('sign-in-again-prompt')).toBeVisible({
+          timeout: 120_000,
+        });
+      } finally {
+        await close();
+      }
+    });
   });
 });
