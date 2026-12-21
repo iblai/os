@@ -279,6 +279,12 @@ overrides:
   # batch files), affecting >=7.0.0 <7.1.0. Reached through the MCP SDK, eslint,
   # execa, cross-env and wdio; every consumer asks for ^7, so a minor inside 7.x.
   cross-spawn: '>=7.1.0 <8'
+  # GHSA-wp8c-jm64-5g84 (DoS through incorrect low-surrogate pairing),
+  # affecting >=7.0.0 <8.1.1. Dev-only reach: jsdom, the unit tests' browser
+  # environment. jsdom 26 asks for ^7.2.1 and calls only parse, parseFragment,
+  # serialize and serializeOuter, which v8 keeps; v8 is ESM-only, which
+  # jsdom's require() loads on Node 25.
+  parse5: '>=8.1.1 <9'
 patchedDependencies:
   # Three missing Pandoc/markdown-it-katex rules for dollar-delimited text math:
   #   1. A single `$` preceded by whitespace cannot close a span. Without it a
