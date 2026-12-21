@@ -16,6 +16,10 @@ export class ExplorePage {
   readonly pageTitle: Locator;
   readonly searchInput: Locator;
   readonly mentorCards: Locator;
+  readonly agentCards: Locator;
+  readonly defaultChangeRefused: Locator;
+  readonly defaultToggles: Locator;
+  readonly markedDefaultToggles: Locator;
   readonly seeMoreButton: Locator;
   readonly featuredSection: Locator;
   readonly favoritesSection: Locator;
@@ -58,6 +62,22 @@ export class ExplorePage {
     this.mentorCards = page.getByRole('listitem', {
       name: /^explore agent:/i,
     });
+    // One element per rendered card, in every section. `mentorCards` matches
+    // only the Default Agents section (the one that labels its listitem
+    // wrapper), and matching that label instead finds those cards twice —
+    // the wrapper and the card carry different text.
+    this.agentCards = page.locator('[data-agent-id]');
+    this.defaultToggles = page.locator('[data-default-toggle]');
+    // The app's own words when the change was refused. Lets a test tell a
+    // tenant that will not allow it from a change that is simply broken.
+    this.defaultChangeRefused = page.getByText(
+      /We couldn't (set|remove) that agent as your default/i,
+    );
+    // One agent can be listed in several sections (Starred, Featured, Custom,
+    // All), so a single default marks one pin per listing, not one in total.
+    this.markedDefaultToggles = page.locator(
+      '[data-default-toggle][aria-pressed="true"]',
+    );
     this.seeMoreButton = page
       .getByRole('button', { name: /load more|see more/i })
       .first();
@@ -133,6 +153,31 @@ export class ExplorePage {
       await expect(menuItem).toBeVisible({ timeout: 3_000 });
       await menuItem.click();
     }
+  }
+
+  defaultToggleFor(card: Locator): Locator {
+    return card.locator('[data-default-toggle]');
+  }
+
+  /**
+   * Ids of the agents currently marked as the default. One agent listed in
+   * several sections contributes its id once per listing, so a correct
+   * default yields a single distinct id.
+   */
+  async markedDefaultAgentIds(): Promise<string[]> {
+    const total = await this.agentCards.count();
+    const ids: string[] = [];
+    for (let i = 0; i < total; i++) {
+      const card = this.agentCards.nth(i);
+      const marked = await card
+        .locator('[data-default-toggle][aria-pressed="true"]')
+        .count();
+      if (marked > 0) {
+        const id = await card.getAttribute('data-agent-id');
+        if (id) ids.push(id);
+      }
+    }
+    return ids;
   }
 
   async clickFirstMentorCard(): Promise<void> {

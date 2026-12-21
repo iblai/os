@@ -34,6 +34,9 @@ describe('MentorCardWithStar', () => {
     includeMainPublicMentors: false,
     togglingMentorId: null,
     toggleFavorite: mockToggleFavorite,
+    defaultMentorUniqueId: null,
+    togglingDefaultMentorIds: new Set<string>(),
+    toggleDefaultMentor: vi.fn(),
     handleMentorClick: mockHandleMentorClick,
     starredMentorsLoading: false,
     setStarredMentorsLoading: vi.fn(),
@@ -83,6 +86,98 @@ describe('MentorCardWithStar', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  // A user has at most one default, so the control is a toggle and the card
+  // it is on is the indicator — there is no separate badge to keep in step.
+  describe('Default mentor', () => {
+    it('offers to set the mentor as the default when it is not', () => {
+      renderWithContext(mockMentor, { defaultMentorUniqueId: null });
+
+      expect(
+        screen.getByRole('button', { name: 'Set as default' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('offers to remove it when this mentor is the default', () => {
+      renderWithContext(mockMentor, {
+        defaultMentorUniqueId: mockMentor.unique_id,
+      });
+
+      expect(
+        screen.getByRole('button', { name: 'Remove as default' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    // Another mentor holding the default must not mark this one.
+    it('is not marked when a different mentor is the default', () => {
+      renderWithContext(mockMentor, {
+        defaultMentorUniqueId: 'some-other-mentor',
+      });
+
+      expect(
+        screen.getByRole('button', { name: 'Set as default' }),
+      ).toBeInTheDocument();
+    });
+
+    it('asks the page to change the default when clicked', async () => {
+      const toggleDefaultMentor = vi.fn();
+      renderWithContext(mockMentor, {
+        defaultMentorUniqueId: null,
+        toggleDefaultMentor,
+      });
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Set as default' }),
+      );
+
+      expect(toggleDefaultMentor).toHaveBeenCalledWith(
+        mockMentor,
+        expect.anything(),
+      );
+    });
+
+    // Clicking the control must not also open the mentor underneath it.
+    it('does not open the mentor when the control is clicked', async () => {
+      const handleMentorClick = vi.fn();
+      renderWithContext(mockMentor, {
+        defaultMentorUniqueId: null,
+        handleMentorClick,
+      });
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Set as default' }),
+      );
+
+      expect(handleMentorClick).not.toHaveBeenCalled();
+    });
+
+    it('offers to sign in rather than going dead while signed out', async () => {
+      const toggleDefaultMentor = vi.fn();
+      renderWithContext(mockMentor, {
+        defaultMentorUniqueId: null,
+        username: null,
+        toggleDefaultMentor,
+      });
+
+      const pin = screen.getByRole('button', {
+        name: 'Sign in to set your default agent',
+      });
+      // Live, so the click can start the sign-in that makes it work.
+      expect(pin).toBeEnabled();
+
+      await userEvent.click(pin);
+      expect(toggleDefaultMentor).toHaveBeenCalled();
+    });
+
+    it('is not offered for an agent with no unique id', () => {
+      const { unique_id: _omitted, ...withoutUniqueId } = mockMentor;
+      renderWithContext(withoutUniqueId as typeof mockMentor);
+
+      expect(
+        screen.queryByRole('button', { name: /default/i }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe('Basic rendering', () => {
@@ -239,13 +334,17 @@ describe('MentorCardWithStar', () => {
       );
     });
 
-    it('disables star button when username is not available', () => {
-      renderWithContext(mockMentor, { username: null });
+    it('offers to sign in rather than going dead when signed out', async () => {
+      const toggleFavorite = vi.fn();
+      renderWithContext(mockMentor, { username: null, toggleFavorite });
 
       const starButton = screen.getByRole('button', {
-        name: /Add to favorites/i,
+        name: /Sign in to add favorites/i,
       });
-      expect(starButton).toBeDisabled();
+      expect(starButton).toBeEnabled();
+
+      await userEvent.click(starButton);
+      expect(toggleFavorite).toHaveBeenCalled();
     });
 
     it('disables star button when toggling is in progress for this mentor', () => {
@@ -313,13 +412,12 @@ describe('MentorCardWithStar', () => {
       expect(mockHandleMentorClick).not.toHaveBeenCalled();
     });
 
-    it('disables star button when username is empty string', () => {
+    it('offers to sign in when username is an empty string', () => {
       renderWithContext(mockMentor, { username: '' });
 
-      const starButton = screen.getByRole('button', {
-        name: /Add to favorites/i,
-      });
-      expect(starButton).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: /Sign in to add favorites/i }),
+      ).toBeEnabled();
     });
 
     it('enables star button when not toggling and username is available', () => {

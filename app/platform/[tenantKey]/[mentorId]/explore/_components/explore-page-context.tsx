@@ -20,6 +20,13 @@ export interface ExplorePageContextValue {
   includeMainPublicMentors: boolean;
   togglingMentorId: string | null;
   toggleFavorite: (mentor: any, event: React.MouseEvent) => Promise<void>;
+  /**
+   * The mentor this user chose to land on, or null when they have none.
+   * Read from the recently-accessed response rather than asked for on its own.
+   */
+  defaultMentorUniqueId: string | null;
+  togglingDefaultMentorIds: ReadonlySet<string>;
+  toggleDefaultMentor: (mentor: any, event: React.MouseEvent) => Promise<void>;
   handleMentorClick: (mentor: any) => void;
   starredMentorsLoading: boolean;
   setStarredMentorsLoading: (isLoading: boolean) => void;
