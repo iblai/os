@@ -2,11 +2,19 @@ import {
   beginAuthRecoveryRoundTrip,
   requireSignIn,
 } from '@/lib/auth-recovery-lock';
-import { getAuthItem } from '@/lib/auth-storage';
+import {
+  getAuthItem,
+  PER_TAB_AUTH_KEYS,
+  removeAuthItem,
+} from '@/lib/auth-storage';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
-import { sendMessageToParentWebsite } from '@/lib/utils';
+import {
+  sendMessageToParentWebsite,
+  sharesStorageWithParent,
+} from '@/lib/utils';
 
 let inFlight: Promise<boolean> | null = null;
+let agentOpensWithoutSignIn = false;
 
 const DEAD_HOST_SESSION_KEY = 'ibl_dead_host_session';
 
@@ -25,7 +33,8 @@ export function refreshSessionFromHost(): Promise<boolean> {
       .then((ok) => {
         if (!ok && hadSignedInSession()) {
           rememberDeadHostSession();
-          requireSignIn();
+          if (canContinueSignedOut()) continueSignedOut();
+          else requireSignIn();
         }
         return ok;
       })
@@ -34,6 +43,25 @@ export function refreshSessionFromHost(): Promise<boolean> {
       });
   }
   return inFlight;
+}
+
+/** Set from the agent's public settings: true when anyone may open it. */
+export function setAgentOpensWithoutSignIn(open: boolean): void {
+  agentOpensWithoutSignIn = open;
+}
+
+// An agent panel shares the main window's storage, so clearing it would sign
+// the person out of the whole app.
+function canContinueSignedOut(): boolean {
+  return agentOpensWithoutSignIn && !sharesStorageWithParent();
+}
+
+// The agent opens for anyone, so a dead sign-in should not stand between the
+// visitor and the chat: drop it and load again as a visitor who never signed
+// in. The dead-session marker keeps the host's re-sent copy from coming back.
+function continueSignedOut(): void {
+  PER_TAB_AUTH_KEYS.forEach(removeAuthItem);
+  window.location.reload();
 }
 
 // A shared link's 401s come from visiting another tenant, not from an expired

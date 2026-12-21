@@ -2,13 +2,19 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const mockSendMessageToParentWebsite = vi.fn();
 const mockGetAuthItem = vi.fn();
+const mockRemoveAuthItem = vi.fn();
+const mockSharesStorageWithParent = vi.fn();
+const mockReload = vi.fn();
 
 vi.mock('@/lib/utils', () => ({
   sendMessageToParentWebsite: (p: unknown) => mockSendMessageToParentWebsite(p),
+  sharesStorageWithParent: () => mockSharesStorageWithParent(),
 }));
 
 vi.mock('@/lib/auth-storage', () => ({
   getAuthItem: (key: string) => mockGetAuthItem(key),
+  removeAuthItem: (key: string) => mockRemoveAuthItem(key),
+  PER_TAB_AUTH_KEYS: ['dm_token', 'userData'],
 }));
 
 import {
@@ -19,6 +25,7 @@ import {
 import {
   isDeadHostSession,
   refreshSessionFromHost,
+  setAgentOpensWithoutSignIn,
 } from '../host-session-refresh';
 
 const HOST_TIMEOUT_MS = 10_000;
@@ -33,6 +40,15 @@ beforeEach(() => {
       ({ axd_token: 'axd-1', dm_token: 'dead-token' })[key] ?? null,
   );
   window.history.replaceState({}, '', '/platform/acme/bot');
+  setAgentOpensWithoutSignIn(false);
+  mockSharesStorageWithParent.mockReturnValue(false);
+  const realLocation = window.location;
+  vi.spyOn(window, 'location', 'get').mockReturnValue({
+    get search() {
+      return realLocation.search;
+    },
+    reload: mockReload,
+  } as unknown as Location);
 });
 
 afterEach(async () => {
@@ -134,5 +150,67 @@ describe('refreshSessionFromHost', () => {
     await expect(refresh).resolves.toBe(false);
     expect(isSignInRequired()).toBe(true);
     expect(isDeadHostSession({ dm_token: 'dead-token' })).toBe(false);
+  });
+
+  // A dead sign-in held the visitor at a sign-in prompt on an agent anyone may
+  // open, after a dozen refused requests.
+  describe('on an agent that opens without signing in', () => {
+    beforeEach(() => setAgentOpensWithoutSignIn(true));
+
+    it('drops the dead sign-in and loads again as a visitor', async () => {
+      const refresh = refreshSessionFromHost();
+      await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
+
+      await expect(refresh).resolves.toBe(false);
+      expect(isSignInRequired()).toBe(false);
+      expect(mockRemoveAuthItem.mock.calls.map(([key]) => key)).toEqual([
+        'dm_token',
+        'userData',
+      ]);
+      expect(mockReload).toHaveBeenCalledTimes(1);
+    });
+
+    // After the reload the frame announces itself and the host re-sends the
+    // same dead session, which must not sign the visitor back in.
+    it('still remembers the session the host could not refresh', async () => {
+      const refresh = refreshSessionFromHost();
+      await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
+      await refresh;
+
+      expect(isDeadHostSession({ dm_token: 'dead-token' })).toBe(true);
+    });
+
+    it('keeps the sign-in when the host sends new tokens in time', async () => {
+      const refresh = refreshSessionFromHost();
+      resolveAuthRecovery(true);
+      await refresh;
+
+      expect(mockRemoveAuthItem).not.toHaveBeenCalled();
+      expect(mockReload).not.toHaveBeenCalled();
+    });
+
+    // An agent panel shares the main window's storage: clearing it would sign
+    // the person out of the whole app.
+    it('asks to sign in again inside an agent panel', async () => {
+      mockSharesStorageWithParent.mockReturnValue(true);
+      const refresh = refreshSessionFromHost();
+      await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
+      await refresh;
+
+      expect(isSignInRequired()).toBe(true);
+      expect(mockRemoveAuthItem).not.toHaveBeenCalled();
+      expect(mockReload).not.toHaveBeenCalled();
+    });
+  });
+
+  it('asks to sign in again once the agent stops opening without signing in', async () => {
+    setAgentOpensWithoutSignIn(true);
+    setAgentOpensWithoutSignIn(false);
+    const refresh = refreshSessionFromHost();
+    await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
+    await refresh;
+
+    expect(isSignInRequired()).toBe(true);
+    expect(mockReload).not.toHaveBeenCalled();
   });
 });
