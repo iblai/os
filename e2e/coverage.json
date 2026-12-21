@@ -128,7 +128,7 @@
         },
         {
           "id": "ui-03",
-          "description": "Fresh signup (unauthenticated context, real /account/create registration) lands on the main tenant and the profile dropdown shows exactly 4 items: Profile, Organizations, Help, Log Out",
+          "description": "Fresh signup (unauthenticated context, real /account/create registration) lands on the main tenant and the profile dropdown shows exactly Profile, Organizations, Help and Log Out, plus Channels where the deployment has agent channels on",
           "status": "covered"
         },
         {
@@ -4324,7 +4324,7 @@
         },
         {
           "id": "ecu-03",
-          "description": "Profile dropdown shows exactly Profile / Help / Log Out on a brand-new free-trial account",
+          "description": "Profile dropdown shows exactly Profile / Organizations / Help / Log Out, plus Channels where the deployment has agent channels on, on a brand-new free-trial account",
           "status": "covered"
         },
         {
@@ -9097,7 +9097,7 @@
         },
         {
           "id": "ach-08",
-          "description": "With the flag on, a non-admin without the channels grant has no Channels tab, and a link to it opens Edit Agent without it, on Settings when they have that tab",
+          "description": "With the flag on, a non-admin without the channels grant has no Channels tab in Edit Agent, and a link to it opens no window",
           "status": "pending",
           "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
         },

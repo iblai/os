@@ -128,6 +128,26 @@ export async function turnAgentChannelsOff(page: Page): Promise<void> {
   await reloadWithFlag(page, false);
 }
 
+/**
+ * Whether the deployment itself has agent channels on, read from the
+ * `/env.js` values the running page holds. For tests that follow the
+ * deployment's setting instead of serving their own.
+ */
+export async function areAgentChannelsOn(page: Page): Promise<boolean> {
+  await page.waitForFunction(
+    () => !!(window as unknown as { __ENV__?: unknown }).__ENV__,
+    undefined,
+    { timeout: 30_000 },
+  );
+  return page.evaluate(
+    (flag) =>
+      (window as unknown as { __ENV__: Record<string, string> }).__ENV__[
+        flag
+      ] === 'true',
+    FLAG,
+  );
+}
+
 /** The sonner toast that reads exactly `text`. */
 export function channelToast(page: Page, text: string) {
   return page

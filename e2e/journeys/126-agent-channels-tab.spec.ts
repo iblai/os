@@ -19,7 +19,7 @@
  *   ach-05  Configure: Only Users You Allow saves only dm_policy, stays open on Allowed Users; the dropdown lists Anyone as selectable
  *   ach-06  Allowed Users: add, duplicate, malformed id, remove
  *   ach-07  Disconnect through the Connection row
- *   ach-08  non-admin without the channels grant: no Channels tab, and a link to it opens Edit Agent without it (on Settings when they have that tab)
+ *   ach-08  non-admin without the channels grant (grants mocked): Edit Agent has no Channels tab, and a link to it opens no window
  *
  * MOCKED dataset (channels-mock, the default agent; nothing real is written;
  * every "Verified" state is mocked because no provider credentials exist; the
@@ -104,7 +104,6 @@ import {
   mockChannelPermissions,
   mockChannelsApi,
   OWNER_CHANNEL_GRANTS,
-  type AgentChannelGrants,
   type ChannelsMock,
   type ChannelsMockOptions,
   type MockPerson,
@@ -113,6 +112,7 @@ import { deleteMentorById } from '../utils/mentor-cleanup';
 import { CHANNEL_BOT_LABELS } from '../page-objects/channel-bot.dialog';
 import { CreateMentorPage } from '../page-objects/create-mentor.page';
 import { AGENT_CHANNELS_LABELS as L } from '../page-objects/edit-mentor/channels.tab';
+import { ModalLinkPage } from '../page-objects/modal-link.page';
 import type { EditMentorPage } from '../page-objects/edit-mentor/edit-mentor.page';
 import type { Browser, Page, TestInfo } from '@playwright/test';
 
@@ -130,12 +130,7 @@ interface MockedSetup {
   channels: EditMentorPage['channels'];
 }
 
-const NO_CHANNEL_GRANTS: AgentChannelGrants = {
-  routing: false,
-  bots: false,
-  channels: false,
-  perChannel: false,
-};
+const LLM_TAB_GRANT = { 'llms/': { list: true } };
 
 /**
  * Serves the flag and RBAC-on to every later load of `page` and reloads once.
@@ -459,7 +454,16 @@ test.describe('Journey 126: Agent Channels Tab', () => {
       await expect(
         channels.root.getByRole('table', { name: L.heading, exact: true }),
       ).toBeVisible();
-      await expect(channels.description).toHaveText(L.capabilityDescription);
+      // Before DM 6.18 an agent has no All Channels setting: no switch, and
+      // the plain description instead of the one that mentions it.
+      await expect(
+        channels.allChannelsSwitch.or(channels.infoBox),
+      ).toBeVisible();
+      if (await channels.allChannelsSwitch.isVisible()) {
+        await expect(channels.description).toHaveText(L.capabilityDescription);
+      } else {
+        await expect(channels.infoBox).toHaveText(L.banner);
+      }
       await expect(channels.root.getByTestId('info-banner-row')).toHaveCount(0);
       await expect(channels.manageBotsButton).toHaveText(L.manageBots);
       for (const entry of available) {
@@ -2648,41 +2652,35 @@ test.describe('Journey 126: Agent Channels Tab', () => {
   test.describe('non-admin', () => {
     test.setTimeout(240_000);
 
-    test('ach-08: with the flag on, a non-admin without the channels grant has no Channels tab, and a link to it opens Edit Agent without it', async ({
+    test('ach-08: with the flag on, a non-admin without the channels grant has no Channels tab in Edit Agent, and a link to it opens no window', async ({
       nonadminPage,
-      nonadminEditMentorPage,
     }) => {
       await navigateToMentorApp(nonadminPage);
-      await mockChannelPermissions(nonadminPage, NO_CHANNEL_GRANTS);
-      await turnAgentChannelsOn(nonadminPage);
-      const { dialog } = nonadminEditMentorPage;
-
-      const base = new URL(nonadminPage.url());
-      const modal = encodeURIComponent(
-        JSON.stringify([{ name: 'edit_mentor', tab: 'channels' }]),
+      test.skip(
+        await checkAdminStatus(nonadminPage),
+        'Requires the non-admin account',
       );
-      await nonadminPage.goto(`${base.origin}${base.pathname}?modal=${modal}`, {
-        waitUntil: 'domcontentloaded',
-      });
-      await expect(dialog).toBeVisible({ timeout: 120_000 });
-      // The tab list replaces the spinner once the agent's settings and this
-      // person's permissions are in, and it is there even with no tab in it.
-      await expect(
-        dialog.getByRole('tablist', {
-          name: 'Agent settings tabs',
-          exact: true,
-        }),
-      ).toBeAttached({ timeout: 90_000 });
+      const links = new ModalLinkPage(nonadminPage);
+      const agentPath = new URL(nonadminPage.url()).pathname;
+      await links.mockAgentGrants(orgKey(nonadminPage), LLM_TAB_GRANT);
+      await turnAgentChannelsOn(nonadminPage);
 
-      // Every tab a person may open keeps a panel in the dialog, whichever
-      // category is showing, so a missing panel means no Channels tab at all.
-      await expect(dialog.locator('#panel-channels')).toHaveCount(0);
-      await expect(dialog.getByTestId('agent-channels-tab')).toHaveCount(0);
-      // Only someone who may open Settings has that tab to land on.
-      const settingsPanel = dialog.locator('#panel-settings');
-      if ((await settingsPanel.count()) > 0) {
-        await expect(settingsPanel).toHaveAttribute('data-state', 'active');
-      }
+      // Edit Agent does open for this person, so the refusal below is about
+      // the Channels tab.
+      await links.openFresh(
+        links.link(agentPath, [{ name: 'edit_mentor', tab: 'llm' }]),
+      );
+      await expect(links.editPanel('llm')).toBeVisible({ timeout: 60_000 });
+      await expect(links.editPanel('channels')).toHaveCount(0);
+
+      await links.openFresh(
+        links.link(agentPath, [{ name: 'edit_mentor', tab: 'channels' }], {
+          keep: 'yes',
+        }),
+      );
+      await waitForAgentChannelsFlag(nonadminPage);
+      await links.expectRefused();
+      expect(links.queryParam('keep')).toBe('yes');
     });
 
     test('ach-36: a non-admin who owns the agent is let in through the channels grant, sees the table with locked off switches and no Manage Channel Accounts', async ({
