@@ -3,14 +3,17 @@ import rbacReducer, {
   updateRbacPermissions,
   markMentorPermissionsLoaded,
   resetMentorPermissionsLoaded,
+  markPlatformPermissionsLoaded,
   selectRbacPermissions,
   selectMentorPermissionsLoaded,
+  selectPlatformPermissionsLoaded,
 } from '../rbac-slice';
 
 describe('rbac/rbac-slice', () => {
   const initialState = {
     rbacPermissions: {},
     mentorPermissionsLoaded: false,
+    platformPermissionsLoaded: false,
   };
 
   const stateWith = (rbac: Record<string, unknown>) =>
@@ -209,6 +212,25 @@ describe('rbac/rbac-slice', () => {
     it('reads a state without the field as loaded, for older consumers', () => {
       expect(
         selectMentorPermissionsLoaded(stateWith({ rbacPermissions: {} })),
+      ).toBe(true);
+    });
+  });
+
+  describe('platform permissions loading state', () => {
+    it('starts out not loaded', () => {
+      expect(selectPlatformPermissionsLoaded(stateWith(initialState))).toBe(
+        false,
+      );
+    });
+
+    it('marks the answer as arrived', () => {
+      const state = rbacReducer(initialState, markPlatformPermissionsLoaded());
+      expect(selectPlatformPermissionsLoaded(stateWith(state))).toBe(true);
+    });
+
+    it('reads a state without the field as loaded, for older consumers', () => {
+      expect(
+        selectPlatformPermissionsLoaded(stateWith({ rbacPermissions: {} })),
       ).toBe(true);
     });
   });

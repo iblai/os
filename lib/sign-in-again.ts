@@ -80,7 +80,7 @@ export function acceptSignIn(
   payload: Record<string, string> | undefined,
   origin: string,
 ): void {
-  if (origin !== window.location.origin || !payload?.axd_token) return;
+  if (origin !== window.location.origin || !payload?.dm_token) return;
   saveUserObjectToLocalStorage(payload);
   clearAuthRecovery();
   clearSignInRequired();

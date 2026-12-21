@@ -25,8 +25,8 @@ describe('mentor constants', () => {
       expect(LOCAL_STORAGE_KEYS.CURRENT_TENANT).toBe('current_tenant');
       expect(LOCAL_STORAGE_KEYS.TENANTS).toBe('tenants');
       expect(LOCAL_STORAGE_KEYS.REDIRECT_TO).toBe('redirect-to');
-      expect(LOCAL_STORAGE_KEYS.AUTH_TOKEN).toBe('axd_token');
-      expect(LOCAL_STORAGE_KEYS.TOKEN_EXPIRY).toBe('axd_token_expires');
+      expect(LOCAL_STORAGE_KEYS.AUTH_TOKEN).toBe('dm_token');
+      expect(LOCAL_STORAGE_KEYS.TOKEN_EXPIRY).toBe('dm_token_expires');
       expect(LOCAL_STORAGE_KEYS.DM_TOKEN_EXPIRY).toBe('dm_token_expires');
       expect(LOCAL_STORAGE_KEYS.EDX_TOKEN_KEY).toBe('edx_jwt_token');
       expect(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY).toBe('dm_token');

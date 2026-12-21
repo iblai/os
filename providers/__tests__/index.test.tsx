@@ -225,6 +225,7 @@ vi.mock('@/features/rbac/rbac-slice', () => ({
   // the permissions object is empty in both cases.
   markMentorPermissionsLoaded: () => ({ type: 'rbac/markMentorLoaded' }),
   resetMentorPermissionsLoaded: () => ({ type: 'rbac/resetMentorLoaded' }),
+  markPlatformPermissionsLoaded: () => ({ type: 'rbac/markPlatformLoaded' }),
 }));
 
 // ── data-layer ──────────────────────────────────────────────────────────────
@@ -1373,7 +1374,7 @@ describe('Providers', () => {
       expect(capturedIframeMessageHandler.defaultHandler).toBeDefined();
     });
 
-    it('default handler saves user data and re-hydrates in place (no reload) when axd_token present', () => {
+    it('default handler saves user data and re-hydrates in place (no reload) when the dm token is present', () => {
       const reloadSpy = vi.fn();
       const originalLocation = window.location;
       Object.defineProperty(window, 'location', {
@@ -1382,11 +1383,11 @@ describe('Providers', () => {
       });
       const eventSpy = vi.fn();
       window.addEventListener('ibl:auth-tokens-updated', eventSpy);
-      // Queue a message with axd_token to be processed by the defaultHandler during render
-      pendingIframeMessages = [{ axd_token: 'test-token' }];
+      // Queue a message carrying a session for the defaultHandler to pick up during render
+      pendingIframeMessages = [{ dm_token: 'test-token' }];
       renderProviders();
       expect(mockSaveUserObjectToLocalStorage).toHaveBeenCalledWith({
-        axd_token: 'test-token',
+        dm_token: 'test-token',
       });
       // Fresh tokens arrived in this window; the handler fires the
       // token-update event so the AuthProvider re-checks and renders
@@ -1405,7 +1406,7 @@ describe('Providers', () => {
       window.addEventListener('ibl:auth-tokens-updated', eventSpy);
       // A data-layer 401 is awaiting fresh tokens from the host.
       const roundTrip = beginAuthRecoveryRoundTrip();
-      pendingIframeMessages = [{ axd_token: 'test-token' }];
+      pendingIframeMessages = [{ dm_token: 'test-token' }];
       renderProviders();
       // The token-update event still fires (so a separately-blocked
       // AuthProvider recovers too), AND the awaited round-trip resolves true so
@@ -1464,7 +1465,7 @@ describe('Providers', () => {
 
     it('default handler closes the sign-in prompt when the host answers late', () => {
       requireSignIn();
-      pendingIframeMessages = [{ axd_token: 'test-token' }];
+      pendingIframeMessages = [{ dm_token: 'test-token' }];
       renderProviders();
       expect(isSignInRequired()).toBe(false);
     });
@@ -1958,6 +1959,16 @@ describe('Providers', () => {
       expect(mockDispatch).toHaveBeenCalledWith({
         type: 'rbac/update',
         payload: {},
+      });
+    });
+
+    it('marks platform permissions loaded, even when the request failed', () => {
+      renderProviders();
+      const fn =
+        capturedTenantProviderProps.onLoadPlatformPermissions as Function;
+      fn(undefined);
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: 'rbac/markPlatformLoaded',
       });
     });
   });

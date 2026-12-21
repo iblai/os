@@ -86,7 +86,7 @@ export function hasNonExpiredAuthToken() {
   const token = getAuthItem(LOCAL_STORAGE_KEYS.AUTH_TOKEN);
   if (!token) {
     console.log(
-      '################### [hasNonExpiredAuthToken] axd token is not defined',
+      '################### [hasNonExpiredAuthToken] dm token is not defined',
       token,
     );
     return false;
@@ -95,7 +95,7 @@ export function hasNonExpiredAuthToken() {
   const tokenExpiry = getAuthItem(LOCAL_STORAGE_KEYS.TOKEN_EXPIRY);
   if (!tokenExpiry) {
     console.log(
-      '################### [hasNonExpiredAuthToken] axd token expiry is not defined',
+      '################### [hasNonExpiredAuthToken] dm token expiry is not defined',
       tokenExpiry,
     );
     return true;
@@ -578,7 +578,7 @@ export function isLoggedIn() {
     typeof localStorage?.getItem !== 'function'
   )
     return false;
-  return !!getAuthItem('axd_token');
+  return !!getAuthItem(LOCAL_STORAGE_KEYS.AUTH_TOKEN);
 }
 
 export function isHtml(str: string) {

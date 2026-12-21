@@ -68,12 +68,8 @@ describe('refreshSessionFromHost', () => {
     await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
     await refresh;
 
-    expect(
-      isDeadHostSession({ axd_token: 'axd-1', dm_token: 'dead-token' }),
-    ).toBe(true);
-    expect(
-      isDeadHostSession({ axd_token: 'axd-1', dm_token: 'new-token' }),
-    ).toBe(false);
+    expect(isDeadHostSession({ dm_token: 'dead-token' })).toBe(true);
+    expect(isDeadHostSession({ dm_token: 'new-token' })).toBe(false);
   });
 
   it('asks nothing when the host sends new tokens in time', async () => {
@@ -83,9 +79,7 @@ describe('refreshSessionFromHost', () => {
     await expect(refresh).resolves.toBe(true);
     await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
     expect(isSignInRequired()).toBe(false);
-    expect(
-      isDeadHostSession({ axd_token: 'axd-1', dm_token: 'dead-token' }),
-    ).toBe(false);
+    expect(isDeadHostSession({ dm_token: 'dead-token' })).toBe(false);
   });
 
   it('asks the host once for callers that overlap', async () => {
@@ -139,8 +133,6 @@ describe('refreshSessionFromHost', () => {
 
     await expect(refresh).resolves.toBe(false);
     expect(isSignInRequired()).toBe(true);
-    expect(
-      isDeadHostSession({ axd_token: 'axd-1', dm_token: 'dead-token' }),
-    ).toBe(false);
+    expect(isDeadHostSession({ dm_token: 'dead-token' })).toBe(false);
   });
 });

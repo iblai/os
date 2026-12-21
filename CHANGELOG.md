@@ -1,5 +1,55 @@
 # Changelog
 
+## [1.14.0](https://github.com/iblai/os/compare/v1.13.0...v1.14.0) (2026-12-18)
+
+### Features
+
+* **rbac:** load platform permissions on demand ([a5e8cce](https://github.com/iblai/os/commit/a5e8ccec2aec997e04a75b8d4502c0a5a338dcd6))
+* **rbac:** record when platform permissions have loaded ([d76623a](https://github.com/iblai/os/commit/d76623ab1d9981bdabe7d268768806c611278eb7))
+
+### Bug Fixes
+
+* **modal-links:** ask for platform permissions when an Invites link waits ([9a286ae](https://github.com/iblai/os/commit/9a286ae6338db51b73aab3c321fa28b20efbe5ae))
+* **modal-links:** check the tab the window shows and Add Prompt's write access ([66a113d](https://github.com/iblai/os/commit/66a113d5252de35be6933a1631a36d882444b51c))
+* **modal-links:** need the linked tab, and stop waiting on lost permissions ([33dae95](https://github.com/iblai/os/commit/33dae951ed4bb2f014798e4f3f9b9139221be9ee))
+* **modal-links:** refuse Invites where permissions never load; hold waiting links ([d02e922](https://github.com/iblai/os/commit/d02e922c3ea0213de1a6e66fbd64ac6bdc79751a))
+* **navigate:** forget app-opened windows when the User/Admin view flips ([6363b07](https://github.com/iblai/os/commit/6363b07847a4b5eef81f1d90b38789726e83c2ba))
+* **navigate:** gate ?modal= links by the entry point's own check ([6f89fb8](https://github.com/iblai/os/commit/6f89fb86b35c02e5ceb06b4495e647b3c992cb1e))
+* **navigate:** key app-opened windows by view; let allowed ones open first ([8280070](https://github.com/iblai/os/commit/828007010a3a5904fe4515177c78a87846966baa))
+
+### Refactors
+
+* **mentor-segments:** export mentorSegmentConfigFlags ([152f986](https://github.com/iblai/os/commit/152f9869a5142561c85d68d0c7a32a7b7dda309e))
+* **mentor-segments:** move the segment list into a module with no hooks ([3332382](https://github.com/iblai/os/commit/333238241a0e6cade6953c6516a95a2108c89824))
+* **sidebar:** move entry checks into useAdminEntryAccess ([ce5ea4b](https://github.com/iblai/os/commit/ce5ea4b11278c54019f09aa78fab17e371bba25d))
+
+### Documentation
+
+* **e2e:** add journey 123 modal-link-access to the coverage docs ([2a90161](https://github.com/iblai/os/commit/2a901615f9351555025b6cdd61f8f4d7308c2760))
+* **e2e:** add mla-11 to mla-17 to the coverage docs ([c10a126](https://github.com/iblai/os/commit/c10a126d8c89c27c7b750db47a4a4e9d08e97cc3))
+* **e2e:** add mla-18 and mla-19, reword mla-11 in the coverage docs ([f9e27cf](https://github.com/iblai/os/commit/f9e27cfb18fc7f9db8115606cb503d656c4b0c73))
+* **e2e:** describe the new mla-11 in the coverage docs ([5c65313](https://github.com/iblai/os/commit/5c65313acf1f08202956c2a6cf5043c9d610f48a))
+* **e2e:** describe the on-demand mla-11 in the coverage docs ([27e00cd](https://github.com/iblai/os/commit/27e00cdaa06c50125d043dae61ae4fa2509409ca))
+
+### Tests
+
+* **e2e:** journey 123 checks who a ?modal= link opens a window for ([69ccd4e](https://github.com/iblai/os/commit/69ccd4eac7a9033112786de06dd18bb24995a765))
+* **e2e:** journey 123 covers waiting windows, Add Prompt access, old tabs ([5bcb417](https://github.com/iblai/os/commit/5bcb4174b731875f92ed855b47268df3c369b7a2))
+* **e2e:** mla-11 holds a waiting link, refuses Invites on mentor domains ([3e1f8e8](https://github.com/iblai/os/commit/3e1f8e8585b0717705823e3fa3e7ab67ad1892ee))
+* **e2e:** mla-11 Invites link asks for permissions itself ([807f0a0](https://github.com/iblai/os/commit/807f0a0f6e7bb0fa22442015fce901bc5accde04))
+* **e2e:** pin the review fixes in journey 123 (mla-11 to mla-17) ([ac38b59](https://github.com/iblai/os/commit/ac38b59f1387b6b8bf18ac4e5118cb698dad619b))
+* **modals:** stub the ?modal= link gate in modal render tests ([c42e054](https://github.com/iblai/os/commit/c42e05481cadf6756bcc4d0fc01fc78825877ff1))
+
+## [1.13.0](https://github.com/iblai/os/compare/v1.12.1...v1.13.0) (2026-12-18)
+
+### Features
+
+* authenticate Data Manager calls with the DM token ([a508cfe](https://github.com/iblai/os/commit/a508cfe49f57bb16358112d6c0602f59b0e33e15)), closes [iblai-platform#3086](https://github.com/iblai/iblai-platform/issues/3086)
+
+### Bug Fixes
+
+* read the session token in isLoggedIn, and compare chat frames to it ([2fa5623](https://github.com/iblai/os/commit/2fa56237015d2149ac1ce898786f796b92e29a4f)), closes [#761](https://github.com/iblai/os/issues/761)
+
 ## [1.12.1](https://github.com/iblai/os/compare/v1.12.0...v1.12.1) (2026-12-17)
 
 ### Bug Fixes

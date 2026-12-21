@@ -101,6 +101,7 @@ import { useSelector } from 'react-redux';
 import {
   updateRbacPermissions,
   markMentorPermissionsLoaded,
+  markPlatformPermissionsLoaded,
   resetMentorPermissionsLoaded,
 } from '@/features/rbac/rbac-slice';
 import { useAppDispatch } from '@/lib/hooks';
@@ -189,7 +190,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           return;
         }
       }
-      if (!payload?.axd_token) {
+      if (!payload?.dm_token) {
         return;
       }
 
@@ -198,7 +199,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       // again. Acting on an identical payload therefore loops forever: save,
       // reload, receive the same data, save. Only act on a real change.
       const unchanged =
-        getAuthItem('axd_token') === payload.axd_token &&
         getAuthItem('dm_token') === payload.dm_token &&
         getAuthItem('tenant') === payload.tenant;
       if (unchanged || isDeadHostSession(payload)) {
@@ -582,6 +582,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     rbacPermissions: Record<string, unknown> | undefined,
   ) {
     dispatch(updateRbacPermissions(rbacPermissions ?? {}));
+    // Undefined means the request failed: still an answer, so links waiting
+    // on it are refused rather than left pending.
+    dispatch(markPlatformPermissionsLoaded());
   }
 
   const middleware = useMemo(() => {

@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 
 import { WorkflowEditor } from '@iblai/iblai-js/web-containers/next';
 import { selectRbacPermissions } from '@/features/rbac/rbac-slice';
-import { useAxdToken } from '@/hooks/use-tokens';
+import { useDmToken } from '@/hooks/use-tokens';
 import { useUsername } from '@/hooks/use-user';
 import { useNavigate } from '@/hooks/user-navigate';
 import { config } from '@/lib/config';
@@ -29,7 +29,7 @@ export default function WorkflowDetailPage() {
   // the history, so "back" reopened that popup instead of leaving the editor.
   const workflowsListPath = `/platform/${tenantKey}/workflows/${listMentorId}`;
   const username = useUsername();
-  const axdToken = useAxdToken();
+  const dmToken = useDmToken();
   const { openEditMentorModal } = useNavigate();
   const rbacPermissions = useAppSelector(selectRbacPermissions);
   const { executeWithTrialCheck } = useShowFreeTrialDialog();
@@ -39,7 +39,7 @@ export default function WorkflowDetailPage() {
       tenantKey={tenantKey}
       workflowId={id}
       username={username ?? ''}
-      axdToken={axdToken ?? ''}
+      axdToken={dmToken ?? ''}
       baseWsUrl={config.baseWsUrl()}
       redirectToAuthSpa={redirectToAuthSpa}
       onBack={() => router.push(workflowsListPath)}
