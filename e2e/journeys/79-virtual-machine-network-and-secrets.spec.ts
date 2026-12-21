@@ -150,7 +150,7 @@ test.describe('Journey 79: Virtual Machine Network Policies & Secrets — admin 
     page,
   }) => {
     // The Integrations group below is pinned exactly; agent channels add a
-    // Channels entry to it (journey 112 covers that), so serve the flag off
+    // Channels entry to it (journey 125 covers that), so serve the flag off
     // whatever the deployment's own /env.js says.
     await turnAgentChannelsOff(page);
     const admin = new VirtualMachineAdminPage(page);
