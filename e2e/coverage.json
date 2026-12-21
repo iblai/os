@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-21",
+  "lastUpdated": "2026-12-22",
   "summary": {
-    "totalCheckpoints": 1485,
-    "coveredCheckpoints": 1241,
+    "totalCheckpoints": 1488,
+    "coveredCheckpoints": 1244,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 201,
@@ -355,6 +355,21 @@
         {
           "id": "exp-16",
           "description": "Featured filter toggles on and off with a single click",
+          "status": "covered"
+        },
+        {
+          "id": "exp-17",
+          "description": "Setting a mentor as the user's default marks that card and no other",
+          "status": "covered"
+        },
+        {
+          "id": "exp-18",
+          "description": "Clicking the control on the default mentor clears it, leaving no default",
+          "status": "covered"
+        },
+        {
+          "id": "exp-19",
+          "description": "A user with no default sees no card marked as one",
           "status": "covered"
         }
       ]

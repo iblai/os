@@ -38,6 +38,11 @@ vi.mock('@/hooks/user-navigate', () => ({
 }));
 
 let mockAllowMentorSelection = false;
+const mockToastError = vi.fn();
+vi.mock('sonner', () => ({
+  toast: { error: (...args: unknown[]) => mockToastError(...args) },
+}));
+
 vi.mock('@/hooks/use-allow-mentor-selection', () => ({
   useAllowMentorSelection: () => mockAllowMentorSelection,
 }));
@@ -92,6 +97,9 @@ const mockUseGetAiSearchMentorsQuery = vi.fn();
 const mockUseGetSearchGlobalQuery = vi.fn();
 const mockStarMentor = vi.fn();
 const mockUnstarMentor = vi.fn();
+const mockSetDefaultMentor = vi.fn();
+const mockClearDefaultMentor = vi.fn();
+const mockUseGetRecentlyAccessedMentorsQuery = vi.fn();
 
 vi.mock('@iblai/iblai-js/data-layer', () => ({
   useGetAiSearchMentorsQuery: (...args: unknown[]) =>
@@ -100,6 +108,16 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
     mockUseGetSearchGlobalQuery(...args),
   useStarMentorMutation: () => [mockStarMentor, { isLoading: false }],
   useUnstarMentorMutation: () => [mockUnstarMentor, { isLoading: false }],
+  useSetDefaultMentorMutation: () => [
+    mockSetDefaultMentor,
+    { isLoading: false },
+  ],
+  useClearDefaultMentorMutation: () => [
+    mockClearDefaultMentor,
+    { isLoading: false },
+  ],
+  useGetRecentlyAccessedMentorsQuery: (...args: unknown[]) =>
+    mockUseGetRecentlyAccessedMentorsQuery(...args),
 }));
 
 // Mock section components - capture context for testing
@@ -210,8 +228,27 @@ describe('ExplorePageContent', () => {
     data: { id: 1, name: 'Agent', created_by: createdBy },
   });
 
+  let lastRender: ReturnType<typeof render> | null = null;
+
   const renderComponent = () => {
-    return render(
+    lastRender = render(
+      <TooltipProvider>
+        <ExplorePageContent tenantKey="test-tenant" />
+      </TooltipProvider>,
+    );
+    return lastRender;
+  };
+
+  /**
+   * Re-runs the component so it reads the query mock's new return value.
+   * Throws rather than no-opping: a test asserting a value STAYED put would
+   * otherwise pass without the component ever re-reading the mock.
+   */
+  const rerenderComponent = () => {
+    if (!lastRender) {
+      throw new Error('rerenderComponent called before renderComponent');
+    }
+    lastRender.rerender(
       <TooltipProvider>
         <ExplorePageContent tenantKey="test-tenant" />
       </TooltipProvider>,
@@ -221,6 +258,7 @@ describe('ExplorePageContent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     capturedContextValue = null;
+    lastRender = null;
     mockAllowMentorSelection = false;
 
     // Default mock implementations
@@ -233,6 +271,8 @@ describe('ExplorePageContent', () => {
       },
     });
 
+    // No default mentor unless a test says otherwise.
+    mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({ data: undefined });
     mockUseGetAiSearchMentorsQuery.mockReturnValue({
       data: { results: mockMentors, facets: mockFacets },
       isFetching: false,
@@ -333,6 +373,452 @@ describe('ExplorePageContent', () => {
   });
 
   describe('Authentication Redirects', () => {
+    // Which mentor is the default comes from the recently-accessed response,
+    // which the app fetches for recent and starred anyway. A second request
+    // for the default alone would be asking for something already in hand.
+    it('reads the default mentor from the recently-accessed response', async () => {
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'mentor-abc' } },
+      });
+
+      renderComponent();
+
+      await waitFor(() => {
+        expect(capturedContextValue?.defaultMentorUniqueId).toBe('mentor-abc');
+      });
+    });
+
+    it('has no default mentor when the response carries none', async () => {
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: null, starred_mentors: [], recent_mentors: [] },
+      });
+
+      renderComponent();
+
+      await waitFor(() => {
+        expect(capturedContextValue?.defaultMentorUniqueId).toBeNull();
+      });
+    });
+
+    it('sets a mentor as the default when it is not already', async () => {
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+      });
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockResolvedValue({}),
+      });
+
+      renderComponent();
+
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'mentor-abc' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      expect(mockSetDefaultMentor).toHaveBeenCalledWith({
+        org: 'test-tenant',
+        userId: 'test-user',
+        mentor: 'mentor-abc',
+      });
+      expect(mockClearDefaultMentor).not.toHaveBeenCalled();
+    });
+
+    // The same control takes it back off, so there is nowhere else to go to
+    // undo it.
+    it('clears the default when the mentor is already the default', async () => {
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'mentor-abc' } },
+      });
+      mockClearDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockResolvedValue({}),
+      });
+
+      renderComponent();
+
+      await waitFor(() =>
+        expect(capturedContextValue?.defaultMentorUniqueId).toBe('mentor-abc'),
+      );
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'mentor-abc' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      expect(mockClearDefaultMentor).toHaveBeenCalledWith({
+        org: 'test-tenant',
+        userId: 'test-user',
+      });
+      expect(mockSetDefaultMentor).not.toHaveBeenCalled();
+    });
+
+    // A 403 or 404 must not take the page down with it.
+    it('survives a failure to change the default', async () => {
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+      });
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockRejectedValue({ status: 403 }),
+      });
+
+      renderComponent();
+
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'mentor-abc' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      // Nothing is left spinning once it has failed.
+      expect(capturedContextValue?.togglingDefaultMentorIds.size).toBe(0);
+    });
+
+    it('says so in plain words when the default cannot be set', async () => {
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+      });
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockRejectedValue({ status: 403 }),
+      });
+
+      renderComponent();
+
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'mentor-abc' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      expect(mockToastError).toHaveBeenCalledWith(
+        "We couldn't set that agent as your default. Please try again.",
+      );
+      // A refused change leaves the pin where it was.
+      expect(capturedContextValue?.defaultMentorUniqueId).toBeNull();
+    });
+
+    it('says so in plain words when the default cannot be removed', async () => {
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'mentor-abc' } },
+      });
+      mockClearDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockRejectedValue({ status: 404 }),
+      });
+
+      renderComponent();
+
+      await waitFor(() =>
+        expect(capturedContextValue?.defaultMentorUniqueId).toBe('mentor-abc'),
+      );
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'mentor-abc' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      expect(mockToastError).toHaveBeenCalledWith(
+        "We couldn't remove that agent as your default. Please try again.",
+      );
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('mentor-abc');
+    });
+
+    // The optimistic pin must give way to the server once a refetch issued for
+    // the change comes back. RTK stamps that refetch while handling the
+    // mutation's fulfilment, so it is always stamped before the component sees
+    // the change finish — a guard measured from the finish never fires.
+    it('gives way to the server once the change has been re-read', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      // RTK stamps the invalidation refetch while handling the mutation's
+      // fulfilment — so it is stamped here, before the component's `finally`
+      // runs. The pause makes that ordering measurable.
+      let refetchStartedAt = 0;
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockImplementation(async () => {
+          refetchStartedAt = Date.now();
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          return {};
+        }),
+      });
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+        startedTimeStamp: Date.now() - 60_000,
+        isFetching: false,
+      });
+
+      renderComponent();
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'agent-one' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
+
+      // The server kept something else, and the pin must follow it rather than
+      // stay put.
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'agent-two' } },
+        startedTimeStamp: refetchStartedAt,
+        fulfilledTimeStamp: Date.now(),
+        isFetching: false,
+      });
+      rerenderComponent();
+
+      await waitFor(() =>
+        expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-two'),
+      );
+    });
+
+    // A refetch that failed keeps its start stamp while `data` stays stale, so
+    // trusting it reverts the pin to the default the user just replaced.
+    it('ignores a re-read that failed', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      let refetchStartedAt = 0;
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockImplementation(async () => {
+          refetchStartedAt = Date.now();
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          return {};
+        }),
+      });
+      const staleFulfilled = Date.now() - 60_000;
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'agent-old' } },
+        startedTimeStamp: staleFulfilled,
+        fulfilledTimeStamp: staleFulfilled,
+        isFetching: false,
+      });
+
+      renderComponent();
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'agent-one' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
+
+      // The refetch was issued for the change but failed: RTK keeps the new
+      // start stamp, the old fulfilment, and the pre-change data.
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'agent-old' } },
+        startedTimeStamp: refetchStartedAt,
+        fulfilledTimeStamp: staleFulfilled,
+        isFetching: false,
+        isError: true,
+      });
+      rerenderComponent();
+
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
+    });
+
+    // Asked for after the click, but answered inside the mutation's own round
+    // trip — so it saw the server before the change was applied.
+    it('ignores a re-read that answered before the change was accepted', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      let answeredAt = 0;
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockImplementation(async () => {
+          // A refetch starts and comes back while the save is still in flight.
+          answeredAt = Date.now();
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          return {};
+        }),
+      });
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'agent-old' } },
+        startedTimeStamp: Date.now() - 60_000,
+        fulfilledTimeStamp: Date.now() - 60_000,
+        isFetching: false,
+      });
+
+      renderComponent();
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'agent-one' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
+
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: { unique_id: 'agent-old' } },
+        startedTimeStamp: answeredAt,
+        fulfilledTimeStamp: answeredAt,
+        isFetching: false,
+      });
+      rerenderComponent();
+
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
+    });
+
+    // A response for a request that predates the change cannot answer for it.
+    it('ignores a response that was already in flight when the pin was clicked', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockResolvedValue({}),
+      });
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+        startedTimeStamp: Date.now(),
+        isFetching: false,
+      });
+
+      renderComponent();
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'agent-one' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      // Issued well before the click, so its stale answer must not win.
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: { default_mentor: null },
+        startedTimeStamp: Date.now() - 60_000,
+        isFetching: false,
+      });
+      rerenderComponent();
+
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-one');
+    });
+
+    // A second pin clicked while the first is still running must not stop the
+    // first card spinning.
+    it('keeps each card spinning through its own change', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+      });
+      let releaseFirst: (() => void) | undefined;
+      mockSetDefaultMentor
+        .mockReturnValueOnce({
+          unwrap: () =>
+            new Promise<void>((resolve) => {
+              releaseFirst = () => resolve();
+            }),
+        })
+        .mockReturnValueOnce({ unwrap: vi.fn().mockResolvedValue({}) });
+
+      renderComponent();
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+
+      let first: Promise<void> | undefined;
+      await act(async () => {
+        first = capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'agent-one' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+      await waitFor(() =>
+        expect(
+          capturedContextValue?.togglingDefaultMentorIds.has('mentor-1'),
+        ).toBe(true),
+      );
+
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-2', unique_id: 'agent-two' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      // The second finishing must leave the first one spinning.
+      expect(
+        capturedContextValue?.togglingDefaultMentorIds.has('mentor-1'),
+      ).toBe(true);
+      expect(
+        capturedContextValue?.togglingDefaultMentorIds.has('mentor-2'),
+      ).toBe(false);
+
+      await act(async () => {
+        releaseFirst?.();
+        await first;
+      });
+      expect(capturedContextValue?.togglingDefaultMentorIds.size).toBe(0);
+
+      // The first request finished last, but the second was the last click, so
+      // that is the one the pin follows.
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('agent-two');
+    });
+
+    // A token with no username is a half-finished session: signing in again is
+    // the only way out, so the pin must not be a dead click.
+    it('sends a half-signed-in user to sign in instead of doing nothing', async () => {
+      mockIsLoggedIn.mockReturnValue(true);
+      mockUseUsername.mockReturnValue(null);
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+      });
+
+      renderComponent();
+
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'mentor-abc' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      expect(mockRedirectToAuthSpaJoinTenant).toHaveBeenCalledWith(
+        'test-tenant',
+      );
+      expect(mockSetDefaultMentor).not.toHaveBeenCalled();
+    });
+
+    // Without this a successful click looks like a no-op until the invalidated
+    // query comes back, and a second click would set again instead of clear.
+    it('moves the pin as soon as the change succeeds', async () => {
+      mockUseGetRecentlyAccessedMentorsQuery.mockReturnValue({
+        data: undefined,
+      });
+      mockSetDefaultMentor.mockReturnValue({
+        unwrap: vi.fn().mockResolvedValue({}),
+      });
+
+      renderComponent();
+
+      await waitFor(() => expect(capturedContextValue).toBeTruthy());
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'mentor-abc' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      expect(capturedContextValue?.defaultMentorUniqueId).toBe('mentor-abc');
+
+      // The same card again now clears, rather than setting a second time.
+      await act(async () => {
+        await capturedContextValue!.toggleDefaultMentor(
+          { id: 'mentor-1', unique_id: 'mentor-abc' },
+          { stopPropagation: vi.fn() } as never,
+        );
+      });
+
+      expect(mockClearDefaultMentor).toHaveBeenCalledWith({
+        org: 'test-tenant',
+        userId: 'test-user',
+      });
+      expect(mockSetDefaultMentor).toHaveBeenCalledTimes(1);
+    });
+
     it('calls redirectToAuthSpaJoinTenant when toggleFavorite is called while not logged in', async () => {
       mockIsLoggedIn.mockReturnValue(false);
 
@@ -1110,9 +1596,8 @@ describe('ExplorePageContent', () => {
         await capturedContextValue!.toggleFavorite(mentor, mockEvent);
       });
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        'Error toggling favorite:',
-        expect.any(Error),
+      expect(mockToastError).toHaveBeenCalledWith(
+        "We couldn't add that agent to your favorites. Please try again.",
       );
       consoleErrorSpy.mockRestore();
     });

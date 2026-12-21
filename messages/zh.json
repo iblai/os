@@ -709,7 +709,11 @@
     "pageTitle": "探索智能体",
     "clearSearch": "清除搜索",
     "createAgentButton": "创建智能体",
-    "createAgentAriaLabel": "创建新智能体"
+    "createAgentAriaLabel": "创建新智能体",
+    "setDefaultFailed": "无法将该智能体设为默认。请重试。",
+    "removeDefaultFailed": "无法取消该智能体的默认设置。请重试。",
+    "addFavoriteFailed": "无法将该智能体加入收藏。请重试。",
+    "removeFavoriteFailed": "无法将该智能体从收藏中移除。请重试。"
   },
   "exploreFeaturedMentorsSection": {
     "heading": "精选",
@@ -752,7 +756,11 @@
     "featured": "精选",
     "addToFavorites": "添加到收藏夹",
     "removeFromFavorites": "从收藏夹中移除",
-    "updatedOn": "更新于 {date}"
+    "updatedOn": "更新于 {date}",
+    "setAsDefault": "设为默认",
+    "removeAsDefault": "取消默认",
+    "signInToSetDefault": "登录以设置您的默认智能体",
+    "signInToFavorite": "登录以添加收藏"
   },
   "flaggedPromptsDeleteModerationLogModal": {
     "title": "删除审核日志",

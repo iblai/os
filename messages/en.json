@@ -709,7 +709,11 @@
     "pageTitle": "Explore Agents",
     "clearSearch": "Clear search",
     "createAgentButton": "Create Agent",
-    "createAgentAriaLabel": "Create new agent"
+    "createAgentAriaLabel": "Create new agent",
+    "setDefaultFailed": "We couldn't set that agent as your default. Please try again.",
+    "removeDefaultFailed": "We couldn't remove that agent as your default. Please try again.",
+    "addFavoriteFailed": "We couldn't add that agent to your favorites. Please try again.",
+    "removeFavoriteFailed": "We couldn't remove that agent from your favorites. Please try again."
   },
   "exploreFeaturedMentorsSection": {
     "heading": "Featured",
@@ -752,7 +756,11 @@
     "featured": "Featured",
     "addToFavorites": "Add to favorites",
     "removeFromFavorites": "Remove from favorites",
-    "updatedOn": "Updated on {date}"
+    "updatedOn": "Updated on {date}",
+    "setAsDefault": "Set as default",
+    "removeAsDefault": "Remove as default",
+    "signInToSetDefault": "Sign in to set your default agent",
+    "signInToFavorite": "Sign in to add favorites"
   },
   "flaggedPromptsDeleteModerationLogModal": {
     "title": "Delete Moderation Log",
