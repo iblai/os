@@ -322,6 +322,7 @@ vi.mock('@/lib/config', () => ({
     mentorSettingsDisclaimer: () => '',
     iframeFromOldMentor: () => 'false',
     enableRBAC: () => false,
+    enableAgentChannels: () => false,
     sentryDsn: () => '',
     helpCenterUrl: () => 'https://help.example.com',
     supportEmail: () => 'support@example.com',
@@ -1926,6 +1927,7 @@ const buildContext = (
     isVoiceCallEnabled: true,
     isBaseAgent: true,
     isPrivacyEnabled: false,
+    isAgentChannelsEnabled: false,
   },
   isUserTypeAllowed: (segment: MentorSegment) =>
     segment.userTypes.includes(overrides.userType),
@@ -2177,6 +2179,7 @@ describe('NavBar - Menu Filtering Logic (filterMentorSegments)', () => {
             isVoiceCallEnabled: true,
             isBaseAgent: true,
             isPrivacyEnabled: false,
+            isAgentChannelsEnabled: false,
           },
         }),
       );
@@ -2199,6 +2202,7 @@ describe('NavBar - Menu Filtering Logic (filterMentorSegments)', () => {
             isVoiceCallEnabled: true,
             isBaseAgent: true,
             isPrivacyEnabled: false,
+            isAgentChannelsEnabled: false,
           },
         }),
       );
@@ -2221,6 +2225,7 @@ describe('NavBar - Menu Filtering Logic (filterMentorSegments)', () => {
             isVoiceCallEnabled: true,
             isBaseAgent: true,
             isPrivacyEnabled: false,
+            isAgentChannelsEnabled: false,
           },
         }),
       );
@@ -2239,6 +2244,7 @@ describe('NavBar - Menu Filtering Logic (filterMentorSegments)', () => {
             isVoiceCallEnabled: true,
             isBaseAgent: true,
             isPrivacyEnabled: false,
+            isAgentChannelsEnabled: false,
           },
         }),
       );

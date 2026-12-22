@@ -189,6 +189,7 @@ vi.mock('@/lib/config', () => ({
     mentorSettingsDisclaimer: () => '',
     iframeFromOldMentor: () => 'false',
     enableRBAC: () => false,
+    enableAgentChannels: () => false,
     sentryDsn: () => '',
     helpCenterUrl: () => 'https://help.example.com',
     supportEmail: () => 'support@example.com',
@@ -258,6 +259,7 @@ vi.mock('../tabs', () => ({
     <div data-testid="human-support-tab">Human Support Tab</div>
   ),
   LtiTab: () => <div data-testid="lti-tab">LTI Tab</div>,
+  ChannelsTab: () => <div data-testid="channels-tab">Channels Tab</div>,
   AnalyticsTab: () => <div data-testid="analytics-tab">Analytics Tab</div>,
 }));
 

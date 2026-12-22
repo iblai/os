@@ -10,6 +10,8 @@ import { ProfilePage } from '../page-objects/profile.page';
 import { ProjectPage } from '../page-objects/project.page';
 import { NotificationsPage } from '../page-objects/notifications.page';
 import { BillingPage } from '../page-objects/billing.page';
+import { ChannelBotsPage } from '../page-objects/channel-bots.page';
+import { ConnectedAppsPage } from '../page-objects/connected-apps.page';
 import { CreateMentorPage } from '../page-objects/create-mentor.page';
 import { CreateAgentWizardPage } from '../page-objects/create-agent-wizard.page';
 import { ChatSearchDialogPage } from '../page-objects/chat-search-dialog.pom';
@@ -70,6 +72,8 @@ export const test = base.extend<
     projectPage: ProjectPage;
     notificationsPage: NotificationsPage;
     billingPage: BillingPage;
+    channelBotsPage: ChannelBotsPage;
+    connectedAppsPage: ConnectedAppsPage;
     /**
      * Creates a uniquely-named project (via the projects index "New Project"
      * UI flow, matching how a real admin creates one) before the test runs,
@@ -101,6 +105,7 @@ export const test = base.extend<
     nonadminProjectPage: ProjectPage;
     nonadminNotificationsPage: NotificationsPage;
     nonadminBillingPage: BillingPage;
+    nonadminConnectedAppsPage: ConnectedAppsPage;
   },
   {
     /**
@@ -172,6 +177,12 @@ export const test = base.extend<
   },
   billingPage: async ({ page }, use) => {
     await use(new BillingPage(page));
+  },
+  channelBotsPage: async ({ page }, use) => {
+    await use(new ChannelBotsPage(page));
+  },
+  connectedAppsPage: async ({ page }, use) => {
+    await use(new ConnectedAppsPage(page));
   },
   testProject: async ({ page, projectPage }, use) => {
     const name = generateProjectName();
@@ -247,6 +258,9 @@ export const test = base.extend<
   },
   nonadminBillingPage: async ({ nonadminPage }, use) => {
     await use(new BillingPage(nonadminPage));
+  },
+  nonadminConnectedAppsPage: async ({ nonadminPage }, use) => {
+    await use(new ConnectedAppsPage(nonadminPage));
   },
 });
 

@@ -49,6 +49,7 @@ export function useHydrateMentorRbac({
               `/mentors/${mentorDbId}/documents/`,
               `/mentors/${mentorDbId}/tools/`,
               `/mentors/${mentorDbId}/prompts/`,
+              `/mentors/${mentorDbId}/channels/`,
             ],
           },
         }).unwrap();

@@ -140,6 +140,7 @@ let mockCheckRbacPermission: (
 // footer-permission branch (which only runs when RBAC is enabled). Defaults
 // to false to match the previous test behavior.
 let mockEnableRBAC = false;
+let mockEnableAgentChannels = false;
 
 // Chat session selection (issue #1881). `selectSessionId` returns the active
 // session; the Chats-section row click must repopulate the panel by writing
@@ -363,6 +364,7 @@ vi.mock('@iblai/iblai-js/web-containers/next', async (importOriginal) => ({
     currentSpa: string;
     platformBaseDomain: string;
     enableRbac?: boolean;
+    showChannels?: boolean;
     rbacPermissions?: object;
     tenants?: unknown[];
     isAdmin?: boolean;
@@ -382,6 +384,7 @@ vi.mock('@iblai/iblai-js/web-containers/next', async (importOriginal) => ({
         data-current-spa={props.currentSpa}
         data-platform-base-domain={props.platformBaseDomain}
         data-enable-rbac={String(props.enableRbac)}
+        data-show-channels={String(props.showChannels)}
         data-is-admin={String(props.isAdmin)}
         data-help-url={props.helpUrl}
       >
@@ -694,6 +697,7 @@ vi.mock('@/lib/config', () => ({
     hideAnalytics: () => 'false',
     enableRBAC: () => mockEnableRBAC,
     enableGradebookTab: () => false,
+    enableAgentChannels: () => mockEnableAgentChannels,
     defaultSupportPhoneNumber: () => '(571) 293-0242',
     enableSupportPhone: () => false,
     stripeEnabled: () => 'true',
@@ -832,6 +836,7 @@ function resetState() {
   mockIsUserTypeAllowed = () => true;
   mockCheckRbacPermission = () => true;
   mockEnableRBAC = false;
+  mockEnableAgentChannels = false;
   mockSidebarState = {
     state: 'expanded',
     open: true,
@@ -2641,6 +2646,30 @@ describe('AppSidebar — account sheet tabs', () => {
     expect(sheet).toHaveAttribute('data-platform-base-domain', 'example.com');
     expect(sheet).toHaveAttribute('data-enable-rbac', 'false');
     expect(sheet).toHaveAttribute('data-is-admin', 'true');
+  });
+
+  it('keeps the Channels page out of the sheet while agent channels are off', async () => {
+    renderSidebar();
+    fireEvent.click(screen.getAllByRole('button', { name: 'API' })[0]);
+    expect(await screen.findByTestId('platform-account-sheet')).toHaveAttribute(
+      'data-show-channels',
+      'false',
+    );
+  });
+
+  it('gives the sheet its Channels page when agent channels are on, with no footer row of its own', async () => {
+    mockEnableAgentChannels = true;
+    renderSidebar();
+    expect(
+      within(screen.getByTestId('sidebar-footer')).queryByRole('button', {
+        name: 'Channels',
+      }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'API' })[0]);
+    expect(await screen.findByTestId('platform-account-sheet')).toHaveAttribute(
+      'data-show-channels',
+      'true',
+    );
   });
 
   it('admin footer lists Management, API, Secrets, Monetization, Memory and Advanced in that order', () => {
