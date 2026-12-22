@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.16.0](https://github.com/iblai/os/compare/v1.15.0...v1.16.0) (2026-12-22)
+
+### Features
+
+* **channels:** let users chat with agents from Teams, Telegram, WhatsApp, Slack and SMS ([eab015b](https://github.com/iblai/os/commit/eab015be437f1bbfb5c03ccba6721f0032c6ada9))
+
+### Bug Fixes
+
+* **deps:** lift parse5 to 8.1.1 for GHSA-wp8c-jm64-5g84 ([619332f](https://github.com/iblai/os/commit/619332fe59039e18f51deef3039e12126861a06c))
+* **deps:** move the markdown renderers to the parse5 8 releases ([71e241b](https://github.com/iblai/os/commit/71e241b6c70cd8c1c93428b7017aa63039eb05fb))
+
+### Chores
+
+* **deps:** bump iblai-js to 4.11.0 ([a21ed5d](https://github.com/iblai/os/commit/a21ed5de22fcca2b1cfa7f54b249e70c1d191302))
+
+### Tests
+
+* **e2e:** cover agent channels in journeys 114, 116, 125 and 126 ([a7d05c9](https://github.com/iblai/os/commit/a7d05c91e66e9cc0366b7c5a1364d50f98d8c8f1))
+* **e2e:** match the channels journeys to the link check and the flag ([062d1f6](https://github.com/iblai/os/commit/062d1f6a5211c15ab324b3ab848ba83f8e1a8755))
+* **e2e:** point journey 79 at the renumbered channels journey ([4d65599](https://github.com/iblai/os/commit/4d655998bf38efe110e379750f5a469794893f89))
+
 ## [1.15.0](https://github.com/iblai/os/compare/v1.14.0...v1.15.0) (2026-12-21)
 
 ### Features
