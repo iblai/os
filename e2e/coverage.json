@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-18",
+  "lastUpdated": "2026-12-22",
   "summary": {
-    "totalCheckpoints": 1385,
-    "coveredCheckpoints": 1244,
+    "totalCheckpoints": 1388,
+    "coveredCheckpoints": 1247,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 98,
     "percent": 100,
-    "totalJourneys": 131,
-    "activeJourneys": 129
+    "totalJourneys": 132,
+    "activeJourneys": 130
   },
   "journeys": [
     {
@@ -8672,6 +8672,29 @@
         {
           "id": "mla-19",
           "description": "A non-admin granted LLM and Prompts but not Settings opening edit_mentor with no tab, or a tab name that no longer exists (tools), gets no Edit Agent window and `modal` leaves the URL; granted Settings too, the tools link opens Edit Agent on the Settings panel and stays in the URL",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "error-page-reports-once",
+      "name": "Error Page Reports Each Visit Once",
+      "spec": "125-error-page-reports-once.spec.ts",
+      "sourceFiles": ["app/error/[code]/page.tsx"],
+      "checkpoints": [
+        {
+          "id": "erp-01",
+          "description": "A signed-in user who opens an agent the server says does not exist reads Agent Not Found with a home button, and the error page reports it once, with that title and no empty error",
+          "status": "covered"
+        },
+        {
+          "id": "erp-02",
+          "description": "A visitor in an embed whose agent does not exist reads Agent Not Found with Contact Support and no home button, and it is reported once",
+          "status": "covered"
+        },
+        {
+          "id": "erp-03",
+          "description": "Opening the 404 error page with no known reason reads Page Not Found, reported once",
           "status": "covered"
         }
       ]

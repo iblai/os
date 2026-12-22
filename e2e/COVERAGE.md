@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-18 | 1385 checkpoints (1244 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 131 journeys (129 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-22 | 1388 checkpoints (1247 covered, 98 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 132 journeys (130 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -3004,5 +3004,15 @@ A `?modal=` link opens a window only when the check that shows its normal entry 
 - [x] mla-17: An admin who switches to User view and back to Admin view can still open New Agent from the sidebar, with create_mentor in the URL
 - [x] mla-18: A non-admin granted Prompts but without write access to suggested prompts opening add_prompt (beside the Prompts tab) gets no Add New Prompt window and add_prompt leaves the URL while Edit Agent opens
 - [x] mla-19: A non-admin granted LLM and Prompts but not Settings opening edit_mentor with no tab, or a tab name that no longer exists (tools), gets no Edit Agent window and `modal` leaves the URL; granted Settings too, the tools link opens Edit Agent on the Settings panel and stays in the URL
+
+---
+
+## Journey 125: Error Page Reports Each Visit Once (3 checkpoints) — `journeys/125-error-page-reports-once.spec.ts`
+
+**Source files:** `app/error/[code]/page.tsx`
+
+- [x] erp-01: A signed-in user who opens an agent the server says does not exist reads Agent Not Found with a home button, and the error page reports it once, with that title and no empty error
+- [x] erp-02: A visitor in an embed whose agent does not exist reads Agent Not Found with Contact Support and no home button, and it is reported once
+- [x] erp-03: Opening the 404 error page with no known reason reads Page Not Found, reported once
 
 ---
