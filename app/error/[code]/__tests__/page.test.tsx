@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { customErrorMessages } from '@/lib/error';
 
 const params: Record<string, string> = { code: '500' };
@@ -20,45 +20,50 @@ vi.mock('@/hooks/use-tenant-object-metadata', () => ({
   useTenantObjectMetadata: () => tenantMetadata,
 }));
 
+// Reports on every render, like the shared page does.
 vi.mock('@iblai/iblai-js/web-containers/next', () => ({
-  ClientErrorPage: ({
+  ErrorPage: ({
     errorCode,
-    header,
-    message,
+    customTitle,
+    customDescription,
     showHomeButton,
     supportEmail,
-    handleError,
   }: {
     errorCode: string;
-    header?: string;
-    message?: string;
+    customTitle?: string;
+    customDescription?: string;
     showHomeButton: boolean;
     supportEmail: string;
-    handleError: (error: unknown) => void;
-  }) => (
-    <div data-testid="client-error-page">
-      <span data-testid="code">{errorCode}</span>
-      <span data-testid="header">{header ?? ''}</span>
-      <span data-testid="message">{message ?? ''}</span>
-      <span data-testid="home">{String(showHomeButton)}</span>
-      <span data-testid="support">{supportEmail}</span>
-      <button type="button" onClick={() => handleError({ boom: true })}>
-        raise
-      </button>
-    </div>
-  ),
+  }) => {
+    console.error(`Error page shown to user: ${customTitle ?? 'default'}`);
+    return (
+      <div data-testid="shared-error-page">
+        <span data-testid="code">{errorCode}</span>
+        <span data-testid="header">{customTitle ?? ''}</span>
+        <span data-testid="message">{customDescription ?? ''}</span>
+        <span data-testid="home">{String(showHomeButton)}</span>
+        <span data-testid="support">{supportEmail}</span>
+      </div>
+    );
+  },
 }));
 
 const ErrorPage = (await import('../page')).default;
 
+let logged: ReturnType<typeof vi.spyOn>;
+
 beforeEach(() => {
+  logged = vi.spyOn(console, 'error').mockImplementation(() => {});
   params.code = '500';
   query = new URLSearchParams();
   tenantMetadata = null;
   hideInitialLoader.mockClear();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  logged.mockRestore();
+});
 
 describe('error page', () => {
   it('hides the initial loader once, so the page is not painted under it', () => {
@@ -117,16 +122,15 @@ describe('error page', () => {
     expect(screen.getByTestId('support').textContent).toContain('@');
   });
 
-  it('logs what the shared page reports, tagged for the log search', () => {
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-    render(<ErrorPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'raise' }));
-    expect(logged).toHaveBeenCalledWith(
-      JSON.stringify({
-        tenant: 'client-error-page',
-        error: { boom: true },
-      }),
-    );
-    logged.mockRestore();
+  it('reports the error once, with the text the user reads, however often the page renders', () => {
+    params.code = '404';
+    query = new URLSearchParams({
+      errorType: customErrorMessages.mentorNotFound.key,
+    });
+    const { rerender } = render(<ErrorPage />);
+    rerender(<ErrorPage />);
+    expect(logged.mock.calls).toEqual([
+      ['Error page shown to user: Agent Not Found'],
+    ]);
   });
 });
