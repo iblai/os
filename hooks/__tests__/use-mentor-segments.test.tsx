@@ -35,6 +35,7 @@ const mockIsUserTypeAllowed = vi.fn();
 const mockUserType = vi.fn();
 const mockCheckRbacPermission = vi.fn();
 const mockSettingsQuery = vi.fn();
+const mockEnableAgentChannels = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({
@@ -104,6 +105,7 @@ vi.mock('@/lib/config', () => ({
     mainTenantKey: () => 'main',
     iblTemplateMentor: () => 'test-mentor',
     enableRBAC: () => false,
+    enableAgentChannels: () => mockEnableAgentChannels(),
   },
 }));
 
@@ -162,6 +164,7 @@ const setupDefaults = () => {
     enable_privacy_router: true,
   });
   mockCheckRbacPermission.mockReturnValue(true);
+  mockEnableAgentChannels.mockReturnValue(false);
 };
 
 describe('useMentorSegments', () => {
@@ -170,15 +173,15 @@ describe('useMentorSegments', () => {
     setupDefaults();
   });
 
-  it('returns the canonical 26 mentor segments unfiltered', () => {
+  it('returns the canonical 27 mentor segments unfiltered', () => {
     const { result } = renderHook(() => useMentorSegments());
     expect(result.current.segments).toBe(MENTOR_SEGMENTS);
     // 17 original + Voice + Screen Share (feat/mentor/1763) + Tasks
     // (feat/mentor/715) + LTI + Analytics hub (feat/2040) + Human Support + Grader
     // (feat/2081) + Evals (feat/1178) + Billing / spend caps (feat/2286)
-    // + Approvals (#3062), minus Tools (its switches moved into the tabs they
-    // belong to).
-    expect(MENTOR_SEGMENTS).toHaveLength(26);
+    // + Approvals (#3062) + Channels (feat/2704), minus Tools (its switches
+    // moved into the tabs they belong to).
+    expect(MENTOR_SEGMENTS).toHaveLength(27);
   });
 
   it('places the Billing (spend caps) segment right after Access in Policies', () => {
@@ -252,6 +255,7 @@ describe('useMentorSegments', () => {
       'Sandbox',
       'Embed',
       'LTI',
+      'Channels',
       'API',
     ]);
     expect(labelsIn('activity')).toEqual([
@@ -544,6 +548,109 @@ describe('useMentorSegments', () => {
       const { result } = renderHook(() => useMentorSegments());
       const labels = result.current.filteredSegments.map((s) => s.label);
       expect(labels).not.toContain('LTI');
+    });
+  });
+
+  describe('Channels segment', () => {
+    it('sits between LTI and API', () => {
+      const index = MENTOR_SEGMENTS.findIndex((s) => s.label === 'Channels');
+      expect(MENTOR_SEGMENTS[index - 1]?.label).toBe('LTI');
+      expect(MENTOR_SEGMENTS[index + 1]?.label).toBe('API');
+    });
+
+    it("keeps admins as its user type and declares the agent's channels list grant", () => {
+      const channels = MENTOR_SEGMENTS.find((s) => s.label === 'Channels')!;
+      expect(channels.value).toBe(MODALS.EDIT_MENTOR.tabs.channels);
+      expect(channels.labelKey).toBe('channels');
+      expect(channels.userTypes).toEqual([UserType.ADMIN]);
+      expect(channels.rbacResource!(42)).toBe('/mentors/42/channels/#list');
+      expect(channels.permissionFieldsCheck).toEqual([]);
+    });
+
+    it('is hidden from admins while the deployment flag is off', () => {
+      const { result } = renderHook(() => useMentorSegments());
+      const labels = result.current.filteredSegments.map((s) => s.label);
+      expect(labels).not.toContain('Channels');
+      expect(labels).toContain('LTI');
+    });
+
+    it('is shown to admins when the deployment flag is on', () => {
+      mockEnableAgentChannels.mockReturnValue(true);
+
+      const { result } = renderHook(() => useMentorSegments());
+      const integrations = result.current.filteredSegments
+        .filter((s) => s.navCategory === 'integrations')
+        .map((s) => s.label);
+      expect(integrations).toEqual([
+        'MCP',
+        'Sandbox',
+        'Embed',
+        'LTI',
+        'Channels',
+        'API',
+      ]);
+    });
+
+    it('is hidden from an admin who is refused the channels list', () => {
+      mockEnableAgentChannels.mockReturnValue(true);
+      mockCheckRbacPermission.mockImplementation(
+        (_permissions: unknown, resource: string) =>
+          resource !== '/mentors/42/channels/#list',
+      );
+
+      const { result } = renderHook(() => useMentorSegments());
+      const labels = result.current.filteredSegments.map((s) => s.label);
+      expect(labels).not.toContain('Channels');
+      expect(labels).toContain('LTI');
+    });
+
+    describe('for a non-admin', () => {
+      beforeEach(() => {
+        mockEnableAgentChannels.mockReturnValue(true);
+        mockMentorSettings.mockReturnValue({
+          platform_key: 'custom-tenant',
+          mentor_visibility: MentorVisibilityEnum.VIEWABLE_BY_TENANT_STUDENTS,
+          mentor_id: 42,
+          permissions: { field: {} },
+        });
+        // What `isUserTypeAllowed` answers a non-admin with RBAC on: a grant on
+        // the segment's resource stands in for the user type.
+        mockIsUserTypeAllowed.mockImplementation(
+          (s) =>
+            !!s.rbacResource && mockCheckRbacPermission({}, s.rbacResource(42)),
+        );
+      });
+
+      it('is hidden without the channels list grant, whatever else is granted', () => {
+        mockCheckRbacPermission.mockImplementation(
+          (_permissions: unknown, resource: string) =>
+            resource !== '/mentors/42/channels/#list',
+        );
+
+        const { result } = renderHook(() => useMentorSegments());
+        const labels = result.current.filteredSegments.map((s) => s.label);
+        expect(labels).not.toContain('Channels');
+        expect(labels).toContain('MCP');
+      });
+
+      it('is shown with the channels list grant', () => {
+        mockCheckRbacPermission.mockReturnValue(true);
+
+        const { result } = renderHook(() => useMentorSegments());
+        const labels = result.current.filteredSegments.map((s) => s.label);
+        expect(labels).toContain('Channels');
+        expect(labels).not.toContain('LTI');
+      });
+
+      it('stays hidden with the grant while the deployment flag is off', () => {
+        mockEnableAgentChannels.mockReturnValue(false);
+        mockCheckRbacPermission.mockReturnValue(true);
+
+        const { result } = renderHook(() => useMentorSegments());
+        const labels = result.current.filteredSegments.map((s) => s.label);
+        expect(labels).not.toContain('Channels');
+        expect(labels).toContain('MCP');
+      });
     });
   });
 

@@ -85,6 +85,7 @@ describe('mentor constants', () => {
       expect(MODALS.EDIT_MENTOR.tabs.llm).toBe('llm');
       expect(MODALS.EDIT_MENTOR.tabs.prompts).toBe('prompts');
       expect(MODALS.EDIT_MENTOR.tabs.mcp).toBe('mcp');
+      expect(MODALS.EDIT_MENTOR.tabs.channels).toBe('channels');
       expect(
         (MODALS.EDIT_MENTOR.tabs as Record<string, string>).tools,
       ).toBeUndefined();

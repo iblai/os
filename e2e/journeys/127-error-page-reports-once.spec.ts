@@ -5,7 +5,7 @@ import { MENTOR_NEXTJS_HOST } from '../fixtures/test-data';
 import { getPlatformContext, navigateToMentorApp } from '../utils/auth';
 
 /**
- * Journey 125 — The error page reports each visit once.
+ * Journey 127 — The error page reports each visit once.
  *
  * The app sends every `console.error` to Sentry. A visit to a missing agent
  * used to send five from the error page alone: the default "Page Not Found"
@@ -34,7 +34,7 @@ function recordErrorPageReports(page: Page): string[] {
 
 test.describe.configure({ timeout: 240_000 });
 
-test.describe('Journey 125: The error page reports each visit once', () => {
+test.describe('Journey 127: The error page reports each visit once', () => {
   test('erp-01: signed-in user who opens an agent that does not exist reads Agent Not Found and it is reported once', async ({
     page,
   }) => {
