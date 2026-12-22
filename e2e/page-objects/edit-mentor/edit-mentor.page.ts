@@ -25,6 +25,7 @@ import { LtiTab } from './lti.tab';
 import { GraderTab } from './grader.tab';
 import { ApiTab } from './api-tab';
 import { SafetyTab } from './safety.tab';
+import { ChannelsTab } from './channels.tab';
 
 /**
  * Which sidebar category each segment lives in. Mirrors the `navCategory`
@@ -61,6 +62,7 @@ const TAB_CATEGORY: Record<
   MCP: 'Integrations',
   API: 'Integrations',
   LTI: 'Integrations',
+  Channels: 'Integrations',
   Embed: 'Integrations',
   // Activity
   Tasks: 'Activity',
@@ -102,6 +104,7 @@ export class EditMentorPage {
   readonly grader: GraderTab;
   readonly api: ApiTab;
   readonly safety: SafetyTab;
+  readonly channels: ChannelsTab;
   readonly copyMentorDialog: CopyMentorPage;
 
   constructor(page: Page) {
@@ -138,6 +141,7 @@ export class EditMentorPage {
     this.grader = new GraderTab(page, this.dialog);
     this.api = new ApiTab(page, this.dialog);
     this.safety = new SafetyTab(page, this.dialog);
+    this.channels = new ChannelsTab(page, this.dialog);
     this.copyMentorDialog = new CopyMentorPage(page);
 
     // The modal only mounts the active category's segments, so the Settings
@@ -158,6 +162,8 @@ export class EditMentorPage {
     // Human Support has the identical problem — it also lives in the Activity
     // category and its SDK helper `switchToSupportTab` is category-blind.
     this.humanSupport.bindTabNav(this.navigateToTab.bind(this));
+
+    this.channels.bindTabNav(this.navigateToTab.bind(this));
   }
 
   /**

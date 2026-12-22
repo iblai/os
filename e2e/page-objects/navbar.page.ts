@@ -1,4 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { areAgentChannelsOn } from '../utils/agent-channels-flag';
 
 export class NavbarPage {
   readonly page: Page;
@@ -119,6 +120,24 @@ export class NavbarPage {
   async openProfileDropdown(): Promise<void> {
     await expect(this.profileDropdown).toBeVisible({ timeout: 10_000 });
     await this.profileDropdown.click();
+  }
+
+  /**
+   * The open profile dropdown of a brand-new user holds exactly these items.
+   * Channels is one of them only where the deployment has agent channels on.
+   */
+  async expectNewUserProfileItems(): Promise<void> {
+    const names = (await areAgentChannelsOn(this.page))
+      ? ['Profile', 'Channels', 'Organizations', 'Help', 'Log Out']
+      : ['Profile', 'Organizations', 'Help', 'Log Out'];
+    await expect(this.page.getByRole('menuitem')).toHaveCount(names.length, {
+      timeout: 10_000,
+    });
+    for (const name of names) {
+      await expect(
+        this.page.getByRole('menuitem', { name, exact: true }),
+      ).toBeVisible();
+    }
   }
 
   async logout(): Promise<void> {

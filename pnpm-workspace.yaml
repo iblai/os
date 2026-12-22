@@ -279,6 +279,22 @@ overrides:
   # batch files), affecting >=7.0.0 <7.1.0. Reached through the MCP SDK, eslint,
   # execa, cross-env and wdio; every consumer asks for ^7, so a minor inside 7.x.
   cross-spawn: '>=7.1.0 <8'
+  # GHSA-wp8c-jm64-5g84 (DoS through incorrect low-surrogate pairing),
+  # affecting >=7.0.0 <8.1.1; 8.x is the only patched line. Reached through
+  # the SDK's markdown rendering (rehype-raw > hast-util-raw, rehype-parse and
+  # rehype-katex > hast-util-from-html), jsdom in the unit tests and cheerio in
+  # the e2e-tauri tooling. hast-util-raw and hast-util-from-html are lifted to
+  # the minors built for parse5 8: hast-util-raw 9.1.0 on parse5 8 drops the
+  # text after a stripped <script> (markdown-to-html-sanitize.test.ts).
+  # cheerio's two parse5 helpers move to their 8.x releases with it. jsdom 26
+  # asks for ^7.2.1 but calls only parse, parseFragment, serialize and
+  # serializeOuter, which v8 keeps; v8 is ESM-only, which its require() loads
+  # on Node 25.
+  parse5: '>=8.1.1 <9'
+  hast-util-raw: '>=9.2.2 <10'
+  hast-util-from-html: '>=2.1.0 <3'
+  parse5-htmlparser2-tree-adapter: '>=8.0.2 <9'
+  parse5-parser-stream: '>=8.1.1 <9'
 patchedDependencies:
   # Three missing Pandoc/markdown-it-katex rules for dollar-delimited text math:
   #   1. A single `$` preceded by whitespace cannot close a span. Without it a

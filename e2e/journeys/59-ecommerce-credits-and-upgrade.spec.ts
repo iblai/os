@@ -46,7 +46,8 @@ import {
 //   Flow 0 — free-trial signup via the auth service's /account/create form,
 //            landing on <base>/platform/main/<mentorId>. Verifies the credit
 //            dropdown ("Trial" badge, positive balance, "Upgrade" as the one
-//            action), the profile dropdown (exactly Profile/Help/Log Out),
+//            action), the profile dropdown (exactly Profile/Organizations/
+//            Help/Log Out, plus Channels where agent channels are on),
 //            the collapsed sidebar's visible items, the "Choose Your Plan"
 //            picker on every gated sidebar entry (Starter / Pro / Max / Ultra
 //            cards, "Choose <name>" each, Pro marked "Most Popular"), and a
@@ -411,26 +412,11 @@ test.describe('Journey 59: Ecommerce Credits & Upgrade', () => {
       );
 
       await step(
-        'Flow 0: profile dropdown shows exactly Profile / Organizations / Help / Log Out',
+        'Flow 0: profile dropdown shows exactly Profile / Organizations / Help / Log Out, plus Channels where agent channels are on',
         async () => {
           const navbarPage = new NavbarPage(page);
           await navbarPage.openProfileDropdown();
-          // Organizations is always offered — the chooser fetches its own list.
-          await expect(page.getByRole('menuitem')).toHaveCount(4, {
-            timeout: 10_000,
-          });
-          await expect(
-            page.getByRole('menuitem', { name: 'Profile' }),
-          ).toBeVisible();
-          await expect(
-            page.getByRole('menuitem', { name: 'Organizations' }),
-          ).toBeVisible();
-          await expect(
-            page.getByRole('menuitem', { name: 'Help' }),
-          ).toBeVisible();
-          await expect(
-            page.getByRole('menuitem', { name: 'Log Out', exact: true }),
-          ).toBeVisible();
+          await navbarPage.expectNewUserProfileItems();
           await page.keyboard.press('Escape');
         },
       );

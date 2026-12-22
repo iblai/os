@@ -618,6 +618,27 @@ describe('config', () => {
         expect(result).toBe(false);
       });
     });
+
+    describe('enableAgentChannels', () => {
+      it('should return false when the env is unset', () => {
+        (global.window as any).__ENV__ = {};
+        expect(config.enableAgentChannels()).toBe(false);
+      });
+
+      it('should return true when env is true', () => {
+        (global.window as any).__ENV__ = {
+          NEXT_PUBLIC_ENABLE_AGENT_CHANNELS: 'true',
+        };
+        expect(config.enableAgentChannels()).toBe(true);
+      });
+
+      it('should return false when env is not true', () => {
+        (global.window as any).__ENV__ = {
+          NEXT_PUBLIC_ENABLE_AGENT_CHANNELS: 'false',
+        };
+        expect(config.enableAgentChannels()).toBe(false);
+      });
+    });
   });
 
   describe('window.__ENV__ priority', () => {

@@ -33,6 +33,7 @@ import {
   ScreenShareTab,
   HumanSupportTab,
   LtiTab,
+  ChannelsTab,
   AnalyticsTab,
 } from './tabs';
 import { useNavigate } from '@/hooks/user-navigate';
@@ -93,6 +94,7 @@ export const EDIT_MENTOR_TAB_COMPONENTS: Record<string, ReactNode> = {
   [MODALS.EDIT_MENTOR.tabs.voice]: <VoiceTab />,
   [MODALS.EDIT_MENTOR.tabs.screenshare]: <ScreenShareTab />,
   [MODALS.EDIT_MENTOR.tabs.lti]: <LtiTab />,
+  [MODALS.EDIT_MENTOR.tabs.channels]: <ChannelsTab />,
   [MODALS.EDIT_MENTOR.tabs.analytics]: <AnalyticsTab />,
 };
 
@@ -110,12 +112,6 @@ export function EditMentorModal({ isOpen, onClose }: Props) {
     preferModalMentorId: true,
   });
   const requestedTab = getEditMentorTab();
-  // An old link can still name a tab that no longer exists (the former Tools
-  // tab); with no panel behind it the modal would open blank.
-  const activeTab =
-    requestedTab && requestedTab in EDIT_MENTOR_TAB_COMPONENTS
-      ? requestedTab
-      : MODALS.EDIT_MENTOR.tabs.settings;
 
   // When the modal is opened for a mentor other than the one the page was
   // booted with (e.g. via "My Agents" in the sidebar), the RBAC cache lacks
@@ -134,6 +130,16 @@ export function EditMentorModal({ isOpen, onClose }: Props) {
   // filter under-counts; with RBAC but no settings, every resource path
   // it would check is undefined.
   const isLoading = isSettingsLoading || (!!mentorDbId && !isRbacHydrated);
+
+  // A link can name a tab this person has no panel for: one that no longer
+  // exists (the former Tools tab), Channels where agent channels are off, or
+  // an admins-only tab for someone else. The modal would open blank.
+  const activeTab =
+    requestedTab &&
+    requestedTab in EDIT_MENTOR_TAB_COMPONENTS &&
+    (isLoading || filteredSegments.some((s) => s.value === requestedTab))
+      ? requestedTab
+      : MODALS.EDIT_MENTOR.tabs.settings;
 
   // Bucket the visible segments by their nav category. Segments without a
   // category (e.g. hidden tabs) are silently dropped here — the sidebar
