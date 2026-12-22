@@ -2,14 +2,14 @@
   "version": 2,
   "lastUpdated": "2026-12-22",
   "summary": {
-    "totalCheckpoints": 1488,
-    "coveredCheckpoints": 1244,
+    "totalCheckpoints": 1491,
+    "coveredCheckpoints": 1247,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 201,
     "percent": 100,
-    "totalJourneys": 135,
-    "activeJourneys": 133
+    "totalJourneys": 136,
+    "activeJourneys": 134
   },
   "journeys": [
     {
@@ -9349,6 +9349,29 @@
           "description": "A user who may not read All Channels gets no switch, the plain description box instead, and a usable table (mocked dataset)",
           "status": "pending",
           "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        }
+      ]
+    },
+    {
+      "id": "error-page-reports-once",
+      "name": "Error Page Reports Each Visit Once",
+      "spec": "127-error-page-reports-once.spec.ts",
+      "sourceFiles": ["app/error/[code]/page.tsx"],
+      "checkpoints": [
+        {
+          "id": "erp-01",
+          "description": "A signed-in user who opens an agent the server says does not exist reads Agent Not Found with a home button, and the error page reports it once, with that title and no empty error",
+          "status": "covered"
+        },
+        {
+          "id": "erp-02",
+          "description": "A visitor in an embed whose agent does not exist reads Agent Not Found with Contact Support and no home button, and it is reported once",
+          "status": "covered"
+        },
+        {
+          "id": "erp-03",
+          "description": "Opening the 404 error page with no known reason reads Page Not Found, reported once",
+          "status": "covered"
         }
       ]
     }

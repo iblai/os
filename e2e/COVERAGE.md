@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-22 | 1488 checkpoints (1244 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-22 | 1491 checkpoints (1247 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 136 journeys (134 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -3143,3 +3143,13 @@ Issues iblai-platform#3008 and #3009. Edit Agent > Integrations > Channels: a ta
 - [ ] ach-46 _(mocked dataset)_: All Channels is locked, saying why, for a user who may read it but not change it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
 - [ ] ach-47 _(mocked dataset)_: A saved Anyone that fell back offers to allow it again, and Save asks, turns guest chat on and reads the channel back without saving it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
 - [ ] ach-48 _(mocked dataset)_: A user who may not read All Channels gets no switch, the plain description box instead, and a usable table _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+
+## Journey 127: Error Page Reports Each Visit Once (3 checkpoints) — `journeys/127-error-page-reports-once.spec.ts`
+
+**Source files:** `app/error/[code]/page.tsx`
+
+- [x] erp-01: A signed-in user who opens an agent the server says does not exist reads Agent Not Found with a home button, and the error page reports it once, with that title and no empty error
+- [x] erp-02: A visitor in an embed whose agent does not exist reads Agent Not Found with Contact Support and no home button, and it is reported once
+- [x] erp-03: Opening the 404 error page with no known reason reads Page Not Found, reported once
+
+---
