@@ -82,6 +82,7 @@ export const MODALS = {
       spend_caps: 'spend_caps',
       prompts: 'prompts',
       mcp: 'mcp',
+      channels: 'channels',
       safety: 'safety',
       privacy: 'privacy',
       approvals: 'approvals',

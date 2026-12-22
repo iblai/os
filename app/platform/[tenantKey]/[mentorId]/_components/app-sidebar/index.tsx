@@ -1473,6 +1473,7 @@ export function AppSidebar() {
         currentSpa={config.iblPlatform() || 'mentor'}
         platformBaseDomain={config.platformBaseDomain()}
         showGradebookTab={config.enableGradebookTab()}
+        showChannels={config.enableAgentChannels()}
         enableRbac={config.enableRBAC()}
         rbacPermissions={rbacPermissions}
         tenants={userTenants}

@@ -88,10 +88,11 @@ vi.mock('next-intl', async (importOriginal) => {
 });
 
 const routerPush = vi.fn();
+const routerReplace = vi.fn();
 let searchQuery = 'a=1';
 vi.mock('next/navigation', () => ({
   useParams: () => ({ tenantKey: 'acme', mentorId: 'param-mentor' }),
-  useRouter: () => ({ push: routerPush }),
+  useRouter: () => ({ push: routerPush, replace: routerReplace }),
   usePathname: () => '/platform/acme/m1',
   useSearchParams: () => new URLSearchParams(searchQuery),
 }));
@@ -177,8 +178,10 @@ vi.mock('@/hooks/user-navigate', () => ({
 }));
 const executeWithTrialCheck = vi.fn((fn: () => unknown) => fn());
 let showAppBanner = 'true';
+let agentChannelsOn = false;
 vi.mock('@/lib/config', () => ({
   config: {
+    enableAgentChannels: () => agentChannelsOn,
     baseWsUrl: () => 'wss://ws',
     supportEmail: () => 'help@x.com',
     authUrl: () => 'https://auth',
@@ -263,6 +266,9 @@ describe('SdkChat', () => {
     tauri = false;
     tauriPhone = false;
     showAppBanner = 'true';
+    agentChannelsOn = false;
+    routerPush.mockClear();
+    routerReplace.mockClear();
     mentorIdFromNav = 'nav-mentor';
     codeOn = false;
     pillProps.mockClear();
@@ -454,6 +460,43 @@ describe('SdkChat', () => {
     expect(props.showConversationStarters).toBe(true);
     expect(props.showExploreMentors).toBe(true);
     expect(props.config.exploreMentorsPublicFallback).toBe(false);
+  });
+
+  describe('"Chat on" row', () => {
+    it('stays off while agent channels are off', () => {
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showChannelLinks).toBe(false);
+    });
+
+    it('is on with agent channels on, on the web and on the desktop app', () => {
+      agentChannelsOn = true;
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showChannelLinks).toBe(true);
+
+      tauri = true;
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showChannelLinks).toBe(true);
+    });
+
+    it('stays off in the phone apps even with agent channels on', () => {
+      agentChannelsOn = true;
+      tauri = true;
+      tauriPhone = true;
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showChannelLinks).toBe(false);
+    });
+
+    it('opens Channels in Profile by replacing the URL, so Back does not reopen it', () => {
+      render(<SdkChat isPreviewMode={false} />);
+      lastProps().config.openConnectedApps();
+
+      expect(routerReplace).toHaveBeenCalledTimes(1);
+      expect(routerReplace).toHaveBeenCalledWith(
+        '/platform/acme/m1?a=1&profileTab=connectedApps',
+        { scroll: false },
+      );
+      expect(routerPush).not.toHaveBeenCalled();
+    });
   });
 
   it('keeps the OS message/composer behaviour: no trial dialog, logged-out actions, composer focus', () => {

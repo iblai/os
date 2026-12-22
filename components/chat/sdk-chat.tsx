@@ -62,7 +62,7 @@ import {
 } from '@/lib/utils';
 import { htmlToMarkdown, markdownToHtml } from '@/lib/markdown-engine';
 import { saveFile } from '@/lib/save-file';
-import { isTauriApp } from '@/types/tauri';
+import { isTauriApp, isTauriPhone } from '@/types/tauri';
 
 // The SDK chat renders messages with its own port of the OS markdown renderer;
 // its KaTeX / unconverted-LaTeX telemetry keeps reporting to the OS Sentry.
@@ -300,6 +300,12 @@ export function SdkChat({
       params.set('profileTab', 'billing');
       router.push(`${pathname}?${params.toString()}`);
     },
+    // Replaced, not pushed, so Back does not reopen Profile.
+    openConnectedApps: () => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('profileTab', 'connectedApps');
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
     navigateToExplore: () => navigateToExplore(),
     navigateToMentor: (uniqueId) => navigateToMentor(uniqueId),
     navigateToProject,
@@ -376,6 +382,9 @@ export function SdkChat({
       labels={labels}
       showConversationStarters
       showExploreMentors
+      // Not in the phone apps: their external opener loads a link inside a
+      // sign-in sheet.
+      showChannelLinks={appConfig.enableAgentChannels() && !isTauriPhone()}
       slots={{
         composerExtraControls: codeShown ? (
           <CodingModeButton

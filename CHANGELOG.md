@@ -1,5 +1,46 @@
 # Changelog
 
+## [1.16.0](https://github.com/iblai/os/compare/v1.15.0...v1.16.0) (2026-12-22)
+
+### Features
+
+* **channels:** let users chat with agents from Teams, Telegram, WhatsApp, Slack and SMS ([eab015b](https://github.com/iblai/os/commit/eab015be437f1bbfb5c03ccba6721f0032c6ada9))
+
+### Bug Fixes
+
+* **deps:** lift parse5 to 8.1.1 for GHSA-wp8c-jm64-5g84 ([619332f](https://github.com/iblai/os/commit/619332fe59039e18f51deef3039e12126861a06c))
+* **deps:** move the markdown renderers to the parse5 8 releases ([71e241b](https://github.com/iblai/os/commit/71e241b6c70cd8c1c93428b7017aa63039eb05fb))
+
+### Chores
+
+* **deps:** bump iblai-js to 4.11.0 ([a21ed5d](https://github.com/iblai/os/commit/a21ed5de22fcca2b1cfa7f54b249e70c1d191302))
+
+### Tests
+
+* **e2e:** cover agent channels in journeys 114, 116, 125 and 126 ([a7d05c9](https://github.com/iblai/os/commit/a7d05c91e66e9cc0366b7c5a1364d50f98d8c8f1))
+* **e2e:** match the channels journeys to the link check and the flag ([062d1f6](https://github.com/iblai/os/commit/062d1f6a5211c15ab324b3ab848ba83f8e1a8755))
+* **e2e:** point journey 79 at the renumbered channels journey ([4d65599](https://github.com/iblai/os/commit/4d655998bf38efe110e379750f5a469794893f89))
+
+## [1.15.0](https://github.com/iblai/os/compare/v1.14.0...v1.15.0) (2026-12-21)
+
+### Features
+
+* **explore:** let a user pick the agent they land on ([8b37558](https://github.com/iblai/os/commit/8b375585949b68532a47e0eca2c036640d9a5d3f))
+
+### Bug Fixes
+
+* **explore:** follow the last pin clicked, not the slowest request ([517d591](https://github.com/iblai/os/commit/517d5915593837db65b289b7750b17b79bc71730))
+* **explore:** identify a pinned agent by id, and give each pin its own spinner ([23919e6](https://github.com/iblai/os/commit/23919e634a8353251a6c5e81340931850c8d935c))
+* **explore:** judge a response by when it was asked for, and stop skipping real failures ([0bf8a18](https://github.com/iblai/os/commit/0bf8a18e438d9a7cf2013ed78692f7a4039d37c5))
+* **explore:** make the default-agent checkpoints assert, and the pin honest ([c8f1002](https://github.com/iblai/os/commit/c8f100231b3fa837f2a867132f415a80c6023609))
+* **explore:** measure the guard from when the change was sent, and test it ([062453a](https://github.com/iblai/os/commit/062453a053845170007b5f3fb83896f851b36d40))
+* **explore:** require the re-read to have succeeded before trusting it ([09b44c6](https://github.com/iblai/os/commit/09b44c610062b4aa59fe09f1ca9c9a96229a6958))
+* **explore:** trust a re-read only once the change was accepted ([be8aec5](https://github.com/iblai/os/commit/be8aec5166211d051c844aebf5184dda5eb4d080))
+
+### Chores
+
+* **deps:** take the SDK release carrying the default-agent endpoints ([74ec3b8](https://github.com/iblai/os/commit/74ec3b899579c0f43c019ce351611e3adca36eba))
+
 ## [1.14.0](https://github.com/iblai/os/compare/v1.13.0...v1.14.0) (2026-12-18)
 
 ### Features

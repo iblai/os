@@ -73,6 +73,7 @@ vi.mock('@/lib/config', () => ({
     defaultSupportPhoneNumber: () => '(571) 293-0242',
     enableSupportPhone: () => false,
     enableGradebookTab: () => false,
+    enableAgentChannels: () => false,
     enableRBAC: () => false,
     iblTemplateMentor: () => 'default-mentor',
   },
