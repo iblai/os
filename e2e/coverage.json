@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-22",
+  "lastUpdated": "2026-12-24",
   "summary": {
-    "totalCheckpoints": 1490,
-    "coveredCheckpoints": 1246,
+    "totalCheckpoints": 1495,
+    "coveredCheckpoints": 1251,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 201,
@@ -8104,6 +8104,8 @@
       "spec": "117-spend-cap-status-sign-in.spec.ts",
       "sourceFiles": [
         "components/sign-in-again-prompt.tsx",
+        "components/login-required-banner.tsx",
+        "components/guest-notice.tsx",
         "lib/sign-in-again.ts",
         "lib/host-session-refresh.ts",
         "lib/handlers.ts",
@@ -8139,12 +8141,37 @@
         },
         {
           "id": "scs-05",
-          "description": "Embedded on a page from another site, on an agent anyone may use, with a saved sign-in the server refuses and a page that never answers: the server answers 401, the chat opens for a visitor (Ask anything is shown) and answers a message, no Sign In Again dialog appears, and the frame no longer holds the dead dm_token or userData",
+          "description": "Embedded on a page from another site, on an agent anyone may use, with a saved sign-in the server refuses and a page that never answers: the server answers 401, the chat opens for a visitor (Ask anything is shown) and answers a message, no Sign In Again dialog appears, and the frame no longer holds the dead dm_token, userData or the person's saved conversation, which no visitor request asks for",
           "status": "covered"
         },
         {
           "id": "scs-06",
           "description": "Same setup on an agent that needs a sign-in: the Sign In Again dialog still shows",
+          "status": "covered"
+        },
+        {
+          "id": "scs-07",
+          "description": "Review of iblai/os#766: in the same setup a notice says the sign-in expired and the person is chatting as a guest, with one Sign In button; signing in through its window (the auth app is stood in for) brings the person back signed in and the notice goes",
+          "status": "covered"
+        },
+        {
+          "id": "scs-08",
+          "description": "Review of iblai/os#766: in a frame that names itself the Chrome extension (client=chrome-extension) the Sign In Again dialog shows and the sign-in is kept, on an agent anyone may use",
+          "status": "covered"
+        },
+        {
+          "id": "scs-09",
+          "description": "Review of iblai/os#766: framed by a page on the app's own domain, the Sign In Again dialog shows and an app tab open beside it still has its sign-in, on an agent anyone may use",
+          "status": "covered"
+        },
+        {
+          "id": "scs-10",
+          "description": "Review of iblai/os#766: after moving in an embed from an agent anyone may use to one whose public settings fail to load, an expired sign-in shows the Sign In Again dialog and is kept",
+          "status": "covered"
+        },
+        {
+          "id": "scs-11",
+          "description": "When only the requests sent before a new sign-in arrived are refused, the saved sign-in still works and the page never answers, the person stays signed in: no guest notice, dm_token and userData kept",
           "status": "covered"
         }
       ]

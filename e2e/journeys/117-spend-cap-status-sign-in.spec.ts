@@ -35,6 +35,12 @@ import { waitForPageReady } from '../utils/resilient';
  * Again" and the frame drops the dead sign-in; an agent that needs a sign-in
  * still shows the prompt. The host page is a different origin from the app (a
  * same-origin parent is an agent panel, which keeps the prompt).
+ *
+ * scs-07 to scs-11 (who must not be turned into a visitor silently, review of
+ * iblai/os#766): the visitor is told and can sign back in; the Chrome
+ * extension's panel, a host page on the app's own domain, and an agent whose
+ * settings never loaded all keep the Sign In Again dialog and the sign-in, and
+ * a sign-in the server still accepts is never dropped.
  */
 
 const STATUS = '/spend-caps/status/';
@@ -65,17 +71,26 @@ function embeddingPage(chatUrl: string): string {
 <iframe id="app" src="${chatUrl}"></iframe>`;
 }
 
-// Another site's page that frames the chat and never answers it. Chromium
-// refuses a page it counts as public (even a routed fake one) that frames a
-// localhost app (local network access), so against a local app the page is
-// served from a real loopback port, a different origin from the app.
+type HostSite = 'another-site' | 'app-domain';
+
+// A page that frames the chat and never answers it, on another site or on the
+// app's own domain (browsers share the app's storage with a frame there).
+// Chromium refuses a page it counts as public (even a routed fake one) that
+// frames a localhost app (local network access), so against a local app the
+// page is served from a real loopback port, a different origin from the app.
 async function serveHostPage(
   host: Page,
   chatUrl: string,
+  site: HostSite,
 ): Promise<{ url: string; close: () => Promise<void> }> {
   const body = embeddingPage(chatUrl);
-  if (new URL(chatUrl).hostname !== 'localhost') {
-    const url = 'https://host.example.test/';
+  const { hostname } = new URL(chatUrl);
+  if (hostname !== 'localhost') {
+    const domain = hostname.split('.').slice(-2).join('.');
+    const url =
+      site === 'app-domain'
+        ? `https://e2e-host-page.${domain}/`
+        : 'https://host.example.test/';
     await host.route(url, (route) =>
       route.fulfill({ contentType: 'text/html', body }),
     );
@@ -85,10 +100,11 @@ async function serveHostPage(
     res.setHeader('content-type', 'text/html');
     res.end(body);
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = site === 'app-domain' ? 'localhost' : '127.0.0.1';
+  await new Promise<void>((resolve) => server.listen(0, address, resolve));
   const { port } = server.address() as AddressInfo;
   return {
-    url: `http://127.0.0.1:${port}/`,
+    url: `http://${address}:${port}/`,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }
@@ -121,6 +137,7 @@ async function openEmbedWithDeadSignIn(
   browser: Browser,
   page: Page,
   chatUrl: string,
+  site: HostSite = 'another-site',
 ) {
   const context = await newDeadSignInContext(browser, page);
   const refused: string[] = [];
@@ -128,9 +145,10 @@ async function openEmbedWithDeadSignIn(
     if (response.status() === 401) refused.push(response.url());
   });
   const host = await context.newPage();
-  const hostPage = await serveHostPage(host, chatUrl);
+  const hostPage = await serveHostPage(host, chatUrl, site);
   await host.goto(hostPage.url, { waitUntil: 'domcontentloaded' });
   return {
+    context,
     host,
     refused,
     frame: host.frameLocator('#app'),
@@ -139,6 +157,17 @@ async function openEmbedWithDeadSignIn(
       await hostPage.close();
     },
   };
+}
+
+async function readFrameStorage(host: Page, keys: string[]) {
+  const appFrame = host.frames().find((f) => f !== host.mainFrame());
+  return appFrame!.evaluate(
+    (names) =>
+      Object.fromEntries(
+        names.map((name) => [name, localStorage.getItem(name)]),
+      ),
+    keys,
+  );
 }
 
 test.describe.configure({ mode: 'serial', timeout: 300_000 });
@@ -286,7 +315,7 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
     let mentorId = '';
     let chatUrl = '';
 
-    test('scs-05: on an agent anyone may use, after the server refuses the dead sign-in the chat opens and answers a visitor with no Sign In Again dialog, and the dead sign-in is gone from the frame', async ({
+    test("scs-05: on an agent anyone may use, after the server refuses the dead sign-in the chat opens and answers a visitor with no Sign In Again dialog, and neither the dead sign-in nor the person's conversation is left in the frame", async ({
       page,
       browser,
       createMentorPage,
@@ -303,11 +332,23 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
       });
       chatUrl = `${MENTOR_NEXTJS_HOST}/platform/${ctx.tenantKey}/${mentorId}?embed=true&mode=anonymous&extra-body-classes=iframed-externally`;
 
-      const { close, host, frame, refused } = await openEmbedWithDeadSignIn(
-        browser,
-        page,
-        chatUrl,
-      );
+      // The signed-in person's own conversation with this agent, which the
+      // frame starts out remembering.
+      const readSessions = () =>
+        page.evaluate(() => localStorage.getItem('session_id') ?? '');
+      await expect.poll(readSessions, { timeout: 60_000 }).toContain(mentorId);
+      const personsSession = (
+        JSON.parse(await readSessions()) as Record<string, string>
+      )[`${ctx.tenantKey}:${mentorId}`];
+      expect(personsSession).toBeTruthy();
+
+      const { close, context, host, frame, refused } =
+        await openEmbedWithDeadSignIn(browser, page, chatUrl);
+      const visitorRequests: string[] = [];
+      context.on('request', (request) => {
+        if (!request.headers()['authorization'])
+          visitorRequests.push(request.url());
+      });
       try {
         // 10 s for the host to answer, then the frame reloads as a visitor.
         const input = frame.getByPlaceholder('Ask anything');
@@ -318,21 +359,285 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         expect(refused.length).toBeGreaterThan(0);
 
         await input.fill('Hi! Reply with one short sentence.');
-        await input.press('Enter');
+        // Enter does nothing until the visitor's new session is ready.
+        await expect(async () => {
+          await input.press('Enter');
+          await expect(input).toHaveValue('', { timeout: 3_000 });
+        }).toPass({ timeout: 60_000 });
         await expect(frame.getByTestId('ai-message-body').first()).toHaveText(
           /\S/,
           { timeout: 90_000 },
         );
         await expect(frame.getByTestId('sign-in-again-prompt')).toHaveCount(0);
 
-        const appFrame = host.frames().find((f) => f !== host.mainFrame());
-        const kept = await appFrame!.evaluate(() => ({
-          dm: localStorage.getItem('dm_token'),
-          user: localStorage.getItem('userData'),
-        }));
-        expect(kept).toEqual({ dm: null, user: null });
+        const kept = await readFrameStorage(host, [
+          'dm_token',
+          'userData',
+          'session_id',
+        ]);
+        expect(kept.dm_token).toBeNull();
+        expect(kept.userData).toBeNull();
+        expect(kept.session_id ?? '').not.toContain(personsSession);
+        expect(
+          visitorRequests.filter((url) => url.includes(personsSession)),
+        ).toEqual([]);
       } finally {
         await close();
+      }
+    });
+
+    test('scs-07: the visitor is told their sign-in expired, and Sign In brings the person back signed in with the notice gone', async ({
+      page,
+      browser,
+    }) => {
+      test.skip(!mentorId, 'scs-05 setup did not run');
+      await navigateToMentorApp(page, chatUrl.split('?')[0]);
+      const signedIn = await page.evaluate(() => ({ ...localStorage }));
+
+      const { close, context, host, frame } = await openEmbedWithDeadSignIn(
+        browser,
+        page,
+        chatUrl,
+      );
+      try {
+        const notice = frame.getByTestId('signed-out-notice');
+        await expect(notice).toBeVisible({ timeout: 120_000 });
+        await expect(notice).toContainText(
+          "Your sign-in expired, so you're chatting as a guest.",
+        );
+        await expect(notice.getByRole('button')).toHaveCount(1);
+        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible();
+
+        // Stand in for the auth app only: it signs the person in and returns
+        // them to the path the chat asked for. The hand-over is the app's own.
+        const appOrigin = new URL(chatUrl).origin;
+        let askedTenant: string | null = null;
+        await context.route('**/login/complete?**', (route) => {
+          const asked = new URL(route.request().url()).searchParams;
+          askedTenant = asked.get('tenant');
+          return route.fulfill({
+            contentType: 'text/html',
+            body: `<script>location.href=${JSON.stringify(
+              `${appOrigin}/__e2e-signed-in?to=`,
+            )}+${JSON.stringify(
+              encodeURIComponent(asked.get('redirect-path') ?? '/'),
+            )}</script>`,
+          });
+        });
+        await context.route('**/__e2e-signed-in?**', (route) =>
+          route.fulfill({
+            contentType: 'text/html',
+            body: `<script>
+              const session = ${JSON.stringify(signedIn).replace(/</g, '\\u003c')};
+              for (const [k, v] of Object.entries(session)) localStorage.setItem(k, v);
+              location.href = new URLSearchParams(location.search).get('to');
+            </script>`,
+          }),
+        );
+        const popup = host.waitForEvent('popup');
+        await notice.getByRole('button', { name: 'Sign In' }).click();
+        await popup;
+        await expect
+          .poll(() => askedTenant)
+          .toBe(new URL(chatUrl).pathname.split('/')[2]);
+
+        await expect(notice).toHaveCount(0, { timeout: 120_000 });
+        await expect
+          .poll(
+            async () =>
+              (await readFrameStorage(host, ['dm_token'])).dm_token ===
+              signedIn.dm_token,
+            { timeout: 60_000 },
+          )
+          .toBe(true);
+        // The app loads again for the signed-in person.
+        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible({
+          timeout: 60_000,
+        });
+        await expect(frame.getByTestId('sign-in-again-prompt')).toHaveCount(0);
+      } finally {
+        await close();
+      }
+    });
+
+    test('scs-08: in the Chrome extension panel, whose sign-in window can take longer than the wait, the Sign In Again dialog shows and the sign-in is kept', async ({
+      page,
+      browser,
+    }) => {
+      test.skip(!mentorId, 'scs-05 setup did not run');
+      const { close, host, frame } = await openEmbedWithDeadSignIn(
+        browser,
+        page,
+        `${chatUrl}&client=chrome-extension`,
+      );
+      try {
+        await expect(frame.getByTestId('sign-in-again-prompt')).toBeVisible({
+          timeout: 120_000,
+        });
+        const kept = await readFrameStorage(host, ['dm_token']);
+        expect(Boolean(kept.dm_token)).toBe(true);
+      } finally {
+        await close();
+      }
+    });
+
+    test('scs-09: framed by a page on the app domain, the Sign In Again dialog shows and an app tab open beside it stays signed in', async ({
+      page,
+      browser,
+    }) => {
+      test.skip(!mentorId, 'scs-05 setup did not run');
+      const { close, context, frame } = await openEmbedWithDeadSignIn(
+        browser,
+        page,
+        chatUrl,
+        'app-domain',
+      );
+      try {
+        await expect(frame.getByTestId('sign-in-again-prompt')).toBeVisible({
+          timeout: 120_000,
+        });
+        // An empty page on the app's origin reads what an app tab would.
+        const tab = await context.newPage();
+        const tabUrl = `${new URL(chatUrl).origin}/__e2e-app-tab`;
+        await tab.route(tabUrl, (route) =>
+          route.fulfill({
+            contentType: 'text/html',
+            body: '<title>Tab</title>',
+          }),
+        );
+        await tab.goto(tabUrl);
+        expect(
+          await tab.evaluate(() => Boolean(localStorage.getItem('dm_token'))),
+        ).toBe(true);
+      } finally {
+        await close();
+      }
+    });
+
+    test('scs-10: after a move from an agent anyone may use to one whose settings fail to load, an expired sign-in asks to sign in again instead of using the first agent answer', async ({
+      page,
+      browser,
+      createMentorPage,
+    }) => {
+      test.skip(!mentorId, 'scs-05 setup did not run');
+      await navigateToMentorApp(page);
+      const secondName = generateMentorName();
+      await createMentorPage.openAndCreate(secondName);
+      await waitForPageReady(page);
+      const { mentorId: secondId } = await getPlatformContext(page);
+      expect(secondId).not.toBe(mentorId);
+
+      const context = await browser.newContext({
+        storageState: await page.context().storageState(),
+      });
+      const host = await context.newPage();
+      const hostPage = await serveHostPage(
+        host,
+        `${chatUrl}&allow-mentor-selection=true`,
+        'another-site',
+      );
+      let expired = false;
+      let failedSettings = 0;
+      await context.route('**/api/**', (route) => {
+        const request = route.request();
+        if (!expired || request.method() === 'OPTIONS') return route.fallback();
+        const headers = { 'access-control-allow-origin': '*' };
+        if (
+          request.url().includes(secondId) &&
+          request.url().includes('public-settings')
+        ) {
+          failedSettings++;
+          return route.fulfill({ status: 500, headers, json: {} });
+        }
+        if (!request.headers()['authorization']) return route.fallback();
+        return route.fulfill({
+          status: 401,
+          headers,
+          json: { detail: 'Invalid Token' },
+        });
+      });
+      try {
+        await host.goto(hostPage.url, { waitUntil: 'domcontentloaded' });
+        const frame = host.frameLocator('#app');
+        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible({
+          timeout: 120_000,
+        });
+        await frame.getByTestId('sidebar-explore-agents').click();
+        await frame.getByPlaceholder(/search/i).fill(secondName);
+        const card = frame.locator(`[data-agent-id="${secondId}"]`).first();
+        await expect(card).toBeVisible({ timeout: 60_000 });
+        expired = true;
+        await card.click();
+
+        await expect(frame.getByTestId('sign-in-again-prompt')).toBeVisible({
+          timeout: 120_000,
+        });
+        expect(failedSettings).toBeGreaterThan(0);
+        const kept = await readFrameStorage(host, ['dm_token']);
+        expect(Boolean(kept.dm_token)).toBe(true);
+      } finally {
+        await context.close();
+        await hostPage.close();
+      }
+    });
+
+    test('scs-11: when only the requests sent before a new sign-in arrived are refused, the person stays signed in', async ({
+      page,
+      browser,
+    }) => {
+      test.skip(!mentorId, 'scs-05 setup did not run');
+      await navigateToMentorApp(page, chatUrl.split('?')[0]);
+      const context = await browser.newContext({
+        storageState: await page.context().storageState(),
+      });
+      const host = await context.newPage();
+      const hostPage = await serveHostPage(host, chatUrl, 'another-site');
+      const tokenRequests = () =>
+        host.evaluate(
+          () =>
+            (window as unknown as { __tokenRequests: number }).__tokenRequests,
+        );
+      // The saved sign-in works; the first answers are for the one before it.
+      let answeringOldRequests = true;
+      let refused = 0;
+      await context.route('**/api/**', (route) => {
+        const request = route.request();
+        if (
+          !answeringOldRequests ||
+          request.method() === 'OPTIONS' ||
+          !request.headers()['authorization'] ||
+          /token\/verify|public-settings/.test(request.url())
+        )
+          return route.fallback();
+        refused++;
+        return route.fulfill({
+          status: 401,
+          headers: { 'access-control-allow-origin': '*' },
+          json: { detail: 'Invalid Token' },
+        });
+      });
+      try {
+        await host.goto(hostPage.url, { waitUntil: 'domcontentloaded' });
+        await expect
+          .poll(tokenRequests, { timeout: 120_000 })
+          .toBeGreaterThan(0);
+        answeringOldRequests = false;
+        expect(refused).toBeGreaterThan(0);
+
+        // Past the wait for the host, when a dead sign-in would be dropped.
+        await host.waitForTimeout(HOST_ANSWER_TIMEOUT + 3_000);
+        const frame = host.frameLocator('#app');
+        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible({
+          timeout: 120_000,
+        });
+        await expect(frame.getByTestId('signed-out-notice')).toHaveCount(0);
+        await expect(frame.getByTestId('sign-in-again-prompt')).toHaveCount(0);
+        const kept = await readFrameStorage(host, ['dm_token', 'userData']);
+        expect(Boolean(kept.dm_token)).toBe(true);
+        expect(Boolean(kept.userData)).toBe(true);
+      } finally {
+        await context.close();
+        await hostPage.close();
       }
     });
 

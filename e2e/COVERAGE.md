@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-22 | 1490 checkpoints (1246 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-24 | 1495 checkpoints (1251 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2870,9 +2870,9 @@ Issue iblai-platform#3072. The "Channels" row at the end of the composer's "+" m
 
 ---
 
-## Journey 117: Spend-Limit Status and Expired Sign-In (6 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
+## Journey 117: Spend-Limit Status and Expired Sign-In (11 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
 
-**Source files:** `components/sign-in-again-prompt.tsx`, `lib/sign-in-again.ts`, `lib/host-session-refresh.ts`, `lib/handlers.ts`, `lib/utils.ts`, `lib/auth-recovery-lock.ts`, `lib/chat-auth-recovery.ts`, `providers/index.tsx`, `app/layout.tsx` (the status read itself lives in the SDK: `useSpendCapStatus` in web-containers, `getSpendCapStatus` in data-layer)
+**Source files:** `components/sign-in-again-prompt.tsx`, `components/guest-notice.tsx`, `components/login-required-banner.tsx`, `lib/sign-in-again.ts`, `lib/host-session-refresh.ts`, `lib/handlers.ts`, `lib/utils.ts`, `lib/auth-recovery-lock.ts`, `lib/chat-auth-recovery.ts`, `providers/index.tsx`, `app/layout.tsx` (the status read itself lives in the SDK: `useSpendCapStatus` in web-containers, `getSpendCapStatus` in data-layer)
 
 Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds; with a refused sign-in every read failed forever, and an embedded chat whose page never answered its request for new tokens left the user stuck with no way to sign in again. `page.clock` runs the minutes forward; the embedding page is served by `page.route` on the app's own origin.
 
@@ -2880,8 +2880,13 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 - [ ] scs-02: Embedded, with the status read refused (401) and a page that never answers: one status read, one request to the page for new tokens, then a "Sign In Again" dialog with one Sign In button after 10 seconds; three more minutes read nothing _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [ ] scs-03: With the status read failing as a 502, opening a chat reads it once and three minutes on the page clock make no retry _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [x] scs-04: After a minute on the page clock, hiding and showing the tab while offline reads no spend-limit status (not after the 3 second wait either); coming back online reads it exactly once, successfully, with no error logged _(issue iblai-platform#3147)_
-- [x] scs-05: Embedded on a page from another site, on an agent anyone may use, with a refused saved sign-in and a page that never answers, the server answers 401, the chat opens and answers a visitor's message with no Sign In Again dialog and the frame holds no dm_token or userData
+- [x] scs-05: Embedded on a page from another site, on an agent anyone may use, with a saved sign-in the server refuses and a page that never answers: the server answers 401, the chat opens for a visitor (Ask anything is shown) and answers a message, no Sign In Again dialog appears, and the frame no longer holds the dead dm_token, userData or the person's saved conversation, which no visitor request asks for
 - [x] scs-06: Same setup on an agent that needs a sign-in: the Sign In Again dialog still shows
+- [x] scs-07: Review of iblai/os#766: in the same setup a notice says the sign-in expired and the person is chatting as a guest, with one Sign In button; signing in through its window (the auth app is stood in for) brings the person back signed in and the notice goes
+- [x] scs-08: Review of iblai/os#766: in a frame that names itself the Chrome extension (client=chrome-extension) the Sign In Again dialog shows and the sign-in is kept, on an agent anyone may use
+- [x] scs-09: Review of iblai/os#766: framed by a page on the app's own domain, the Sign In Again dialog shows and an app tab open beside it still has its sign-in, on an agent anyone may use
+- [x] scs-10: Review of iblai/os#766: after moving in an embed from an agent anyone may use to one whose public settings fail to load, an expired sign-in shows the Sign In Again dialog and is kept
+- [x] scs-11: When only the requests sent before a new sign-in arrived are refused, the saved sign-in still works and the page never answers, the person stays signed in: no guest notice, dm_token and userData kept
 
 ---
 
