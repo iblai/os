@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const mockSendMessageToParentWebsite = vi.fn();
 const mockGetAuthItem = vi.fn();
-const mockRemoveAuthItem = vi.fn();
+const mockClearPerTabSession = vi.fn();
 const mockSharesStorageWithParent = vi.fn();
 const mockReload = vi.fn();
 
@@ -20,8 +20,7 @@ vi.mock('@/lib/config', async (importOriginal) => {
 
 vi.mock('@/lib/auth-storage', () => ({
   getAuthItem: (key: string) => mockGetAuthItem(key),
-  removeAuthItem: (key: string) => mockRemoveAuthItem(key),
-  PER_TAB_AUTH_KEYS: ['dm_token', 'userData'],
+  clearPerTabSession: () => mockClearPerTabSession(),
 }));
 
 import {
@@ -186,7 +185,7 @@ describe('refreshSessionFromHost', () => {
 
     const expectSignInPrompt = () => {
       expect(isSignInRequired()).toBe(true);
-      expect(mockRemoveAuthItem).not.toHaveBeenCalled();
+      expect(mockClearPerTabSession).not.toHaveBeenCalled();
       expect(mockReload).not.toHaveBeenCalled();
     };
 
@@ -200,11 +199,15 @@ describe('refreshSessionFromHost', () => {
         }),
       );
       expect(isSignInRequired()).toBe(false);
-      expect(mockRemoveAuthItem.mock.calls.map(([key]) => key)).toEqual([
-        'dm_token',
-        'userData',
-      ]);
+      expect(mockClearPerTabSession).toHaveBeenCalledTimes(1);
       expect(mockReload).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps nothing of the person, their saved conversation included', async () => {
+      localStorage.setItem('session_id', '{"acme:agent-a":"their-session"}');
+      await hostNeverAnswers();
+
+      expect(localStorage.getItem('session_id')).toBeNull();
     });
 
     // After the reload the frame announces itself and the host re-sends the
