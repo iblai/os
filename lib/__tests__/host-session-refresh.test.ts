@@ -13,6 +13,11 @@ vi.mock('@/lib/utils', () => ({
   isInIframe: () => true,
 }));
 
+vi.mock('@/lib/config', async (importOriginal) => {
+  const { config } = await importOriginal<typeof import('@/lib/config')>();
+  return { config: { ...config, dmUrl: () => 'https://api.test/dm' } };
+});
+
 vi.mock('@/lib/auth-storage', () => ({
   getAuthItem: (key: string) => mockGetAuthItem(key),
   removeAuthItem: (key: string) => mockRemoveAuthItem(key),
@@ -32,8 +37,12 @@ import {
 
 const HOST_TIMEOUT_MS = 10_000;
 
+const mockFetch = vi.fn();
 let ancestorOrigins: string[] | undefined;
 let search = '';
+
+const signInIs = (status: number) =>
+  mockFetch.mockResolvedValue({ ok: status < 400, status });
 
 async function hostNeverAnswers() {
   const refresh = refreshSessionFromHost();
@@ -55,6 +64,8 @@ beforeEach(() => {
   mockSharesStorageWithParent.mockReturnValue(false);
   ancestorOrigins = ['https://customer.test'];
   search = '';
+  signInIs(401);
+  vi.stubGlobal('fetch', mockFetch);
   const realLocation = window.location;
   vi.spyOn(window, 'location', 'get').mockImplementation(
     () =>
@@ -182,6 +193,12 @@ describe('refreshSessionFromHost', () => {
     it('drops the dead sign-in and loads again as a visitor', async () => {
       await expect(hostNeverAnswers()).resolves.toBe(false);
 
+      expect(mockFetch).toHaveBeenCalledWith(
+        'https://api.test/dm/api/core/token/verify/',
+        expect.objectContaining({
+          headers: { Authorization: 'Token dead-token' },
+        }),
+      );
       expect(isSignInRequired()).toBe(false);
       expect(mockRemoveAuthItem.mock.calls.map(([key]) => key)).toEqual([
         'dm_token',
@@ -203,7 +220,39 @@ describe('refreshSessionFromHost', () => {
       resolveAuthRecovery(true);
       await refresh;
 
+      expect(mockFetch).not.toHaveBeenCalled();
       expect(mockReload).not.toHaveBeenCalled();
+    });
+
+    // A request sent just before the host's new sign-in arrived is refused
+    // when the saved one is already the new one.
+    it('keeps a sign-in the server accepts and replays the request', async () => {
+      signInIs(200);
+
+      await expect(hostNeverAnswers()).resolves.toBe(true);
+      expect(isSignInRequired()).toBe(false);
+      expect(mockReload).not.toHaveBeenCalled();
+      expect(isDeadHostSession({ dm_token: 'dead-token' })).toBe(false);
+    });
+
+    it('keeps a sign-in that arrives while the old one is being checked', async () => {
+      mockFetch.mockImplementation(async () => {
+        mockGetAuthItem.mockReturnValue('new-token');
+        return { ok: false, status: 401 };
+      });
+
+      await expect(hostNeverAnswers()).resolves.toBe(true);
+      expect(mockReload).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the check fails', () => mockFetch.mockRejectedValue(new Error('x'))],
+      ['the server is down', () => signInIs(502)],
+    ])('asks to sign in again when %s', async (_name, arrange) => {
+      arrange();
+      await hostNeverAnswers();
+
+      expectSignInPrompt();
     });
 
     // Clearing storage someone else reads would sign them out of the app.
@@ -229,6 +278,7 @@ describe('refreshSessionFromHost', () => {
       arrange();
       await hostNeverAnswers();
 
+      expect(mockFetch).not.toHaveBeenCalled();
       expectSignInPrompt();
     });
 

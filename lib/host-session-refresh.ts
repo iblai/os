@@ -7,6 +7,7 @@ import {
   PER_TAB_AUTH_KEYS,
   removeAuthItem,
 } from '@/lib/auth-storage';
+import { config } from '@/lib/config';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
 import { isChromeExtensionClient } from '@/lib/embed-client';
 import {
@@ -19,6 +20,7 @@ let inFlight: Promise<boolean> | null = null;
 let openAgentId: string | null = null;
 
 const DEAD_HOST_SESSION_KEY = 'ibl_dead_host_session';
+const VERIFY_TIMEOUT_MS = 5_000;
 
 /**
  * Embedded only: ask the host page for new tokens and wait for them. A host
@@ -32,13 +34,15 @@ export function refreshSessionFromHost(): Promise<boolean> {
   if (!inFlight) {
     sendMessageToParentWebsite({ authExpired: true });
     inFlight = beginAuthRecoveryRoundTrip()
-      .then((ok) => {
-        if (!ok && hadSignedInSession()) {
-          rememberDeadHostSession();
-          if (canContinueSignedOut()) continueSignedOut();
-          else requireSignIn();
-        }
-        return ok;
+      .then(async (ok) => {
+        if (ok || !hadSignedInSession()) return ok;
+        const dropSignIn = canContinueSignedOut();
+        const signIn = dropSignIn ? await checkSavedSignIn() : 'unknown';
+        if (signIn === 'works') return true;
+        rememberDeadHostSession();
+        if (signIn === 'refused') continueSignedOut();
+        else requireSignIn();
+        return false;
       })
       .finally(() => {
         inFlight = null;
@@ -91,6 +95,23 @@ function hostOrigins(): string[] {
 // Too broad under suffixes like `edu.au`, which only errs towards the prompt.
 function siteOf(origin: string): string {
   return new URL(origin).hostname.split('.').slice(-2).join('.');
+}
+
+// A request sent before the host's new sign-in arrived is still refused, and
+// by then the saved sign-in is the new one. Ask before dropping it.
+async function checkSavedSignIn(): Promise<'works' | 'refused' | 'unknown'> {
+  const token = getAuthItem(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY);
+  try {
+    const response = await fetch(`${config.dmUrl()}/api/core/token/verify/`, {
+      headers: { Authorization: `Token ${token}` },
+      signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
+    });
+    if (getAuthItem(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY) !== token) return 'works';
+    if (response.ok) return 'works';
+    return response.status === 401 ? 'refused' : 'unknown';
+  } catch {
+    return 'unknown';
+  }
 }
 
 // The agent opens for anyone, so a dead sign-in should not stand between the
