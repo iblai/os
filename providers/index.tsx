@@ -698,7 +698,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           const opensWithoutSignIn =
             response.allow_anonymous ||
             response.mentor_visibility === MENTOR_VISIBILITY_VALUES.ANYONE;
-          setAgentOpensWithoutSignIn(Boolean(opensWithoutSignIn));
+          setAgentOpensWithoutSignIn(mentorId, Boolean(opensWithoutSignIn));
           return !opensWithoutSignIn;
         } catch (error) {
           console.error('getMentorPublicSettings failed', error);

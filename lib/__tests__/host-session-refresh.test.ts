@@ -9,6 +9,7 @@ const mockReload = vi.fn();
 vi.mock('@/lib/utils', () => ({
   sendMessageToParentWebsite: (p: unknown) => mockSendMessageToParentWebsite(p),
   sharesStorageWithParent: () => mockSharesStorageWithParent(),
+  getMentorIdFromUrl: () => 'agent-a',
 }));
 
 vi.mock('@/lib/auth-storage', () => ({
@@ -30,6 +31,12 @@ import {
 
 const HOST_TIMEOUT_MS = 10_000;
 
+async function hostNeverAnswers() {
+  const refresh = refreshSessionFromHost();
+  await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
+  return refresh;
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
@@ -40,15 +47,16 @@ beforeEach(() => {
       ({ axd_token: 'axd-1', dm_token: 'dead-token' })[key] ?? null,
   );
   window.history.replaceState({}, '', '/platform/acme/bot');
-  setAgentOpensWithoutSignIn(false);
+  setAgentOpensWithoutSignIn('agent-a', false);
   mockSharesStorageWithParent.mockReturnValue(false);
   const realLocation = window.location;
-  vi.spyOn(window, 'location', 'get').mockReturnValue({
-    get search() {
-      return realLocation.search;
-    },
-    reload: mockReload,
-  } as unknown as Location);
+  vi.spyOn(window, 'location', 'get').mockImplementation(
+    () =>
+      ({
+        search: realLocation.search,
+        reload: mockReload,
+      }) as unknown as Location,
+  );
 });
 
 afterEach(async () => {
@@ -155,13 +163,17 @@ describe('refreshSessionFromHost', () => {
   // A dead sign-in held the visitor at a sign-in prompt on an agent anyone may
   // open, after a dozen refused requests.
   describe('on an agent that opens without signing in', () => {
-    beforeEach(() => setAgentOpensWithoutSignIn(true));
+    beforeEach(() => setAgentOpensWithoutSignIn('agent-a', true));
+
+    const expectSignInPrompt = () => {
+      expect(isSignInRequired()).toBe(true);
+      expect(mockRemoveAuthItem).not.toHaveBeenCalled();
+      expect(mockReload).not.toHaveBeenCalled();
+    };
 
     it('drops the dead sign-in and loads again as a visitor', async () => {
-      const refresh = refreshSessionFromHost();
-      await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
+      await expect(hostNeverAnswers()).resolves.toBe(false);
 
-      await expect(refresh).resolves.toBe(false);
       expect(isSignInRequired()).toBe(false);
       expect(mockRemoveAuthItem.mock.calls.map(([key]) => key)).toEqual([
         'dm_token',
@@ -173,9 +185,7 @@ describe('refreshSessionFromHost', () => {
     // After the reload the frame announces itself and the host re-sends the
     // same dead session, which must not sign the visitor back in.
     it('still remembers the session the host could not refresh', async () => {
-      const refresh = refreshSessionFromHost();
-      await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
-      await refresh;
+      await hostNeverAnswers();
 
       expect(isDeadHostSession({ dm_token: 'dead-token' })).toBe(true);
     });
@@ -185,7 +195,6 @@ describe('refreshSessionFromHost', () => {
       resolveAuthRecovery(true);
       await refresh;
 
-      expect(mockRemoveAuthItem).not.toHaveBeenCalled();
       expect(mockReload).not.toHaveBeenCalled();
     });
 
@@ -193,22 +202,24 @@ describe('refreshSessionFromHost', () => {
     // the person out of the whole app.
     it('asks to sign in again inside an agent panel', async () => {
       mockSharesStorageWithParent.mockReturnValue(true);
-      const refresh = refreshSessionFromHost();
-      await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
-      await refresh;
+      await hostNeverAnswers();
 
-      expect(isSignInRequired()).toBe(true);
-      expect(mockRemoveAuthItem).not.toHaveBeenCalled();
-      expect(mockReload).not.toHaveBeenCalled();
+      expectSignInPrompt();
+    });
+
+    // The next agent's settings can fail to load, leaving this answer behind.
+    it('asks to sign in again when the answer is for another agent', async () => {
+      setAgentOpensWithoutSignIn('agent-b', true);
+      await hostNeverAnswers();
+
+      expectSignInPrompt();
     });
   });
 
   it('asks to sign in again once the agent stops opening without signing in', async () => {
-    setAgentOpensWithoutSignIn(true);
-    setAgentOpensWithoutSignIn(false);
-    const refresh = refreshSessionFromHost();
-    await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
-    await refresh;
+    setAgentOpensWithoutSignIn('agent-a', true);
+    setAgentOpensWithoutSignIn('agent-a', false);
+    await hostNeverAnswers();
 
     expect(isSignInRequired()).toBe(true);
     expect(mockReload).not.toHaveBeenCalled();

@@ -9,12 +9,13 @@ import {
 } from '@/lib/auth-storage';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
 import {
+  getMentorIdFromUrl,
   sendMessageToParentWebsite,
   sharesStorageWithParent,
 } from '@/lib/utils';
 
 let inFlight: Promise<boolean> | null = null;
-let agentOpensWithoutSignIn = false;
+let openAgentId: string | null = null;
 
 const DEAD_HOST_SESSION_KEY = 'ibl_dead_host_session';
 
@@ -45,15 +46,23 @@ export function refreshSessionFromHost(): Promise<boolean> {
   return inFlight;
 }
 
-/** Set from the agent's public settings: true when anyone may open it. */
-export function setAgentOpensWithoutSignIn(open: boolean): void {
-  agentOpensWithoutSignIn = open;
+/** Set from an agent's public settings: `open` when anyone may open it. */
+export function setAgentOpensWithoutSignIn(
+  mentorId: string,
+  open: boolean,
+): void {
+  openAgentId = open ? mentorId : null;
 }
 
 // An agent panel shares the main window's storage, so clearing it would sign
-// the person out of the whole app.
+// the person out of the whole app. The answer is kept with its agent: the settings of the next agent can fail
+// to load, and the last agent's answer says nothing about it.
 function canContinueSignedOut(): boolean {
-  return agentOpensWithoutSignIn && !sharesStorageWithParent();
+  return (
+    openAgentId !== null &&
+    openAgentId === getMentorIdFromUrl() &&
+    !sharesStorageWithParent()
+  );
 }
 
 // The agent opens for anyone, so a dead sign-in should not stand between the

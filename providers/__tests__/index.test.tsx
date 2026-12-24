@@ -2133,7 +2133,10 @@ describe('Providers', () => {
         renderProviders();
         const fn = getMiddlewareFn('platform');
         expect(await fn!()).toBe(false);
-        expect(mockSetAgentOpensWithoutSignIn).toHaveBeenLastCalledWith(true);
+        expect(mockSetAgentOpensWithoutSignIn).toHaveBeenLastCalledWith(
+          expect.any(String),
+          true,
+        );
       });
 
       it('returns false when mentor visibility is viewable_by_anyone', async () => {
@@ -2145,7 +2148,10 @@ describe('Providers', () => {
         renderProviders();
         const fn = getMiddlewareFn('platform');
         expect(await fn!()).toBe(false);
-        expect(mockSetAgentOpensWithoutSignIn).toHaveBeenLastCalledWith(true);
+        expect(mockSetAgentOpensWithoutSignIn).toHaveBeenLastCalledWith(
+          expect.any(String),
+          true,
+        );
       });
 
       it('returns true when mentor is not anonymous and not public', async () => {
@@ -2157,7 +2163,10 @@ describe('Providers', () => {
         renderProviders();
         const fn = getMiddlewareFn('platform');
         expect(await fn!()).toBe(true);
-        expect(mockSetAgentOpensWithoutSignIn).toHaveBeenLastCalledWith(false);
+        expect(mockSetAgentOpensWithoutSignIn).toHaveBeenLastCalledWith(
+          expect.any(String),
+          false,
+        );
       });
 
       it('sets external CSS when in iframe', async () => {
