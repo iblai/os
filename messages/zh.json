@@ -2062,7 +2062,6 @@
   "signInAgainPrompt": {
     "title": "请重新登录",
     "description": "您的登录已过期。请重新登录以继续。",
-    "chattingAsGuest": "您的登录已过期，您正在以访客身份聊天。",
     "signIn": "登录"
   },
   "productTour": {

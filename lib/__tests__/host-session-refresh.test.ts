@@ -30,7 +30,6 @@ import {
 } from '@/lib/auth-recovery-lock';
 import {
   isDeadHostSession,
-  isGuestAfterExpiredSignIn,
   refreshSessionFromHost,
   setAgentOpensWithoutSignIn,
 } from '../host-session-refresh';
@@ -312,26 +311,5 @@ describe('refreshSessionFromHost', () => {
 
     expect(isSignInRequired()).toBe(true);
     expect(mockReload).not.toHaveBeenCalled();
-  });
-});
-
-describe('isGuestAfterExpiredSignIn', () => {
-  it('is true only once the dead sign-in is gone, until a new one arrives', async () => {
-    expect(isGuestAfterExpiredSignIn()).toBe(false);
-
-    setAgentOpensWithoutSignIn('agent-a', true);
-    await hostNeverAnswers();
-    expect(isGuestAfterExpiredSignIn()).toBe(false);
-
-    mockGetAuthItem.mockReturnValue(null);
-    expect(isGuestAfterExpiredSignIn()).toBe(true);
-
-    mockGetAuthItem.mockReturnValue('new-token');
-    expect(isGuestAfterExpiredSignIn()).toBe(false);
-  });
-
-  it('is false for a visitor who never signed in', () => {
-    mockGetAuthItem.mockReturnValue(null);
-    expect(isGuestAfterExpiredSignIn()).toBe(false);
   });
 });

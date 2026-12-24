@@ -2062,7 +2062,6 @@
   "signInAgainPrompt": {
     "title": "Reconnectez-vous",
     "description": "Votre session a expiré. Reconnectez-vous pour continuer.",
-    "chattingAsGuest": "Votre session a expiré, vous discutez donc en tant qu'invité.",
     "signIn": "Se connecter"
   },
   "productTour": {

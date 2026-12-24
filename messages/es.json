@@ -2062,7 +2062,6 @@
   "signInAgainPrompt": {
     "title": "Vuelve a iniciar sesión",
     "description": "Tu sesión ha caducado. Vuelve a iniciar sesión para continuar.",
-    "chattingAsGuest": "Tu sesión ha caducado, así que estás chateando como invitado.",
     "signIn": "Iniciar sesión"
   },
   "productTour": {

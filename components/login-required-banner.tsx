@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 type LoginRequiredBannerProps = {
@@ -10,8 +9,6 @@ type LoginRequiredBannerProps = {
 
 export function LoginRequiredBanner({
   message,
-  actionLabel,
-  onAction,
   className,
 }: LoginRequiredBannerProps) {
   return (
@@ -24,9 +21,6 @@ export function LoginRequiredBanner({
       aria-live="polite"
     >
       <p className="font-medium">{message}</p>
-      <Button type="button" size="sm" variant="outline" onClick={onAction}>
-        {actionLabel}
-      </Button>
     </div>
   );
 }

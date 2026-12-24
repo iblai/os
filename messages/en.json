@@ -2062,7 +2062,6 @@
   "signInAgainPrompt": {
     "title": "Sign In Again",
     "description": "Your sign-in has expired. Sign in again to keep going.",
-    "chattingAsGuest": "Your sign-in expired, so you're chatting as a guest.",
     "signIn": "Sign In"
   },
   "productTour": {
