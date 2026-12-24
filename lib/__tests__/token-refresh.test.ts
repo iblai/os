@@ -57,6 +57,10 @@ describe('tokenRefreshUrl', () => {
     expect(new URL(tokenRefreshUrl()).searchParams.get('tenant')).toBe('beta');
   });
 
+  it('falls back to the organization of the page for a guest', () => {
+    expect(new URL(tokenRefreshUrl()).searchParams.get('tenant')).toBe('acme');
+  });
+
   it('reads a current_tenant stored as a bare slug', () => {
     localStorage.setItem('current_tenant', 'gamma');
 
