@@ -40,6 +40,7 @@ import { waitForPageReady } from '../utils/resilient';
  * Sign In brings the person back; the Chrome extension's panel, a page on the
  * app's own domain, and an agent whose settings never loaded show the dialog
  * with no way to close it; a sign-in the server still accepts is never dropped.
+ * scs-12: a visitor who never signed in never sees the dialog.
  */
 
 const STATUS = '/spend-caps/status/';
@@ -639,6 +640,45 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         const kept = await readFrameStorage(host, ['dm_token', 'userData']);
         expect(Boolean(kept.dm_token)).toBe(true);
         expect(Boolean(kept.userData)).toBe(true);
+      } finally {
+        await context.close();
+        await hostPage.close();
+      }
+    });
+
+    test('scs-12: a visitor who never signed in gets the chat and never the Sign In Again dialog, even when the server refuses a request', async ({
+      browser,
+    }) => {
+      test.skip(!mentorId, 'scs-05 setup did not run');
+      const context = await browser.newContext({
+        storageState: { cookies: [], origins: [] },
+      });
+      const host = await context.newPage();
+      const hostPage = await serveHostPage(host, chatUrl, 'another-site');
+      let refused = 0;
+      await context.route('**/guided-prompts/**', (route) => {
+        if (route.request().method() === 'OPTIONS') return route.fallback();
+        refused++;
+        return route.fulfill({
+          status: 401,
+          headers: { 'access-control-allow-origin': '*' },
+          json: { detail: 'Invalid Token' },
+        });
+      });
+      try {
+        await host.goto(hostPage.url, { waitUntil: 'domcontentloaded' });
+        const frame = host.frameLocator('#app');
+        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible({
+          timeout: 120_000,
+        });
+        await expect
+          .poll(() => refused, { timeout: 60_000 })
+          .toBeGreaterThan(0);
+
+        // Past the wait for the host, when an expired sign-in shows the dialog.
+        await host.waitForTimeout(HOST_ANSWER_TIMEOUT + 3_000);
+        await expect(frame.getByTestId('sign-in-again-prompt')).toHaveCount(0);
+        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible();
       } finally {
         await context.close();
         await hostPage.close();

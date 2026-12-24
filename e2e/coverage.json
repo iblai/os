@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-24",
   "summary": {
-    "totalCheckpoints": 1495,
-    "coveredCheckpoints": 1251,
+    "totalCheckpoints": 1496,
+    "coveredCheckpoints": 1252,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 201,
@@ -8170,6 +8170,11 @@
         {
           "id": "scs-11",
           "description": "When only the requests sent before a new sign-in arrived are refused, the saved sign-in still works and the page never answers, the person stays signed in: no dialog, dm_token and userData kept",
+          "status": "covered"
+        },
+        {
+          "id": "scs-12",
+          "description": "Embedded on a page from another site, a visitor who never signed in opens an agent anyone may use and the server refuses one of the chat's requests (faked 401): the chat stays usable and the Sign In Again dialog never appears",
           "status": "covered"
         }
       ]
