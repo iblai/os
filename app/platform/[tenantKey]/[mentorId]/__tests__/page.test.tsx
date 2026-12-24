@@ -33,6 +33,8 @@ vi.mock('@/components/chat/sdk-chat', () => ({
   SdkChat: () => <div data-testid="chat" />,
 }));
 
+vi.mock('@/components/guest-notice', () => ({ GuestNotice: () => null }));
+
 vi.mock('@/lib/hooks', () => ({
   useAppDispatch: () => vi.fn(),
   useAppSelector: () => 'session-123',

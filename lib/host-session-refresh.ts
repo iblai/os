@@ -120,6 +120,18 @@ function continueSignedOut(): void {
   window.location.reload();
 }
 
+/** True after a dead sign-in was dropped, until someone signs in again. */
+export function isGuestAfterExpiredSignIn(): boolean {
+  try {
+    return (
+      sessionStorage.getItem(DEAD_HOST_SESSION_KEY) !== null &&
+      !getAuthItem(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY)
+    );
+  } catch {
+    return false;
+  }
+}
+
 // A shared link's 401s come from visiting another tenant, not from an expired
 // sign-in, and someone who never signed in has nothing to sign back in to.
 function hadSignedInSession(): boolean {

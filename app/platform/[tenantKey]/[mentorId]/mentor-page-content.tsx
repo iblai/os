@@ -12,6 +12,7 @@ import { DocumentSidebar } from '@iblai/iblai-js/web-containers';
 import './page.css';
 import { SdkChat } from '@/components/chat/sdk-chat';
 import { AgentPanels } from '@/components/chat/agent-panels';
+import { GuestNotice } from '@/components/guest-notice';
 import { SkillReview } from '@/components/chat/skill-review';
 import { useAppDispatch, useAppSelector } from '@/lib/hooks';
 import { useIsPreviewMode } from '@/hooks/use-is-preview-mode';
@@ -172,6 +173,7 @@ export default function MentorPageContent() {
       <div className="flex min-h-0 flex-1">
         <div className="relative flex min-h-0 w-full flex-1 flex-col px-1 md:px-4">
           <SkillReview />
+          <GuestNotice />
           {/* The main window's chat stays unconditional and first: panels are
               read from storage after mount and must never delay it. */}
           <AgentPanels>
