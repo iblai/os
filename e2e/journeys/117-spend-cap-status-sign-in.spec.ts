@@ -1,6 +1,6 @@
 import http from 'http';
 import type { AddressInfo } from 'net';
-import type { Browser, Page, Request } from '@playwright/test';
+import type { Browser, FrameLocator, Page, Request } from '@playwright/test';
 import { test, expect } from '../fixtures/mentor-test';
 import { MENTOR_NEXTJS_HOST, generateMentorName } from '../fixtures/test-data';
 import {
@@ -30,17 +30,16 @@ import { waitForPageReady } from '../utils/resilient';
  * when it is back online. Before, the read fired at once, offline, and failed
  * with a logged network error.
  *
- * scs-05 / scs-06 (expired sign-in on an embed whose host never answers): an
- * agent anyone may open shows the chat to a visitor instead of "Sign In
- * Again" and the frame drops the dead sign-in; an agent that needs a sign-in
- * still shows the prompt. The host page is a different origin from the app (a
- * same-origin parent is an agent panel, which keeps the prompt).
+ * scs-05 / scs-06 (expired sign-in on an embed whose host never answers): on an
+ * agent anyone may use the Sign In Again dialog can be closed, and only then is
+ * the sign-in dropped and the chat opened for a visitor; an agent that needs a
+ * sign-in shows the same dialog with no way to close it. The host page is a
+ * different origin from the app (a same-origin parent is an agent panel).
  *
- * scs-07 to scs-11 (who must not be turned into a visitor silently, review of
- * iblai/os#766): the visitor is told and can sign back in; the Chrome
- * extension's panel, a host page on the app's own domain, and an agent whose
- * settings never loaded all keep the Sign In Again dialog and the sign-in, and
- * a sign-in the server still accepts is never dropped.
+ * scs-07 to scs-11 (who may not go on as a visitor, review of iblai/os#766):
+ * Sign In brings the person back; the Chrome extension's panel, a page on the
+ * app's own domain, and an agent whose settings never loaded show the dialog
+ * with no way to close it; a sign-in the server still accepts is never dropped.
  */
 
 const STATUS = '/spend-caps/status/';
@@ -168,6 +167,18 @@ async function readFrameStorage(host: Page, keys: string[]) {
       ),
     keys,
   );
+}
+
+// The dialog blocks the chat: it has no way past it but Sign In.
+async function expectSignInOnly(frame: FrameLocator, host: Page) {
+  const dialog = frame.getByTestId('sign-in-again-prompt');
+  await expect(dialog).toBeVisible({ timeout: 120_000 });
+  await expect(dialog.getByRole('button')).toHaveCount(1);
+  await expect(dialog.getByRole('button', { name: 'Sign In' })).toBeVisible();
+  await host.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  const kept = await readFrameStorage(host, ['dm_token']);
+  expect(Boolean(kept.dm_token)).toBe(true);
 }
 
 test.describe.configure({ mode: 'serial', timeout: 300_000 });
@@ -315,7 +326,7 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
     let mentorId = '';
     let chatUrl = '';
 
-    test("scs-05: on an agent anyone may use, after the server refuses the dead sign-in the chat opens and answers a visitor with no Sign In Again dialog, and neither the dead sign-in nor the person's conversation is left in the frame", async ({
+    test("scs-05: on an agent anyone may use, closing the Sign In Again dialog opens the chat for a visitor and gets a reply, and only then are the dead sign-in and the person's conversation gone from the frame", async ({
       page,
       browser,
       createMentorPage,
@@ -350,10 +361,19 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
           visitorRequests.push(request.url());
       });
       try {
-        // 10 s for the host to answer, then the frame reloads as a visitor.
+        // 10 s for the host to answer, then the dialog.
+        const dialog = frame.getByTestId('sign-in-again-prompt');
+        await expect(dialog).toBeVisible({ timeout: 120_000 });
+        await expect(dialog).toContainText('close this to chat as a guest');
+        // Nothing is dropped until the person chooses.
+        const before = await readFrameStorage(host, ['dm_token', 'session_id']);
+        expect(Boolean(before.dm_token)).toBe(true);
+        expect(before.session_id).toContain(personsSession);
+
+        await dialog.getByRole('button', { name: 'Close' }).click();
         const input = frame.getByPlaceholder('Ask anything');
+        await expect(dialog).toHaveCount(0);
         await expect(input).toBeVisible({ timeout: 120_000 });
-        await expect(frame.getByTestId('sign-in-again-prompt')).toHaveCount(0);
         // The server really refused the dead sign-in: without a 401 the
         // visitor fallback was never exercised.
         expect(refused.length).toBeGreaterThan(0);
@@ -386,7 +406,7 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
       }
     });
 
-    test('scs-07: the visitor is told their sign-in expired, and Sign In brings the person back signed in with the notice gone', async ({
+    test('scs-07: on an agent anyone may use, Sign In in the dialog brings the person back signed in, not as a visitor', async ({
       page,
       browser,
     }) => {
@@ -400,13 +420,8 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         chatUrl,
       );
       try {
-        const notice = frame.getByTestId('signed-out-notice');
-        await expect(notice).toBeVisible({ timeout: 120_000 });
-        await expect(notice).toContainText(
-          "Your sign-in expired, so you're chatting as a guest.",
-        );
-        await expect(notice.getByRole('button')).toHaveCount(1);
-        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible();
+        const dialog = frame.getByTestId('sign-in-again-prompt');
+        await expect(dialog).toBeVisible({ timeout: 120_000 });
 
         // Stand in for the auth app only: it signs the person in and returns
         // them to the path the chat asked for. The hand-over is the app's own.
@@ -435,13 +450,13 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
           }),
         );
         const popup = host.waitForEvent('popup');
-        await notice.getByRole('button', { name: 'Sign In' }).click();
+        await dialog.getByRole('button', { name: 'Sign In' }).click();
         await popup;
         await expect
           .poll(() => askedTenant)
           .toBe(new URL(chatUrl).pathname.split('/')[2]);
 
-        await expect(notice).toHaveCount(0, { timeout: 120_000 });
+        await expect(dialog).toHaveCount(0, { timeout: 120_000 });
         await expect
           .poll(
             async () =>
@@ -471,11 +486,7 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         `${chatUrl}&client=chrome-extension`,
       );
       try {
-        await expect(frame.getByTestId('sign-in-again-prompt')).toBeVisible({
-          timeout: 120_000,
-        });
-        const kept = await readFrameStorage(host, ['dm_token']);
-        expect(Boolean(kept.dm_token)).toBe(true);
+        await expectSignInOnly(frame, host);
       } finally {
         await close();
       }
@@ -486,16 +497,14 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
       browser,
     }) => {
       test.skip(!mentorId, 'scs-05 setup did not run');
-      const { close, context, frame } = await openEmbedWithDeadSignIn(
+      const { close, context, host, frame } = await openEmbedWithDeadSignIn(
         browser,
         page,
         chatUrl,
         'app-domain',
       );
       try {
-        await expect(frame.getByTestId('sign-in-again-prompt')).toBeVisible({
-          timeout: 120_000,
-        });
+        await expectSignInOnly(frame, host);
         // An empty page on the app's origin reads what an app tab would.
         const tab = await context.newPage();
         const tabUrl = `${new URL(chatUrl).origin}/__e2e-app-tab`;
@@ -569,12 +578,8 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         expired = true;
         await card.click();
 
-        await expect(frame.getByTestId('sign-in-again-prompt')).toBeVisible({
-          timeout: 120_000,
-        });
+        await expectSignInOnly(frame, host);
         expect(failedSettings).toBeGreaterThan(0);
-        const kept = await readFrameStorage(host, ['dm_token']);
-        expect(Boolean(kept.dm_token)).toBe(true);
       } finally {
         await context.close();
         await hostPage.close();
@@ -630,7 +635,6 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         await expect(frame.getByPlaceholder('Ask anything')).toBeVisible({
           timeout: 120_000,
         });
-        await expect(frame.getByTestId('signed-out-notice')).toHaveCount(0);
         await expect(frame.getByTestId('sign-in-again-prompt')).toHaveCount(0);
         const kept = await readFrameStorage(host, ['dm_token', 'userData']);
         expect(Boolean(kept.dm_token)).toBe(true);
@@ -652,15 +656,13 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         allow_anonymous: false,
       });
 
-      const { close, frame } = await openEmbedWithDeadSignIn(
+      const { close, host, frame } = await openEmbedWithDeadSignIn(
         browser,
         page,
         chatUrl,
       );
       try {
-        await expect(frame.getByTestId('sign-in-again-prompt')).toBeVisible({
-          timeout: 120_000,
-        });
+        await expectSignInOnly(frame, host);
       } finally {
         await close();
       }
