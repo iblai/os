@@ -1,7 +1,6 @@
 import { config } from '@/lib/config';
 import { getAuthItem } from '@/lib/auth-storage';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
-import { getTenantKeyFromUrl } from '@/lib/utils';
 
 /**
  * Where to send someone whose app tokens have expired.
@@ -45,8 +44,6 @@ export function tokenRefreshUrl(
     }
   }
   tenantKey ||= getAuthItem(LOCAL_STORAGE_KEYS.DEFAULT_TENANT) ?? '';
-  // An embed that went on as a guest has neither saved.
-  tenantKey ||= getTenantKeyFromUrl() ?? '';
   if (tenantKey) params.set('tenant', tenantKey);
 
   // Deliberately no `token`: we do not hand the edX JWT back to the auth app.
