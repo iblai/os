@@ -8,6 +8,7 @@ import {
   removeAuthItem,
 } from '@/lib/auth-storage';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
+import { isChromeExtensionClient } from '@/lib/embed-client';
 import {
   getMentorIdFromUrl,
   sendMessageToParentWebsite,
@@ -54,15 +55,42 @@ export function setAgentOpensWithoutSignIn(
   openAgentId = open ? mentorId : null;
 }
 
-// An agent panel shares the main window's storage, so clearing it would sign
-// the person out of the whole app. The answer is kept with its agent: the settings of the next agent can fail
+// The answer is kept with its agent: the settings of the next agent can fail
 // to load, and the last agent's answer says nothing about it.
 function canContinueSignedOut(): boolean {
   return (
     openAgentId !== null &&
     openAgentId === getMentorIdFromUrl() &&
-    !sharesStorageWithParent()
+    isOnAnotherSite()
   );
+}
+
+// Only a frame on another site has storage of its own. An agent panel shares
+// the main window's, and a page on the app's own domain shares an app tab's,
+// so clearing it there would sign the person out of the app itself. The Chrome
+// extension opens its own sign-in window, which can outlast our wait. A host
+// we cannot identify gets the sign-in prompt.
+function isOnAnotherSite(): boolean {
+  if (sharesStorageWithParent()) return false;
+  if (isChromeExtensionClient(new URLSearchParams(window.location.search)))
+    return false;
+  return hostOrigins().some(
+    (origin) =>
+      /^https?:/.test(origin) &&
+      siteOf(origin) !== siteOf(window.location.origin),
+  );
+}
+
+// Firefox may not have `ancestorOrigins`; the referrer names the direct host.
+function hostOrigins(): string[] {
+  if (window.location.ancestorOrigins)
+    return Array.from(window.location.ancestorOrigins);
+  return document.referrer ? [new URL(document.referrer).origin] : [];
+}
+
+// Too broad under suffixes like `edu.au`, which only errs towards the prompt.
+function siteOf(origin: string): string {
+  return new URL(origin).hostname.split('.').slice(-2).join('.');
 }
 
 // The agent opens for anyone, so a dead sign-in should not stand between the

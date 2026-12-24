@@ -10,6 +10,7 @@ vi.mock('@/lib/utils', () => ({
   sendMessageToParentWebsite: (p: unknown) => mockSendMessageToParentWebsite(p),
   sharesStorageWithParent: () => mockSharesStorageWithParent(),
   getMentorIdFromUrl: () => 'agent-a',
+  isInIframe: () => true,
 }));
 
 vi.mock('@/lib/auth-storage', () => ({
@@ -31,6 +32,9 @@ import {
 
 const HOST_TIMEOUT_MS = 10_000;
 
+let ancestorOrigins: string[] | undefined;
+let search = '';
+
 async function hostNeverAnswers() {
   const refresh = refreshSessionFromHost();
   await vi.advanceTimersByTimeAsync(HOST_TIMEOUT_MS);
@@ -49,11 +53,15 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/platform/acme/bot');
   setAgentOpensWithoutSignIn('agent-a', false);
   mockSharesStorageWithParent.mockReturnValue(false);
+  ancestorOrigins = ['https://customer.test'];
+  search = '';
   const realLocation = window.location;
   vi.spyOn(window, 'location', 'get').mockImplementation(
     () =>
       ({
-        search: realLocation.search,
+        origin: 'https://os.app.test',
+        search: search || realLocation.search,
+        ancestorOrigins,
         reload: mockReload,
       }) as unknown as Location,
   );
@@ -198,13 +206,40 @@ describe('refreshSessionFromHost', () => {
       expect(mockReload).not.toHaveBeenCalled();
     });
 
-    // An agent panel shares the main window's storage: clearing it would sign
-    // the person out of the whole app.
-    it('asks to sign in again inside an agent panel', async () => {
-      mockSharesStorageWithParent.mockReturnValue(true);
+    // Clearing storage someone else reads would sign them out of the app.
+    it.each<[string, () => void]>([
+      [
+        'in an agent panel',
+        () => mockSharesStorageWithParent.mockReturnValue(true),
+      ],
+      [
+        'on a page of the app domain',
+        () => (ancestorOrigins = ['https://www.app.test']),
+      ],
+      [
+        'in the Chrome extension',
+        () => (ancestorOrigins = ['chrome-extension://abc']),
+      ],
+      [
+        'in a panel that names itself the Chrome extension',
+        () => (search = '?client=chrome-extension'),
+      ],
+      ['when the host is unknown', () => (ancestorOrigins = undefined)],
+    ])('asks to sign in again %s', async (_name, arrange) => {
+      arrange();
       await hostNeverAnswers();
 
       expectSignInPrompt();
+    });
+
+    it('knows the host by the referrer where ancestorOrigins is missing', async () => {
+      ancestorOrigins = undefined;
+      vi.spyOn(document, 'referrer', 'get').mockReturnValue(
+        'https://customer.test/page',
+      );
+      await hostNeverAnswers();
+
+      expect(mockReload).toHaveBeenCalledTimes(1);
     });
 
     // The next agent's settings can fail to load, leaving this answer behind.
