@@ -25,6 +25,7 @@ vi.mock('@/lib/auth-storage', () => ({
 
 import {
   clearSignInRequired,
+  getContinueAsGuest,
   isSignInRequired,
   resolveAuthRecovery,
 } from '@/lib/auth-recovery-lock';
@@ -185,11 +186,12 @@ describe('refreshSessionFromHost', () => {
 
     const expectSignInPrompt = () => {
       expect(isSignInRequired()).toBe(true);
+      expect(getContinueAsGuest()).toBeNull();
       expect(mockClearPerTabSession).not.toHaveBeenCalled();
       expect(mockReload).not.toHaveBeenCalled();
     };
 
-    it('drops the dead sign-in and loads again as a visitor', async () => {
+    it('drops the dead sign-in only once the person goes on as a guest', async () => {
       await expect(hostNeverAnswers()).resolves.toBe(false);
 
       expect(mockFetch).toHaveBeenCalledWith(
@@ -198,7 +200,11 @@ describe('refreshSessionFromHost', () => {
           headers: { Authorization: 'Token dead-token' },
         }),
       );
-      expect(isSignInRequired()).toBe(false);
+      expect(isSignInRequired()).toBe(true);
+      expect(mockClearPerTabSession).not.toHaveBeenCalled();
+      expect(mockReload).not.toHaveBeenCalled();
+
+      getContinueAsGuest()!();
       expect(mockClearPerTabSession).toHaveBeenCalledTimes(1);
       expect(mockReload).toHaveBeenCalledTimes(1);
     });
@@ -206,6 +212,7 @@ describe('refreshSessionFromHost', () => {
     it('keeps nothing of the person, their saved conversation included', async () => {
       localStorage.setItem('session_id', '{"acme:agent-a":"their-session"}');
       await hostNeverAnswers();
+      getContinueAsGuest()!();
 
       expect(localStorage.getItem('session_id')).toBeNull();
     });
@@ -292,7 +299,7 @@ describe('refreshSessionFromHost', () => {
       );
       await hostNeverAnswers();
 
-      expect(mockReload).toHaveBeenCalledTimes(1);
+      expect(getContinueAsGuest()).not.toBeNull();
     });
 
     // The next agent's settings can fail to load, leaving this answer behind.
@@ -310,6 +317,6 @@ describe('refreshSessionFromHost', () => {
     await hostNeverAnswers();
 
     expect(isSignInRequired()).toBe(true);
-    expect(mockReload).not.toHaveBeenCalled();
+    expect(getContinueAsGuest()).toBeNull();
   });
 });

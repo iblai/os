@@ -32,12 +32,11 @@ export function refreshSessionFromHost(): Promise<boolean> {
     inFlight = beginAuthRecoveryRoundTrip()
       .then(async (ok) => {
         if (ok || !hadSignedInSession()) return ok;
-        const dropSignIn = canContinueSignedOut();
-        const signIn = dropSignIn ? await checkSavedSignIn() : 'unknown';
+        const mayBeGuest = canContinueSignedOut();
+        const signIn = mayBeGuest ? await checkSavedSignIn() : 'unknown';
         if (signIn === 'works') return true;
         rememberDeadHostSession();
-        if (signIn === 'refused') continueSignedOut();
-        else requireSignIn();
+        requireSignIn(signIn === 'refused' ? continueSignedOut : undefined);
         return false;
       })
       .finally(() => {
@@ -110,10 +109,10 @@ async function checkSavedSignIn(): Promise<'works' | 'refused' | 'unknown'> {
   }
 }
 
-// The agent opens for anyone, so a dead sign-in should not stand between the
-// visitor and the chat: load again as a visitor, keeping nothing of the person
-// who was signed in (their conversations are saved here too). The dead-session
-// marker keeps the host's re-sent copy from coming back.
+// The person closed the sign-in prompt on an agent that opens for anyone: load
+// again as a visitor, keeping nothing of the one who was signed in (their
+// conversations are saved here too). The dead-session marker keeps the host's
+// re-sent copy from coming back.
 function continueSignedOut(): void {
   clearPerTabSession();
   window.localStorage.clear();
