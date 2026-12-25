@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-22 | 1488 checkpoints (1244 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-24 | 1497 checkpoints (1253 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2870,7 +2870,7 @@ Issue iblai-platform#3072. The "Channels" row at the end of the composer's "+" m
 
 ---
 
-## Journey 117: Spend-Limit Status and Expired Sign-In (4 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
+## Journey 117: Spend-Limit Status and Expired Sign-In (13 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
 
 **Source files:** `components/sign-in-again-prompt.tsx`, `lib/sign-in-again.ts`, `lib/host-session-refresh.ts`, `lib/handlers.ts`, `lib/utils.ts`, `lib/auth-recovery-lock.ts`, `lib/chat-auth-recovery.ts`, `providers/index.tsx`, `app/layout.tsx` (the status read itself lives in the SDK: `useSpendCapStatus` in web-containers, `getSpendCapStatus` in data-layer)
 
@@ -2880,6 +2880,15 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 - [ ] scs-02: Embedded, with the status read refused (401) and a page that never answers: one status read, one request to the page for new tokens, then a "Sign In Again" dialog with one Sign In button after 10 seconds; three more minutes read nothing _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [ ] scs-03: With the status read failing as a 502, opening a chat reads it once and three minutes on the page clock make no retry _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
 - [x] scs-04: After a minute on the page clock, hiding and showing the tab while offline reads no spend-limit status (not after the 3 second wait either); coming back online reads it exactly once, successfully, with no error logged _(issue iblai-platform#3147)_
+- [x] scs-05: Embedded on a page from another site, on an agent anyone may use, with a saved sign-in the server refuses (401) and a page that never answers: the Sign In Again dialog says it can be closed to chat as a guest and the sign-in is still saved; closing it opens the chat for a visitor, a message gets a reply, and the dm_token, userData and the person's saved conversation are gone from the frame
+- [x] scs-06: Same setup on an agent that needs a sign-in: the Sign In Again dialog has one button, Sign In, and neither a close button nor Escape gets past it
+- [x] scs-07: Review of iblai/os#766: on an agent anyone may use, Sign In in the dialog (the auth app is stood in for) brings the person back signed in to the same organization, with the dialog gone
+- [x] scs-08: Review of iblai/os#766: in a frame that names itself the Chrome extension (client=chrome-extension) the dialog cannot be closed and the sign-in is kept, on an agent anyone may use
+- [x] scs-09: Review of iblai/os#766: framed by a page on the app's own domain, the dialog cannot be closed and an app tab open beside it still has its sign-in, on an agent anyone may use
+- [x] scs-10: Review of iblai/os#766: after moving in an embed from an agent anyone may use to one whose public settings fail to load, an expired sign-in shows the dialog with no way to close it, and the sign-in is kept
+- [x] scs-11: When only the requests sent before a new sign-in arrived are refused, the saved sign-in still works and the page never answers, the person stays signed in: no dialog, dm_token and userData kept
+- [x] scs-12: Embedded on a page from another site, a visitor who never signed in opens an agent anyone may use and the server refuses one of the chat's requests (faked 401): the chat stays usable and the Sign In Again dialog never appears
+- [x] scs-13: On an agent anyone may use, an older backend answers the check of a dead sign-in with 403 instead of 401 (faked): the Sign In Again dialog can still be closed, and the chat opens for a visitor
 
 ---
 

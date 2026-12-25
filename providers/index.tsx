@@ -49,6 +49,7 @@ import {
 import {
   isDeadHostSession,
   refreshSessionFromHost,
+  setAgentOpensWithoutSignIn,
 } from '@/lib/host-session-refresh';
 import AppProvider from './app-provider';
 import { useEffect, useMemo, useState } from 'react';
@@ -694,14 +695,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             });
           }
 
-          if (
+          const opensWithoutSignIn =
             response.allow_anonymous ||
-            response.mentor_visibility === MENTOR_VISIBILITY_VALUES.ANYONE
-          ) {
-            return false;
-          } else {
-            return true;
-          }
+            response.mentor_visibility === MENTOR_VISIBILITY_VALUES.ANYONE;
+          setAgentOpensWithoutSignIn(mentorId, Boolean(opensWithoutSignIn));
+          return !opensWithoutSignIn;
         } catch (error) {
           console.error('getMentorPublicSettings failed', error);
           return false;

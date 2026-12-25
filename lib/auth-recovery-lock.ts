@@ -80,6 +80,7 @@ export function resolveAuthRecovery(ok: boolean): void {
 // nothing else will tell the user (iblai/iblai-platform#3074).
 
 let signInRequired = false;
+let continueAsGuest: (() => void) | null = null;
 const signInListeners = new Set<() => void>();
 
 function setSignInRequired(next: boolean): void {
@@ -92,8 +93,14 @@ export function isSignInRequired(): boolean {
   return signInRequired;
 }
 
-export function requireSignIn(): void {
+/** `asGuest` is given when the person may close the prompt and go on as one. */
+export function requireSignIn(asGuest?: () => void): void {
+  continueAsGuest = asGuest ?? null;
   setSignInRequired(true);
+}
+
+export function getContinueAsGuest(): (() => void) | null {
+  return continueAsGuest;
 }
 
 /** Call when new tokens are installed. */

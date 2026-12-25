@@ -733,7 +733,7 @@ function syncAuthDataToCookies(userObject: Record<string, any>): void {
 // A same-origin parent (the Assistant panel, the Embed tab's preview) reads
 // this same localStorage, so clearing all of it would erase the host app's own
 // settings (Code mode, the on-device model, ...).
-function sharesStorageWithParent(): boolean {
+export function sharesStorageWithParent(): boolean {
   if (!isInIframe()) return false;
   try {
     const parentOrigin = window.parent.location.origin;

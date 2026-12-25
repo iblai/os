@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-22",
+  "lastUpdated": "2026-12-24",
   "summary": {
-    "totalCheckpoints": 1488,
-    "coveredCheckpoints": 1244,
+    "totalCheckpoints": 1497,
+    "coveredCheckpoints": 1253,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 201,
@@ -8135,6 +8135,51 @@
         {
           "id": "scs-04",
           "description": "Issue iblai-platform#3147: after a minute on the page clock, hiding and showing the tab while the browser is offline reads no spend-limit status (not even after the 3 second wait); going back online reads it exactly once, it succeeds, and no error is logged for it",
+          "status": "covered"
+        },
+        {
+          "id": "scs-05",
+          "description": "Embedded on a page from another site, on an agent anyone may use, with a saved sign-in the server refuses (401) and a page that never answers: the Sign In Again dialog says it can be closed to chat as a guest and the sign-in is still saved; closing it opens the chat for a visitor, a message gets a reply, and the dm_token, userData and the person's saved conversation are gone from the frame",
+          "status": "covered"
+        },
+        {
+          "id": "scs-06",
+          "description": "Same setup on an agent that needs a sign-in: the Sign In Again dialog has one button, Sign In, and neither a close button nor Escape gets past it",
+          "status": "covered"
+        },
+        {
+          "id": "scs-07",
+          "description": "Review of iblai/os#766: on an agent anyone may use, Sign In in the dialog (the auth app is stood in for) brings the person back signed in to the same organization, with the dialog gone",
+          "status": "covered"
+        },
+        {
+          "id": "scs-08",
+          "description": "Review of iblai/os#766: in a frame that names itself the Chrome extension (client=chrome-extension) the dialog cannot be closed and the sign-in is kept, on an agent anyone may use",
+          "status": "covered"
+        },
+        {
+          "id": "scs-09",
+          "description": "Review of iblai/os#766: framed by a page on the app's own domain, the dialog cannot be closed and an app tab open beside it still has its sign-in, on an agent anyone may use",
+          "status": "covered"
+        },
+        {
+          "id": "scs-10",
+          "description": "Review of iblai/os#766: after moving in an embed from an agent anyone may use to one whose public settings fail to load, an expired sign-in shows the dialog with no way to close it, and the sign-in is kept",
+          "status": "covered"
+        },
+        {
+          "id": "scs-11",
+          "description": "When only the requests sent before a new sign-in arrived are refused, the saved sign-in still works and the page never answers, the person stays signed in: no dialog, dm_token and userData kept",
+          "status": "covered"
+        },
+        {
+          "id": "scs-12",
+          "description": "Embedded on a page from another site, a visitor who never signed in opens an agent anyone may use and the server refuses one of the chat's requests (faked 401): the chat stays usable and the Sign In Again dialog never appears",
+          "status": "covered"
+        },
+        {
+          "id": "scs-13",
+          "description": "On an agent anyone may use, an older backend answers the check of a dead sign-in with 403 instead of 401 (faked): the Sign In Again dialog can still be closed, and the chat opens for a visitor",
           "status": "covered"
         }
       ]

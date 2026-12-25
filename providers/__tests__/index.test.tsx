@@ -464,6 +464,11 @@ vi.mock('sonner', () => ({
 
 // ── import component after mocks ────────────────────────────────────────────
 
+const mockSetAgentOpensWithoutSignIn = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/host-session-refresh', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/host-session-refresh')>()),
+  setAgentOpensWithoutSignIn: mockSetAgentOpensWithoutSignIn,
+}));
 import { refreshSessionFromHost } from '@/lib/host-session-refresh';
 import Providers from '../index';
 import { toast } from 'sonner';
@@ -2128,6 +2133,10 @@ describe('Providers', () => {
         renderProviders();
         const fn = getMiddlewareFn('platform');
         expect(await fn!()).toBe(false);
+        expect(mockSetAgentOpensWithoutSignIn).toHaveBeenLastCalledWith(
+          expect.any(String),
+          true,
+        );
       });
 
       it('returns false when mentor visibility is viewable_by_anyone', async () => {
@@ -2139,6 +2148,10 @@ describe('Providers', () => {
         renderProviders();
         const fn = getMiddlewareFn('platform');
         expect(await fn!()).toBe(false);
+        expect(mockSetAgentOpensWithoutSignIn).toHaveBeenLastCalledWith(
+          expect.any(String),
+          true,
+        );
       });
 
       it('returns true when mentor is not anonymous and not public', async () => {
@@ -2150,6 +2163,10 @@ describe('Providers', () => {
         renderProviders();
         const fn = getMiddlewareFn('platform');
         expect(await fn!()).toBe(true);
+        expect(mockSetAgentOpensWithoutSignIn).toHaveBeenLastCalledWith(
+          expect.any(String),
+          false,
+        );
       });
 
       it('sets external CSS when in iframe', async () => {
