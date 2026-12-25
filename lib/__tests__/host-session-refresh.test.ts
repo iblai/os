@@ -41,8 +41,12 @@ const mockFetch = vi.fn();
 let ancestorOrigins: string[] | undefined;
 let search = '';
 
-const signInIs = (status: number) =>
-  mockFetch.mockResolvedValue({ ok: status < 400, status });
+const signInIs = (status: number, contentType = 'application/json') =>
+  mockFetch.mockResolvedValue({
+    ok: status < 400,
+    status,
+    headers: new Headers({ 'content-type': contentType }),
+  });
 
 async function hostNeverAnswers() {
   const refresh = refreshSessionFromHost();
@@ -209,6 +213,14 @@ describe('refreshSessionFromHost', () => {
       expect(mockReload).toHaveBeenCalledTimes(1);
     });
 
+    // Backends before iblai-dm-pro#3385 answer a dead sign-in with 403.
+    it('offers to go on as a guest when an older backend answers 403', async () => {
+      signInIs(403);
+      await hostNeverAnswers();
+
+      expect(getContinueAsGuest()).not.toBeNull();
+    });
+
     it('keeps nothing of the person, their saved conversation included', async () => {
       localStorage.setItem('session_id', '{"acme:agent-a":"their-session"}');
       await hostNeverAnswers();
@@ -258,6 +270,7 @@ describe('refreshSessionFromHost', () => {
     it.each([
       ['the check fails', () => mockFetch.mockRejectedValue(new Error('x'))],
       ['the server is down', () => signInIs(502)],
+      ['a firewall blocks the check', () => signInIs(403, 'text/html')],
     ])('asks to sign in again when %s', async (_name, arrange) => {
       arrange();
       await hostNeverAnswers();

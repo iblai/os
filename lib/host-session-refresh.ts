@@ -103,10 +103,20 @@ async function checkSavedSignIn(): Promise<'works' | 'refused' | 'unknown'> {
     });
     if (getAuthItem(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY) !== token) return 'works';
     if (response.ok) return 'works';
-    return response.status === 401 ? 'refused' : 'unknown';
+    return refusesSignIn(response) ? 'refused' : 'unknown';
   } catch {
     return 'unknown';
   }
+}
+
+// Older backends answer a dead sign-in with 403, newer ones with 401. A
+// firewall's 403 is a web page and says nothing about the sign-in.
+function refusesSignIn({ status, headers }: Response): boolean {
+  if (status === 401) return true;
+  return (
+    status === 403 &&
+    Boolean(headers.get('content-type')?.includes('application/json'))
+  );
 }
 
 // The person closed the sign-in prompt on an agent that opens for anyone: load
