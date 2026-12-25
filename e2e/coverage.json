@@ -2,8 +2,8 @@
   "version": 2,
   "lastUpdated": "2026-12-24",
   "summary": {
-    "totalCheckpoints": 1496,
-    "coveredCheckpoints": 1252,
+    "totalCheckpoints": 1497,
+    "coveredCheckpoints": 1253,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 201,
@@ -8175,6 +8175,11 @@
         {
           "id": "scs-12",
           "description": "Embedded on a page from another site, a visitor who never signed in opens an agent anyone may use and the server refuses one of the chat's requests (faked 401): the chat stays usable and the Sign In Again dialog never appears",
+          "status": "covered"
+        },
+        {
+          "id": "scs-13",
+          "description": "On an agent anyone may use, an older backend answers the check of a dead sign-in with 403 instead of 401 (faked): the Sign In Again dialog can still be closed, and the chat opens for a visitor",
           "status": "covered"
         }
       ]

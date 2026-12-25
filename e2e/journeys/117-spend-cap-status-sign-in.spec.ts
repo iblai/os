@@ -41,6 +41,7 @@ import { waitForPageReady } from '../utils/resilient';
  * app's own domain, and an agent whose settings never loaded show the dialog
  * with no way to close it; a sign-in the server still accepts is never dropped.
  * scs-12: a visitor who never signed in never sees the dialog.
+ * scs-13: an older backend answers a dead sign-in with 403, not 401.
  */
 
 const STATUS = '/spend-caps/status/';
@@ -679,6 +680,45 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         await host.waitForTimeout(HOST_ANSWER_TIMEOUT + 3_000);
         await expect(frame.getByTestId('sign-in-again-prompt')).toHaveCount(0);
         await expect(frame.getByPlaceholder('Ask anything')).toBeVisible();
+      } finally {
+        await context.close();
+        await hostPage.close();
+      }
+    });
+
+    test('scs-13: on an agent anyone may use, the Sign In Again dialog can be closed when an older backend answers the dead sign-in with a 403', async ({
+      page,
+      browser,
+    }) => {
+      test.skip(!mentorId, 'scs-05 setup did not run');
+      await navigateToMentorApp(page, chatUrl.split('?')[0]);
+      const context = await newDeadSignInContext(browser, page);
+      let verified = 0;
+      await context.route('**/core/token/verify/', (route) => {
+        if (route.request().method() === 'OPTIONS') return route.fallback();
+        verified++;
+        return route.fulfill({
+          status: 403,
+          headers: { 'access-control-allow-origin': '*' },
+          json: { detail: 'Invalid token.' },
+        });
+      });
+      const host = await context.newPage();
+      const hostPage = await serveHostPage(host, chatUrl, 'another-site');
+      try {
+        await host.goto(hostPage.url, { waitUntil: 'domcontentloaded' });
+        const frame = host.frameLocator('#app');
+        const dialog = frame.getByTestId('sign-in-again-prompt');
+        await expect(dialog).toBeVisible({ timeout: 120_000 });
+        expect(verified).toBeGreaterThan(0);
+
+        await dialog.getByRole('button', { name: 'Close' }).click();
+        await expect(dialog).toHaveCount(0);
+        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible({
+          timeout: 120_000,
+        });
+        const kept = await readFrameStorage(host, ['dm_token']);
+        expect(kept.dm_token).toBeNull();
       } finally {
         await context.close();
         await hostPage.close();
