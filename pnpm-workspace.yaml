@@ -104,7 +104,10 @@ overrides:
   # GHSA-3pq3-5fj3-cg6v and GHSA-542g-h47m-68v8 (HTTP/2 adapter),
   # GHSA-m8m8-qj5v-23w3 (createConnection gadget), GHSA-r4gj-5m52-g5wh
   # (fetch adapter ignores maxRedirects: 0). Direct dependency, pinned to match.
-  axios: '>=1.20.0'
+  # Floor lifted 1.20.0 -> 1.21.0 for GHSA-6746-99mh-37fc (a prototype-polluted
+  # unsubscribe turns an aborted request into a hang). package.json is pinned to
+  # match, so the SDK's own transitive axios cannot resolve back below it.
+  axios: '>=1.21.0'
   prismjs: '>=1.30.0'
   # Floor raised 3.4.13 -> 3.4.17 for GHSA-cg2g-xh64-v4q7 (SAFE_FOR_TEMPLATES
   # bypass) and GHSA-mrv2-3pqr-j5jr (IN_PLACE hook removal, incomplete fix for
@@ -351,6 +354,17 @@ auditConfig:
     # until both move to zod 4. Their schemas check the app's own forms and
     # the platform's responses, not attacker-sized input.
     - GHSA-mrhx-c7xc-m3w5
+    # domutils resource exhaustion parsing deeply nested or wide node trees
+    # (GHSA-42h4-gpjh-8xhf) and media-object multiplication on nested feed
+    # items (GHSA-67qx-9g9r-35qr), both patched only in 4.1.0. No release of
+    # cheerio has ever moved off domutils 3 — every one through the current
+    # 1.2.0 declares '^3.2.2' — so there is no patched version this tree can
+    # resolve, and an override to 4.x would force cheerio outside the range it
+    # supports. Dev-only reach: webdriverio > cheerio, used by the Tauri e2e
+    # run to read our own rendered HTML, never hostile input. Drop these two
+    # lines once cheerio ships on domutils 4.
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
     # picomatch ReDoS on repeated extglobs (GHSA-fc5q-39xc-vjpf) — no patched
     # release; the advisory covers every version up to the latest (4.0.7).
     # Reached only through tooling (vitest/vite > tinyglobby, mocha > chokidar,
