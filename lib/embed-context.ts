@@ -35,6 +35,7 @@ export const EMBED_CONTEXT_KEYS = [
   QUERY_PARAMS.ALLOW_MENTOR_SELECTION,
   QUERY_PARAMS.ALLOW_FULLSCREEN,
   QUERY_PARAMS.ENABLE_COWORK,
+  QUERY_PARAMS.CLIENT,
   // Deliberately NOT here: the agent-panel marker. Everything in this list is
   // mirrored into tab-scoped sessionStorage and handed back by
   // `embedContextQuery()`, so a sibling same-origin frame recovering from the

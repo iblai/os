@@ -26,8 +26,8 @@ const {
   mockGetUserActiveAppLegacy: vi.fn(),
   mockBannerButtonTriggerCallback: vi.fn(),
 }));
-vi.mock('@/hooks/use-in-chrome-extension', () => ({
-  useInChromeExtension: () => false,
+vi.mock('@/lib/embed-client', () => ({
+  isChromeExtensionClient: () => false,
 }));
 
 // Mock next/navigation

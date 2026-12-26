@@ -23,9 +23,15 @@ const {
   mockOnAccountDeleted,
   learnerMode,
   agentChannels,
+  chromeExtension,
+  mockIsChromeExtensionClient,
+  mockSendMessageToParentWebsite,
 } = vi.hoisted(() => ({
   learnerMode: { isInstructorMode: true, toggleLearnerMode: vi.fn() },
   agentChannels: { on: false },
+  chromeExtension: { on: false },
+  mockIsChromeExtensionClient: vi.fn(),
+  mockSendMessageToParentWebsite: vi.fn(),
   mockRouterPush: vi.fn(),
   mockRouterReplace: vi.fn(),
   mockSearchParamsGet: vi.fn(),
@@ -44,8 +50,8 @@ const {
   mockFetchTenantMetadata: vi.fn(),
   mockOnAccountDeleted: vi.fn(),
 }));
-vi.mock('@/hooks/use-in-chrome-extension', () => ({
-  useInChromeExtension: () => false,
+vi.mock('@/lib/embed-client', () => ({
+  isChromeExtensionClient: mockIsChromeExtensionClient,
 }));
 
 // Mock next/navigation
@@ -124,6 +130,7 @@ vi.mock('@/features/utils', () => ({
 // Mock lib/utils
 vi.mock('@/lib/utils', () => ({
   handleLogout: mockHandleLogout,
+  sendMessageToParentWebsite: mockSendMessageToParentWebsite,
   handleTenantSwitch: mockHandleTenantSwitch,
   isStripeActivated: mockIsStripeActivated,
   onAccountDeleted: mockOnAccountDeleted,
@@ -362,6 +369,8 @@ describe('UserProfile', () => {
     vi.clearAllMocks();
     capturedCallbacks = {};
     agentChannels.on = false;
+    chromeExtension.on = false;
+    mockIsChromeExtensionClient.mockImplementation(() => chromeExtension.on);
     mockSearchParamsGet.mockReturnValue(null);
     mockSearchParamsToString.mockReturnValue('');
     mockIsStripeActivated.mockReturnValue(false);
@@ -397,6 +406,59 @@ describe('UserProfile', () => {
       expect(screen.getByTestId('show-learner-mode-switch')).toHaveTextContent(
         'false',
       );
+    });
+
+    // The extension's panel is an embed with nowhere else to sign out: it
+    // shows no account row of its own below the chat.
+    it('keeps logout in the menu when the embed is the extension panel', () => {
+      chromeExtension.on = true;
+
+      render(<UserProfile embed />);
+
+      expect(screen.getByTestId('show-logout-button')).toHaveTextContent(
+        'true',
+      );
+    });
+
+    // Asked of the URL's own `client`, never of `useInChromeExtension`, which
+    // also answers true for an ordinary embed that turns Cowork on.
+    it('reads the host from the client the URL names', () => {
+      render(<UserProfile embed />);
+
+      expect(mockIsChromeExtensionClient).toHaveBeenCalled();
+    });
+
+    // Clearing this frame's storage alone leaves the panel signed in, and it
+    // installs the same session straight back.
+    it('asks the panel to end the session when logging out of it', async () => {
+      chromeExtension.on = true;
+      const { default: userEvent } = await import(
+        '@testing-library/user-event'
+      );
+      const user = userEvent.setup();
+      render(<UserProfile embed />);
+
+      await user.click(screen.getByTestId('logout-btn'));
+
+      expect(mockSendMessageToParentWebsite).toHaveBeenCalledWith({
+        signOut: true,
+      });
+      expect(mockHandleLogout).toHaveBeenCalled();
+    });
+
+    // Every other embed is a host page that owns its own session; a sign-out
+    // message there would be a request nobody asked for.
+    it('tells no host to sign out when it is not the extension', async () => {
+      const { default: userEvent } = await import(
+        '@testing-library/user-event'
+      );
+      const user = userEvent.setup();
+      render(<UserProfile />);
+
+      await user.click(screen.getByTestId('logout-btn'));
+
+      expect(mockSendMessageToParentWebsite).not.toHaveBeenCalled();
+      expect(mockHandleLogout).toHaveBeenCalled();
     });
 
     // An embed is a scoped, host-owned surface: navigating the iframe to the
