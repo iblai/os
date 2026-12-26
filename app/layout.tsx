@@ -11,12 +11,13 @@ import './globals.css';
 
 import Script from 'next/script';
 import { StoreProvider } from '@/providers/store-provider';
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 import ConsoleSetup from '@/lib/logger';
 import { IblDataHandler } from '@/components/ibl-data-handler';
 import { ServiceWorkerProvider } from '@/components/service-worker-provider';
 import { ChunkErrorRecovery } from '@/components/chunk-error-recovery';
 import { AppUpdatePrompt } from '@/components/app-update-prompt';
+import { SignInAgainPrompt } from '@/components/sign-in-again-prompt';
 import { buildMetadata, getSiteUrl } from '@/lib/seo';
 import { SiteJsonLd } from '@/components/seo/json-ld';
 
@@ -61,16 +62,17 @@ export default async function RootLayout({
         {/* Site-wide structured data (Organization + WebSite). Viewport, icons,
             and the manifest are emitted by the metadata/viewport exports. */}
         <SiteJsonLd origin={origin} />
-        {/* Inline styles for initial loader - shows immediately for better FCP */}
+        {/* Inline styles for the initial loader - a cover shown before React
+            hydrates, so nothing unstyled flashes. It holds the SDK's
+            WorkspaceLoader, plain SVG and CSS, so the skyline animates at once;
+            pages hide the cover with hideInitialLoader() once they have
+            something to show. */}
         <style
           dangerouslySetInnerHTML={{
             __html: `
               #initial-loader {
                 position: fixed;
                 inset: 0;
-                display: flex;
-                align-items: center;
-                justify-content: center;
                 background: white;
                 z-index: 9999;
                 transition: opacity 0.2s ease-out;
@@ -80,36 +82,14 @@ export default async function RootLayout({
                 pointer-events: none;
                 visibility: hidden;
               }
-              #initial-loader svg {
-                width: 2rem;
-                height: 2rem;
-                color: #2563EB;
-                animation: spin 1s linear infinite;
-              }
-              @keyframes spin {
-                from { transform: rotate(0deg); }
-                to { transform: rotate(360deg); }
-              }
             `,
           }}
         />
       </head>
       <body className={`${openSans.variable} antialiased`}>
         {/* Initial loader - shows immediately before React hydrates */}
-        <div id="initial-loader" role="status" aria-label="Loading...">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-          </svg>
+        <div id="initial-loader">
+          <AppLoader />
         </div>
         <ConsoleSetup />
         <Script src="/env.js" strategy="afterInteractive" />
@@ -117,13 +97,7 @@ export default async function RootLayout({
           <StoreProvider>
             <ChunkErrorRecovery />
             <ServiceWorkerProvider>
-              <Suspense
-                fallback={
-                  <div className="flex h-dvh w-screen items-center justify-center">
-                    <Spinner />
-                  </div>
-                }
-              >
+              <Suspense fallback={<AppLoader />}>
                 <IblDataHandler />
                 <Providers>{children}</Providers>
               </Suspense>
@@ -134,6 +108,7 @@ export default async function RootLayout({
               available" prompt — self-installs on desktop, opens the store
               page on mobile. */}
           <AppUpdatePrompt />
+          <SignInAgainPrompt />
         </NextIntlClientProvider>
       </body>
     </html>

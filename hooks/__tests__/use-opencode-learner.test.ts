@@ -235,4 +235,19 @@ describe('useOpencodeLearner', () => {
     );
     err.mockRestore();
   });
+
+  it.each([
+    'Command set_opencode_learner not found',
+    'Command set_opencode_learner not allowed by ACL',
+  ])('logs no error when this app lacks the command (%s)', async (message) => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    username.current = 'myuser';
+    invoke.mockRejectedValue(message);
+    renderHook(() => useOpencodeLearner());
+
+    await waitFor(() => expect(invoke).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(err).not.toHaveBeenCalled();
+    err.mockRestore();
+  });
 });

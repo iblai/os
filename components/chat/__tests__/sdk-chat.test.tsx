@@ -3,6 +3,13 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
+import {
+  beginMonetizationAccessCheck,
+  clearMonetizationAccessCheck,
+  onMonetizationPaywallRequest,
+  settleMonetizationAccessCheck,
+  type MonetizationPaywallRequest,
+} from '@/hooks/monetization/access-gate';
 
 const chatSpy = vi.fn();
 const setChatMarkdownTelemetry = vi.hoisted(() => vi.fn());
@@ -56,7 +63,6 @@ vi.mock('@iblai/iblai-js/web-containers/next', async (importOriginal) => {
 
 vi.mock('@iblai/iblai-js/web-utils', () => ({
   useShowFreeTrialDialog: () => ({ executeWithTrialCheck }),
-  use402ErrorCheck: () => ({ handle402Error }),
   wasRecent402,
   selectSessionId: (state: { sessionId: string }) => state.sessionId,
 }));
@@ -82,10 +88,11 @@ vi.mock('next-intl', async (importOriginal) => {
 });
 
 const routerPush = vi.fn();
+const routerReplace = vi.fn();
 let searchQuery = 'a=1';
 vi.mock('next/navigation', () => ({
   useParams: () => ({ tenantKey: 'acme', mentorId: 'param-mentor' }),
-  useRouter: () => ({ push: routerPush }),
+  useRouter: () => ({ push: routerPush, replace: routerReplace }),
   usePathname: () => '/platform/acme/m1',
   useSearchParams: () => new URLSearchParams(searchQuery),
 }));
@@ -145,7 +152,12 @@ const skillSync = { state: 'synced' };
 const useOpencodeSkillSync = vi.fn(() => skillSync);
 vi.mock('@/hooks/use-opencode-skill-sync', () => ({ useOpencodeSkillSync }));
 const handle402Error = vi.fn();
-vi.mock('@/hooks/use-tokens', () => ({ useAxdToken: () => 'axd-token' }));
+// The chat's 402s go through the paywall-aware handler, never straight to the
+// SDK's credits flow (a paywalled agent's 402 is not a credits problem).
+vi.mock('@/hooks/monetization/use-paywall-aware-402', () => ({
+  usePaywallAware402ErrorCheck: () => ({ handle402Error }),
+}));
+vi.mock('@/hooks/use-tokens', () => ({ useDmToken: () => 'axd-token' }));
 vi.mock('@/hooks/use-user', () => ({
   useUsername: () => 'jane',
   useUserIsStudent: () => true,
@@ -166,8 +178,10 @@ vi.mock('@/hooks/user-navigate', () => ({
 }));
 const executeWithTrialCheck = vi.fn((fn: () => unknown) => fn());
 let showAppBanner = 'true';
+let agentChannelsOn = false;
 vi.mock('@/lib/config', () => ({
   config: {
+    enableAgentChannels: () => agentChannelsOn,
     baseWsUrl: () => 'wss://ws',
     supportEmail: () => 'help@x.com',
     authUrl: () => 'https://auth',
@@ -252,6 +266,9 @@ describe('SdkChat', () => {
     tauri = false;
     tauriPhone = false;
     showAppBanner = 'true';
+    agentChannelsOn = false;
+    routerPush.mockClear();
+    routerReplace.mockClear();
     mentorIdFromNav = 'nav-mentor';
     codeOn = false;
     pillProps.mockClear();
@@ -355,7 +372,6 @@ describe('SdkChat', () => {
     });
     expect(config.isOnline).toBe(false);
     expect(config.on402Error).toBe(handle402Error);
-    expect(config.suppressChatErrorToast).toBe(wasRecent402);
     // The whole of the bridge for a turn: the panel's tools reach the agent as
     // client tools on the ordinary socket turn, so there is no loop to hand a
     // goal to.
@@ -386,12 +402,101 @@ describe('SdkChat', () => {
     expect(executeWithTrialCheck).toHaveBeenCalledWith(proceed, false);
   });
 
+  describe('the generic chat error toast', () => {
+    const KEY = 'mentor:acme:m1';
+    // A paywall on screen, which takes every request.
+    const paywall = vi.fn((_request: MonetizationPaywallRequest) => true);
+    let unsubscribe = () => {};
+    const settle = (verdict: 'granted' | 'denied') => {
+      beginMonetizationAccessCheck(KEY);
+      settleMonetizationAccessCheck(KEY, verdict);
+    };
+    const suppressed = () => {
+      render(<SdkChat isPreviewMode={false} />);
+      return lastProps().config.suppressChatErrorToast();
+    };
+
+    beforeEach(() => {
+      paywall.mockClear();
+      wasRecent402.mockReturnValue(false);
+      unsubscribe = onMonetizationPaywallRequest(paywall);
+    });
+    afterEach(() => {
+      unsubscribe();
+      clearMonetizationAccessCheck();
+      wasRecent402.mockReturnValue(true);
+    });
+
+    // A message sent before any chat session exists fails with "Chat session
+    // not ready", and on a paywalled agent no session can start.
+    it('gives way to the plans while the agent is paywalled', () => {
+      settle('denied');
+
+      expect(suppressed()).toBe(true);
+      expect(paywall).toHaveBeenCalledWith({ showPlans: true });
+    });
+
+    it('shows when no paywall takes the error', () => {
+      settle('denied');
+      paywall.mockReturnValueOnce(false);
+
+      expect(suppressed()).toBe(false);
+    });
+
+    it('shows on an agent the user may use, unless a Code-turn 402 just showed its own notice', () => {
+      settle('granted');
+
+      expect(suppressed()).toBe(false);
+      expect(paywall).not.toHaveBeenCalled();
+
+      wasRecent402.mockReturnValue(true);
+      expect(lastProps().config.suppressChatErrorToast()).toBe(true);
+    });
+  });
+
   it('keeps the OS welcome screen: starters + Explore opt-ins, no public fallback', () => {
     render(<SdkChat isPreviewMode={false} />);
     const props = lastProps();
     expect(props.showConversationStarters).toBe(true);
     expect(props.showExploreMentors).toBe(true);
     expect(props.config.exploreMentorsPublicFallback).toBe(false);
+  });
+
+  describe('"Chat on" row', () => {
+    it('stays off while agent channels are off', () => {
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showChannelLinks).toBe(false);
+    });
+
+    it('is on with agent channels on, on the web and on the desktop app', () => {
+      agentChannelsOn = true;
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showChannelLinks).toBe(true);
+
+      tauri = true;
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showChannelLinks).toBe(true);
+    });
+
+    it('stays off in the phone apps even with agent channels on', () => {
+      agentChannelsOn = true;
+      tauri = true;
+      tauriPhone = true;
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showChannelLinks).toBe(false);
+    });
+
+    it('opens Channels in Profile by replacing the URL, so Back does not reopen it', () => {
+      render(<SdkChat isPreviewMode={false} />);
+      lastProps().config.openConnectedApps();
+
+      expect(routerReplace).toHaveBeenCalledTimes(1);
+      expect(routerReplace).toHaveBeenCalledWith(
+        '/platform/acme/m1?a=1&profileTab=connectedApps',
+        { scroll: false },
+      );
+      expect(routerPush).not.toHaveBeenCalled();
+    });
   });
 
   it('keeps the OS message/composer behaviour: no trial dialog, logged-out actions, composer focus', () => {

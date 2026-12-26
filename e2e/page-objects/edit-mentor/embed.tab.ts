@@ -12,6 +12,7 @@ export class EmbedTab {
   readonly optimizePageContextToggle: Locator;
   readonly websiteUrlInput: Locator;
   readonly websiteUrlError: Locator;
+  readonly websiteApprovalStatus: Locator;
   readonly shareableLinkToggle: Locator;
   readonly regenerateShareableLinkButton: Locator;
   readonly submitButton: Locator;
@@ -68,6 +69,9 @@ export class EmbedTab {
       'Please specify a valid Website URL',
       { exact: true },
     );
+    // The SDK's WebsiteApprovalStatus line under Website URL: whether users
+    // can sign in to the agent on the typed website (iblai-platform#2949).
+    this.websiteApprovalStatus = dialog.getByTestId('website-approval-status');
     // aria-label toggles between "...enabled" / "...disabled" (see
     // shareableLinkEnabled / shareableLinkDisabled i18n keys) — match the
     // stable shared prefix.

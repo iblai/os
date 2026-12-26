@@ -54,6 +54,16 @@ const clearLocalStorage = () => {
   localStorageMock.clear();
 };
 
+const withoutLocalStorage = (run: () => void) => {
+  const { getItem } = localStorageMock;
+  Object.assign(localStorageMock, { getItem: undefined });
+  try {
+    run();
+  } finally {
+    Object.assign(localStorageMock, { getItem });
+  }
+};
+
 describe('useTauriOffline', () => {
   const LAST_MENTOR_ROUTE_KEY = 'tauri_last_mentor_route';
   const OFFLINE_MODE_KEY = 'tauri_offline_mode';
@@ -539,6 +549,15 @@ describe('isTauriOfflineMode', () => {
 
     expect(isTauriOfflineMode()).toBe(false);
   });
+
+  it('should return false in Tauri when localStorage is unusable', () => {
+    Object.defineProperty(window, 'location', {
+      value: { origin: 'https://example.com' },
+      writable: true,
+    });
+    mockIsTauriApp.mockReturnValue(true);
+    withoutLocalStorage(() => expect(isTauriOfflineMode()).toBe(false));
+  });
 });
 
 describe('getLastMentorRoute', () => {
@@ -560,6 +579,10 @@ describe('getLastMentorRoute', () => {
 
   it('should return null when no route saved', () => {
     expect(getLastMentorRoute()).toBeNull();
+  });
+
+  it('should return null when localStorage is unusable', () => {
+    withoutLocalStorage(() => expect(getLastMentorRoute()).toBeNull());
   });
 });
 
@@ -646,4 +669,38 @@ describe('triggerPrecache error handling', () => {
     consoleSpy.mockRestore();
     consoleLogSpy.mockRestore();
   });
+
+  it.each([
+    ['save_last_mentor_route', 'Command save_last_mentor_route not found'],
+    ['precache_app', 'Command precache_app not allowed by ACL'],
+    ['cache_images', 'Command cache_images not found'],
+  ])(
+    'logs no error when %s is unsupported by this app',
+    async (unsupported, message) => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+      mockInvoke.mockImplementation((cmd: string) =>
+        cmd === unsupported
+          ? Promise.reject(message)
+          : Promise.resolve({
+              cached_count: 0,
+              failed_count: 0,
+              cached_urls: [],
+            }),
+      );
+
+      const { result } = renderHook(() => useTauriOffline());
+
+      await act(async () => {
+        result.current.saveCurrentRoute();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+
+      expect(mockInvoke.mock.calls.map(([cmd]) => cmd)).toContain(unsupported);
+      expect(errorSpy).not.toHaveBeenCalled();
+
+      errorSpy.mockRestore();
+      logSpy.mockRestore();
+    },
+  );
 });

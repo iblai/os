@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-04",
+  "lastUpdated": "2026-12-22",
   "summary": {
-    "totalCheckpoints": 1274,
-    "coveredCheckpoints": 1170,
+    "totalCheckpoints": 1492,
+    "coveredCheckpoints": 1248,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 61,
+    "pendingCheckpoints": 201,
     "percent": 100,
-    "totalJourneys": 120,
-    "activeJourneys": 118
+    "totalJourneys": 135,
+    "activeJourneys": 133
   },
   "journeys": [
     {
@@ -128,7 +128,7 @@
         },
         {
           "id": "ui-03",
-          "description": "Fresh signup (unauthenticated context, real /account/create registration) lands on the main tenant and the profile dropdown shows exactly 4 items: Profile, Organizations, Help, Log Out",
+          "description": "Fresh signup (unauthenticated context, real /account/create registration) lands on the main tenant and the profile dropdown shows exactly Profile, Organizations, Help and Log Out, plus Channels where the deployment has agent channels on",
           "status": "covered"
         },
         {
@@ -355,6 +355,21 @@
         {
           "id": "exp-16",
           "description": "Featured filter toggles on and off with a single click",
+          "status": "covered"
+        },
+        {
+          "id": "exp-17",
+          "description": "Setting a mentor as the user's default marks that card and no other",
+          "status": "covered"
+        },
+        {
+          "id": "exp-18",
+          "description": "Clicking the control on the default mentor clears it, leaving no default",
+          "status": "covered"
+        },
+        {
+          "id": "exp-19",
+          "description": "A user with no default sees no card marked as one",
           "status": "covered"
         }
       ]
@@ -1068,6 +1083,16 @@
           "id": "emb-22",
           "description": "Issue #2665: an embedded chat generated without allow-fullscreen renders no full screen button",
           "status": "covered"
+        },
+        {
+          "id": "emb-23",
+          "description": "iblai-platform#2949: on a fresh (non-anonymous) agent, typing an approved website under Website URL shows \"Users can sign in to this agent on this website.\" (data-state=approved); the approved answer is stubbed since no staging host is known to stay on the list, and only the host is sent to DM's GET /api/core/domains/whitelist/",
+          "status": "covered"
+        },
+        {
+          "id": "emb-24",
+          "description": "iblai-platform#2949: typing a website on no list under Website URL gets a live 404 from DM and shows \"Users can't sign in to this agent on this website yet. Contact support to approve it.\" (data-state=not-approved), whose \"Contact support to approve it.\" is a mailto link",
+          "status": "covered"
         }
       ]
     },
@@ -1580,7 +1605,7 @@
         },
         {
           "id": "bill-03",
-          "description": "CreditBalance dropdown shows the plan badge (Trial, Free or the plan name)",
+          "description": "CreditBalance dropdown shows the plan badge (Trial, Starter or the plan name)",
           "status": "covered"
         },
         {
@@ -2545,11 +2570,19 @@
       "id": "ui-render-console-errors",
       "name": "UI Render Console Errors",
       "spec": "33-ui-render-console-errors.spec.ts",
-      "sourceFiles": ["app/platform/[tenantKey]/[mentorId]/page.tsx"],
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/page.tsx",
+        "lib/register-sw.ts"
+      ],
       "checkpoints": [
         {
           "id": "ui-err-01",
           "description": "Authenticated user goes to the platform URL and sees no render failures or console errors",
+          "status": "covered"
+        },
+        {
+          "id": "ui-err-02",
+          "description": "A blocked sw.js (route abort) still loads the app and logs a [SW Registration] console.warn for the failed registration, never a console.error",
           "status": "covered"
         }
       ]
@@ -4168,12 +4201,12 @@
         },
         {
           "id": "fcc-03",
-          "description": "The credit-balance dropdown shows a positive remaining credit balance, a \"Free\" plan pill and Add Credits alone (no Upgrade, Manage Usage or Auto Recharge: no card on file yet)",
+          "description": "The credit-balance dropdown shows a positive remaining credit balance, a \"Starter\" plan pill and Add Credits alone (no Upgrade, Manage Usage or Auto Recharge: no card on file yet)",
           "status": "covered"
         },
         {
           "id": "fcc-04",
-          "description": "The dropdown Billing row offers Change Plan; it opens the \"Change Your Plan\" picker with Free marked Current Plan, Pro / Max / Ultra as upgrades and the Add One-Time Credits box",
+          "description": "The dropdown Billing row offers Change Plan; it opens the \"Change Your Plan\" picker with Starter marked Current Plan, Pro / Max / Ultra as upgrades and the Add One-Time Credits box",
           "status": "covered"
         },
         {
@@ -4306,12 +4339,12 @@
         },
         {
           "id": "ecu-03",
-          "description": "Profile dropdown shows exactly Profile / Help / Log Out on a brand-new free-trial account",
+          "description": "Profile dropdown shows exactly Profile / Organizations / Help / Log Out, plus Channels where the deployment has agent channels on, on a brand-new free-trial account",
           "status": "covered"
         },
         {
           "id": "ecu-04",
-          "description": "Every gated sidebar entry (Agents > New Agent/My Agents, Workflows > My Workflows, Projects > New Project, Analytics > Overview, Invites, Management, Secrets, API, Monetization, Memory, Advanced) opens the \"Choose Your Plan\" picker; the first is verified in full (Free / Pro / Max / Ultra cards with \"Choose <name>\", Pro marked Most Popular, no current-plan card)",
+          "description": "Every gated sidebar entry (Agents > New Agent/My Agents, Workflows > My Workflows, Projects > New Project, Analytics > Overview, Invites, Management, Secrets, API, Monetization, Memory, Advanced) opens the \"Choose Your Plan\" picker; the first is verified in full (Starter / Pro / Max / Ultra cards with \"Choose <name>\", Pro marked Most Popular, no current-plan card)",
           "status": "covered"
         },
         {
@@ -4321,12 +4354,12 @@
         },
         {
           "id": "ecu-06",
-          "description": "Clicking \"Choose Free\" redirects to a zero-cost Stripe-hosted checkout; submitting it completes the SSO redirect chain onto a real (non-\"main\") platform id with a \"Free\" badge, a fresh balance, Add Credits alone (no card) plus Change Plan, and working chat",
+          "description": "Clicking \"Choose Starter\" redirects to a zero-cost Stripe-hosted checkout; submitting it completes the SSO redirect chain onto a real (non-\"main\") platform id with a \"Starter\" badge, a fresh balance, Add Credits alone (no card) plus Change Plan, and working chat",
           "status": "covered"
         },
         {
           "id": "ecu-07",
-          "description": "The profile dropdown's Account item opens the User Profile dialog; its Billing tab (?profileTab=billing) shows the Free plan (\"You're on the Free plan. Add credits whenever you need more.\"), Change Plan + Add Credits, no Auto Recharge card, and a positive credit balance",
+          "description": "The profile dropdown's Account item opens the User Profile dialog; its Billing tab (?profileTab=billing) shows the Starter plan (\"You're on the Starter plan. Add credits whenever you need more.\"), Change Plan + Add Credits, no Auto Recharge card, and a positive credit balance",
           "status": "covered"
         },
         {
@@ -4341,7 +4374,7 @@
         },
         {
           "id": "ecu-10",
-          "description": "Change Plan in the credit dropdown opens the \"Change Your Plan\" picker with Free marked Current Plan and Pro offered as an upgrade; with no card on file \"Upgrade to Pro\" leaves for a real Stripe test-mode checkout, and filling the 4242 test card, expiry, CVC, name and Uruguay billing country completes payment",
+          "description": "Change Plan in the credit dropdown opens the \"Change Your Plan\" picker with Starter marked Current Plan and Pro offered as an upgrade; with no card on file \"Upgrade to Pro\" leaves for a real Stripe test-mode checkout, and filling the 4242 test card, expiry, CVC, name and Uruguay billing country completes payment",
           "status": "covered"
         },
         {
@@ -4466,6 +4499,16 @@
         {
           "id": "lti-18",
           "description": "Admin opens the Tool Endpoints sub-tab and every endpoint URL is an absolute https URL on the /lti/ path sharing one origin (built from NEXT_PUBLIC_LEGACY_LMS_URL)",
+          "status": "covered"
+        },
+        {
+          "id": "lti-19",
+          "description": "iblai-platform#2949: in the Create LTI Tool popup, an Issuer that is the LMS site itself is checked as typed: an approved one shows \"Users can open this agent from this LMS.\" (data-state=approved, stubbed since no staging LMS is known to stay on the list), one on no list gets a live 404 from DM and shows \"Users can't open this agent from this LMS yet, so this tool can't be saved. Contact support to approve it.\", whose \"Contact support to approve it.\" is a mailto link (new tab) naming that host; no LMS Website field",
+          "status": "covered"
+        },
+        {
+          "id": "lti-20",
+          "description": "iblai-platform#2949: with the shared cloud Canvas Issuer (https://canvas.instructure.com) the popup shows no approval line under the Issuer but the note \"Other schools use this same Issuer, so enter your LMS Website below to check it.\" and asks for the LMS Website instead; the school's address typed there is checked (only its host is sent) and canvas.instructure.com is never checked; the popup is cancelled, nothing saved",
           "status": "covered"
         },
         {
@@ -5166,7 +5209,7 @@
       "checkpoints": [
         {
           "id": "sc-01",
-          "description": "Admin sees the \"Billing\" tab in the Policies category, positioned immediately after \"Access\", and it opens on the \"This Agent\" sub-tab with \"Per User\" also present (AgentSpendCapsTab now has exactly these two sub-tabs — the old \"Workspace\" sub-tab moved to the tenant Billing tab, covered by journey 69)",
+          "description": "Admin sees the \"Billing\" tab in the Policies category, positioned immediately after \"Access\" (no Cost or Monetization tabs); it opens on its Costs section (strip: Costs, Limits, and Monetization only where the organization sells), and Limits opens on the \"This Agent\" sub-tab with \"Per User\" also present (the old \"Workspace\" sub-tab moved to the tenant Billing tab, covered by journey 69)",
           "status": "covered"
         },
         {
@@ -5719,6 +5762,21 @@
         {
           "id": "tanl-08",
           "description": "Navbar on the tenant-wide section drops the chat-only chrome (LLM Model Selector, agent dropdown, privacy chip) and shows the \"Analytics\" section title instead; the per-agent analytics page keeps full parity (Journey 65)",
+          "status": "covered"
+        },
+        {
+          "id": "tanl-usage-502",
+          "description": "Tenant-wide Costs > Usage & latency shows the unavailable notice and charts' \"Data temporarily unavailable\" (no crash, no page error) when the LLM usage API answers 502 (SDK quietErrors + 503/504 = unavailable, iblai-platform#3106)",
+          "status": "covered"
+        },
+        {
+          "id": "tanl-usage-429",
+          "description": "Tenant-wide Costs > Usage & latency shows the unavailable notice and charts' \"Data temporarily unavailable\" (no crash, no page error) when the LLM usage API answers 429 (SDK quietErrors + 503/504 = unavailable, iblai-platform#3106)",
+          "status": "covered"
+        },
+        {
+          "id": "tanl-usage-503",
+          "description": "Tenant-wide Costs > Usage & latency shows the unavailable notice and charts' \"Data temporarily unavailable\" (no crash, no page error) when the LLM usage API answers 503 (SDK quietErrors + 503/504 = unavailable, iblai-platform#3106)",
           "status": "covered"
         }
       ]
@@ -7060,6 +7118,11 @@
           "id": "cw-06",
           "description": "A ui_form left unanswered when the user starts a new chat is settled rather than stranded: the panels clear and the agent is told it was dismissed",
           "status": "pending"
+        },
+        {
+          "id": "cw-11",
+          "description": "The Cowork pill is on for an agent with Enable Cowork on and can_use_tools off — the flag has no switch of its own, so gating on it locked agents out while their settings read on",
+          "status": "covered"
         }
       ]
     },
@@ -7166,12 +7229,12 @@
         },
         {
           "id": "aft-02",
-          "description": "The Allowed File Types dialog lists the 12 common types and a footer count; typing .JSON adds json under \"Added by You\"; a duplicate shows \"json is already in the list.\", js-on shows \"Use letters and numbers only, like json.\"; Clear All unticks everything",
+          "description": "The Allowed File Types dialog lists the 12 common types and a footer count; typing .JPEG adds jpeg under \"Added by You\"; a duplicate shows \"jpeg is already in the list.\", js-on shows \"Use letters and numbers only, like json.\"; Clear All unticks everything",
           "status": "covered"
         },
         {
           "id": "aft-03",
-          "description": "Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, json]; saving an unrelated setting does not resend it; reload and reopen shows the saved list",
+          "description": "Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, jpeg]; saving an unrelated setting does not resend it; reload and reopen shows the saved list",
           "status": "covered"
         },
         {
@@ -7191,7 +7254,57 @@
         },
         {
           "id": "aft-07",
-          "description": "Refusing report.exe toasts with a \"See allowed types\" link; clicking it dismisses the toast and opens \"File Types This Agent Accepts\" listing pdf, docx, png, json with the count of 4; searching .png filters to png, \"exe\" shows \".exe isn't one of them.\", Got It closes it; report.exe + notes.zip in one pick give one \"2 files can't be added: report.exe and notes.zip.\" toast",
+          "description": "Refusing report.exe toasts with a \"See allowed types\" link; clicking it dismisses the toast and opens \"File Types This Agent Accepts\" listing pdf, docx, png, jpeg with the count of 4; searching .png filters to png, \"exe\" shows \".exe isn't one of them.\", Got It closes it; report.exe + notes.zip in one pick give one \"2 files can't be added: report.exe and notes.zip.\" toast",
+          "status": "covered"
+        },
+        {
+          "id": "aft-08",
+          "description": "On a model that reads files (iblai-fast), md and mp3 are aria-disabled with the tooltip \"This agent's model can't read .md files. Choose a model that reads them in the LLM tab, then allow them here.\" and pdf is enabled; clicking md does not tick it; typing mp3 shows allowed-file-types-error with the same sentence and adds no chip; typing jpeg still adds a chip",
+          "status": "covered"
+        },
+        {
+          "id": "aft-09",
+          "description": "Grandfather rule: a settings PUT seeds [pdf, md]; the row note says \"...can't read some of the allowed file types, so users can't attach them: .md.\"; md is ticked and enabled with the once-removed tooltip; untick then re-tick works before Save; untick + Done + Save sends [pdf]; after reopen the note is gone and md is locked",
+          "status": "covered"
+        },
+        {
+          "id": "aft-10",
+          "description": "Chat with md allowed+saved on iblai-fast: accept has .pdf but not .md; notes.md toasts \"Your agent's model can't read .md files.\" and makes no upload-url request; pack.zip keeps the \".zip files aren't accepted by this agent.\" refusal; report.pdf attaches (S3 mocked)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-11",
+          "description": "With an empty allow-list the chat file input's accept lists the model's types and contains neither .md nor .mp3",
+          "status": "covered"
+        },
+        {
+          "id": "aft-12",
+          "description": "After switching the agent to deepseek-v3.2 (reads no files) with [pdf] saved: the row shows allowed-file-types-model-note \"This agent's model can't read files, so users can't attach any. Choose a model that reads them in the LLM tab.\"; saved pdf stays enabled and removable, docx/png are locked; Done + Save sends []; chat shows no composer plus button",
+          "status": "covered"
+        },
+        {
+          "id": "aft-13",
+          "description": "Real backend 400 (notes.txt declared as text/markdown, passes the browser check by extension): the toast reads \"notes.txt can't be attached. This file type is not supported by the selected AI model.\", never developer_error text, and the failed card offers Retry (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-14",
+          "description": "Signed in, a pasted image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-15",
+          "description": "Signed in, a whole-chat drag-and-drop image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-16",
+          "description": "Signed out on a guest-chat agent, a pasted image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)",
+          "status": "covered"
+        },
+        {
+          "id": "aft-17",
+          "description": "Signed out on a guest-chat agent, a dropped image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)",
           "status": "covered"
         }
       ]
@@ -7207,7 +7320,7 @@
       "checkpoints": [
         {
           "id": "slf-01",
-          "description": "Signed-in user opens /platform/<tenant>/<agent>?token=<share token>: the chat frame carries shareable_link_token equal to the URL token, token stays the user's own axd token, and token_type is not \"link\" (chat WebSocket mocked)",
+          "description": "Signed-in user opens /platform/<tenant>/<agent>?token=<share token>: the chat frame carries shareable_link_token equal to the URL token, token stays the user's own DM token, and token_type is not \"link\" (chat WebSocket mocked)",
           "status": "covered"
         },
         {
@@ -7217,7 +7330,7 @@
         },
         {
           "id": "slf-03",
-          "description": "Signed-in user chats with no ?token: the frame has no shareable_link_token key, token is the axd token, and the mocked reply renders",
+          "description": "Signed-in user chats with no ?token: the frame has no shareable_link_token key, token is the DM token, and the mocked reply renders",
           "status": "covered"
         }
       ]
@@ -7468,7 +7581,8 @@
       "spec": "104-blocked-message-shows-saved-response.spec.ts",
       "sourceFiles": [
         "components/modals/edit-mentor-modal/tabs/safety-tab.tsx",
-        "components/modals/edit-prompt-modal.tsx"
+        "components/modals/edit-prompt-modal.tsx",
+        "components/chat/sdk-chat.tsx"
       ],
       "checkpoints": [
         {
@@ -7478,22 +7592,42 @@
         },
         {
           "id": "sfr-02",
-          "description": "Issue #2883: a moderation block frame (string error, kind innappropriate_prompt, reason set, socket closed) shows the saved Moderation Response as the agent reply, no toast, reason text not on the page",
+          "description": "Issue #3068: a moderation block frame shows the Message Blocked by Safety Settings notice (chat-block-notice, data-blocked-by=moderation, role=status) with the frame text, no agent bubble, no toast, reason not on the page, the user's message stays",
           "status": "covered"
         },
         {
           "id": "sfr-03",
-          "description": "Issue #2883: a safety block frame (list-wrapped error) shows the saved Safety Response as the agent reply, no toast, reason text not on the page",
+          "description": "Issue #3068: a safety block frame (list-wrapped error joined with newlines) shows the Reply Blocked by Safety Settings notice, no agent bubble, no toast, no reason",
           "status": "covered"
         },
         {
           "id": "sfr-04",
-          "description": "Issue #2883: after a block the next message is sent on a new socket and answered normally with no toast",
+          "description": "Issue #3068: after a block the next message is sent on a new socket and answered normally with no toast",
           "status": "covered"
         },
         {
           "id": "sfr-05",
-          "description": "Issue #2883: a block arriving mid-stream replaces the partial answer with the saved response, no toast",
+          "description": "Issue #3068: a safety block arriving mid-stream removes the partial reply and shows the safety notice",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-06",
+          "description": "Issue #3068: a privacy block shows the Personal Information Detected notice; the picked model is kept, the message stays in the thread, the composer is empty and there is no toast",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-07",
+          "description": "Issue #3068: a PHI block shows the Health Information Detected notice; the picked model is kept, the message stays in the thread, the composer is empty and there is no toast",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-08",
+          "description": "Issue #3068: two blocks in a row show two notices and the internal reason is never on the page",
+          "status": "covered"
+        },
+        {
+          "id": "sfr-09",
+          "description": "Issue #3068: after a reload a saved reply withheld_by safety_system shows as the safety notice, and one withheld_by output_controls stays an ordinary agent reply",
           "status": "covered"
         }
       ]
@@ -7920,6 +8054,1322 @@
           "description": "The html file of vmf-04 shows a Preview and a Code tab (data-testid=\"binary-canvas-view-tabs\"): Preview is selected first and the page runs; Code shows the page's source (contains id=\"go\") with a Copy button; Preview again shows the same running page, its text still on after the click (not restarted)",
           "status": "pending",
           "note": "Needs the @iblai/iblai-js release that carries iblai/iblai-platform#3000; stays red until it is installed, then flip to covered."
+        }
+      ]
+    },
+    {
+      "id": "certificate-pages",
+      "name": "Certificate Pages",
+      "spec": "112-certificate-pages.spec.ts",
+      "sourceFiles": [
+        "app/certificates/[credential_id]/page.tsx",
+        "app/certificates/[credential_id]/opengraph-image.tsx",
+        "app/certificates/[credential_id]/twitter-image.tsx",
+        "app/credentials/[credential_id]/page.tsx",
+        "app/credentials/[credential_id]/opengraph-image.tsx",
+        "app/credentials/[credential_id]/twitter-image.tsx",
+        "app/platform/[tenantKey]/credentials/layout.tsx",
+        "app/platform/[tenantKey]/credentials/[credential_id]/page.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx",
+        "components/certificates/public-certificate.tsx",
+        "components/certificates/public-certificate-page.tsx",
+        "lib/certificates.ts",
+        "lib/seo-certificate.ts",
+        "lib/certificate-social-image.tsx",
+        "providers/index.tsx",
+        "lib/config.ts"
+      ],
+      "checkpoints": [
+        {
+          "id": "cpg-01",
+          "description": "A profile Credentials card links to the certificate's page (/certificates/<id>); someone signed in who opens it is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>) with the Verified certificate badge, the tenant's platform name as \"Issued by\" and on the certificate (not when it is a generated 32-character key), an Add to LinkedIn Profile link and the app's navbar around it",
+          "status": "covered"
+        },
+        {
+          "id": "cpg-02",
+          "description": "A visitor gets the certificate as a page of its own (also at the /credentials/<id> alias, which keeps its own path): Verified certificate, the organisation logo on the certificate, Share on LinkedIn/Facebook/X links but no LinkedIn profile button, the verify line without its protocol, the course linked to its LMS (SkillsAI) page in a new tab, a canonical link to /certificates/<id>, an og:title naming the achievement and a 1200x630 PNG opengraph-image",
+          "status": "covered"
+        },
+        {
+          "id": "cpg-03",
+          "description": "An unknown or revoked certificate shows Certificate not found and carries a noindex robots tag",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "spend-cap-status-sign-in",
+      "name": "Spend-Limit Status and Expired Sign-In",
+      "spec": "117-spend-cap-status-sign-in.spec.ts",
+      "sourceFiles": [
+        "components/sign-in-again-prompt.tsx",
+        "lib/sign-in-again.ts",
+        "lib/host-session-refresh.ts",
+        "lib/handlers.ts",
+        "lib/utils.ts",
+        "lib/auth-recovery-lock.ts",
+        "lib/chat-auth-recovery.ts",
+        "providers/index.tsx",
+        "app/layout.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "scs-01",
+          "description": "Issue iblai-platform#3074: opening a chat reads the spend-limit status once; with the page clock run forward three minutes nothing more is read (the old 60-second timer is gone); a finished reply reads it once more",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.2.2, the release that carries iblai/iblai-platform#3074 (the spend-limit status read on events, no timer, no retries); flip to covered once journey 117 runs green."
+        },
+        {
+          "id": "scs-02",
+          "description": "Issue iblai-platform#3074, embedded: the chat inside a page that never answers its request for new tokens, with the status read refused (401 Invalid Token): the status is read once, the page is asked for new tokens once, and 10 seconds later a \"Sign In Again\" dialog with one Sign In button appears; three more minutes read nothing more",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.2.2, the release that carries iblai/iblai-platform#3074 (the spend-limit status read on events, no timer, no retries); flip to covered once journey 117 runs green."
+        },
+        {
+          "id": "scs-03",
+          "description": "Issue iblai-platform#3074: with the status read failing as a 502 HTML page, opening a chat reads it once and three more minutes on the page clock make no retry",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.2.2, the release that carries iblai/iblai-platform#3074 (the spend-limit status read on events, no timer, no retries); flip to covered once journey 117 runs green."
+        },
+        {
+          "id": "scs-04",
+          "description": "Issue iblai-platform#3147: after a minute on the page clock, hiding and showing the tab while the browser is offline reads no spend-limit status (not even after the 3 second wait); going back online reads it exactly once, it succeeds, and no error is logged for it",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "chat-math-streaming-telemetry",
+      "name": "Chat maths while a reply streams",
+      "spec": "118-chat-math-streaming-telemetry.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "cmst-01",
+          "description": "A reply streamed in small chunks, cut inside \\[\\displaystyle\\dfrac{a}{b}\\] and \\(v=\\dfrac{d}{t}\\) and with reasoning text streaming too, ends with both formulas rendered as maths (no KaTeX error, no raw LaTeX) and no Sentry report of MarkdownLatexResidueError or MarkdownMathRenderError, during or after the stream",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-02",
+          "description": "A finished reply with a dollar price inside a formula (\\($1,080 \\times 2\\)) and a double-escaped formula (\\\\(\\\\dfrac{1}{2}\\\\)) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-03",
+          "description": "A finished reply with maths written without markers (90^\\circ, \\uparrow / \\downarrow, \\lambda \\approx, \\left( … \\right), commands in table cells) renders every formula as maths, shows no raw backslash command, and reports nothing to Sentry",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-04",
+          "description": "Brackets that lost their backslash, ( \\theta = 90^\\circ ) and [ \\text{Revenue} = 5 \\times 3 ], each render as one formula with no leftover brackets and no Sentry report",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-05",
+          "description": "# and \\cdot / ^\\circ inside \\text{} render without a KaTeX error or Sentry report, and a lone \\text{Revenue} in prose shows just its words",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-06",
+          "description": "A code span (`\\approx`), a Windows path (C:\\Users\\to\\file) and ordinary parentheses ( page 4 ) stay literal with no formula and no Sentry report",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-07",
+          "description": "An unknown command (\\notarealcommand) stays as written, is not turned into a formula, and is still reported to Sentry",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-08",
+          "description": "$$ formulas written over several lines (closer followed by a full stop or words, closer on the formula's last line, prose before the opener) each render as maths with no raw $$ and no Sentry report",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "chat-approvals",
+      "name": "Chat Approvals — Paused Turns and Approvals Tab",
+      "spec": "115-chat-approvals.spec.ts",
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx",
+        "components/modals/edit-mentor-modal/tabs/approvals-tab.tsx",
+        "hooks/use-mentor-segments.ts",
+        "lib/constants.ts"
+      ],
+      "checkpoints": [
+        {
+          "id": "hitl-01",
+          "description": "Issue iblai-platform#3062: on a new agent, the admin opens the Approvals tab (Policies) in the Edit Agent modal: the grey info box (data-testid=\"approvals-info-box\") and the Approvals select (data-testid=\"approvals-mode-select\") show Automatic; choosing Ask Me saves at once (the agent's settings read tool_permission_mode manual by API) and the tab shows Ask Me after the modal is closed and reopened",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green."
+        },
+        {
+          "id": "hitl-02",
+          "description": "The Let Users Choose Automatic switch (data-testid=\"approvals-allow-user-change\") is off on a new agent; after choosing Ask Me the help line under the mode says users can't switch a chat to Automatic; turning the switch on saves at once (allow_user_tool_permission_change true by API) and the help line then says they can",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green."
+        },
+        {
+          "id": "hitl-03",
+          "description": "Allowed Without Asking: with the agent's Virtual Machine turned on by API, Add Action picks Save a File from the Action list and adds a write_file row that applies to \"Any Use\"; Add Action picks Run a Command with the command pattern pytest * and adds an execute row showing the pattern; both are saved in tool_permission_rules and nothing is added to tool_permission_exempt_tools; deleting the Save a File row (bin button named Delete) opens a Delete Action confirmation (data-testid=\"approvals-delete-modal\"), and confirming (data-testid=\"approvals-delete-confirm\") removes it from the table and from the rules while the Run a Command row stays",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green."
+        },
+        {
+          "id": "hitl-04",
+          "description": "Chat: the composer's Approvals control (data-testid=\"chat-approvals-button\") is absent when the agent's settings report human_in_the_loop_enabled false and shown when they report true (the settings responses are patched, so no backend flag is needed), and choosing Ask Me then Automatic updates its accessible name (Approvals: Ask Me / Approvals: Automatic)",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green."
+        },
+        {
+          "id": "hitl-05",
+          "description": "Live: on a new agent in Ask Me with the Ephemeral Virtual Machine and the composer's Approvals control reading Ask Me, asking for a command that prints a new random id (cat /proc/sys/kernel/random/uuid) pauses the turn with an approval card (data-testid=\"interrupt-cards\") headed \"needs your permission\" that shows the exact command and an Always Allow this Command button; Allow lets it run (any further request in the turn is allowed too) and the reply holds a random id, which the agent can only know by running the command",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-06",
+          "description": "Live: Always Allow this Command on the approval card lets the command run (the reply holds a random id); asking for the same command again in the same chat runs it without a card and the reply holds a different id, so it really ran again",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-07",
+          "description": "Live: Deny on the approval card opens a message field (data-testid=\"interrupt-deny-message\"); with a message typed, the confirm button (data-testid=\"interrupt-deny-confirm\") sends the denial, the cards go away (any further request is denied too), and the turn ends with a reply that holds no random id, so the command never ran",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-08",
+          "description": "Live: asking the agent to use ask_user for a colour (Teal, Amber or Violet) shows a question card (data-testid starting interrupt-question-); Send (data-testid=\"interrupt-send\") is disabled until an option is picked, then sends the answer, the turn ends without another card and the reply names the picked colour and neither of the others",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-09",
+          "description": "Live: while a command waits for approval the composer says the agent is waiting for an answer (data-testid=\"composer-awaiting-input\"); the stop button cancels the waiting turn: the cards and that line go away and the composer can send again",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-10",
+          "description": "Live: reloading the page while a command waits for approval brings the approval card back with the same command and the composer's waiting line, and Allow then finishes the turn with a reply that holds a random id",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off). Red on iblai.org until the backend fixes GET /v1/sessions/<id>/interrupts, which answers 500 for every session (2026-12-09), so a reloaded chat cannot get its waiting card back."
+        },
+        {
+          "id": "hitl-11",
+          "description": "Live: while a command waits for approval, text typed in the composer stays (the draft is kept), Enter does not send it and the approval card stays",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-12",
+          "description": "Live: on an Ask Me agent that lets users choose Automatic, the user switches the chat's Approvals control to Automatic before the first message; the command then runs without any card and the reply holds a random id",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-13",
+          "description": "Live: on an Automatic agent that does not let users choose Automatic, the chat's control reads Automatic and the command runs without any card (the reply holds a random id); after the user switches the chat to Ask Me (always allowed, since it is stricter), the same command pauses with an approval card, and Allow runs it again with a different id",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-14",
+          "description": "Live: on an Ask Me agent, the admin adds Run a Command with the pattern cat /proc/sys/kernel/random/* in the Approvals tab (saved in tool_permission_rules); in the chat the matching command runs without any card (the reply holds a random id), while a different command (echo <marker>) still pauses with an approval card",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        },
+        {
+          "id": "hitl-15",
+          "description": "Live: on an Ask Me agent that does not let users choose Automatic, the chat's Automatic option (data-testid=\"chat-approvals-option-auto\") is locked (aria-disabled) with the reason This agent always asks first, picking it leaves the chat on Ask Me, and the approval card offers no Always Allow button",
+          "status": "pending",
+          "note": "Runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062 (chat approvals), and needs a backend with DM 6.6.0; flip to covered once journey 115 runs green and, for the live chat checkpoints, the organization flag ENABLE_CHAT_HUMAN_IN_THE_LOOP on (they skip while it is off)."
+        }
+      ]
+    },
+    {
+      "id": "chat-connection-drop",
+      "name": "Chat connection drop",
+      "spec": "119-chat-connection-drop.spec.ts",
+      "sourceFiles": ["app/platform/[tenantKey]/[mentorId]/page.tsx"],
+      "checkpoints": [
+        {
+          "id": "ccd-01",
+          "description": "A chat socket drop mid-answer keeps the partial answer and shows the \"Connection lost. Send your message again.\" toast",
+          "status": "covered"
+        },
+        {
+          "id": "ccd-02",
+          "description": "After a mid-answer drop the composer is free and the next message goes out on a new socket and its answer renders (not refused as busy)",
+          "status": "covered"
+        },
+        {
+          "id": "ccd-03",
+          "description": "An idle socket drop shows no toast and logs no [ws-error]/[ws-close] console error; the next send opens a new socket and its answer renders",
+          "status": "covered"
+        },
+        {
+          "id": "ccd-04",
+          "description": "A chat message the server fails on is never written to the console log (which goes to Sentry); the [ws-message] error is still logged (iblai-platform#3075)",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "chat-error-logs-no-conversation",
+      "name": "Chat Error Logs Never Carry The Conversation",
+      "spec": "113-chat-error-logs-never-leak-conversation.spec.ts",
+      "sourceFiles": ["lib/handlers.ts", "providers/index.tsx"],
+      "checkpoints": [
+        {
+          "id": "cel-01",
+          "description": "A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075)",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "canvas-export-in-embedded-frames",
+      "name": "Canvas Export in Embedded Frames",
+      "spec": "120-canvas-export-in-embedded-frames.spec.ts",
+      "sourceFiles": [
+        "components/chat/sdk-chat.tsx",
+        "app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "fde-01",
+          "description": "Issue iblai-platform#2680: in a frame with our launcher's sandbox (allow-downloads), exporting a canvas document as Markdown downloads the file with its text and says it was exported",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
+        },
+        {
+          "id": "fde-02",
+          "description": "Issue iblai-platform#2680: in a frame without allow-downloads (our launcher before October 2026), exporting as PDF, Word and Markdown downloads each file through a small window, and each window closes on its own",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
+        },
+        {
+          "id": "fde-03",
+          "description": "Issue iblai-platform#2680: in a frame whose new windows stay sandboxed, Export downloads nothing and the app says downloads are (or may be) blocked, never that the document was exported",
+          "status": "covered",
+          "note": "Green on 2026-12-11 in Chrome and Firefox against the fix (iblai-js 4.4.2, iblai/iblai-web-frontend#2341); the build before it fails fde-02 and fde-03."
+        }
+      ]
+    },
+    {
+      "id": "agent-monetization",
+      "name": "Agent Monetization",
+      "spec": "121-agent-monetization.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/_components/monetization-wrapper/index.tsx",
+        "app/platform/_components/app-layout.tsx",
+        "hooks/monetization/access-gate.ts",
+        "hooks/monetization/use-monetization-check.ts",
+        "providers/index.tsx",
+        "components/modals/edit-mentor-modal/tabs/spend-caps-tab.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "mon-01",
+          "description": "An agent sold at one price (access check mocked as a 402 with that price) opens its plans dialog on load, named after the price (E2E Starter) and described as \"Get access to\" and the agent's name, showing $12.50/month, Secure checkout and an enabled Pay button",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-02",
+          "description": "An agent sold at two prices opens \"Choose your plan\" with a card per price (its name, $12.50/month or $120.50/year, and the first card's \"This includes:\" feature) and a Pay button on each",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-03",
+          "description": "Closing the plans dialog (Escape) leaves a banner across the top, \"Get access to start chatting with\" and the agent's name (after the credits banner, when it shows, is closed), whose Purchase Now reopens the dialog",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-04",
+          "description": "Pay shows a disabled Redirecting... while checkout answers, posts the price id to the agent's checkout endpoint (/api/billing/platforms/<tenant>/items/mentor/<agent>/checkout/) with this agent page as both success_url and cancel_url, and leaves for the Stripe Checkout URL it answers (a stub page)",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-05",
+          "description": "A checkout that fails (500) shows the toast \"Couldn't start checkout. Try again.\", keeps the dialog open on the agent page and Pay enabled again",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-06",
+          "description": "A checkout refused because the user already has access (400 naming the subscription) shows \"You already have access to this agent.\" instead of the generic error, with Pay enabled again",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-07",
+          "description": "An agent the user may use (access check 200, has_access true) shows no plans dialog, no banner and no Purchase Now",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-08",
+          "description": "A refusal with nothing to buy (402 with no prices) shows no paywall either",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-09",
+          "description": "Back from buying (?email=<own email>&platform_key=<tenant>&subscription_id=sub_e2e, access granted) the toast says \"You now have access to\" and the agent's name, the three params leave the address, the page stays on the agent, no sign-out request is made (any is aborted and counted) and the user is still signed in",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-10",
+          "description": "A link with the user's own email but no subscription_id only takes the params out of the address: no purchase toast, no sign-out request, still signed in",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-11",
+          "description": "Profile > Purchases (my-subscriptions mocked) lists the bought agent (1 purchase): its name, Agent, Active, \"E2E Starter — $12.50/month\", renewal and start dates; opening it shows its details (price, Renews On, Subscribed Since, Cancel Subscription) and Back returns to the list",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-12",
+          "description": "Admin who owns the organization's Stripe, not connected: Edit Agent > Billing > Monetization shows the connect card (data-testid=\"item-monetization-connect-stripe\") with Sell Access to this Agent, the connect-first line, Not Configured and an enabled Configure Stripe (not clicked), and no selling controls",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-13",
+          "description": "Admin who does not own it is told \"Stripe isn't connected for this organization yet. Ask your organization's owner to connect it.\", with no Configure Stripe and no selling controls",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-14",
+          "description": "Configure Stripe (onboarding mocked to send the browser straight back to its return_url, status switched to ready) reloads on Edit Agent > Billing > Monetization with the toast \"Stripe is connected. Set a price to start selling.\", stripe_return gone from the address and the selling controls shown; the onboarding request sends this page plus stripe_return=1 as return_url and refresh_url, and business_type company",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-15",
+          "description": "First price: Sell Access is locked (\"Add a price to start selling.\") until a price exists; the Add Price form (Monthly, default name Monthly plan, a note that adding turns Sell Access on) creates E2E Starter at $12.50/month, toasts Selling is on and Price created, turns Sell Access on and shows the checkout link ending /buy/<paywall id> with Copy Checkout Link; turning Sell Access off toasts Selling is off; the writes are PUT paywall (is_enabled true), POST price, PUT paywall (is_enabled false)",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-16",
+          "description": "Deleting the last price of an agent on sale turns Sell Access off and locks it, shows the Add Price form and says \"Sell Access was turned off because there's no price left. Add a price to sell again.\" (no Price deleted toast); the writes are DELETE price, then PUT paywall with is_enabled false",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-17",
+          "description": "Account > Monetization through ?profileTab=monetization (the link Stripe returns to) opens on Monetization; with Stripe ready it shows Configured, the charges and payouts line, Stripe Dashboard (not clicked) and Configured Items listing the agent (1 price, Active); opening it shows Sell Access on and the checkout link, and Back returns to the list",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        },
+        {
+          "id": "mon-18",
+          "description": "Account > Monetization without Stripe shows Not Configured, \"Connect a Stripe account to enable monetization features.\", an enabled Configure Stripe (not clicked) and \"Connect Stripe first to configure paywalls.\", with no Configured Items",
+          "status": "pending",
+          "note": "(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)"
+        }
+      ]
+    },
+    {
+      "id": "agent-panels",
+      "name": "Agent Panels",
+      "spec": "122-agent-panels.spec.ts",
+      "sourceFiles": [
+        "lib/agent-panels.ts",
+        "hooks/use-agent-panels.ts",
+        "hooks/use-agent-directory.ts",
+        "components/chat/agent-panels.tsx",
+        "components/chat/agent-panel.tsx",
+        "components/chat/agent-avatar.tsx",
+        "components/chat/agent-panel-dock.tsx",
+        "components/chat/agent-panel-picker.tsx",
+        "app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx",
+        "messages/en.json",
+        "providers/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "pn-01",
+          "description": "The chat offers to open another agent beside the one in the URL, from the dock",
+          "status": "covered"
+        },
+        {
+          "id": "pn-02",
+          "description": "The picker leaves out the agent already in the URL — its conversation is keyed by agent, so a second view would be one thread twice",
+          "status": "covered"
+        },
+        {
+          "id": "pn-03",
+          "description": "An opened agent appears beside the main window as the app's own chat embedded, and is still there after a reload",
+          "status": "covered"
+        },
+        {
+          "id": "pn-04",
+          "description": "Minimizing parks an agent in the dock with its frame still loaded, and restoring brings it back; only Close ends a conversation",
+          "status": "covered"
+        },
+        {
+          "id": "pn-05",
+          "description": "Maximizing a panel gives it the URL, demotes the old main window into its slot, and carries each conversation into the session map its new home reads",
+          "status": "covered"
+        },
+        {
+          "id": "pn-06",
+          "description": "Closing an agent removes its panel and forgets it",
+          "status": "covered"
+        },
+        {
+          "id": "pn-07",
+          "description": "A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back",
+          "status": "covered"
+        },
+        {
+          "id": "pn-08",
+          "description": "On a window with no row at all — a phone — a parked agent takes the main window; where there is a row it is restored into it, raised above the others",
+          "status": "covered"
+        },
+        {
+          "id": "pn-09",
+          "description": "A panel's address says it is one, and the app skips the agent's own CSS and JavaScript there — an embed runs them because it is a host page's frame, while a panel is this page's own, signed in as this person",
+          "status": "covered"
+        },
+        {
+          "id": "pn-10",
+          "description": "An agent displaced from a full row keeps its place rather than being parked, so widening the window brings it back",
+          "status": "covered"
+        },
+        {
+          "id": "pn-11",
+          "description": "An agent demoted by a maximize on a phone keeps a slot as soon as the window is wide enough for a row",
+          "status": "covered"
+        },
+        {
+          "id": "pn-12",
+          "description": "A refused agent list says it could not load rather than that there are no agents to open",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "time-tracking-offline",
+      "name": "Time tracking offline and on failure",
+      "spec": "123-time-tracking-offline.spec.ts",
+      "sourceFiles": [
+        "hooks/use-mentor-time-tracking.tsx",
+        "providers/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "tto-01",
+          "description": "Offline for two 30-second tracking intervals: no time update request is sent and the time is kept in localStorage (time_tracking_pending); back online, exactly one request carries the summed count and the original timestamp",
+          "status": "covered"
+        },
+        {
+          "id": "tto-02",
+          "description": "A time update answered with a 502 keeps the time (still pending) and the next send carries it with the original timestamp, after which nothing is left pending",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "modal-link-access",
+      "name": "Modal Link Access",
+      "spec": "124-modal-link-access.spec.ts",
+      "sourceFiles": [
+        "hooks/use-modal-link-access.ts",
+        "hooks/use-admin-entry-access.ts",
+        "hooks/user-navigate.ts",
+        "features/rbac/rbac-slice.ts",
+        "providers/index.tsx",
+        "hooks/use-mentor-segments.ts",
+        "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "mla-01",
+          "description": "A non-admin opening a link for each of invite_user, create_mentor, settings, edit_mentor and add_prompt sees no window, `modal` is removed from the URL, other query params stay and no error toast shows (iblai-platform#3133)",
+          "status": "covered"
+        },
+        {
+          "id": "mla-02",
+          "description": "A non-admin opening edit_mentor links for the settings, prompts and llm tabs sees no Edit Agent window and `modal` is removed from the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-03",
+          "description": "A non-admin opening a stack of no_mentor_selected and invite_user gets the No Agent Selected window, no invite window, only no_mentor_selected left in the URL and other params kept",
+          "status": "covered"
+        },
+        {
+          "id": "mla-04",
+          "description": "After a refused link is rewritten, browser Back returns to the page before it and Forward to the clean URL, and neither reopens a window",
+          "status": "covered"
+        },
+        {
+          "id": "mla-05",
+          "description": "An admin opening invite_user, create_mentor and settings links gets each link's own window with its content (Invite Users, Create Agent with the name field, the My Agents list), with the link and other params kept in the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-06",
+          "description": "An admin opening edit_mentor links for the settings, prompts and llm tabs gets Edit Agent open on that tab's panel",
+          "status": "covered"
+        },
+        {
+          "id": "mla-07",
+          "description": "An admin opening a stack of an unknown name and create_mentor gets the Create Agent window and only the unknown entry leaves the URL, other params kept",
+          "status": "covered"
+        },
+        {
+          "id": "mla-08",
+          "description": "An admin in User view opening the four links in-app gets no window and `modal` leaves the URL (other params kept); back in Admin view the same four links open",
+          "status": "covered"
+        },
+        {
+          "id": "mla-09",
+          "description": "An admin clicking New Agent, My Agents and Invites in the sidebar still opens each window, with its own entry in the URL (windows the app opens itself are not re-checked)",
+          "status": "covered"
+        },
+        {
+          "id": "mla-10",
+          "description": "A link with an unknown modal name opens nothing and `modal` leaves the URL, other params kept, for a non-admin and an admin",
+          "status": "covered"
+        },
+        {
+          "id": "mla-11",
+          "description": "A non-admin whose platform permissions are still pending (RBAC on, request held) opening a stack of no_mentor_selected and invite_user sees no window and keeps both entries in the URL; once the permissions arrive the No Agent Selected window opens, no invite window shows and only no_mentor_selected is left. On a tenant whose metadata says it has an active mentor domain (tenants list rewritten), where the provider never asks, the app sends the platform permissions request itself: an answer granting can_invite opens the Invites window, an answer without it or an HTTP 500 refuses invite_user (leaves the URL, other params kept, no hang); each asserts the app sent the request (needs RBAC enabled)",
+          "status": "covered"
+        },
+        {
+          "id": "mla-12",
+          "description": "A non-admin opening an edit_mentor link for the llm tab, on an agent whose Edit Agent menu shows LLM, gets Edit Agent open on the LLM panel with other params kept",
+          "status": "covered"
+        },
+        {
+          "id": "mla-13",
+          "description": "A non-admin opening an edit_mentor link for a tab their Edit Agent menu does not show (audit_log, api) on an agent where other tabs show sees no window and `modal` leaves the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-14",
+          "description": "A non-admin opening add_prompt on an agent whose menu shows Prompts keeps add_prompt in the URL (the unknown entry of the stack leaves) and gets the Add New Prompt window in a stack with the Prompts tab",
+          "status": "covered"
+        },
+        {
+          "id": "mla-15",
+          "description": "A non-admin whose only agent grant is view_analytics (mentor-scoped RBAC response rewritten) opening edit_mentor with no tab or with tab=analytics sees no Edit Agent window and `modal` leaves the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-16",
+          "description": "An admin who opens New Agent from the sidebar, closes it and switches the header to User view (no reload) gets no window and no `modal` in the URL on browser Back or Forward; Admin view is restored afterwards",
+          "status": "covered"
+        },
+        {
+          "id": "mla-17",
+          "description": "An admin who switches to User view and back to Admin view can still open New Agent from the sidebar, with create_mentor in the URL",
+          "status": "covered"
+        },
+        {
+          "id": "mla-18",
+          "description": "A non-admin granted Prompts but without write access to suggested prompts opening add_prompt (beside the Prompts tab) gets no Add New Prompt window and add_prompt leaves the URL while Edit Agent opens",
+          "status": "covered"
+        },
+        {
+          "id": "mla-19",
+          "description": "A non-admin granted LLM and Prompts but not Settings opening edit_mentor with no tab, or a tab name that no longer exists (tools), gets no Edit Agent window and `modal` leaves the URL; granted Settings too, the tools link opens Edit Agent on the Settings panel and stays in the URL",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "connected-apps",
+      "name": "Profile Channels",
+      "spec": "114-connected-apps.spec.ts",
+      "sourceFiles": [
+        "lib/config.ts",
+        "lib/mentor-segments.ts",
+        "components/modals/edit-mentor-modal/tabs/channels-tab.tsx",
+        "components/modals/edit-mentor-modal/index.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "capp-01",
+          "description": "Flag on: the user menu lists Channels under Profile and opens it, in the Profile rail with the banner, the Link Account button and the real list",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-02",
+          "description": "Flag off: no menu item and no Profile rail entry",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-03",
+          "description": "A non-admin user reaches the page through Profile too",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-04",
+          "description": "In the Link Account dialog, Continue with an empty box says to enter the code and sends nothing (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-05",
+          "description": "A typed code shows in capitals and is sent without its spaces or the full stop copied after it (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-06",
+          "description": "A good code names channel, account and agent and Cancel links nothing (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-07",
+          "description": "Link Account links, toasts, closes the code dialog and shows the new row (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-08",
+          "description": "A refused code and too many tries show their sentences (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-09",
+          "description": "A refusal at redeem closes the confirm dialog and reopens the code dialog with the sentence under the field (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-10",
+          "description": "Linked accounts show as table rows with the app's logo and name, whole account ID, how long ago each was linked and the automatic-link sentence (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-11",
+          "description": "Unlink asks, deletes, drops the row and toasts (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-12",
+          "description": "A failed unlink says so inside the dialog and keeps the row (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-13",
+          "description": "A failed list shows the failed state, Try Again recovers and the Link Account dialog still works (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-14",
+          "description": "Phone: the Account sheet's Channels row opens the page",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-15",
+          "description": "Phone, flag off: no Channels pill in Profile and no row in the Account sheet",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        },
+        {
+          "id": "capp-16",
+          "description": "Closing the Link Account dialog clears what was typed (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it."
+        }
+      ]
+    },
+    {
+      "id": "chat-on-channels",
+      "name": "Chat on Channels",
+      "spec": "116-chat-on-channels.spec.ts",
+      "sourceFiles": [
+        "lib/config.ts",
+        "components/chat/sdk-chat.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "con-01",
+          "description": "Flag on, real backend: a new agent with no channels asks for its links and its \"+\" menu has no Channels row",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-02",
+          "description": "Flag off: no Channels row and no links request, though the agent has a channel; turning the flag on shows it",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-03",
+          "description": "Channels is the last row of the \"+\" menu; a linked Telegram app shows its logo and name and opens the chat in a new tab with no popup, and the welcome screen has no Chat on row",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-04",
+          "description": "An app not yet linked opens the popup that says what to do after the menu closes; Cancel opens nothing and returns focus to \"+\", and Open in Telegram opens the chat",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-05",
+          "description": "The Channels link in the popup opens Profile on the Channels tab, and closing Profile or switching to another tab clears it from the address",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-06",
+          "description": "A channel without a chat link has no app in Channels, and the Channels row is gone when no channel has one",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-07",
+          "description": "A refused (403) or unknown agent (404) answer hides the Channels row with no toast",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-08",
+          "description": "SMS on a computer shows the number to text and only Close (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-09",
+          "description": "A slack:// link says it opens the Slack app before opening, even when linked (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-10",
+          "description": "A non-admin user sees the Channels row and a linked app opens the chat the same way",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-11",
+          "description": "A visitor who is not signed in, on an agent anyone can chat with: no Channels row and no links request",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-12",
+          "description": "Embed: no Channels row and no links request",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-13",
+          "description": "Phone: the \"+\" sheet's Channels page lists the apps in order within the screen with nothing scrolling sideways, and SMS shows the number to text and offers Open in Messages",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-14",
+          "description": "Linking on Channels turns the app into a one-click link",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        }
+      ]
+    },
+    {
+      "id": "organization-channel-bots",
+      "name": "Organization Channel Accounts",
+      "spec": "125-organization-channel-bots.spec.ts",
+      "sourceFiles": [
+        "lib/config.ts",
+        "lib/mentor-segments.ts",
+        "components/modals/edit-mentor-modal/tabs/channels-tab.tsx",
+        "components/modals/edit-mentor-modal/index.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "chb-01",
+          "description": "Admin sees Channels right after Network in Integrations, with its description, the banner and Add Channel Account",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-02",
+          "description": "Admin sees no Channels entry while the feature is off",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-03",
+          "description": "Admin adds a Telegram account from the catalog and it is kept Not Verified",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-04",
+          "description": "Admin gets a sentence under the field and no request for a bad form",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-05",
+          "description": "Admin renames a Not Verified channel account and only the name and an empty value are sent",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-06",
+          "description": "Admin cannot add a second channel account with the same name on the same channel",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-07",
+          "description": "Admin deletes a channel account after confirming and the row goes",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-08",
+          "description": "Admin sees the channel of each channel account with its logo, Verified and Not Verified, and pages past ten channel accounts (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-09",
+          "description": "Admin sees the empty state when there are no channel accounts (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-10",
+          "description": "Admin recovers a failed list with Try Again (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-11",
+          "description": "Admin without permission sees only the permission sentence (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-12",
+          "description": "The catalog decides which channels and fields the form offers (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-13",
+          "description": "Admin saves a Verified WhatsApp account and copies its webhook URL and verify token (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-14",
+          "description": "Admin saves a Verified channel account and it is checked again: unchanged it sends an empty value, renamed the name and an empty value (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-15",
+          "description": "Admin changes one field of a Verified channel account and only that field is sent (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-16",
+          "description": "Admin refused the hidden values loses Copy and sees one permission sentence (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-17",
+          "description": "Admin is told an agent still uses the channel account when delete is refused (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-18",
+          "description": "Non-admin has no way to Channels while the feature is on",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-19",
+          "description": "Admin adds a Microsoft Teams account with the fields the catalog lists and it is kept Not Verified",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-20",
+          "description": "Admin adds a WhatsApp account with our steps and its Edit Channel Account form shows the webhook URL the save returned",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-21",
+          "description": "Admin reveals a saved secret with its eye, and a refused read removes the eye with one sentence (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-22",
+          "description": "Admin choosing Telegram sees Access Token and our steps, and Bot Token nowhere in the form (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-23",
+          "description": "Admin adds a Slack account with our steps for the fields the catalog lists, it is kept Not Verified with its Webhook URL, and deletes it",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-24",
+          "description": "Admin adds a Twilio SMS account with our steps for the fields the catalog lists, it is kept Not Verified with its Webhook URL, and deletes it",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-25",
+          "description": "Admin turns channels off for all agents after confirming, and back on without a question (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        },
+        {
+          "id": "chb-26",
+          "description": "A user the setting refuses sees no Channels for All Agents switch in the banner (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it."
+        }
+      ]
+    },
+    {
+      "id": "agent-channels-tab",
+      "name": "Agent Channels Tab",
+      "spec": "126-agent-channels-tab.spec.ts",
+      "sourceFiles": [
+        "lib/config.ts",
+        "lib/mentor-segments.ts",
+        "hooks/use-hydrate-mentor-rbac.ts",
+        "components/modals/edit-mentor-modal/tabs/channels-tab.tsx",
+        "components/modals/edit-mentor-modal/index.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx",
+        "app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "ach-01",
+          "description": "Admin opens Edit Agent Integrations, sees Channels with its description, and one row per available channel with its logo, every switch off and Manage Channel Accounts",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-02",
+          "description": "With the flag off, Edit Agent has no Channels tab and a link to it opens Settings",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-03",
+          "description": "Turning Telegram on while its only channel account is Not Verified opens Edit Channel Account for it in place and sends nothing",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-04",
+          "description": "A connected channel whose channel account is Not Verified reads off with the red line, and turning it on opens Edit Channel Account with no request",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-05",
+          "description": "Configure with Only Users You Allow sends only dm_policy, stays open on Allowed Users; the dropdown lists Anyone as selectable",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-06",
+          "description": "Admin adds a Telegram user id, sees it listed, is told a repeat is already on the list and a malformed id is wrong, then removes it",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-07",
+          "description": "Admin disconnects Telegram through the Connection row and the row is Not Set Up again without a gear",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-08",
+          "description": "With the flag on, a non-admin without the channels grant has no Channels tab in Edit Agent, and a link to it opens no window",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-10",
+          "description": "With one ready channel account the switch connects in the same click and the row says which channel account and who can message (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-11",
+          "description": "Switching a connected channel off then on sends PATCH enabled false then true with their toasts (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-12",
+          "description": "With no channel account the switch opens Add Channel Account in place with the channel locked and the agent name prefilled, and a Verified save connects the channel (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-13",
+          "description": "WhatsApp opens Connect with its Phone Number ID label, a blank one shows its sentence, and the typed address is sent (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-14",
+          "description": "WhatsApp shows the address sentence when the server refuses the address (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-15",
+          "description": "When the only channel account is used by another agent the switch opens Add Channel Account with the notice naming that channel account (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-16",
+          "description": "The Connect form lists only the channel accounts of its own channel with no address field, shows the sentence and Add Channel Account for a taken one, and choosing a free one connects (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-17",
+          "description": "The Who Can Message cell follows the saved policy: pairing, allowlist and anyone (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-18",
+          "description": "A channel saved as Anyone that now behaves as link-first says so in its row and in its form (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-19",
+          "description": "A Not Verified channel account shows the red line and reads off, and turning an off channel on opens Edit Channel Account with no PATCH (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-20",
+          "description": "Link Requests lists waiting users with Expires and Dismiss, an expired one reads Expired without them, and Dismiss removes the row (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-21",
+          "description": "Dismissing a request that was already used shows that it was already used or has expired (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-22",
+          "description": "The status box asks for each status and shows Nothing here yet when a status has no rows (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-23",
+          "description": "There is no tab strip, Link Requests or Allowed Users while the saved policy is Anyone (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-24",
+          "description": "Allowed Users is absent while the saved policy is link-first and is selected, with its box focused, once Only Users You Allow is saved (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-25",
+          "description": "Allowed Users rows show how each user got on the list, naming whoever added or linked them, by username when their name cannot be read (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-26",
+          "description": "Allowed Users shows ten users a page and moves to the next page (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-27",
+          "description": "When the tab cannot load it says so and Try Again brings the table back (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-28",
+          "description": "A 403 on the tab reads that the admin may not manage this agent channels (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-29",
+          "description": "When no channel is available the tab says so (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-30",
+          "description": "When the server refuses Anyone on an agent whose settings allow guests, the confirm opens instead of an error, and Cancel leaves the form as it was (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-31",
+          "description": "Manage Channel Accounts opens the Channel Accounts dialog with the organization channel accounts and no Channels for All Agents switch, and one this agent uses cannot be deleted from it (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-32",
+          "description": "An agent owner without the routing permission sees every channel, locked switches say why, there is no Manage Channel Accounts and no channel account is read (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-33",
+          "description": "An agent owner turning a connected channel off is asked first, and it then stays locked off (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-34",
+          "description": "An agent owner has the channel account locked in the form, is not offered Anyone, and can still choose who may message (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-35",
+          "description": "An agent owner disconnecting a channel is told that only an organization admin can connect it again, and the row is then locked (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-36",
+          "description": "A non-admin who owns the agent opens Edit Agent and reaches Channels through the `/mentors/{id}/channels/` grant, sees locked off switches and no Manage Channel Accounts (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-37",
+          "description": "Saving Anyone on an agent that does not allow chat without signing in asks first, Cancel changes nothing, and Continue turns the setting on and then saves the channel (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-38",
+          "description": "The Linked view of Link Requests leads with a User column that names who linked, as a link and looked up only in that view, and shows a dash when the allow list has no pairing entry (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-39",
+          "description": "The name of a linked user opens their profile on top of the form, and closing the profile leaves the form on Link Requests with Linked still selected (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-40",
+          "description": "Twilio SMS opens Connect with the Phone Number box and its country code line, a number refused for its format says so, and the typed number is sent (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-41",
+          "description": "Slack connects in the same click, and its Configure form has no address box (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-42",
+          "description": "Slack Allowed Users asks for the workspace ID and member ID, refuses a member ID alone, and lists a lower-case pair in capitals (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-43",
+          "description": "All Channels in the description turns every channel of the agent off and on with no question, graying out the table while off (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-44",
+          "description": "With channels off for the organization the tab says so once above the table, and an on channel says it is not answering (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-45",
+          "description": "With channels off on the platform the tab says so, and an on channel says it is not answering (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-46",
+          "description": "All Channels is locked, saying why, for a user who may read it but not change it (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-47",
+          "description": "A saved Anyone that fell back offers to allow it again, and Save asks, turns guest chat on and reads the channel back without saving it (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        },
+        {
+          "id": "ach-48",
+          "description": "A user who may not read All Channels gets no switch, the plain description box instead, and a usable table (mocked dataset)",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
         }
       ]
     }

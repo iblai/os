@@ -15,7 +15,7 @@ describe('register-sw', () => {
       active: null,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-      update: vi.fn(),
+      update: vi.fn().mockResolvedValue(undefined),
       unregister: vi.fn().mockResolvedValue(true),
     };
 
@@ -110,14 +110,12 @@ describe('register-sw', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should handle registration error', async () => {
-      const consoleSpy = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
+    it('warns, not errors, when registration fails', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-      mockServiceWorker.register = vi
-        .fn()
-        .mockRejectedValue(new Error('Registration failed'));
+      const failure = new Error('Registration failed');
+      mockServiceWorker.register = vi.fn().mockRejectedValue(failure);
 
       vi.resetModules();
       const { registerServiceWorker } = await import('../register-sw');
@@ -125,9 +123,14 @@ describe('register-sw', () => {
       const registration = await registerServiceWorker();
 
       expect(registration).toBeNull();
-      expect(consoleSpy).toHaveBeenCalled();
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[SW Registration] Registration failed:',
+        failure,
+      );
+      expect(errorSpy).not.toHaveBeenCalled();
 
-      consoleSpy.mockRestore();
+      errorSpy.mockRestore();
+      warnSpy.mockRestore();
       logSpy.mockRestore();
     });
   });
@@ -369,6 +372,54 @@ describe('register-sw', () => {
       consoleSpy.mockRestore();
     });
 
+    it('reloads the page when a new service worker takes control', async () => {
+      const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+      const addEventListenerSpy = vi.fn();
+      (mockServiceWorker as { addEventListener: any }).addEventListener =
+        addEventListenerSpy;
+      const reload = vi.fn();
+      vi.stubGlobal('location', { ...window.location, reload });
+
+      try {
+        vi.resetModules();
+        const { initServiceWorker } = await import('../register-sw');
+        await initServiceWorker();
+
+        const onControllerChange = addEventListenerSpy.mock.calls.find(
+          ([type]) => type === 'controllerchange',
+        )?.[1];
+        onControllerChange();
+
+        expect(reload).toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+        consoleSpy.mockRestore();
+      }
+    });
+
+    it('waits for the page to finish loading before registering', async () => {
+      const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+      const readyState = vi
+        .spyOn(document, 'readyState', 'get')
+        .mockReturnValue('loading');
+
+      try {
+        vi.resetModules();
+        const { registerServiceWorker } = await import('../register-sw');
+        const pending = registerServiceWorker();
+        await Promise.resolve();
+        expect(mockServiceWorker.register).not.toHaveBeenCalled();
+
+        window.dispatchEvent(new Event('load'));
+
+        await expect(pending).resolves.toBe(mockRegistration);
+        expect(mockServiceWorker.register).toHaveBeenCalled();
+      } finally {
+        readyState.mockRestore();
+        consoleSpy.mockRestore();
+      }
+    });
+
     it('should not setup controller listener when service worker not supported', async () => {
       // @ts-expect-error - removing serviceWorker
       delete navigator.serviceWorker;
@@ -564,6 +615,41 @@ describe('register-sw', () => {
 
       vi.useRealTimers();
       consoleSpy.mockRestore();
+    });
+
+    it('warns, without an unhandled rejection, when an update check fails', async () => {
+      vi.useFakeTimers();
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const unhandled = vi.fn();
+      process.on('unhandledRejection', unhandled);
+      const failure = new TypeError('Failed to update a ServiceWorker');
+      mockRegistration.update = vi.fn().mockRejectedValue(failure);
+
+      try {
+        vi.resetModules();
+        const { registerServiceWorker } = await import('../register-sw');
+        await registerServiceWorker();
+
+        await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+        vi.useRealTimers();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(mockRegistration.update).toHaveBeenCalled();
+        expect(warnSpy).toHaveBeenCalledWith(
+          '[SW Registration] Update check failed:',
+          failure,
+        );
+        expect(errorSpy).not.toHaveBeenCalled();
+        expect(unhandled).not.toHaveBeenCalled();
+      } finally {
+        process.off('unhandledRejection', unhandled);
+        vi.useRealTimers();
+        logSpy.mockRestore();
+        errorSpy.mockRestore();
+        warnSpy.mockRestore();
+      }
     });
   });
 

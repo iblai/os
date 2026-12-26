@@ -51,11 +51,18 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
   useCreateAgentSkillMutation: () => [vi.fn(), { isLoading: false }],
   useGetMentorPublicSettingsQuery: vi.fn(() => ({ data: null })),
   useLazyGetShareableLinkPublicQuery: vi.fn(() => [vi.fn(), { data: null }]),
+  // AgentPanels fills an open agent's name and picture from this list. It is
+  // skipped until something is open, but the export still has to exist.
+  useGetMentorsQuery: vi.fn(() => ({ data: undefined })),
 }));
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ tenantKey: 'test-tenant', mentorId: 'test-mentor' }),
   useSearchParams: () => ({ get: () => null }),
+  // The page wraps the chat in AgentPanels, which routes when an agent is
+  // maximized into the main window.
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/platform/test-tenant/test-mentor',
 }));
 
 vi.mock('@/hooks/use-user', () => ({
@@ -66,6 +73,9 @@ vi.mock('@/hooks/use-user', () => ({
 
 vi.mock('@/lib/utils', () => ({
   isLoggedIn: () => true,
+  // The page wraps the chat in AgentPanels, which asks whether this document
+  // is embedded before it opens any panel of its own.
+  isInIframe: () => false,
 }));
 
 vi.mock('@/lib/constants', async (importOriginal) => ({

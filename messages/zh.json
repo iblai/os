@@ -709,7 +709,11 @@
     "pageTitle": "探索智能体",
     "clearSearch": "清除搜索",
     "createAgentButton": "创建智能体",
-    "createAgentAriaLabel": "创建新智能体"
+    "createAgentAriaLabel": "创建新智能体",
+    "setDefaultFailed": "无法将该智能体设为默认。请重试。",
+    "removeDefaultFailed": "无法取消该智能体的默认设置。请重试。",
+    "addFavoriteFailed": "无法将该智能体加入收藏。请重试。",
+    "removeFavoriteFailed": "无法将该智能体从收藏中移除。请重试。"
   },
   "exploreFeaturedMentorsSection": {
     "heading": "精选",
@@ -752,7 +756,11 @@
     "featured": "精选",
     "addToFavorites": "添加到收藏夹",
     "removeFromFavorites": "从收藏夹中移除",
-    "updatedOn": "更新于 {date}"
+    "updatedOn": "更新于 {date}",
+    "setAsDefault": "设为默认",
+    "removeAsDefault": "取消默认",
+    "signInToSetDefault": "登录以设置您的默认智能体",
+    "signInToFavorite": "登录以添加收藏"
   },
   "flaggedPromptsDeleteModerationLogModal": {
     "title": "删除审核日志",
@@ -791,12 +799,14 @@
     "skills": "技能",
     "grader": "评分器",
     "privacy": "隐私",
+    "approvals": "操作审批",
     "tasks": "任务",
     "support": "支持",
     "disclaimers": "免责声明",
     "memory": "记忆",
     "evals": "评估",
     "lti": "LTI",
+    "channels": "渠道",
     "setup": "配置",
     "policies": "策略",
     "integrations": "集成",
@@ -1251,6 +1261,12 @@
     "modelLoaded": "已加载模型：{model}",
     "modelLoadFailed": "模型加载失败：{error}"
   },
+  "monetizationWrapperIndex": {
+    "bannerText": "获取访问权限，即可开始与 {agentName} 聊天",
+    "buttonLabel": "立即购买",
+    "agentFallbackName": "此智能体",
+    "accessGranted": "你现在可以访问 {agentName}。"
+  },
   "navBarEmbedNavBar": {
     "closeSidebar": "关闭侧边栏",
     "openSidebar": "打开侧边栏",
@@ -1567,11 +1583,6 @@
     "proactivePromptAriaLabel": "主动提示词 {status}",
     "proactivePromptContentAriaLabel": "主动提示词内容",
     "proactivePromptLabel": "主动提示词",
-    "studyPromptTitle": "学习提示词",
-    "studyPromptInfoAriaLabel": "关于学习模式提示词的更多信息",
-    "studyPromptTooltip": "定义学习模式启用时的行为",
-    "studyPromptContentAriaLabel": "学习提示词内容",
-    "studyPromptLabel": "学习提示词",
     "guidedPromptTitle": "引导提示词",
     "guidedPromptInfoAriaLabel": "关于引导提示词的更多信息",
     "guidedPromptTooltip": "引导用户交互",
@@ -1847,7 +1858,11 @@
       "duplicateError": "{ext} 已在列表中。",
       "invalidError": "只能使用字母和数字，例如 json。",
       "clearAll": "全部清除",
-      "done": "完成"
+      "done": "完成",
+      "unsupportedTooltip": "此智能体的模型无法读取 .{ext} 文件。请在 LLM 选项卡中选择能读取它们的模型，然后在这里允许它们。",
+      "savedUnsupportedTooltip": "此智能体的模型无法读取 .{ext} 文件。移除后，在智能体使用能读取它们的模型之前，无法再添加回来。",
+      "savedUnsupportedNote": "此智能体的模型无法读取部分允许的文件类型，因此用户无法附加它们：{types}。",
+      "noFileUploads": "此智能体的模型无法读取文件，因此用户无法附加任何文件。请在 LLM 选项卡中选择能读取文件的模型。"
     },
     "enableDedicatedSandboxLabel": "启用专用沙盒",
     "enableDedicatedSandboxInfoAriaLabel": "关于启用专用沙盒的更多信息",
@@ -1883,7 +1898,7 @@
       "publicCatalogDescription": "非成员（在其他地方登录或未登录的人）也可以找到它。",
       "publicCatalogTooltipAriaLabel": "详细了解公共目录",
       "guestChatLabel": "允许无需登录即可聊天",
-      "guestChatDescription": "访客和其他组织的人可以以访客身份聊天。",
+      "guestChatDescription": "访客和其他组织的用户可以以访客身份聊天。",
       "guestChatTooltipAriaLabel": "详细了解无需登录即可聊天",
       "summaryAdminsGuest": "不会出现在搜索中。任何拥有链接的人都无需登录即可聊天。",
       "summaryMembersGuest": "成员可以找到它。任何拥有链接的人都无需登录即可聊天。",
@@ -2044,6 +2059,11 @@
     "updating": "正在更新…",
     "later": "稍后"
   },
+  "signInAgainPrompt": {
+    "title": "请重新登录",
+    "description": "您的登录已过期。请重新登录以继续。",
+    "signIn": "登录"
+  },
   "productTour": {
     "back": "上一步",
     "close": "关闭导览",
@@ -2065,5 +2085,19 @@
     "accountContent": "使用侧边栏底部的工具邀请成员、管理用户和群组、添加机密以及更改高级设置。"
   },
   "recordSkillStart": "录制技能",
-  "recordSkillStop": "停止录制（{count}）"
+  "recordSkillStop": "停止录制（{count}）",
+  "componentsChatAgentPanels": {
+    "dockLabel": "已打开",
+    "minimize": "最小化",
+    "maximize": "设为主代理",
+    "close": "关闭",
+    "closeNamed": "关闭 {name}",
+    "untitledAgent": "代理",
+    "addAgent": "添加代理",
+    "searchAgents": "搜索代理",
+    "noAgents": "没有其他代理可打开",
+    "loading": "加载中…",
+    "limitReached": "关闭一个面板以打开另一个",
+    "loadFailed": "无法加载列表。请关闭后重新打开。"
+  }
 }

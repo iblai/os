@@ -24,11 +24,17 @@ type RbacState = {
    * mentor's own request was still in flight.
    */
   mentorPermissionsLoaded?: boolean;
+  /**
+   * Set on success and on failure: an empty `rbacPermissions` alone can't
+   * tell "denied" from "not asked yet".
+   */
+  platformPermissionsLoaded?: boolean;
 };
 
 const initialState: RbacState = {
   rbacPermissions: {},
   mentorPermissionsLoaded: false,
+  platformPermissionsLoaded: false,
 };
 
 const rbacSlice = createSlice({
@@ -56,6 +62,10 @@ const rbacSlice = createSlice({
     resetMentorPermissionsLoaded: (state) => {
       state.mentorPermissionsLoaded = false;
     },
+    /** The platform-scoped request settled — granted, denied or failed alike. */
+    markPlatformPermissionsLoaded: (state) => {
+      state.platformPermissionsLoaded = true;
+    },
   },
 });
 
@@ -63,6 +73,7 @@ export const {
   updateRbacPermissions,
   markMentorPermissionsLoaded,
   resetMentorPermissionsLoaded,
+  markPlatformPermissionsLoaded,
 } = rbacSlice.actions;
 
 export default rbacSlice.reducer;
@@ -76,3 +87,7 @@ export const selectRbacPermissions = (state: RootState) =>
  */
 export const selectMentorPermissionsLoaded = (state: RootState): boolean =>
   state.rbac.mentorPermissionsLoaded ?? true;
+
+/** Absent reads as `true`, like `selectMentorPermissionsLoaded`. */
+export const selectPlatformPermissionsLoaded = (state: RootState): boolean =>
+  state.rbac.platformPermissionsLoaded ?? true;

@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import { getEnv } from './lib/config';
+import { sentryBeforeSend } from './lib/sentry-fingerprint';
 import {
   withoutSignedQueries,
   withoutSignedQuery,
@@ -56,6 +57,7 @@ Sentry.init({
           data: withoutSignedQueries(breadcrumb.data, ['url', 'from', 'to']),
         }
       : breadcrumb,
+  beforeSend: sentryBeforeSend,
   beforeSendSpan: (span) => ({
     ...span,
     description: span.description && withoutSignedQuery(span.description),

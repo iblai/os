@@ -885,6 +885,101 @@ test.describe('Journey 13: Shareable Links & Embed Integration', () => {
   // `customFloatingBubbleConfig` from `embed_icon_selection_data` /
   // `embed_custom_image` on load (see the `hydratedSettingsKeyRef` effect in
   // useEmbedTab.ts).
+  // iblai-platform#2949: only websites on ibl.ai's approved list (the edX
+  // CSRF-exempt whitelist, mirrored on DM) get the sign-in redirect back, so
+  // the line under Website URL says whether users can sign in there. A fresh
+  // agent is non-anonymous, so the field shows without changing settings.
+  test.describe('Website approval under Website URL (iblai-platform#2949)', () => {
+    const tracker = new MentorTracker();
+
+    test.afterAll(async ({ browser }, testInfo) => {
+      await tracker.deleteAll(browser, testInfo);
+    });
+
+    test('admin types a website under Website URL and sees whether users can sign in there', async ({
+      page,
+      createMentorPage,
+      editMentorPage,
+    }) => {
+      // Agent creation alone can take most of the default budget under load.
+      test.setTimeout(300_000);
+
+      // No staging host is known to stay on the list, so the approved answer
+      // is stubbed; the unlisted one is answered by DM itself.
+      const approvedHost = 'approved-e2e.example.com';
+      const unlistedHost = `e2e-${Date.now()}.example.com`;
+      const checkedHosts: string[] = [];
+      await page.route(
+        (url) => url.pathname.endsWith('/api/core/domains/whitelist/'),
+        async (route) => {
+          const host =
+            new URL(route.request().url()).searchParams.get('url') ?? '';
+          checkedHosts.push(host);
+          if (host === approvedHost) {
+            await route.fulfill({ status: 200, body: '' });
+            return;
+          }
+          await route.continue();
+        },
+      );
+
+      await createMentorPage.openAndCreate(
+        `E2E Website Approval ${Date.now()}`,
+      );
+      const { mentorId } = await getPlatformContext(page);
+      tracker.add(mentorId);
+
+      await editMentorPage.open('Embed');
+      await waitForPageReady(page);
+      const { embed } = editMentorPage;
+      await expect(embed.websiteUrlInput).toBeVisible({ timeout: 15_000 });
+      await expect(embed.websiteUrlInput).toHaveValue('');
+      await expect(embed.websiteApprovalStatus).toHaveCount(0);
+
+      // emb-23: an approved website.
+      await embed.websiteUrlInput.fill(`https://${approvedHost}`);
+      await expect(embed.websiteApprovalStatus).toHaveText(
+        'Users can sign in to this agent on this website.',
+        { timeout: 15_000 },
+      );
+      await expect(embed.websiteApprovalStatus).toHaveAttribute(
+        'data-state',
+        'approved',
+      );
+
+      // emb-24: a website on no list, answered 404 by DM.
+      const unlistedAnswer = page.waitForResponse(
+        (response) =>
+          response.url().includes('/api/core/domains/whitelist/') &&
+          new URL(response.url()).searchParams.get('url') === unlistedHost,
+        { timeout: 15_000 },
+      );
+      await embed.websiteUrlInput.fill(`https://${unlistedHost}`);
+      expect((await unlistedAnswer).status()).toBe(404);
+      await expect(embed.websiteApprovalStatus).toHaveText(
+        "Users can't sign in to this agent on this website yet. Contact support to approve it.",
+        { timeout: 15_000 },
+      );
+      await expect(embed.websiteApprovalStatus).toHaveAttribute(
+        'data-state',
+        'not-approved',
+      );
+      await expect(
+        embed.websiteApprovalStatus.getByRole('link', {
+          name: 'Contact support to approve it.',
+        }),
+      ).toHaveAttribute('href', /^mailto:/);
+
+      // Only the host leaves the browser, never the scheme or a path.
+      expect(checkedHosts).toEqual(
+        expect.arrayContaining([approvedHost, unlistedHost]),
+      );
+      expect(checkedHosts.every((host) => !host.includes('/'))).toBe(true);
+
+      await editMentorPage.close();
+    });
+  });
+
   test.describe('Custom embed icon persistence (issue #789)', () => {
     // Each test creates its own mentor since both mutate + reload the same
     // mentor's embed icon state — sharing one would race between tests.

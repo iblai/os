@@ -193,13 +193,10 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
     // The action list and the rows render only for an agent that shows its
     // reasoning; the mentor settings are patched rather than edited.
     await chatPage.mockShowReasoning(true);
-    // The panel's Cowork is the agent's client tools now, so the gate in
-    // `hooks/use-client-tools-enabled.ts` reads both and the pill stays off
-    // without them — along with the tools, and the confirmation they raise.
-    // Both, because a turn offering tools to an agent that cannot use them is
-    // refused by the backend, so the gate asks for `can_use_tools` too.
+    // The panel's Cowork is the agent's client tools, so Enable Cowork alone
+    // decides (`hooks/use-client-tools-enabled.ts`) and the pill stays off
+    // without it — along with the tools, and the confirmation they raise.
     await mockPublicToolSettings(page, {
-      can_use_tools: true,
       enable_client_tools: true,
     });
     await installFakePanel(page);
@@ -467,6 +464,29 @@ test.describe('Journey 93: Cowork in the extension panel', () => {
   // One reason, not three. In the panel Cowork IS the turn's client tools, so
   // the agent's `enable_client_tools` is what decides — `can_use_tools` and a
   // signed-out caller are refused by the backend but are not on the pill.
+  // cw-11: `can_use_tools` has no switch of its own — it is set as a side
+  // effect of saving the agent — so an agent configured before that save has
+  // Enable Cowork on and the flag off. Gating on it locked those agents out of
+  // Cowork while their settings screen plainly read on.
+  test('the pill is on for an agent that has Enable Cowork but not can_use_tools', async ({
+    page,
+  }) => {
+    await mockPublicToolSettings(page, {
+      can_use_tools: false,
+      enable_client_tools: true,
+    });
+    const frame = await openPanelChat(page);
+    const pill = frame.getByTestId('cowork-pill');
+    await expect(pill).toBeEnabled();
+    await expect(pill).toHaveAttribute('aria-pressed', 'true');
+
+    await pill.click();
+    await expect(
+      frame.getByTestId('cowork-panel').getByRole('switch'),
+    ).toBeEnabled();
+    await expect(frame.getByTestId('cowork-switch-locked')).toBeHidden();
+  });
+
   test('the Cowork switch is locked with its reason when Enable Cowork is off', async ({
     page,
   }) => {

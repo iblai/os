@@ -25,8 +25,8 @@ describe('mentor constants', () => {
       expect(LOCAL_STORAGE_KEYS.CURRENT_TENANT).toBe('current_tenant');
       expect(LOCAL_STORAGE_KEYS.TENANTS).toBe('tenants');
       expect(LOCAL_STORAGE_KEYS.REDIRECT_TO).toBe('redirect-to');
-      expect(LOCAL_STORAGE_KEYS.AUTH_TOKEN).toBe('axd_token');
-      expect(LOCAL_STORAGE_KEYS.TOKEN_EXPIRY).toBe('axd_token_expires');
+      expect(LOCAL_STORAGE_KEYS.AUTH_TOKEN).toBe('dm_token');
+      expect(LOCAL_STORAGE_KEYS.TOKEN_EXPIRY).toBe('dm_token_expires');
       expect(LOCAL_STORAGE_KEYS.DM_TOKEN_EXPIRY).toBe('dm_token_expires');
       expect(LOCAL_STORAGE_KEYS.EDX_TOKEN_KEY).toBe('edx_jwt_token');
       expect(LOCAL_STORAGE_KEYS.DM_TOKEN_KEY).toBe('dm_token');
@@ -85,11 +85,13 @@ describe('mentor constants', () => {
       expect(MODALS.EDIT_MENTOR.tabs.llm).toBe('llm');
       expect(MODALS.EDIT_MENTOR.tabs.prompts).toBe('prompts');
       expect(MODALS.EDIT_MENTOR.tabs.mcp).toBe('mcp');
+      expect(MODALS.EDIT_MENTOR.tabs.channels).toBe('channels');
       expect(
         (MODALS.EDIT_MENTOR.tabs as Record<string, string>).tools,
       ).toBeUndefined();
       expect(MODALS.EDIT_MENTOR.tabs.safety).toBe('safety');
       expect(MODALS.EDIT_MENTOR.tabs.privacy).toBe('privacy');
+      expect(MODALS.EDIT_MENTOR.tabs.approvals).toBe('approvals');
       expect(MODALS.EDIT_MENTOR.tabs.tasks).toBe('tasks');
       expect(MODALS.EDIT_MENTOR.tabs.disclaimer).toBe('disclaimer');
       expect(MODALS.EDIT_MENTOR.tabs.access).toBe('access');

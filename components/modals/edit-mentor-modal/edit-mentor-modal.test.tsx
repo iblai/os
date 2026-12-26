@@ -25,13 +25,17 @@ let mockSearchParamsRaw = '';
 let mockIsAdmin = true;
 let mockGetEditMentorTab: string | undefined = MODALS.EDIT_MENTOR.tabs.settings;
 let mockGetMentorId: string | null = 'mentor456';
-let mockIsUserTypeAllowed: (item: { userTypes: string[] }) => boolean = (
-  item,
-) =>
+type GatedItem = {
+  userTypes: string[];
+  rbacResource?: (mentorDbId: number) => string;
+};
+let mockIsUserTypeAllowed: (item: GatedItem) => boolean = (item) =>
   item.userTypes.includes(UserType.ADMIN) ||
   item.userTypes.includes(UserType.FREE_TRIAL);
 let mockEnableRBAC = false;
+let mockEnableAgentChannels = false;
 let mockCheckRbacPermissionResult = true;
+let mockRefusedRbacResources: string[] = [];
 let mockMentorSettings: any = null;
 let mockIsSuccess = true;
 
@@ -90,8 +94,7 @@ vi.mock('@/hooks/use-user', () => ({
 
 vi.mock('@/hooks/use-user-type', () => ({
   useUserType: () => ({
-    isUserTypeAllowed: (item: { userTypes: string[] }) =>
-      mockIsUserTypeAllowed(item),
+    isUserTypeAllowed: (item: GatedItem) => mockIsUserTypeAllowed(item),
     userType: UserType.ADMIN,
   }),
 }));
@@ -148,6 +151,7 @@ vi.mock('@/lib/config', () => ({
     mentorSettingsDisclaimer: () => '',
     iframeFromOldMentor: () => 'false',
     enableRBAC: () => mockEnableRBAC,
+    enableAgentChannels: () => mockEnableAgentChannels,
     sentryDsn: () => '',
     helpCenterUrl: () => '',
     supportEmail: () => '',
@@ -200,6 +204,7 @@ vi.mock('./tabs', () => ({
   SafetyTab: () => <div data-testid="safety-tab">Safety Tab</div>,
   SpendCapsTab: () => <div data-testid="spend-caps-tab">Spend Caps Tab</div>,
   PrivacyTab: () => <div data-testid="privacy-tab">Privacy Tab</div>,
+  ApprovalsTab: () => <div data-testid="approvals-tab">Approvals Tab</div>,
   TasksTab: () => <div data-testid="tasks-tab">Tasks Tab</div>,
   HistoryTab: () => <div data-testid="history-tab">History Tab</div>,
   EvaluationTab: () => <div data-testid="evaluation-tab">Evaluation Tab</div>,
@@ -218,6 +223,7 @@ vi.mock('./tabs', () => ({
     <div data-testid="human-support-tab">Human Support Tab</div>
   ),
   LtiTab: () => <div data-testid="lti-tab">LTI Tab</div>,
+  ChannelsTab: () => <div data-testid="channels-tab">Channels Tab</div>,
   AnalyticsTab: () => <div data-testid="analytics-tab">Analytics Tab</div>,
 }));
 
@@ -248,7 +254,9 @@ vi.mock('@/hoc/utils', () => ({
 }));
 
 vi.mock('@/hoc/withPermissions', () => ({
-  checkRbacPermission: () => mockCheckRbacPermissionResult,
+  checkRbacPermission: (_permissions: object, resource: string) =>
+    mockCheckRbacPermissionResult &&
+    !mockRefusedRbacResources.includes(resource),
 }));
 
 function createTestStore(ps: ModalInfo[] = [], rp: object = {}) {
@@ -297,7 +305,9 @@ describe('EditMentorModal', () => {
     mockGetEditMentorTab = MODALS.EDIT_MENTOR.tabs.settings;
     mockGetMentorId = 'mentor456';
     mockEnableRBAC = false;
+    mockEnableAgentChannels = false;
     mockCheckRbacPermissionResult = true;
+    mockRefusedRbacResources = [];
     mockIsSuccess = true;
     mockIsUserTypeAllowed = (item) =>
       item.userTypes.includes(UserType.ADMIN) ||
@@ -740,6 +750,7 @@ describe('EditMentorModal', () => {
       { t: MODALS.EDIT_MENTOR.tabs.prompts, id: 'prompts-tab' },
       { t: MODALS.EDIT_MENTOR.tabs.safety, id: 'safety-tab' },
       { t: MODALS.EDIT_MENTOR.tabs.privacy, id: 'privacy-tab' },
+      { t: MODALS.EDIT_MENTOR.tabs.approvals, id: 'approvals-tab' },
       { t: MODALS.EDIT_MENTOR.tabs.tasks, id: 'tasks-tab' },
       { t: MODALS.EDIT_MENTOR.tabs.disclaimer, id: 'disclaimers-tab' },
       { t: MODALS.EDIT_MENTOR.tabs.mcp, id: 'mcp-tab' },
@@ -754,6 +765,98 @@ describe('EditMentorModal', () => {
         mockGetEditMentorTab = t;
         renderM();
         await waitFor(() => expect(screen.getByTestId(id)).toBeInTheDocument());
+      });
+    });
+  });
+
+  describe('Channels tab', () => {
+    it('renders the Channels tab for an admin when agent channels are on', async () => {
+      mockEnableAgentChannels = true;
+      mockGetEditMentorTab = MODALS.EDIT_MENTOR.tabs.channels;
+      renderM();
+      await waitFor(() =>
+        expect(screen.getByTestId('channels-tab')).toBeInTheDocument(),
+      );
+      expect(
+        screen.getAllByRole('tab', { name: 'Channels' }).length,
+      ).toBeGreaterThan(0);
+    });
+
+    it('offers no Channels tab while agent channels are off', async () => {
+      mockGetEditMentorTab = MODALS.EDIT_MENTOR.tabs.api;
+      renderM();
+      await waitFor(() =>
+        expect(screen.getByTestId('api-tab')).toBeInTheDocument(),
+      );
+      expect(screen.queryByRole('tab', { name: 'Channels' })).toBeNull();
+      expect(screen.queryByTestId('channels-tab')).toBeNull();
+    });
+
+    it('opens settings for a Channels link while agent channels are off', async () => {
+      mockGetEditMentorTab = MODALS.EDIT_MENTOR.tabs.channels;
+      renderM();
+      await waitFor(() =>
+        expect(screen.getByTestId('settings-tab')).toBeInTheDocument(),
+      );
+      expect(
+        document
+          .getElementById(`desktop-tab-${MODALS.EDIT_MENTOR.tabs.settings}`)
+          ?.getAttribute('data-state'),
+      ).toBe('active');
+      expect(screen.queryByTestId('channels-tab')).toBeNull();
+    });
+
+    describe('gated on the channels grant', () => {
+      const CHANNELS_LIST_GRANT = '/mentors/123/channels/#list';
+
+      // What `isUserTypeAllowed` answers a non-admin with RBAC on: a grant on
+      // the tab's resource stands in for the user type.
+      const signInNonAdmin = (refused: string[]) => {
+        mockIsAdmin = false;
+        mockEnableRBAC = true;
+        mockEnableAgentChannels = true;
+        mockRefusedRbacResources = refused;
+        mockIsUserTypeAllowed = (item) =>
+          !!item.rbacResource && !refused.includes(item.rbacResource(123));
+      };
+
+      it('offers no Channels tab to a non-admin without the grant', async () => {
+        signInNonAdmin([CHANNELS_LIST_GRANT]);
+        mockGetEditMentorTab = MODALS.EDIT_MENTOR.tabs.api;
+        renderM();
+        await waitFor(() =>
+          expect(screen.getByTestId('api-tab')).toBeInTheDocument(),
+        );
+        expect(screen.queryByRole('tab', { name: 'Channels' })).toBeNull();
+      });
+
+      it('opens settings for a non-admin following a Channels link', async () => {
+        signInNonAdmin([CHANNELS_LIST_GRANT]);
+        mockGetEditMentorTab = MODALS.EDIT_MENTOR.tabs.channels;
+        renderM();
+        await waitFor(() =>
+          expect(screen.getByTestId('settings-tab')).toBeInTheDocument(),
+        );
+        expect(
+          document
+            .getElementById(`desktop-tab-${MODALS.EDIT_MENTOR.tabs.settings}`)
+            ?.getAttribute('data-state'),
+        ).toBe('active');
+        expect(screen.queryByTestId('channels-tab')).toBeNull();
+      });
+
+      it('renders the Channels tab for a non-admin holding the grant', async () => {
+        signInNonAdmin([]);
+        mockGetEditMentorTab = MODALS.EDIT_MENTOR.tabs.channels;
+        renderM();
+        await waitFor(() =>
+          expect(screen.getByTestId('channels-tab')).toBeInTheDocument(),
+        );
+        expect(
+          screen.getAllByRole('tab', { name: 'Channels' }).length,
+        ).toBeGreaterThan(0);
+        // An admins-only tab with no grant of its own stays out of reach.
+        expect(screen.queryByRole('tab', { name: 'LTI' })).toBeNull();
       });
     });
   });

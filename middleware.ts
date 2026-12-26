@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
  * Emits a per-request, nonce-based CSP so Next.js's inline hydration/bootstrap
  * scripts are trusted WITHOUT `script-src 'unsafe-inline'`. `'strict-dynamic'`
  * lets scripts that our nonced scripts load programmatically (the Google Drive
- * picker via `load-script`, Stripe.js, Sentry, etc.) inherit trust, so we don't
+ * picker's Google scripts, Stripe.js, Sentry, etc.) inherit trust, so we don't
  * have to maintain a per-host script allowlist. Next.js reads the nonce off the
  * `Content-Security-Policy` request header and stamps it onto its own scripts.
  *

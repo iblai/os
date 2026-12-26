@@ -24,6 +24,7 @@ import {
 import { LearnerModeSwitch } from './learner-mode-switch';
 import { TenantKeyMentorIdParams } from '@/lib/types';
 import { config } from '@/lib/config';
+import { publicCertificateUrl } from '@/lib/certificates';
 import { getUserEmail } from '@/features/utils';
 import { useAppDispatch, useAppSelector } from '@/lib/hooks';
 import {
@@ -70,7 +71,7 @@ export function UserProfile({
 
   console.log('[ENVS CONFIGS]: ', { config });
 
-  // URL sync for billing tab only
+  // URL sync: Billing, Monetization and Channels open from the URL
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -78,30 +79,35 @@ export function UserProfile({
   const [activeProfileTab, setActiveProfileTab] = useState<string>('basic');
   const isClosingRef = useRef(false);
 
-  // Open modal from URL param on mount/URL change (billing tab only)
+  // Open modal from URL param on mount/URL change. Stripe sends a seller back
+  // from connecting their account with ?profileTab=monetization, and the chat's
+  // Channels popup opens ?profileTab=connectedApps (SdkChat's openConnectedApps).
   useEffect(() => {
     // Don't reopen if we're in the process of closing
     if (isClosingRef.current) {
       return;
     }
     const tabParam = searchParams.get('profileTab');
-    if (tabParam === 'billing' && !isProfileModalOpen) {
-      setActiveProfileTab('billing');
+    const opensFromUrl =
+      tabParam === 'billing' ||
+      tabParam === 'monetization' ||
+      (tabParam === 'connectedApps' && config.enableAgentChannels());
+    if (tabParam && opensFromUrl && !isProfileModalOpen) {
+      setActiveProfileTab(tabParam);
       setIsProfileModalOpen(true);
     }
   }, [searchParams, isProfileModalOpen]);
 
-  // Update URL when switching to/from billing tab
+  // Update URL when switching to/from the Billing or Monetization tab
   const handleTabChange = useCallback(
     (tabId: string) => {
       const params = new URLSearchParams(searchParams.toString());
-      if (tabId === 'billing') {
-        // Set URL param for billing tab
-        setActiveProfileTab('billing');
-        params.set('profileTab', 'billing');
+      if (tabId === 'billing' || tabId === 'monetization') {
+        setActiveProfileTab(tabId);
+        params.set('profileTab', tabId);
         router.replace(`${pathname}?${params.toString()}`, { scroll: false });
       } else {
-        // Clear URL param when leaving billing tab
+        // Clear URL param when leaving a tab the URL opened
         params.delete('profileTab');
         const newUrl = params.toString()
           ? `${pathname}?${params.toString()}`
@@ -334,6 +340,8 @@ export function UserProfile({
       defaultSupportPhone={config.defaultSupportPhoneNumber()}
       enableSupportPhone={config.enableSupportPhone()}
       showGradebookTab={config.enableGradebookTab()}
+      certificateUrl={publicCertificateUrl}
+      showChannels={config.enableAgentChannels()}
       // Modal props
       currentPlan={currentPlan}
       userActiveApp={userActiveApp}
@@ -380,6 +388,7 @@ export function UserProfile({
       defaultActiveTab={activeProfileTab}
       onAccountDeleted={() => onAccountDeleted()}
       enableMemoryTab={true}
+      showConnectedApps={config.enableAgentChannels()}
     />
   );
 }

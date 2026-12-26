@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mockIsAuthRecoveryInProgress = vi.fn();
 const mockMarkAuthRecovery = vi.fn();
 const mockIsInIframe = vi.fn();
-const mockSendMessageToParentWebsite = vi.fn();
+const mockRefreshSessionFromHost = vi.fn();
 
 vi.mock('@/lib/auth-recovery-lock', () => ({
   isAuthRecoveryInProgress: () => mockIsAuthRecoveryInProgress(),
@@ -12,7 +12,10 @@ vi.mock('@/lib/auth-recovery-lock', () => ({
 
 vi.mock('@/lib/utils', () => ({
   isInIframe: () => mockIsInIframe(),
-  sendMessageToParentWebsite: (p: unknown) => mockSendMessageToParentWebsite(p),
+}));
+
+vi.mock('@/lib/host-session-refresh', () => ({
+  refreshSessionFromHost: () => mockRefreshSessionFromHost(),
 }));
 
 vi.mock('@/lib/token-refresh', () => ({
@@ -25,6 +28,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockIsAuthRecoveryInProgress.mockReturnValue(false);
   mockIsInIframe.mockReturnValue(false);
+  mockRefreshSessionFromHost.mockResolvedValue(false);
   Object.defineProperty(window, 'location', {
     value: { href: 'https://os.ibl.ai/platform/acme/bot' },
     writable: true,
@@ -63,9 +67,7 @@ describe('recoverFromChatAuthFailure', () => {
 
     recoverFromChatAuthFailure();
 
-    expect(mockSendMessageToParentWebsite).toHaveBeenCalledWith({
-      authExpired: true,
-    });
+    expect(mockRefreshSessionFromHost).toHaveBeenCalledTimes(1);
     expect(window.location.href).toBe('https://os.ibl.ai/platform/acme/bot');
   });
 

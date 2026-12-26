@@ -9,13 +9,18 @@ import {
 import {
   chatActions,
   selectLessonCompletion,
+  selectCreditExhaustion,
+  setCreditExhaustion,
+  setHostHandlesCreditExhaustion,
+  HOST_HANDLES_CREDIT_EXHAUSTION_MESSAGE_TYPE,
   AUTH_TOKENS_UPDATED_EVENT,
 } from '@iblai/iblai-js/web-utils';
 import {
   sendMessageToParentWebsite,
   saveUserObjectToLocalStorage,
 } from './utils';
-import { clearAuthRecovery } from './auth-recovery-lock';
+import { clearAuthRecovery, clearSignInRequired } from './auth-recovery-lock';
+import { acceptSignIn, SIGN_IN_COMPLETE } from './sign-in-again';
 import {
   enableChatActionsPopup,
   setAutoplayLastAiMessage,
@@ -37,6 +42,16 @@ export function useIframeHandlers() {
     sendMessageToParentWebsite(lessonCompletion);
     dispatch(chatActions.setLessonCompletion(null));
   }, [lessonCompletion, dispatch]);
+
+  // Same relay for a 402 the host asked to handle (the LMS opens its own plan
+  // picker from the SDK's `handle402Error`); `use402ErrorCheck` parks the
+  // frame instead of opening this app's modals.
+  const creditExhaustion = useAppSelector(selectCreditExhaustion);
+  useEffect(() => {
+    if (!creditExhaustion) return;
+    sendMessageToParentWebsite(creditExhaustion);
+    dispatch(setCreditExhaustion(null));
+  }, [creditExhaustion, dispatch]);
 
   const handleThemePostMessage = (theme: string) => {
     const bodyEl = document.body;
@@ -107,13 +122,13 @@ export function useIframeHandlers() {
     // for nothing (and used to re-trigger the reload loop). Only act on a real
     // change.
     const unchanged =
-      getAuthItem('axd_token') === payload.axd_token &&
       getAuthItem('dm_token') === payload.dm_token &&
       getAuthItem('tenant') === payload.tenant;
     if (unchanged) return;
 
     // New tokens installed — release the recovery lock so a later 401 can recover.
     clearAuthRecovery();
+    clearSignInRequired();
 
     // Save reactively: saveUserObjectToLocalStorage dispatches `local-storage`
     // events per key, which the reactive auth hooks (useUsername, useUserData,
@@ -159,6 +174,11 @@ export function useIframeHandlers() {
       handleFocusPrompt();
     },
 
+    [SIGN_IN_COMPLETE]: (
+      payload: Record<string, string>,
+      event: MessageEvent,
+    ) => acceptSignIn(payload, event.origin),
+
     // Token authentication handler
     'MENTOR:AUTH_UPDATE': (_payload: unknown, event: MessageEvent) => {
       const { authData } = event.data;
@@ -187,6 +207,12 @@ export function useIframeHandlers() {
     ) => {
       const payload = event.data.data;
       dispatch(chatActions.setEnableLessonCompletion(payload));
+    },
+    [HOST_HANDLES_CREDIT_EXHAUSTION_MESSAGE_TYPE]: (
+      _payload: unknown,
+      event: MessageEvent,
+    ) => {
+      dispatch(setHostHandlesCreditExhaustion(event.data.data === true));
     },
     // Document filter hanlder
     'MENTOR:DOCUMENTFILTER': (_payload: unknown, event: MessageEvent) => {

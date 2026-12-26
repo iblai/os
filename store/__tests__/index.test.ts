@@ -24,6 +24,15 @@ describe('mentor store', () => {
     expect(state).toHaveProperty('subscription');
   });
 
+  it('holds the agent paywall, hidden until an access check denies access', () => {
+    expect(store.getState().monetization).toEqual({
+      displayMonetizationCheckoutModal: false,
+      accessCheckResponse: null,
+      paywallClosable: true,
+      onClosePayload: undefined,
+    });
+  });
+
   it('should have initial state for slices', () => {
     const state = store.getState() as RootState;
 

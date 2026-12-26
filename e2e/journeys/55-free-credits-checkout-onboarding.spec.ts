@@ -63,7 +63,7 @@ test.describe('Journey 55: Free Credits Checkout Onboarding', () => {
   // External multi-hop flow (Stripe → auth SSO → mentor SPA → Stripe) — give it room.
   test.setTimeout(240_000);
 
-  test('new user completes the free-credits Stripe checkout, lands on the mentor SPA on the Free plan, and Change Plan offers Pro through the Stripe card checkout', async ({
+  test('new user completes the free-credits Stripe checkout, lands on the mentor SPA on the Starter plan, and Change Plan offers Pro through the Stripe card checkout', async ({
     browser,
   }) => {
     test.skip(
@@ -121,11 +121,11 @@ test.describe('Journey 55: Free Credits Checkout Onboarding', () => {
         `[free-credits] landed on ${finalUrl.origin}/platform/${platformKey}/${mentorId}`,
       );
 
-      // ── Step 3: credit dropdown: X credits, "Free" badge, Add Credits only ─
+      // ── Step 3: credit dropdown: X credits, "Starter" badge, Add Credits only
       await expect(creditBalanceTrigger(page)).toBeVisible({ timeout: 30_000 });
       const panel = await openCreditBalanceDropdown(page);
 
-      await expect(creditBalancePlanBadge(page)).toHaveText('Free', {
+      await expect(creditBalancePlanBadge(page)).toHaveText('Starter', {
         timeout: 10_000,
       });
 
@@ -136,7 +136,7 @@ test.describe('Journey 55: Free Credits Checkout Onboarding', () => {
       ).not.toBeNull();
       expect(remaining!).toBeGreaterThan(0);
       logger.info(
-        `[free-credits] Free plan with ${remaining} credits remaining`,
+        `[free-credits] Starter plan with ${remaining} credits remaining`,
       );
 
       // A new workspace has no card on file: one "Add Credits" button (its
@@ -150,7 +150,7 @@ test.describe('Journey 55: Free Credits Checkout Onboarding', () => {
       ).toHaveCount(0);
       await expect(panel.getByText(/^Auto Recharge$/)).toHaveCount(0);
 
-      // ── Step 4: Change Plan → "Change Your Plan" with Free as the current plan
+      // ── Step 4: Change Plan → "Change Your Plan" with Starter as the current plan
       const changePlan = panel.getByRole('button', { name: /^Change Plan$/ });
       await expect(changePlan).toBeVisible({ timeout: 10_000 });
       await changePlan.click();

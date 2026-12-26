@@ -56,6 +56,11 @@ const mocked = vi.hoisted(() => ({
 }));
 
 // ---- Mock modules ----
+// The link gate has its own tests; these cover the navigation around it.
+vi.mock('@/hooks/use-modal-link-access', () => ({
+  useModalLinkAccess: (stack: unknown[]) => stack.map(() => 'allowed'),
+}));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocked.push }),
   usePathname: () => mocked.pathname,
@@ -100,6 +105,9 @@ vi.mock('@/lib/constants', () => ({
   },
   LOCAL_STORAGE_KEYS: {
     SESSION_ID: 'session_id',
+    // `isLoggedIn` reads this; without it the hook reads every visitor as
+    // signed out and takes the wrong navigation branch.
+    AUTH_TOKEN: 'dm_token',
   },
   MODALS: {
     CREATE_MENTOR: { name: 'create_mentor' },
@@ -498,12 +506,12 @@ describe('user-navigate', () => {
         }
 
         beforeEach(() => {
-          localStorage.setItem('axd_token', 'token');
+          localStorage.setItem('dm_token', 'token');
         });
 
         afterEach(() => {
           window.history.replaceState({}, '', '/');
-          localStorage.removeItem('axd_token');
+          localStorage.removeItem('dm_token');
         });
 
         function pushedParams() {
@@ -557,7 +565,7 @@ describe('user-navigate', () => {
         });
 
         it('leaves URLs untouched for an anonymous viewer even with the flag', () => {
-          localStorage.removeItem('axd_token');
+          localStorage.removeItem('dm_token');
           embedAt(EMBED_QUERY);
           const { result } = renderHook(() => useNavigate());
 

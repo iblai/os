@@ -14,6 +14,7 @@ SKIP_COVERAGE_FILES=(
   "lib/chunk-retry.ts"
   "explore/layout.tsx"
   "notifications/layout.tsx"
+  "credentials/layout.tsx"
   "components/version.tsx"
   # Null-rendering glue; the logic lives in use-tenant-lock.ts (unit-tested).
   "components/tenant-lock.tsx"

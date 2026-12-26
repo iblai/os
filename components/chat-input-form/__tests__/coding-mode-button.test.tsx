@@ -1980,6 +1980,34 @@ describe('CodingModeButton', () => {
       err.mockRestore();
     });
 
+    it('logs no error when this app lacks the platform-key command', async () => {
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      localStorage.setItem('tenant', 'acme');
+      localStorage.setItem('dm_token', 'jwt-test-token');
+      localStorage.setItem('ibl_coding_mode_enabled', 'false');
+      localStorage.setItem('ibl_coding_mode_folder_chosen', 'true');
+      extend({
+        ensure_opencode_platform_key: () => {
+          throw 'Command ensure_opencode_platform_key not allowed by ACL';
+        },
+      });
+      renderButton();
+      await openPopover();
+      await waitFor(() =>
+        expect(invoke).toHaveBeenCalledWith('ensure_opencode_platform_key', {
+          tenant: 'acme',
+          token: 'jwt-test-token',
+        }),
+      );
+      await new Promise((r) => setTimeout(r, 0));
+      expect(err).not.toHaveBeenCalledWith(
+        '[coding-mode] platform key prewarm failed',
+        expect.anything(),
+      );
+      expect(localStorage.getItem('ibl_coding_mode_enabled')).toBe('true');
+      err.mockRestore();
+    });
+
     it('keeps the switch blocked while the on-device verdict is still unknown', async () => {
       // A backend that answers nothing for the local probe: neither usable
       // nor refused, so the switch must not open up on a guess.

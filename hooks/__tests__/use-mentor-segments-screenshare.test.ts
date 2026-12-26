@@ -107,6 +107,7 @@ const baseFlags = {
   isVoiceCallEnabled: true,
   isBaseAgent: true,
   isPrivacyEnabled: false,
+  isAgentChannelsEnabled: false,
 };
 
 const buildContext = (

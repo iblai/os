@@ -41,6 +41,15 @@ describe('sentry.client.config', () => {
     expect(cfg.replaysOnErrorSampleRate).toBe(1.0);
   });
 
+  // Console errors carry per-person parts; without this hook each became its
+  // own Sentry issue (iblai/iblai-platform#3073).
+  it('groups console errors with the shared fingerprint hook', async () => {
+    await import('../sentry.client.config');
+    const { sentryBeforeSend } = await import('../lib/sentry-fingerprint');
+
+    expect(init.mock.calls[0][0].beforeSend).toBe(sentryBeforeSend);
+  });
+
   it('configures Session Replay to mask text, block media, and cap mutations', async () => {
     await import('../sentry.client.config');
 

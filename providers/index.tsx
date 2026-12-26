@@ -20,14 +20,17 @@ import {
   useAxdToken,
   useDmTokenExpires,
   useAxdTokenExpires,
+  useUserData,
 } from '@/hooks/use-user';
 import {
   isInIframe,
+  isLoggedIn,
   LocalStorageService,
   saveUserObjectToLocalStorage,
   sendMessageToParentWebsite,
   deleteCookieOnAllDomains,
 } from '@/lib/utils';
+import { isAgentPanelFrame } from '@/lib/agent-panels';
 import {
   initializeDataLayer,
   TokenResponse,
@@ -36,13 +39,17 @@ import {
 import { redirectToAuthSpa } from '@/lib/utils';
 import { tokenRefreshUrl } from '@/lib/token-refresh';
 import {
-  beginAuthRecoveryRoundTrip,
   clearAuthRecovery,
+  clearSignInRequired,
   isAuthRecoveryInProgress,
   isAuthRecoveryPending,
   markAuthRecovery,
   resolveAuthRecovery,
 } from '@/lib/auth-recovery-lock';
+import {
+  isDeadHostSession,
+  refreshSessionFromHost,
+} from '@/lib/host-session-refresh';
 import AppProvider from './app-provider';
 import { useEffect, useMemo, useState } from 'react';
 import Script from 'next/script';
@@ -55,7 +62,6 @@ import {
   refreshTenantSwitchLock,
   isTenantSwitchInProgress,
   AUTH_TOKENS_UPDATED_EVENT,
-  use402ErrorCheck,
   SUBSCRIPTION_CREDIT_LIMIT_ERROR_MESSAGE,
   useOpencode402,
   SubscriptionConfigProvider,
@@ -69,9 +75,13 @@ import {
   selectShowingSharedChat,
   isJSON,
 } from '@iblai/iblai-js/web-utils';
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 import { useIsPreviewMode } from '@/hooks/use-is-preview-mode';
-import { ANONYMOUS_USERNAME, MENTOR_VISIBILITY_VALUES } from '@/lib/constants';
+import {
+  ANONYMOUS_USERNAME,
+  LOCAL_STORAGE_KEYS,
+  MENTOR_VISIBILITY_VALUES,
+} from '@/lib/constants';
 import { useInChromeExtension } from '@/hooks/use-in-chrome-extension';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import {
@@ -91,6 +101,7 @@ import { useSelector } from 'react-redux';
 import {
   updateRbacPermissions,
   markMentorPermissionsLoaded,
+  markPlatformPermissionsLoaded,
   resetMentorPermissionsLoaded,
 } from '@/features/rbac/rbac-slice';
 import { useAppDispatch } from '@/lib/hooks';
@@ -106,9 +117,26 @@ import { isTauriApp } from '@/types/tauri';
 import { hideInitialLoader } from '@/lib/initial-loader';
 import { useOpencodeLearner } from '@/hooks/use-opencode-learner';
 import { useOpencodeAuthRequired } from '@/hooks/use-opencode-auth-required';
+import { usePaywallAware402ErrorCheck } from '@/hooks/monetization/use-paywall-aware-402';
+import { useMonetizationCheck } from '@/hooks/monetization/use-monetization-check';
+import {
+  monetizationAccessKey,
+  rememberPurchaseReturn,
+} from '@/hooks/monetization/access-gate';
+
+// What the billing app's checkout callback adds to the agent URL after a
+// purchase.
+const PURCHASE_RETURN_PARAMS = ['email', 'platform_key', 'subscription_id'];
+// The agent a signed-out buyer is sent to sign in for. In sessionStorage, so
+// it survives the sign-in round trip in this tab. Only a purchase return
+// leaving for that sign-in sets it, never a link to the page the buyer comes
+// back to. Any other ?email= link without stripe_checkout_id clears it, so
+// the link cannot end in confirming an earlier purchase whose sign-in was
+// left unfinished. Ecommerce returns (?stripe_checkout_id=) leave it alone.
+const PURCHASE_RETURN_STORAGE_KEY = 'purchase-return';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
-  const { handle402Error } = use402ErrorCheck();
+  const { handle402Error } = usePaywallAware402ErrorCheck();
   const [ready, setReady] = useState(false);
   // The plan picker's bullets, from env; read once so the config stays stable.
   const planFeatures = useMemo(() => config.planFeatures(), []);
@@ -162,7 +190,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           return;
         }
       }
-      if (!payload?.axd_token) {
+      if (!payload?.dm_token) {
         return;
       }
 
@@ -171,16 +199,19 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       // again. Acting on an identical payload therefore loops forever: save,
       // reload, receive the same data, save. Only act on a real change.
       const unchanged =
-        getAuthItem('axd_token') === payload.axd_token &&
         getAuthItem('dm_token') === payload.dm_token &&
         getAuthItem('tenant') === payload.tenant;
-      if (unchanged) {
+      if (unchanged || isDeadHostSession(payload)) {
+        // The host has nothing newer, so waiting out the timeout only delays
+        // the sign-in prompt (iblai/iblai-platform#3079).
+        if (isAuthRecoveryPending()) resolveAuthRecovery(false);
         return;
       }
 
       // A new session arrived (e.g. the host's answer to our `authExpired`) —
       // release the recovery lock so a later expiry can recover again.
       clearAuthRecovery();
+      clearSignInRequired();
       saveUserObjectToLocalStorage(payload);
 
       // Fresh tokens just landed in THIS window. The browser's `storage` event
@@ -251,10 +282,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       () => {
         // Embedded: ask the host and await the reply, so the data layer
         // replays the failed request instead of the page reloading under it.
-        if (isInIframe()) {
-          sendMessageToParentWebsite({ authExpired: true });
-          return beginAuthRecoveryRoundTrip();
-        }
+        if (isInIframe()) return refreshSessionFromHost();
         // Standalone: the auth app re-mints and returns us to this page with
         // the session intact. Resolving false abandons the replay, which is
         // right — we are leaving, and the request goes out again on the way
@@ -288,6 +316,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   const username = useUsername();
+  const signedInEmail = useUserData()?.user_email;
   const { tenant: tenantKey, saveTenant } = useTenantKey();
 
   const isAdmin = useIsAdmin();
@@ -295,6 +324,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     useParams<TenantKeyMentorIdParams>();
 
   const [getMentorPublicSettings] = useLazyGetMentorPublicSettingsQuery();
+  const { checkMentorAccess } = useMonetizationCheck();
 
   // Check if we're in Tauri offline mode early - needed to skip API calls
   // Use isOfflineServerOrigin() as primary check since it works before Tauri scripts run
@@ -335,10 +365,86 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   const email = searchParams.get('email');
   const stripeCheckoutID = searchParams.get('stripe_checkout_id');
+  // The return from an agent purchase also carries ?email= (the buyer's), so
+  // only a missing or different session is sent to sign in as that email.
+  const emailIsSignedIn =
+    !!email &&
+    !!signedInEmail &&
+    isLoggedIn() &&
+    email.trim().toLowerCase() === signedInEmail.trim().toLowerCase();
+  const isOwnEmailLink = emailIsSignedIn && !stripeCheckoutID;
+  // Only the checkout callback adds subscription_id, and only once it has
+  // recorded the purchase, so only then is the purchase confirmed (as in the
+  // LMS). Any link can carry ?email=, even to an agent the person could
+  // already use.
+  const isPurchaseReturn = !!searchParams.get('subscription_id');
+
+  // Takes the email out of the address bar, purchase return or not. It must
+  // go: while it stays, a sign-out on this page would flip the early return
+  // below on a later render and skip every hook after it.
+  useEffect(() => {
+    if (!isOwnEmailLink) return;
+    if (!isPurchaseReturn) {
+      window.sessionStorage.removeItem(PURCHASE_RETURN_STORAGE_KEY);
+    } else if (tenantKeyParams && mentorId) {
+      // Remembered before the params go: the paywall says the purchase worked
+      // once this agent's access check grants access.
+      rememberPurchaseReturn(
+        monetizationAccessKey('mentor', tenantKeyParams, mentorId),
+      );
+    }
+    const url = new URL(window.location.href);
+    PURCHASE_RETURN_PARAMS.forEach((key) => url.searchParams.delete(key));
+    window.history.replaceState(
+      null,
+      '',
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+  }, [isOwnEmailLink]);
+
+  // Back from the sign-in below, the first signed-in load of an agent page
+  // uses the marker up: the paywall confirms the purchase if this is the
+  // agent bought. Not while the address has ?email=, which may be leaving
+  // for that sign-in with another account still signed in.
+  useEffect(() => {
+    if (email || !isLoggedIn() || !tenantKeyParams || !mentorId) return;
+    const boughtKey = window.sessionStorage.getItem(
+      PURCHASE_RETURN_STORAGE_KEY,
+    );
+    if (boughtKey === null) return;
+    window.sessionStorage.removeItem(PURCHASE_RETURN_STORAGE_KEY);
+    const key = monetizationAccessKey('mentor', tenantKeyParams, mentorId);
+    if (boughtKey === key) rememberPurchaseReturn(key);
+  }, [email, tenantKeyParams, mentorId, username]);
 
   //don't logout user when coming back stripe. explain the presence of !stripeCheckoutID
-  if (email && typeof window !== 'undefined' && !stripeCheckoutID) {
-    window.location.href = `${config.authUrl()}/login?enforce_logout=1&logout=1&email=${encodeURIComponent(email)}&app=mentor&redirect-to=${window.location.origin}`;
+  if (
+    email &&
+    typeof window !== 'undefined' &&
+    !stripeCheckoutID &&
+    !emailIsSignedIn
+  ) {
+    // Once signed in, come back to this page, not the home page, and without
+    // the email or the checkout ids.
+    const returnParams = new URLSearchParams(window.location.search);
+    PURCHASE_RETURN_PARAMS.forEach((key) => returnParams.delete(key));
+    const returnQuery = returnParams.toString();
+    localStorage.setItem(
+      LOCAL_STORAGE_KEYS.REDIRECT_TO,
+      `${window.location.pathname}${returnQuery ? `?${returnQuery}` : ''}`,
+    );
+    if (!isPurchaseReturn) {
+      window.sessionStorage.removeItem(PURCHASE_RETURN_STORAGE_KEY);
+    } else if (tenantKeyParams && mentorId) {
+      window.sessionStorage.setItem(
+        PURCHASE_RETURN_STORAGE_KEY,
+        monetizationAccessKey('mentor', tenantKeyParams, mentorId),
+      );
+    }
+    const tenantParam = tenantKeyParams
+      ? `&tenant=${encodeURIComponent(tenantKeyParams)}`
+      : '';
+    window.location.href = `${config.authUrl()}/login?enforce_logout=1&logout=1&email=${encodeURIComponent(email)}&app=mentor&redirect-to=${window.location.origin}${tenantParam}`;
     return;
   }
   const [externalCSS, setExternalCSS] = useState('');
@@ -349,6 +455,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const fullPathname =
     pathname + (searchParams.toString() ? `?${searchParams.toString()}` : '');
   const switchingMentor = searchParams.get('switching-mentor');
+  // AppLayout's compact view (a PIP window or embedded view) has no paywall.
+  const isCompactMode = searchParams.get('compact') === 'true';
   const isSsoLoginRoute = /^\/sso-login/.test(pathname);
   const isVersionRoute = /^\/version/.test(pathname);
   // Workflow pages manage their own mentor context; skip MentorProvider's mentor check
@@ -368,10 +476,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const isTenantAnalyticsPage = /^\/platform\/[^/]+\/analytics(\/|$)/.test(
     pathname,
   );
+  // A certificate inside the app (/platform/<tenant>/credentials/<id>) belongs
+  // to the tenant, not to an agent, so it carries no mentor in the URL either.
+  const isTenantCredentialPage =
+    /^\/platform\/[^/]+\/credentials\/[^/]+\/?$/.test(pathname);
   // Pages that own their mentor context and must not be redirected away when the
   // URL has no mentorId segment.
   const skipMentorCheck =
-    isWorkflowPage || isProjectsIndexPage || isTenantAnalyticsPage;
+    isWorkflowPage ||
+    isProjectsIndexPage ||
+    isTenantAnalyticsPage ||
+    isTenantCredentialPage;
 
   // Use the same offline check (already computed above)
   const isTauriOffline = isTauriOfflineEarly;
@@ -467,6 +582,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     rbacPermissions: Record<string, unknown> | undefined,
   ) {
     dispatch(updateRbacPermissions(rbacPermissions ?? {}));
+    // Undefined means the request failed: still an answer, so links waiting
+    // on it are refused rather than left pending.
+    dispatch(markPlatformPermissionsLoaded());
   }
 
   const middleware = useMemo(() => {
@@ -564,9 +682,16 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           }
 
           if (isInIframe()) {
-            setExternalCSS(response.custom_css ?? '');
+            // Ours, and the embed layout needs it wherever that layout is used.
             setDefaultEmbedCSS(config.defaultEmbedCssUrl() ?? '');
-            setExternalJS(response.custom_javascript ?? '');
+            // The agent's own code, which an embed runs because it is a host
+            // page's frame, usually on another origin. A panel is this page's
+            // own frame, signed in as this person, so the same script would
+            // read their tokens and reach into their main window.
+            if (!isAgentPanelFrame()) {
+              setExternalCSS(response.custom_css ?? '');
+              setExternalJS(response.custom_javascript ?? '');
+            }
             console.log('getMentorPublicSettings response', {
               allow_anonymous: response.allow_anonymous,
             });
@@ -599,6 +724,12 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     map.set(new RegExp('^\/share\/chat\/([a-zA-Z0-9_-]+)'), async () => {
       return false;
     });
+
+    // allow anyone with the link to view a certificate without auth
+    map.set(
+      new RegExp('^\/(certificates|credentials)\/[^/]+\/?$'),
+      async () => false,
+    );
 
     // allow user to go to oauth page without auth
     map.set(new RegExp('^\/uploads\/?'), async () => false);
@@ -708,15 +839,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             // mirrors the write-side guard in saveUserObjectToLocalStorage.
             !isInIframe()
           }
-          fallback={
-            isPreviewMode ? null : (
-              <div className="flex h-dvh w-screen items-center justify-center">
-                <div className="space-y-3">
-                  <Spinner />
-                </div>
-              </div>
-            )
-          }
+          fallback={isPreviewMode ? null : <AppLoader />}
         >
           <LanguagePreferenceSync />
           <TenantLock />
@@ -745,15 +868,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             saveUserTokens={saveUserTokens}
             saveTenant={saveTenant}
             username={username}
-            fallback={
-              isPreviewMode || isTauriOffline ? null : (
-                <div className="flex h-dvh w-screen items-center justify-center">
-                  <div className="space-y-3">
-                    <Spinner />
-                  </div>
-                </div>
-              )
-            }
+            fallback={isPreviewMode || isTauriOffline ? null : <AppLoader />}
             redirectToAuthSpa={(
               redirectTo,
               platformKey,
@@ -846,13 +961,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                   })
                 }
                 fallback={
-                  isPreviewMode || isTauriOffline ? null : (
-                    <div className="flex h-dvh w-screen items-center justify-center">
-                      <div className="space-y-3">
-                        <Spinner />
-                      </div>
-                    </div>
-                  )
+                  isPreviewMode || isTauriOffline ? null : <AppLoader />
                 }
                 handleMentorNotFound={async () => {
                   // Don't show mentor not found when in Tauri offline mode
@@ -880,6 +989,16 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                       toast.success('Agent switched successfully');
                     }, 1000);
                   }
+
+                  // Not awaited: the paywall appears when the answer lands.
+                  // Where it cannot appear (an agent preview, the compact
+                  // view) no check runs, so 402s keep the credits flow.
+                  void checkMentorAccess(
+                    tenantKeyParams,
+                    skipMentorCheck || isPreviewMode || isCompactMode
+                      ? undefined
+                      : mentorId,
+                  );
                 }}
               >
                 <AppProvider>

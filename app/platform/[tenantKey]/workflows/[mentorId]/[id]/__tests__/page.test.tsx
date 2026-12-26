@@ -29,7 +29,7 @@ vi.mock('@/hooks/use-user', () => ({
 
 let mockAxdToken: string | undefined = 'axd-token';
 vi.mock('@/hooks/use-tokens', () => ({
-  useAxdToken: () => mockAxdToken,
+  useDmToken: () => mockAxdToken,
 }));
 
 const mockOpenEditMentorModal = vi.fn();

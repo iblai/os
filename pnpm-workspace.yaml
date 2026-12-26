@@ -15,8 +15,10 @@ overrides:
   # GHSA-6jpm-p5cq-9q44 (input sourcemap sourcesContent leaks the original
   # source), <5.51.3. Build-time only, but the leak ships in the sourcemap.
   terser: '>=5.51.3 <6'
-  # GHSA-cf2h-pxjq-68xw (quadratic compile time for long wildcards), <=11.0.6.
-  minimatch: '>=11.0.7'
+  # Floor raised to 11.0.9 for GHSA-cf2h-pxjq-68xw (quadratic compile time for
+  # long wildcard patterns, >=11.0.0 <=11.0.6). Dev-only reach: @wdio/cli >
+  # @wdio/config > glob.
+  minimatch: '>=11.0.9'
   # ...except for eslint's own two consumers. minimatch dropped its default
   # export after the 9.x line, and both of these do `import minimatch from
   # 'minimatch'`, so the global floor above makes eslint fail to load its
@@ -36,8 +38,10 @@ overrides:
   zod: '>=4.6.6 <5'
   zip: '9.0.5'
   # Floor raised to 8.1.6 for GHSA-587h-7wmj-h5pm (launch-editor existence
-  # check bypass on Windows, >=8.0.0 <=8.1.5). Dev server only.
-  vite: '>=8.1.6 <8.2'
+  # check bypass on Windows, >=8.0.0 <=8.1.5), then to 8.1.7 for
+  # GHSA-p4f5-76q4-ffq7 (network-exposed dev server RCE, >=8.0.0 <8.1.7).
+  # Dev server only.
+  vite: '>=8.1.7 <8.2'
   # GHSA-c475-qrg2-pj4r — quadratic-time CPU DoS in Client.list()'s Unix
   # directory-listing parser (RE_LINE backtracking), affecting <=6.2.0; 6.2.1 is
   # the only patched release. Surfaced by `pnpm audit` (high), which blocks the
@@ -209,7 +213,9 @@ overrides:
   # arbitrary .map files when `from` is unset. package.json declares 8.5.24 to match,
   # so Dependabot stops flagging the manifest as vulnerable.
   postcss: '>=8.5.23'
-  # GHSA-37g9-w4hg-h9qr (memory exhaustion via unbounded automatic pongs), <8.23.0.
+  # Floor raised to 8.23.0 for GHSA-37g9-w4hg-h9qr (memory exhaustion from
+  # unbounded automatic pong responses, >=8.0.0 <8.23.0). Dev-only reach:
+  # @next/bundle-analyzer > webpack-bundle-analyzer's local report server.
   ws: '>=8.23.0'
   # Floor lifted to 6.16.0 for GHSA-x5fp-wj9c-mxmx + GHSA-4mjr-xmp4-gh2g
   # (parameter-parsing DoS), reached through the MCP SDK's express.
@@ -279,6 +285,22 @@ overrides:
   # batch files), affecting >=7.0.0 <7.1.0. Reached through the MCP SDK, eslint,
   # execa, cross-env and wdio; every consumer asks for ^7, so a minor inside 7.x.
   cross-spawn: '>=7.1.0 <8'
+  # GHSA-wp8c-jm64-5g84 (DoS through incorrect low-surrogate pairing),
+  # affecting >=7.0.0 <8.1.1; 8.x is the only patched line. Reached through
+  # the SDK's markdown rendering (rehype-raw > hast-util-raw, rehype-parse and
+  # rehype-katex > hast-util-from-html), jsdom in the unit tests and cheerio in
+  # the e2e-tauri tooling. hast-util-raw and hast-util-from-html are lifted to
+  # the minors built for parse5 8: hast-util-raw 9.1.0 on parse5 8 drops the
+  # text after a stripped <script> (markdown-to-html-sanitize.test.ts).
+  # cheerio's two parse5 helpers move to their 8.x releases with it. jsdom 26
+  # asks for ^7.2.1 but calls only parse, parseFragment, serialize and
+  # serializeOuter, which v8 keeps; v8 is ESM-only, which its require() loads
+  # on Node 25.
+  parse5: '>=8.1.1 <9'
+  hast-util-raw: '>=9.2.2 <10'
+  hast-util-from-html: '>=2.1.0 <3'
+  parse5-htmlparser2-tree-adapter: '>=8.0.2 <9'
+  parse5-parser-stream: '>=8.1.1 <9'
 patchedDependencies:
   # Three missing Pandoc/markdown-it-katex rules for dollar-delimited text math:
   #   1. A single `$` preceded by whitespace cannot close a span. Without it a

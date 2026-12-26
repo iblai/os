@@ -220,6 +220,16 @@ describe('config', () => {
       });
     });
 
+    describe('skillsUrl', () => {
+      it('names the SkillsAI app on the platform domain by default, or the configured one', () => {
+        expect(config.skillsUrl()).toMatch(/^https:\/\/skillsai\./);
+        (global.window as any).__ENV__ = {
+          NEXT_PUBLIC_SKILLS_URL: 'https://learn.example.com',
+        };
+        expect(config.skillsUrl()).toBe('https://learn.example.com');
+      });
+    });
+
     describe('mentorUrl', () => {
       it('should return mentor URL', () => {
         const result = config.mentorUrl();
@@ -606,6 +616,27 @@ describe('config', () => {
         };
         const result = config.enableGradebookTab();
         expect(result).toBe(false);
+      });
+    });
+
+    describe('enableAgentChannels', () => {
+      it('should return false when the env is unset', () => {
+        (global.window as any).__ENV__ = {};
+        expect(config.enableAgentChannels()).toBe(false);
+      });
+
+      it('should return true when env is true', () => {
+        (global.window as any).__ENV__ = {
+          NEXT_PUBLIC_ENABLE_AGENT_CHANNELS: 'true',
+        };
+        expect(config.enableAgentChannels()).toBe(true);
+      });
+
+      it('should return false when env is not true', () => {
+        (global.window as any).__ENV__ = {
+          NEXT_PUBLIC_ENABLE_AGENT_CHANNELS: 'false',
+        };
+        expect(config.enableAgentChannels()).toBe(false);
       });
     });
   });

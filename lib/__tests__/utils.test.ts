@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { clearSignInRequired, requireSignIn } from '@/lib/auth-recovery-lock';
 import {
   cn,
   hasCoarsePointer,
@@ -62,8 +63,8 @@ import { config } from '@/lib/config';
 // Mock the constants and config
 vi.mock('@/lib/constants', () => ({
   LOCAL_STORAGE_KEYS: {
-    AUTH_TOKEN: 'axd_token',
-    TOKEN_EXPIRY: 'axd_token_expires',
+    AUTH_TOKEN: 'dm_token',
+    TOKEN_EXPIRY: 'dm_token_expires',
     REDIRECT_TO: 'redirect-to',
     CURRENT_TENANT: 'current_tenant',
     USER_DATA: 'userData',
@@ -340,6 +341,48 @@ describe('redirectToAuthSpa function', () => {
         forceRedirect: true,
       }),
     );
+  });
+
+  // iblai/iblai-platform#3079: the redirect cleared the frame's tokens and the
+  // host sent the same dead ones back, every ~11 s.
+  describe('embedded, with the sign-in prompt open', () => {
+    beforeEach(() => {
+      Object.defineProperty(window, 'self', {
+        value: {},
+        writable: true,
+        configurable: true,
+      });
+      Object.defineProperty(window, 'top', {
+        value: { framing: true },
+        writable: true,
+        configurable: true,
+      });
+      requireSignIn();
+    });
+
+    afterEach(() => {
+      clearSignInRequired();
+      Object.defineProperty(window, 'self', {
+        value: window,
+        writable: true,
+        configurable: true,
+      });
+      Object.defineProperty(window, 'top', {
+        value: window,
+        writable: true,
+        configurable: true,
+      });
+    });
+
+    it('leaves the frame as it is instead of redirecting', async () => {
+      await redirectToAuthSpa(undefined, undefined, true);
+      expect(sdkRedirectMock).not.toHaveBeenCalled();
+    });
+
+    it('still redirects when the user asks to', async () => {
+      await redirectToAuthSpa(undefined, undefined, true, true, true);
+      expect(sdkRedirectMock).toHaveBeenCalledTimes(1);
+    });
   });
 });
 
@@ -1145,9 +1188,16 @@ describe('isLoggedIn function', () => {
     localStorageMock.clear();
   });
 
-  it('should return true when token exists', () => {
-    localStorageMock.setItem('axd_token', 'test-token');
+  it('should return true when the session token exists', () => {
+    localStorageMock.setItem('dm_token', 'test-token');
     expect(isLoggedIn()).toBe(true);
+  });
+
+  // The AXD token is on its way out and is not what the app authenticates
+  // with, so one left in storage must not read as a session.
+  it('does not take a stray axd token for a session', () => {
+    localStorageMock.setItem('axd_token', 'test-token');
+    expect(isLoggedIn()).toBe(false);
   });
 
   it('should return false when token does not exist', () => {

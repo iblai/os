@@ -2,8 +2,9 @@ import {
   isAuthRecoveryInProgress,
   markAuthRecovery,
 } from '@/lib/auth-recovery-lock';
+import { refreshSessionFromHost } from '@/lib/host-session-refresh';
 import { tokenRefreshUrl } from '@/lib/token-refresh';
-import { isInIframe, sendMessageToParentWebsite } from '@/lib/utils';
+import { isInIframe } from '@/lib/utils';
 
 /**
  * What to do when the chat socket rejects a frame with a 401.
@@ -29,7 +30,7 @@ export function recoverFromChatAuthFailure(): void {
   markAuthRecovery();
 
   if (isInIframe()) {
-    sendMessageToParentWebsite({ authExpired: true });
+    void refreshSessionFromHost();
     return;
   }
 

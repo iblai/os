@@ -62,11 +62,13 @@ import {
 import { useNavigate } from '@/hooks/user-navigate';
 import {
   useUsername,
-  useIsAdmin,
   useCurrentTenant,
-  useUserIsStudent,
   useUserTenants,
 } from '@/hooks/use-user';
+import {
+  PERMISSION_GATES,
+  useAdminEntryAccess,
+} from '@/hooks/use-admin-entry-access';
 import { useUserType } from '@/hooks/use-user-type';
 import { useAppSelector } from '@/lib/hooks';
 import {
@@ -80,7 +82,7 @@ import { useHelpCenter } from '@/hooks/use-help-center';
 import { cn, isLoggedIn, redirectToLogin } from '@/lib/utils';
 import { isTauriApp } from '@/types/tauri';
 import { config } from '@/lib/config';
-import { ANONYMOUS_USERNAME, UserType } from '@/lib/constants';
+import { ANONYMOUS_USERNAME } from '@/lib/constants';
 import { TenantKeyMentorIdParams, ProjectPageParams } from '@/lib/types';
 import { getUserEmail } from '@/features/utils';
 import eventBus, { RemoteEvents } from '@/lib/eventBus';
@@ -116,56 +118,6 @@ type NavMenuConfig = {
   icon: NavIcon;
   items: readonly NavMenuItem[];
 };
-
-// Per-item permission specs that mirror the OLD `useSidebarNavigation`
-// contentItems / footerItems contract (hooks/user-navigate.ts). Each is
-// fed to `isUserTypeAllowed()` from `useUserType` — the live signal that
-// re-evaluates on the User/Admin toggle in the nav-bar.
-type PermissionSpec = {
-  userTypes: UserType[];
-  permissionFieldsCheck: string[];
-  rbacResource?: (mentorDbId: number) => string;
-};
-
-const PERMISSION_GATES = {
-  agentsNew: {
-    userTypes: [UserType.FREE_TRIAL, UserType.ADMIN, UserType.ANONYMOUS],
-    rbacResource: (_: number) => '/mentors/#create',
-    permissionFieldsCheck: [],
-  },
-  agentsMy: {
-    userTypes: [UserType.FREE_TRIAL, UserType.ADMIN, UserType.ANONYMOUS],
-    permissionFieldsCheck: [],
-  },
-  agentsExplore: {
-    userTypes: [
-      UserType.STUDENT,
-      UserType.FREE_TRIAL,
-      UserType.ADMIN,
-      UserType.ANONYMOUS,
-      UserType.VISITING,
-    ],
-    permissionFieldsCheck: [],
-  },
-  workflows: {
-    userTypes: [UserType.FREE_TRIAL, UserType.ADMIN, UserType.ANONYMOUS],
-    permissionFieldsCheck: [],
-  },
-  analytics: {
-    userTypes: [UserType.FREE_TRIAL, UserType.ADMIN, UserType.ANONYMOUS],
-    rbacResource: (mentorDbId: number) =>
-      `/mentors/${mentorDbId}/#view_analytics`,
-    permissionFieldsCheck: [],
-  },
-  notifications: {
-    userTypes: [UserType.STUDENT, UserType.FREE_TRIAL, UserType.ADMIN],
-    permissionFieldsCheck: [],
-  },
-  invites: {
-    userTypes: [UserType.FREE_TRIAL, UserType.ADMIN, UserType.ANONYMOUS],
-    permissionFieldsCheck: [],
-  },
-} satisfies Record<string, PermissionSpec>;
 
 const DOCUMENTATION_MENU = {
   id: 'documentation',
@@ -460,14 +412,16 @@ export function AppSidebar() {
   const username = useUsername();
   const embedMode = useEmbedMode();
   const allowMentorSelection = useAllowMentorSelection();
-  const isAdmin = useIsAdmin();
-  // `userIsStudent` is the LIVE inverse-admin signal — reacts to the
-  // User/Admin toggle in the nav-bar (backed by the Redux user slice).
-  // `isAdmin` alone reads `currentTenant.is_admin` from localStorage and
-  // does NOT re-evaluate on toggle, so the admin-only sidebar items
-  // gate on `!userIsStudent` (i.e. "admin and currently in admin mode").
-  const userIsStudent = useUserIsStudent();
-  const isLiveAdmin = isAdmin && !userIsStudent;
+  const {
+    isAdmin,
+    isLiveAdmin,
+    showTrialGatedAdminMenu,
+    studentCanCreateMentors,
+    showAnonymousAdminMenu,
+    showsNewAgent,
+    showsMyAgents,
+    showsInvites,
+  } = useAdminEntryAccess();
   const { currentTenant, saveCurrentTenant } = useCurrentTenant();
   const { userTenants, saveUserTenants } = useUserTenants();
   const { documentationUrl, showHelp } = useHelpCenter(tenantKey);
@@ -506,44 +460,7 @@ export function AppSidebar() {
     navigateToNotifications,
   } = useNavigate();
 
-  const { executeWithTrialCheck, isNewlyUserOnPreFreeOrAdvertisingMode } =
-    useShowFreeTrialDialog();
-
-  // A non-admin user in the MAIN tenant OR an ADVERTISING tenant should
-  // see the FULL admin sidebar — agents, workflows, analytics, and every
-  // footer action — but each entry routes to the free-trial upgrade dialog
-  // (Stripe) instead of the real action. We mirror the trial gate's OWN
-  // predicate (`isNewlyUserOnPreFreeOrAdvertisingMode`, which already
-  // requires stripe-activated + non-admin + main-OR-advertising tenant)
-  // 1:1, so an item is only ever shown when clicking it will actually pop
-  // the dialog — the handlers all wrap their work in `executeWithTrialCheck`.
-  // When the gate wouldn't fire we fall back to the OLD `isLiveAdmin`
-  // hiding, so a real admin action never leaks to a student, and non-admins
-  // in ordinary (non-main, non-advertising) tenants stay hidden as before.
-  const showTrialGatedAdminMenu = !!isNewlyUserOnPreFreeOrAdvertisingMode(true);
-
-  // "Student Mentor Creation" (Advanced tenant settings →
-  // `allow_students_to_create_mentors`) adds the tenant's students group
-  // to the mentor-creators RBAC policy, i.e. it grants `/mentors/#create`.
-  // Honor that here so a GENUINE non-admin (`is_admin === false`) in such
-  // a tenant sees New Agent / My Agents and can actually create + manage
-  // mentors. We require `!isAdmin` so an admin toggled into learner mode —
-  // who holds the permission via their admin role — stays excluded, which
-  // keeps the `isLiveAdmin` learner-mode fix below intact.
-  // `checkRbacPermission` already factors in `config.enableRBAC()`, so
-  // this is inert when RBAC is disabled. (`/mentors/#create` mirrors
-  // `PERMISSION_GATES.agentsNew.rbacResource`.)
-  const studentCanCreateMentors =
-    !isAdmin && checkRbacPermission(rbacPermissions, '/mentors/#create');
-
-  // Original behavior: a NOT-logged-in (anonymous) user SEES the admin
-  // sidebar items in every tenant; clicking any of them routes to the auth
-  // SPA login (handled by `runAdminAction`). Mirrors the old sidebar where
-  // `isUserTypeAllowed` admitted the ANONYMOUS user type and admin actions
-  // were wrapped in AuthPopover. Embed mode still hides everything (its own
-  // `!embedMode` gates short-circuit first), so this only affects the normal
-  // sidebar.
-  const showAnonymousAdminMenu = !isLoggedIn();
+  const { executeWithTrialCheck } = useShowFreeTrialDialog();
 
   const { state, open, openMobile, setOpenMobile, toggleSidebar, isMobile } =
     useSidebar();
@@ -808,40 +725,14 @@ export function AppSidebar() {
     // mirroring the pre-rewrite behavior — no Agents section at all.
     if (embedMode)
       return { id: 'agents', label: t('agents'), icon: Globe2, items };
-    // New Agent / My Agents are shown when ANY of:
-    //  - `showTrialGatedAdminMenu`: main-tenant non-admins (trial-gated
-    //    on click),
-    //  - `studentCanCreateMentors`: genuine students in a tenant where
-    //    "Student Mentor Creation" is enabled (real create flow on click),
-    //  - `showAnonymousAdminMenu`: anonymous users (click → auth SPA login),
-    //  - the OLD live-admin + RBAC gate (real admins).
-    if (
-      showTrialGatedAdminMenu ||
-      studentCanCreateMentors ||
-      showAnonymousAdminMenu ||
-      (isLiveAdmin && isUserTypeAllowed(PERMISSION_GATES.agentsNew))
-    )
-      items.push({ id: 'agents-new', label: t('newAgent') });
-    if (
-      showTrialGatedAdminMenu ||
-      studentCanCreateMentors ||
-      showAnonymousAdminMenu ||
-      (isLiveAdmin && isUserTypeAllowed(PERMISSION_GATES.agentsMy))
-    )
-      items.push({ id: 'agents-my', label: t('myAgents') });
+    if (showsNewAgent) items.push({ id: 'agents-new', label: t('newAgent') });
+    if (showsMyAgents) items.push({ id: 'agents-my', label: t('myAgents') });
     // Explore is open to STUDENT/VISITING too, so it doesn't need the
     // live-admin guard — `isUserTypeAllowed` is sufficient.
     if (isUserTypeAllowed(PERMISSION_GATES.agentsExplore))
       items.push({ id: 'agents-explore', label: t('explore') });
     return { id: 'agents', label: t('agents'), icon: Globe2, items };
-  }, [
-    embedMode,
-    isLiveAdmin,
-    isUserTypeAllowed,
-    showTrialGatedAdminMenu,
-    studentCanCreateMentors,
-    showAnonymousAdminMenu,
-  ]);
+  }, [embedMode, isUserTypeAllowed, showsNewAgent, showsMyAgents]);
 
   const workflowsMenu: NavMenuConfig = React.useMemo(() => {
     // Hidden entirely in embed mode (minimal sidebar).
@@ -959,11 +850,6 @@ export function AppSidebar() {
     // `!isAdmin && config.enableRBAC()` branch below.
     const tenantKeyForRbac = currentTenant?.key ?? tenantKey;
 
-    const hasInviteUserPermission = checkRbacPermission(
-      rbacPermissions,
-      `/platforms/${tenantKeyForRbac}/#can_invite`,
-    );
-
     // Management surfaces a row when ANY of its sub-tab permissions
     // resolves true — matches the SDK's `hasManagementPermissions`.
     const hasManagementPermissions =
@@ -988,10 +874,7 @@ export function AppSidebar() {
       !!currentTenant?.enable_monetization && hasMonetizationPermission;
 
     if (isLiveAdmin) {
-      if (
-        hasInviteUserPermission &&
-        isUserTypeAllowed(PERMISSION_GATES.invites)
-      ) {
+      if (showsInvites) {
         actions.push({ id: 'footer-invites', label: t('invites'), icon: Mail });
       }
       if (hasManagementPermissions) {
@@ -1078,7 +961,7 @@ export function AppSidebar() {
       // admin-in-learner-mode excluded. Secrets, Memory and Advanced
       // have no dedicated RBAC permission (the SDK `Account` rail filters
       // them on `isAdmin`), so they stay admin/trial/anonymous-only.
-      if (hasInviteUserPermission) {
+      if (showsInvites) {
         actions.push({ id: 'footer-invites', label: t('invites'), icon: Mail });
       }
       if (hasManagementPermissions) {
@@ -1107,6 +990,7 @@ export function AppSidebar() {
     tenantKey,
     rbacPermissions,
     isUserTypeAllowed,
+    showsInvites,
   ]);
 
   const openAccountTab = React.useCallback(
@@ -1589,6 +1473,7 @@ export function AppSidebar() {
         currentSpa={config.iblPlatform() || 'mentor'}
         platformBaseDomain={config.platformBaseDomain()}
         showGradebookTab={config.enableGradebookTab()}
+        showChannels={config.enableAgentChannels()}
         enableRbac={config.enableRBAC()}
         rbacPermissions={rbacPermissions}
         tenants={userTenants}

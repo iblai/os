@@ -18,7 +18,6 @@ import {
 import {
   selectSessionId,
   wasRecent402,
-  use402ErrorCheck,
   useShowFreeTrialDialog,
 } from '@iblai/iblai-js/web-utils';
 
@@ -31,13 +30,18 @@ import { CodingModeButton } from '@/components/chat-input-form/coding-mode-butto
 import { useApprovalModeChoice } from '@/components/chat-input-form/use-approval-mode-choice';
 import { useServiceWorker } from '@/components/service-worker-provider';
 import { useAccessingPublicRoute } from '@/hooks/use-anonymous-mentor';
+import {
+  getMonetizationAccessStatus,
+  requestMonetizationPaywall,
+} from '@/hooks/monetization/access-gate';
+import { usePaywallAware402ErrorCheck } from '@/hooks/monetization/use-paywall-aware-402';
 import { useEmbedMode } from '@/hooks/use-embed-mode';
 import { useInExtensionPanel } from '@/hooks/use-in-extension-panel';
 import { useSkillRecordingContext } from '@/providers/skill-recording-provider';
 import { useCodeShownHere } from '@/hooks/use-code-shown-here';
 import { useMentorSettings } from '@/hooks/use-mentors/use-mentor-settings';
 import { useOpencodeSkillSync } from '@/hooks/use-opencode-skill-sync';
-import { useAxdToken } from '@/hooks/use-tokens';
+import { useDmToken } from '@/hooks/use-tokens';
 import {
   useUsername,
   useUserIsStudent,
@@ -58,7 +62,7 @@ import {
 } from '@/lib/utils';
 import { htmlToMarkdown, markdownToHtml } from '@/lib/markdown-engine';
 import { saveFile } from '@/lib/save-file';
-import { isTauriApp } from '@/types/tauri';
+import { isTauriApp, isTauriPhone } from '@/types/tauri';
 
 // The SDK chat renders messages with its own port of the OS markdown renderer;
 // its KaTeX / unconverted-LaTeX telemetry keeps reporting to the OS Sentry.
@@ -224,7 +228,7 @@ export function SdkChat({
   const mentorId = getMentorId() ?? mentorIdParam;
   const clientToolsEnabled = useClientToolsEnabled();
   const username = useUsername();
-  const axdToken = useAxdToken();
+  const dmToken = useDmToken();
   const { userTenants } = useUserTenants();
   const { visitingTenant } = useVisitingTenant();
   const userIsStudent = useUserIsStudent();
@@ -235,7 +239,7 @@ export function SdkChat({
   const searchParams = useSearchParams();
 
   const { executeWithTrialCheck } = useShowFreeTrialDialog();
-  const { handle402Error } = use402ErrorCheck();
+  const { handle402Error } = usePaywallAware402ErrorCheck();
   const { status: swStatus } = useServiceWorker();
   const inExtensionPanel = useInExtensionPanel();
   const recording = useSkillRecordingContext();
@@ -296,6 +300,12 @@ export function SdkChat({
       params.set('profileTab', 'billing');
       router.push(`${pathname}?${params.toString()}`);
     },
+    // Replaced, not pushed, so Back does not reopen Profile.
+    openConnectedApps: () => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('profileTab', 'connectedApps');
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
     navigateToExplore: () => navigateToExplore(),
     navigateToMentor: (uniqueId) => navigateToMentor(uniqueId),
     navigateToProject,
@@ -317,7 +327,13 @@ export function SdkChat({
             }
           : undefined,
     },
-    suppressChatErrorToast: wasRecent402,
+    // While the agent is paywalled, a chat error is the paywall's refusal (a
+    // message sent with no chat session, which the paywall kept from
+    // starting), so its plans come back instead of a generic error.
+    suppressChatErrorToast: () =>
+      (getMonetizationAccessStatus() === 'denied' &&
+        requestMonetizationPaywall()) ||
+      wasRecent402(),
     onSwitchToAutomatic: inTauri
       ? () => chooseMode('auto', { quiet: true })
       : undefined,
@@ -355,7 +371,7 @@ export function SdkChat({
       username={username}
       userTenants={userTenants}
       visitingTenant={visitingTenant ?? undefined}
-      axdToken={axdToken}
+      axdToken={dmToken}
       mentorId={mentorId}
       tenantKey={tenantKey}
       userIsStudent={userIsStudent}
@@ -366,6 +382,9 @@ export function SdkChat({
       labels={labels}
       showConversationStarters
       showExploreMentors
+      // Not in the phone apps: their external opener loads a link inside a
+      // sign-in sheet.
+      showChannelLinks={appConfig.enableAgentChannels() && !isTauriPhone()}
       slots={{
         composerExtraControls: codeShown ? (
           <CodingModeButton

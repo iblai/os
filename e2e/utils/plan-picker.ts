@@ -26,7 +26,7 @@ export type PlanKey = 'free' | 'premium' | 'max' | 'ultra';
 
 /** The heading each known plan card carries (the `premium` key reads "Pro"). */
 export const PLAN_NAMES: Record<PlanKey, string> = {
-  free: 'Free',
+  free: 'Starter',
   premium: 'Pro',
   max: 'Max',
   ultra: 'Ultra',

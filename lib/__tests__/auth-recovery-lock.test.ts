@@ -4,10 +4,14 @@ import {
   AUTH_RECOVERY_TTL_MS,
   beginAuthRecoveryRoundTrip,
   clearAuthRecovery,
+  clearSignInRequired,
   isAuthRecoveryInProgress,
   isAuthRecoveryPending,
+  isSignInRequired,
   markAuthRecovery,
+  requireSignIn,
   resolveAuthRecovery,
+  subscribeSignInRequired,
 } from '../auth-recovery-lock';
 
 describe('auth-recovery-lock', () => {
@@ -76,5 +80,32 @@ describe('auth-recovery round-trip', () => {
     expect(await trip).toBe(true);
     vi.advanceTimersByTime(10_000); // the timeout must not fire now
     expect(isAuthRecoveryPending()).toBe(false);
+  });
+});
+
+describe('sign-in prompt state', () => {
+  beforeEach(() => clearSignInRequired());
+
+  it('is off until a sign-in is required', () => {
+    expect(isSignInRequired()).toBe(false);
+    requireSignIn();
+    expect(isSignInRequired()).toBe(true);
+  });
+
+  it('tells subscribers once per change, until they unsubscribe', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeSignInRequired(listener);
+
+    requireSignIn();
+    requireSignIn();
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    clearSignInRequired();
+    expect(isSignInRequired()).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    requireSignIn();
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import * as Sentry from '@sentry/nextjs';
 import { getEnv } from '@/lib/config';
+import { sentryBeforeSend } from '@/lib/sentry-fingerprint';
 
 export function SentryInit() {
   useEffect(() => {
@@ -21,6 +22,7 @@ export function SentryInit() {
       Sentry.init({
         dsn: runtimeDsn,
         integrations: [Sentry.captureConsoleIntegration({ levels: ['error'] })],
+        beforeSend: sentryBeforeSend,
         tracesSampleRate: 1.0,
         normalizeDepth: 3,
         environment: getEnv('NODE_ENV'),

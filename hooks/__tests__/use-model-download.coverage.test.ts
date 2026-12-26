@@ -479,6 +479,28 @@ describe('useModelDownload — full coverage', () => {
       await renderReady();
 
       await waitFor(() => expect(storeState.status).toBe('idle'));
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        'Failed to check status:',
+        expect.any(Error),
+      );
+    });
+
+    it('checks Ollama quietly when this app lacks the Foundry command', async () => {
+      setInvoke({
+        [C.CHECK_FOUNDRY_STATUS]: () =>
+          Promise.reject('Command check_foundry_status not found'),
+        [C.CHECK_OLLAMA_STATUS]: {
+          installed: true,
+          running: true,
+          model_installed: true,
+        },
+      });
+
+      await renderReady();
+
+      await waitFor(() => expect(storeState.status).toBe('completed'));
+      expect(mockInvoke).toHaveBeenCalledWith(C.CHECK_OLLAMA_STATUS);
+      expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
   });
 

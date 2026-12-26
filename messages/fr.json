@@ -709,7 +709,11 @@
     "pageTitle": "Explorer les agents",
     "clearSearch": "Effacer la recherche",
     "createAgentButton": "Créer un agent",
-    "createAgentAriaLabel": "Créer un nouvel agent"
+    "createAgentAriaLabel": "Créer un nouvel agent",
+    "setDefaultFailed": "Nous n'avons pas pu définir cet agent par défaut. Veuillez réessayer.",
+    "removeDefaultFailed": "Nous n'avons pas pu retirer cet agent par défaut. Veuillez réessayer.",
+    "addFavoriteFailed": "Nous n'avons pas pu ajouter cet agent à vos favoris. Veuillez réessayer.",
+    "removeFavoriteFailed": "Nous n'avons pas pu retirer cet agent de vos favoris. Veuillez réessayer."
   },
   "exploreFeaturedMentorsSection": {
     "heading": "À la une",
@@ -752,7 +756,11 @@
     "featured": "À la une",
     "addToFavorites": "Ajouter aux favoris",
     "removeFromFavorites": "Retirer des favoris",
-    "updatedOn": "Mis à jour le {date}"
+    "updatedOn": "Mis à jour le {date}",
+    "setAsDefault": "Définir par défaut",
+    "removeAsDefault": "Retirer par défaut",
+    "signInToSetDefault": "Connectez-vous pour définir votre agent par défaut",
+    "signInToFavorite": "Connectez-vous pour ajouter des favoris"
   },
   "flaggedPromptsDeleteModerationLogModal": {
     "title": "Supprimer le journal de modération",
@@ -791,12 +799,14 @@
     "skills": "Compétences",
     "grader": "Évaluateur",
     "privacy": "Confidentialité",
+    "approvals": "Approbations",
     "tasks": "Tâches",
     "support": "Support",
     "disclaimers": "Avertissements",
     "memory": "Mémoire",
     "evals": "Évaluations",
     "lti": "LTI",
+    "channels": "Canaux",
     "setup": "Configuration",
     "policies": "Politiques",
     "integrations": "Intégrations",
@@ -1251,6 +1261,12 @@
     "modelLoaded": "Modèle chargé : {model}",
     "modelLoadFailed": "Impossible de charger le modèle : {error}"
   },
+  "monetizationWrapperIndex": {
+    "bannerText": "Accédez à {agentName} pour commencer à discuter",
+    "buttonLabel": "Acheter",
+    "agentFallbackName": "cet agent",
+    "accessGranted": "Vous avez maintenant accès à {agentName}."
+  },
   "navBarEmbedNavBar": {
     "closeSidebar": "Fermer la barre latérale",
     "openSidebar": "Ouvrir la barre latérale",
@@ -1567,11 +1583,6 @@
     "proactivePromptAriaLabel": "Invite proactive {status}",
     "proactivePromptContentAriaLabel": "Contenu de l'invite proactive",
     "proactivePromptLabel": "Invite proactive",
-    "studyPromptTitle": "Invite d'étude",
-    "studyPromptInfoAriaLabel": "Plus d'informations sur l'invite du mode étude",
-    "studyPromptTooltip": "Définir le comportement lorsque le mode étude est actif",
-    "studyPromptContentAriaLabel": "Contenu de l'invite d'étude",
-    "studyPromptLabel": "Invite d'étude",
     "guidedPromptTitle": "Invite guidée",
     "guidedPromptInfoAriaLabel": "Plus d'informations sur l'invite guidée",
     "guidedPromptTooltip": "Guider l'interaction de l'utilisateur",
@@ -1847,7 +1858,11 @@
       "duplicateError": "{ext} est déjà dans la liste.",
       "invalidError": "Utilisez uniquement des lettres et des chiffres, comme json.",
       "clearAll": "Tout Effacer",
-      "done": "Terminé"
+      "done": "Terminé",
+      "unsupportedTooltip": "Le modèle de cet agent ne peut pas lire les fichiers .{ext}. Choisissez un modèle qui les lit dans l'onglet LLM, puis autorisez-les ici.",
+      "savedUnsupportedTooltip": "Le modèle de cet agent ne peut pas lire les fichiers .{ext}. Une fois retirés, vous ne pourrez plus les ajouter tant que l'agent n'utilise pas un modèle qui les lit.",
+      "savedUnsupportedNote": "Le modèle de cet agent ne peut pas lire certains des types de fichiers autorisés, les utilisateurs ne peuvent donc pas les joindre : {types}.",
+      "noFileUploads": "Le modèle de cet agent ne peut pas lire de fichiers, les utilisateurs ne peuvent donc rien joindre. Choisissez un modèle qui les lit dans l'onglet LLM."
     },
     "enableDedicatedSandboxLabel": "Activer le sandbox dédié",
     "enableDedicatedSandboxInfoAriaLabel": "Plus d'infos sur l'activation du sandbox dédié",
@@ -1883,7 +1898,7 @@
       "publicCatalogDescription": "Les personnes qui ne sont pas membres, connectées ailleurs ou déconnectées, peuvent le trouver.",
       "publicCatalogTooltipAriaLabel": "En savoir plus sur le catalogue public",
       "guestChatLabel": "Autoriser la discussion sans connexion",
-      "guestChatDescription": "Les visiteurs et les personnes d'autres organisations peuvent discuter en tant qu'invités.",
+      "guestChatDescription": "Les visiteurs et les utilisateurs d'autres organisations peuvent discuter en tant qu'invités.",
       "guestChatTooltipAriaLabel": "En savoir plus sur la discussion sans connexion",
       "summaryAdminsGuest": "Masqué dans la recherche. Toute personne disposant du lien peut discuter sans se connecter.",
       "summaryMembersGuest": "Les membres peuvent le trouver. Toute personne disposant du lien peut discuter sans se connecter.",
@@ -2044,6 +2059,11 @@
     "updating": "Mise à jour…",
     "later": "Plus tard"
   },
+  "signInAgainPrompt": {
+    "title": "Reconnectez-vous",
+    "description": "Votre session a expiré. Reconnectez-vous pour continuer.",
+    "signIn": "Se connecter"
+  },
   "productTour": {
     "back": "Retour",
     "close": "Fermer la visite",
@@ -2065,5 +2085,19 @@
     "accountContent": "Invitez des personnes, gérez les utilisateurs et les groupes, ajoutez des secrets et modifiez les paramètres avancés avec les outils en bas de la barre latérale."
   },
   "recordSkillStart": "Enregistrer une compétence",
-  "recordSkillStop": "Arrêter l'enregistrement ({count})"
+  "recordSkillStop": "Arrêter l'enregistrement ({count})",
+  "componentsChatAgentPanels": {
+    "dockLabel": "Ouverts",
+    "minimize": "Réduire",
+    "maximize": "Définir comme agent principal",
+    "close": "Fermer",
+    "closeNamed": "Fermer {name}",
+    "untitledAgent": "Agent",
+    "addAgent": "Ajouter un agent",
+    "searchAgents": "Rechercher des agents",
+    "noAgents": "Aucun autre agent à ouvrir",
+    "loading": "Chargement…",
+    "limitReached": "Fermez un panneau pour en ouvrir un autre",
+    "loadFailed": "Impossible de charger la liste. Fermez-la puis rouvrez-la."
+  }
 }

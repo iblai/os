@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-04 | 1274 checkpoints (1170 covered, 61 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 120 journeys (118 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-22 | 1492 checkpoints (1248 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -51,7 +51,7 @@ When adding a new page or modifying an existing user flow:
 
 - [x] Mentor dropdown shows "New chat" item; non-admin sees at most 2 items
 - [x] "My Mentors" button is NOT present in the header (removed in feat-1431); mentor dropdown still shows New Chat item
-- [x] Fresh signup (unauthenticated context, real `/account/create` registration) lands on the main tenant and the profile dropdown shows exactly 4 items: Profile, Organizations, Help, Log out
+- [x] Fresh signup (unauthenticated context, real `/account/create` registration) lands on the main tenant and the profile dropdown shows exactly Profile, Organizations, Help and Log Out, plus Channels where the deployment has agent channels on
 - [x] Sidebar admin-only buttons (e.g. New Project) show upgrade/auth dialog for non-admins when visible
 - [x] Non-admin in the main OR an advertising tenant sees full admin sidebar (New Agent, Workflows, Analytics, Invites, Management, Secrets, API, Monetization, Memory, Advanced) and clicking any trial-gated entry opens the upgrade/pricing dialog; gracefully skips when paywall is off
 - [x] Profile dropdown shows the current organization as a label with no in-place picker, and its "Organizations" entry opens the auth app chooser in its own tab (`/me?action=switch-tenant&popup=1` with a return address), leaving this tab untouched; closing that tab means no switch. Skips when the account belongs to a single organization
@@ -90,7 +90,7 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 5: Mentor Discovery — Explore Page (16 checkpoints) — `journeys/05-mentor-discovery-explore-page.spec.ts`
+## Journey 5: Mentor Discovery — Explore Page (19 checkpoints) — `journeys/05-mentor-discovery-explore-page.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/[mentorId]/explore/page.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/explore-page-content.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/search-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/mentor-categories.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/mentor-card-with-star.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/custom-mentors-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/default-mentors-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/featured-mentors-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/starred-mentors-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/empty-state.tsx`
 
@@ -107,6 +107,9 @@ When adding a new page or modifying an existing user flow:
 - [x] Clicking a mentor card navigates to that mentor and allows chatting
 - [x] Custom mentor creation button is visible for admins
 - [x] Star/unstar a mentor updates the Favorites section
+- [x] Setting a mentor as the user's default marks that card and no other
+- [x] Clicking the control on the default mentor clears it, leaving no default
+- [x] A user with no default sees no card marked as one
 - [x] Header "Create Agent" button opens the create dialog for admins
 - [x] Clear search button empties the search box
 - [x] "Featured" filter toggles on and off with a single click
@@ -269,7 +272,7 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 
 ---
 
-## Journey 13: Shareable Links & Embed Integration (22 checkpoints; 1 deprecated) — `journeys/13-shareable-links-and-embed-integration.spec.ts`
+## Journey 13: Shareable Links & Embed Integration (24 checkpoints; 1 deprecated) — `journeys/13-shareable-links-and-embed-integration.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/embed-tab.tsx`, `components/modals/edit-mentor-modal/hooks/useEmbedTab.ts`, `components/modals/edit-mentor-modal/utils.ts`, `components/logo.tsx`, `hooks/use-mentors/use-mentor-settings.ts`, `hooks/use-embed-mode.ts`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/chat/sdk-chat.tsx`
 
@@ -295,6 +298,8 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 - [x] Issue #2665: inside an iframe host built from the real generated snippet, the embedded chat's maximize button makes the host widget fill the window and hides the bubble; a second click restores the small widget and bubble
 - [x] Issue #2665: closing the embedded chat while full screen restores normal size, so it reopens small with the button back to "Full screen"
 - [x] Issue #2665: an embedded chat generated without allow-fullscreen renders no full screen button
+- [x] iblai-platform#2949: on a fresh (non-anonymous) agent, typing an approved website under Website URL shows "Users can sign in to this agent on this website." _(the approved answer is stubbed, since no staging host is known to stay on the list; only the host is sent to DM's `GET /api/core/domains/whitelist/`)_
+- [x] iblai-platform#2949: typing a website on no list under Website URL gets a live 404 from DM and shows "Users can't sign in to this agent on this website yet. Contact support to approve it.", whose "Contact support to approve it." is a `mailto:` link
 
 ---
 
@@ -435,13 +440,13 @@ The **download-chat** checkpoints (sh-07 … sh-10, issue #2464) cover the "Down
 
 **Source files:** `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/subscription-wrapper/index.tsx`, `components/modals/modal-container.tsx`, `providers/index.tsx`, `lib/config.ts`
 
-Billing is credits-only (SDK `@iblai/iblai-js` ≥ 2.73.0). An account is on the free trial (main tenant, badge "Trial", one "Upgrade" action that opens the "Choose Your Plan" picker) or on a plan (badge names it: Free / Pro / Max / Ultra; "Add Credits" always, "Manage Usage" + inline Auto Recharge with a card on file, "Change Plan" beside the badge once the backend names the plan — it opens the same picker in change mode, "Change Your Plan", with the current plan marked and "Upgrade to" / "Downgrade to" the others plus an "Add One-Time Credits" shortcut). Driven by the shared paywall helpers in `@iblai/iblai-js/playwright` plus `e2e/utils/plan-picker.ts` (both picker modes). The admin account's state depends on the environment, so each test reads it from the UI and asserts what that state must show; nothing charges a card or changes a plan. All tests skip gracefully when `current_tenant.show_paywall=false`.
+Billing is credits-only (SDK `@iblai/iblai-js` ≥ 2.73.0). An account is on the free trial (main tenant, badge "Trial", one "Upgrade" action that opens the "Choose Your Plan" picker) or on a plan (badge names it: Starter / Pro / Max / Ultra, the $0 plan reading "Starter" from `@iblai/iblai-js` 4.1.0; "Add Credits" always, "Manage Usage" + inline Auto Recharge with a card on file, "Change Plan" beside the badge once the backend names the plan — it opens the same picker in change mode, "Change Your Plan", with the current plan marked and "Upgrade to" / "Downgrade to" the others plus an "Add One-Time Credits" shortcut). Driven by the shared paywall helpers in `@iblai/iblai-js/playwright` plus `e2e/utils/plan-picker.ts` (both picker modes). The admin account's state depends on the environment, so each test reads it from the UI and asserts what that state must show; nothing charges a card or changes a plan. All tests skip gracefully when `current_tenant.show_paywall=false`.
 
 **A. CreditBalance dropdown (nav-bar)**
 
 - [x] CreditBalance trigger visibility matches `current_tenant.show_paywall`
 - [x] CreditBalance trigger exposes accessible aria-label with credits info _(paywall-gated)_
-- [x] Dropdown shows the plan badge (Trial, Free or the plan name) _(paywall-gated)_
+- [x] Dropdown shows the plan badge (Trial, Starter or the plan name) _(paywall-gated)_
 - [x] Dropdown footer matches the billing state via `expectCreditBalanceForCurrentPlan` (Upgrade on the trial; Add Credits on a plan, plus Manage Usage with a card) _(paywall-gated)_
 - [x] On a plan with a card: Manage Usage, Add Credits, the inline Auto Recharge section and its Enabled/Disabled pill _(paywall-gated; skips on the trial or without a card)_
 - [x] Dropdown shows the Remaining credits row with a numeric value _(paywall-gated)_
@@ -689,11 +694,12 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ---
 
-## Journey 33: UI Render Console Errors (1 checkpoint) — `journeys/33-ui-render-console-errors.spec.ts`
+## Journey 33: UI Render Console Errors (2 checkpoints) — `journeys/33-ui-render-console-errors.spec.ts`
 
-**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`, `lib/register-sw.ts`
 
 - [x] Non-admin goes to the platform URL and sees no render failures or console errors
+- [x] ui-err-02: With `sw.js` blocked (`context.route` abort; `page.route` does not see service-worker script fetches) the app still loads and the failed registration logs a `[SW Registration]` `console.warn`, never a `console.error` (iblai-platform#3106). Uses the admin `page`, since the check is role-independent.
 
 ---
 
@@ -1269,12 +1275,12 @@ Covers the `handlePaste` → `extractFilesFromClipboard` → `processFiles` path
 
 **Source files:** `app/sso-login-complete/page.tsx`, `app/platform/[tenantKey]/[mentorId]/page.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`
 
-End-to-end onboarding of a brand-new user via the `ECOMMERCE_CHECKOUT_URL` "free credits" Stripe checkout. The endpoint 302-redirects to a Stripe-hosted page exposing a single email field (`input#email`) and a Subscribe button (`[data-testid="hosted-payment-submit-button"]` — a $0 subscription, no card required). Submitting `test+<timestamp>@ibleducation.com` provisions a new account and runs the auth SSO redirect chain (`auth.iblai.org/login` → `/login/complete` → `sso-login-complete` → platform), landing authenticated on the mentor SPA. The base URL is dictated by the checkout session's redirect target (production `mentorai.iblai.org`), independent of `MENTOR_NEXTJS_HOST`, so the test follows the redirect rather than re-invoking `navigateToMentorApp`'s fresh `goto`, and asserts the URL _shape_ (each run is assigned a fresh tenant/mentor). The new workspace is on the Free plan with no card on file: the credit dropdown shows a "Free" badge, one "Add Credits" button and a "Change Plan" link. Change Plan opens the "Change Your Plan" picker (Free marked "Current Plan", Pro / Max / Ultra as "Upgrade to …", Add One-Time Credits box); "Upgrade to Pro" has no card to charge, so it leaves the same tab for a Stripe-hosted checkout (`store.ibl.ai`) requiring credit-card input — the test stops there without entering a card. Runs in a clean, unauthenticated context. Skips when `ECOMMERCE_CHECKOUT_URL` is unset. Uses the `@iblai/iblai-js/playwright` credit helpers and `e2e/utils/plan-picker.ts`.
+End-to-end onboarding of a brand-new user via the `ECOMMERCE_CHECKOUT_URL` "free credits" Stripe checkout. The endpoint 302-redirects to a Stripe-hosted page exposing a single email field (`input#email`) and a Subscribe button (`[data-testid="hosted-payment-submit-button"]` — a $0 subscription, no card required). Submitting `test+<timestamp>@ibleducation.com` provisions a new account and runs the auth SSO redirect chain (`auth.iblai.org/login` → `/login/complete` → `sso-login-complete` → platform), landing authenticated on the mentor SPA. The base URL is dictated by the checkout session's redirect target (production `mentorai.iblai.org`), independent of `MENTOR_NEXTJS_HOST`, so the test follows the redirect rather than re-invoking `navigateToMentorApp`'s fresh `goto`, and asserts the URL _shape_ (each run is assigned a fresh tenant/mentor). The new workspace is on the Starter plan with no card on file: the credit dropdown shows a "Starter" badge, one "Add Credits" button and a "Change Plan" link. Change Plan opens the "Change Your Plan" picker (Starter marked "Current Plan", Pro / Max / Ultra as "Upgrade to …", Add One-Time Credits box); "Upgrade to Pro" has no card to charge, so it leaves the same tab for a Stripe-hosted checkout (`store.ibl.ai`) requiring credit-card input — the test stops there without entering a card. Runs in a clean, unauthenticated context. Skips when `ECOMMERCE_CHECKOUT_URL` is unset. Uses the `@iblai/iblai-js/playwright` credit helpers and `e2e/utils/plan-picker.ts`.
 
 - [x] fcc-01: `ECOMMERCE_CHECKOUT_URL` redirects to the Stripe-hosted checkout page exposing the email field and Subscribe submit button
 - [x] fcc-02: Submitting the email completes checkout and lands authenticated on the mentor SPA at `<base-url>/platform/<platform-key>/<mentor-id>`
-- [x] fcc-03: The credit-balance dropdown shows a positive remaining credit balance, a "Free" plan pill and Add Credits alone (no Upgrade, Manage Usage or Auto Recharge: no card on file yet)
-- [x] fcc-04: The dropdown's Billing row offers Change Plan; it opens "Change Your Plan" with Free marked Current Plan, Pro / Max / Ultra as upgrades and the Add One-Time Credits box
+- [x] fcc-03: The credit-balance dropdown shows a positive remaining credit balance, a "Starter" plan pill and Add Credits alone (no Upgrade, Manage Usage or Auto Recharge: no card on file yet)
+- [x] fcc-04: The dropdown's Billing row offers Change Plan; it opens "Change Your Plan" with Starter marked Current Plan, Pro / Max / Ultra as upgrades and the Add One-Time Credits box
 - [x] fcc-05: "Upgrade to Pro" with no card on file leaves for a Stripe-hosted checkout page (`store.ibl.ai`) requiring credit-card input (secure Stripe Elements card iframe + pay button)
 
 ---
@@ -1323,18 +1329,18 @@ Regression guard for issue #2067 (LAIA-684): selecting a chat from the sidebar h
 
 **Source files:** `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/modals/modal-container.tsx`, `providers/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/subscription-wrapper/index.tsx`
 
-Full-lifecycle regression guard for the credits-only ecommerce flow, run as a single serial test with `test.step()` per flow (state — platform id, mentor id, app origin, credit balances — carries across the whole run). A brand-new account signs up via the auth service's `/account/create` form and lands on the "main" tenant as a free-trial user: the credit dropdown (`@iblai/iblai-js/playwright` helpers) shows a "Trial" badge and "Upgrade" as its one action, the profile dropdown shows exactly Profile/Help/Log Out, the collapsed sidebar's top-level items are visible, and every gated sidebar entry point opens the shared `UpgradePackageModal` plan picker ("Choose Your Plan": Free / Pro / Max / Ultra cards with "Choose <name>", Pro marked "Most Popular"; `e2e/utils/plan-picker.ts` verifies it in full on the first entry; `components/modals/modal-container.tsx` renders it from the SDK's `subscription` slice). The DM service's admin credit-cleanup endpoint (`${DM_URL}/api/service/credits/cleanup/`, authenticated with the `dm_token` written to localStorage) deterministically drains the balance to 0 rather than waiting on organic credit burn — this is what makes the "zero credits" checkpoints reproducible. Before each cleanup, the test holds three long agent conversations and asserts every turn deducts credits: the credit dropdown renders `parseInt(available_credits)`, which hides sub-credit charges, so the check reads the exact `available_credits` from the `GET <DM>/api/billing/account/` refetch fired on each dropdown open (polling, since charges land after the reply streams) and confirms the dropdown shows the same balance. On the "main" tenant, zero credits blocks chat submission with the trial 402 toast ("You've run out of your free trial credits. Pick a plan to continue.") and the same picker; "Choose Free" redirects to a zero-cost Stripe-hosted checkout (`hosted-payment-submit-button`) whose SSO redirect chain lands back on the app under a REAL (non-"main") platform id on the Free plan (badge "Free", Add Credits alone, Change Plan offered). From there, the profile dropdown's "Account" item opens the "User Profile" dialog, whose Billing tab (`?profileTab=billing`) shows the Free plan sentence, Change Plan + Add Credits and no Auto Recharge card (`billing-credits-section` / `billing-auto-recharge-section` test ids). A second credit-cleanup + reload triggers the admin 402 path (toast "You've run out of credits. Add credits to continue.") which auto-opens the Billing tab directly showing 0 credits. With no card on file, Add Credits → "Continue" redirects to the Stripe customer portal (payment-method flow; saving the card there is not automated, so the journey returns to the workspace). The card arrives through a plan change instead: Change Plan opens "Change Your Plan" (Free marked "Current Plan"), "Upgrade to Pro" leaves for a real Stripe test-mode checkout, the test fills the `4242 4242 4242 4242` test card with a Uruguay billing country (removes the postal-code field) and submits, and the SSO chain lands back on the same platform on the Pro plan with the card on file (Manage Usage + Add Credits + Auto Recharge) and Pro credits. From Pro, "Upgrade to Max" is applied in place (toast "You're now on the Max plan.", badge Max) and the Max allowance lands once the upgrade invoice is paid against the saved card (iblai-dm-pro#3206 grants it on `invoice.paid` / the subscription webhook); Add Credits with a card on file charges $1 at once ("Credits added successfully") and raises the balance; "Downgrade to Pro" is scheduled for the end of the period ("Your current plan ends…") while the badge stays Max; and chat keeps working. All Stripe-page assertions are written locale-proof (the hosted checkout renders in the browser locale — validated in French) using stable `data-testid`s, element ids, and currency/credit regexes rather than button text. Runs in a clean, unauthenticated context (`browser.newContext()`, no storageState). Skips when `DM_URL` or `ECOMMERCE_CREDIT_CLEANUP_TOKEN` are unset, or `ECOMMERCE_E2E` is not `1`.
+Full-lifecycle regression guard for the credits-only ecommerce flow, run as a single serial test with `test.step()` per flow (state — platform id, mentor id, app origin, credit balances — carries across the whole run). A brand-new account signs up via the auth service's `/account/create` form and lands on the "main" tenant as a free-trial user: the credit dropdown (`@iblai/iblai-js/playwright` helpers) shows a "Trial" badge and "Upgrade" as its one action, the profile dropdown shows exactly Profile/Organizations/Help/Log Out (plus Channels where the deployment has agent channels on), the collapsed sidebar's top-level items are visible, and every gated sidebar entry point opens the shared `UpgradePackageModal` plan picker ("Choose Your Plan": Starter / Pro / Max / Ultra cards with "Choose <name>", Pro marked "Most Popular"; `e2e/utils/plan-picker.ts` verifies it in full on the first entry; `components/modals/modal-container.tsx` renders it from the SDK's `subscription` slice). The DM service's admin credit-cleanup endpoint (`${DM_URL}/api/service/credits/cleanup/`, authenticated with the `dm_token` written to localStorage) deterministically drains the balance to 0 rather than waiting on organic credit burn — this is what makes the "zero credits" checkpoints reproducible. Before each cleanup, the test holds three long agent conversations and asserts every turn deducts credits: the credit dropdown renders `parseInt(available_credits)`, which hides sub-credit charges, so the check reads the exact `available_credits` from the `GET <DM>/api/billing/account/` refetch fired on each dropdown open (polling, since charges land after the reply streams) and confirms the dropdown shows the same balance. On the "main" tenant, zero credits blocks chat submission with the trial 402 toast ("You've run out of your free trial credits. Pick a plan to continue.") and the same picker; "Choose Starter" redirects to a zero-cost Stripe-hosted checkout (`hosted-payment-submit-button`) whose SSO redirect chain lands back on the app under a REAL (non-"main") platform id on the Starter plan (badge "Starter", Add Credits alone, Change Plan offered). From there, the profile dropdown's "Account" item opens the "User Profile" dialog, whose Billing tab (`?profileTab=billing`) shows the Starter plan sentence, Change Plan + Add Credits and no Auto Recharge card (`billing-credits-section` / `billing-auto-recharge-section` test ids). A second credit-cleanup + reload triggers the admin 402 path (toast "You've run out of credits. Add credits to continue.") which auto-opens the Billing tab directly showing 0 credits. With no card on file, Add Credits → "Continue" redirects to the Stripe customer portal (payment-method flow; saving the card there is not automated, so the journey returns to the workspace). The card arrives through a plan change instead: Change Plan opens "Change Your Plan" (Starter marked "Current Plan"), "Upgrade to Pro" leaves for a real Stripe test-mode checkout, the test fills the `4242 4242 4242 4242` test card with a Uruguay billing country (removes the postal-code field) and submits, and the SSO chain lands back on the same platform on the Pro plan with the card on file (Manage Usage + Add Credits + Auto Recharge) and Pro credits. From Pro, "Upgrade to Max" is applied in place (toast "You're now on the Max plan.", badge Max) and the Max allowance lands once the upgrade invoice is paid against the saved card (iblai-dm-pro#3206 grants it on `invoice.paid` / the subscription webhook); Add Credits with a card on file charges $1 at once ("Credits added successfully") and raises the balance; "Downgrade to Pro" is scheduled for the end of the period ("Your current plan ends…") while the badge stays Max; and chat keeps working. All Stripe-page assertions are written locale-proof (the hosted checkout renders in the browser locale — validated in French) using stable `data-testid`s, element ids, and currency/credit regexes rather than button text. Runs in a clean, unauthenticated context (`browser.newContext()`, no storageState). Skips when `DM_URL` or `ECOMMERCE_CREDIT_CLEANUP_TOKEN` are unset, or `ECOMMERCE_E2E` is not `1`.
 
 - [x] ecu-01: New user signs up via `/account/create` and lands authenticated on `<base-url>/platform/main/<mentor-id>` with the mentor dropdown ready
 - [x] ecu-02: Credit balance dropdown on the main tenant shows a "Trial" badge, a positive remaining balance and Upgrade as the one action (no Add Credits, Manage Usage or Change Plan)
-- [x] ecu-03: Profile dropdown shows exactly Profile / Help / Log Out on a brand-new free-trial account
-- [x] ecu-04: Every gated sidebar entry (Agents > New Agent/My Agents, Workflows > My Workflows, Projects > New Project, Analytics > Overview, Invites, Management, Secrets, API, Monetization, Memory, Advanced) opens the "Choose Your Plan" picker; the first is verified in full (Free / Pro / Max / Ultra cards with "Choose <name>", Pro "Most Popular", no current-plan card)
+- [x] ecu-03: Profile dropdown shows exactly Profile / Organizations / Help / Log Out, plus Channels where the deployment has agent channels on, on a brand-new free-trial account
+- [x] ecu-04: Every gated sidebar entry (Agents > New Agent/My Agents, Workflows > My Workflows, Projects > New Project, Analytics > Overview, Invites, Management, Secrets, API, Monetization, Memory, Advanced) opens the "Choose Your Plan" picker; the first is verified in full (Starter / Pro / Max / Ultra cards with "Choose <name>", Pro "Most Popular", no current-plan card)
 - [x] ecu-05: Zero credits (via the DM service credit-cleanup admin endpoint) blocks chat submission on the main tenant: the trial 402 toast and the same plan picker appear instead of an AI response
-- [x] ecu-06: "Choose Free" redirects to a zero-cost Stripe-hosted checkout; submitting it completes the SSO redirect chain onto a real (non-"main") platform id with a "Free" badge, a fresh balance, Add Credits alone (no card) plus Change Plan, and working chat
-- [x] ecu-07: The profile dropdown's Account item opens the User Profile dialog; its Billing tab (`?profileTab=billing`) shows the Free plan sentence, Change Plan + Add Credits, no Auto Recharge card, and a positive credit balance
+- [x] ecu-06: "Choose Starter" redirects to a zero-cost Stripe-hosted checkout; submitting it completes the SSO redirect chain onto a real (non-"main") platform id with a "Starter" badge, a fresh balance, Add Credits alone (no card) plus Change Plan, and working chat
+- [x] ecu-07: The profile dropdown's Account item opens the User Profile dialog; its Billing tab (`?profileTab=billing`) shows the Starter plan sentence, Change Plan + Add Credits, no Auto Recharge card, and a positive credit balance
 - [x] ecu-08: Zero credits on the upgraded (non-"main") tenant shows the admin 402 toast and auto-opens the User Profile dialog on the Billing tab showing 0 credits, instead of the plan picker used on the main tenant
 - [x] ecu-09: Add Credits with no card on file: the dialog's "Continue" (not "Add Credits") redirects to the Stripe customer portal payment-method flow; the journey returns to the workspace still without a card
-- [x] ecu-10: Change Plan opens "Change Your Plan" with Free marked Current Plan and Pro as an upgrade; with no card on file "Upgrade to Pro" leaves for a real Stripe test-mode checkout, and the 4242 test card, expiry, CVC, name and Uruguay billing country complete payment
+- [x] ecu-10: Change Plan opens "Change Your Plan" with Starter marked Current Plan and Pro as an upgrade; with no card on file "Upgrade to Pro" leaves for a real Stripe test-mode checkout, and the 4242 test card, expiry, CVC, name and Uruguay billing country complete payment
 - [x] ecu-11: Post-payment the SSO chain lands back on the same platform: the badge names the Pro plan, Manage Usage + Add Credits + Change Plan and the Auto Recharge section show (card on file), and the Pro credits are positive
 - [x] ecu-12: "Upgrade to Max" is applied in place (no checkout): toast "You're now on the Max plan.", badge Max, and the balance rises once the upgrade invoice is paid against the saved card (iblai-dm-pro#3206)
 - [x] ecu-13: Add Credits with a card on file: "Other amount" $1 and "Add Credits" charge at once, "Credits added successfully" shows, and the balance rises
@@ -1345,7 +1351,7 @@ Full-lifecycle regression guard for the credits-only ecommerce flow, run as a si
 
 ---
 
-## Journey 60: Mentor LTI Tab (16 checkpoints, 1 pending) — `journeys/60-mentor-lti-tab.spec.ts`
+## Journey 60: Mentor LTI Tab (18 checkpoints, 3 pending) — `journeys/60-mentor-lti-tab.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/lti-tab.tsx`, `hooks/use-mentor-segments.ts`
 
@@ -1381,6 +1387,11 @@ Sub-resource tests (Links / Keys / Tools) still require `is_lti_accessible=true`
 
 - [x] lti-13: Admin opens the LTI Tools sub-tab and the platform-wide tools surface renders — the create button plus either the empty state or the existing tools list _(LTI tools are tenant-scoped, not mentor-scoped: a fresh mentor still lists every tool on the tenant, lti-14 residue persists with no delete-tool helper, and parallel workers can create tools at any moment, so a guaranteed-empty state is unreachable)_
 - [x] lti-14: Admin creates an LTI tool with a JWKS URL signing config and it appears in the tools list _(keys/tools are platform-wide and server-paginated at 10/page; the `LtiTab` page object walks pages to reveal a freshly-created row, and the worker fixture reaps stale e2e-named residue >2h old via `e2e/utils/lti-residue.ts` to keep the lists small)_ _(the raw-JWKS-JSON variant is intentionally uncovered for now: the SDK ToolModal sent `key_set` as a parsed object while the backend requires a JSON string — fixed on SDK branch feat/web-containers/1853; re-add the checkpoint once mentorai bumps to a release containing it)_
+
+### Whether users can open the agent from the LMS (lti-19..lti-20)
+
+- [x] lti-19: In the Create LTI Tool popup, an Issuer that is the LMS site itself is checked as typed: an approved one shows "Users can open this agent from this LMS." (`data-state=approved`; stubbed, since no staging LMS is known to stay on the list), one on no list gets a live 404 from DM's `GET /api/core/domains/whitelist/` and shows "Users can't open this agent from this LMS yet, so this tool can't be saved. Contact support to approve it.", whose "Contact support to approve it." is a `mailto:` link (new tab) naming that host; no LMS Website field
+- [x] lti-20: With the shared cloud Canvas Issuer (`https://canvas.instructure.com`) the popup shows no approval line under the Issuer but the note "Other schools use this same Issuer, so enter your LMS Website below to check it." and asks for the LMS Website instead; the school's address typed there is checked (only its host is sent) and `canvas.instructure.com` is never checked; the popup is cancelled, nothing is saved
 
 ### Tool Endpoints sub-tab (lti-16..lti-18)
 
@@ -1710,8 +1721,10 @@ Covers the "Billing" (LLM spend limits) top-level tab in the Edit Mentor
 tabs (Sandbox/Voice/Screen Share/Privacy/Memory/LTI), Billing has no master
 on/off toggle — it is gated purely by `userTypes: [ADMIN]` in
 `hooks/use-mentor-segments.ts` and is always mounted for admins. It lives in
-the **Policies** sidebar category, immediately after **Access**.
-`AgentSpendCapsTab` has exactly two sub-tabs — **"This Agent"** and
+the **Policies** sidebar category, immediately after **Access**. For an
+admin it opens on a section strip — **Costs** (selected), **Limits**, and
+**Monetization** only where the organization sells — and the limits UI lives
+under Limits. Limits has exactly two sub-tabs — **"This Agent"** and
 **"Per User"** — and the per-user flow is a proper **"Add User Limit" modal**
 with an email-based user picker (replacing the old inline
 username-text-input draft card).
@@ -1731,7 +1744,7 @@ gates over `test.fixme` for app/backend-level blockers.
 (`MentorTracker`, deleted in `afterAll`); no test here touches tenant-wide
 state (the Workspace cap moved to the tenant block below).
 
-- [x] sc-01: Admin sees the "Billing" tab in the Policies category, positioned immediately after "Access", and it opens on the "This Agent" sub-tab with "Per User" also present
+- [x] sc-01: Admin sees the "Billing" tab in the Policies category, positioned immediately after "Access" (no Cost or Monetization tabs); it opens on its Costs section (strip: Costs, Limits, and Monetization only where the organization sells), and Limits opens on the "This Agent" sub-tab with "Per User" also present
 - [x] sc-02: Admin creates an agent spend limit (limit, interval, alert-only enforcement, thresholds, enabled) via `setAgentSpendLimit` and the values persist after closing and reopening the Billing tab
 - [x] sc-03: An invalid/zero spend limit shows the "Enter an amount greater than 0" validation error and disables Save
 - [x] sc-04: Admin removes the agent spend limit via the confirm dialog and the "no limit configured" hint reappears
@@ -2076,7 +2089,7 @@ Uploads a real fixture file (or submits a real link/crawl) for every resource ty
 
 ---
 
-## Journey 76: Tenant-wide Analytics (8 checkpoints) — `journeys/76-tenant-analytics.spec.ts`
+## Journey 76: Tenant-wide Analytics (11 checkpoints) — `journeys/76-tenant-analytics.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/analytics/page.tsx`, `app/platform/[tenantKey]/analytics/users/page.tsx`, `app/platform/[tenantKey]/analytics/topics/page.tsx`, `app/platform/[tenantKey]/analytics/transcripts/page.tsx`, `app/platform/[tenantKey]/analytics/memory/page.tsx`, `app/platform/[tenantKey]/analytics/financial/page.tsx`, `app/platform/[tenantKey]/analytics/audit/page.tsx`, `app/platform/[tenantKey]/analytics/reports/page.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
 
@@ -2094,6 +2107,7 @@ route.
 - [x] tanl-06: Tenant-wide Audit page loads — with no agent to check `view_audit_logs` against, the API is the authority and the container renders its own no-permission card on a 403
 - [x] tanl-07: Sidebar Analytics entry opens the tenant-wide section whether or not an agent is in the URL — the per-agent section is reached from the navbar agent dropdown instead
 - [x] tanl-08: Navbar on the tenant-wide section drops the chat-only chrome (LLM Model Selector, agent dropdown, privacy chip) and shows the "Analytics" section title instead; the per-agent analytics page keeps full parity (Journey 65)
+- [x] tanl-usage-502 / tanl-usage-429 / tanl-usage-503: With `**/analytics/llm-usage/**` fulfilled with 502, 429 or 503, Costs > Usage & latency shows the amber "Token and latency data is temporarily unavailable." notice and "Data temporarily unavailable" in the charts, with no page error (iblai-platform#3106: these statuses log as warnings and 503/504 count as unavailable)
 
 ---
 
@@ -2490,7 +2504,7 @@ Tenant admins choose which models users may use ([iblai-platform#2675](https://g
 
 ---
 
-## Journey 93: Cowork in the Extension Panel (6 checkpoints) — `journeys/93-cowork-extension-panel.spec.ts`
+## Journey 93: Cowork in the Extension Panel (9 checkpoints) — `journeys/93-cowork-extension-panel.spec.ts`
 
 **Source files:** `hooks/use-in-extension-panel.ts`, `lib/embed-context.ts`, `lib/cowork-approvals.ts`, `components/chat/sdk-chat.tsx`, `messages/en.json`, `e2e/utils/embed-harness-client.ts`, `e2e/utils/embed-harness-server.mjs`
 
@@ -2501,6 +2515,7 @@ The app half of the Chrome extension's Cowork mode, without loading the extensio
 - [x] cw-03: One `client_tool_call` frame, end to end on the app's side: relayed to the panel as a `MENTOR:TOOL_RUN` carrying the call's own id and arguments, and the worker's answer POSTed to `/v1/chat/tool-results` with that generation and call id rather than sent back over the socket
 - [x] cw-04: An agent with Enable Cowork switched off (patched onto the real public-settings response) leaves the Cowork switch locked with the reason, and the pill reading off but still opening its popover — Approvals and Record a skill are behind it and need nothing Cowork needs; in the panel Cowork is the turn's client tools, so that one setting is what it reports
 - [x] cw-07: Stop reaches the extension: with a `client_tool_call` relayed to the panel, pressing Stop in the chat posts `MENTOR:BROWSE_STOP`, because the calls are in the extension and settling the chat's own promises tells the agent and nothing else
+- [x] cw-11: The Cowork pill is on for an agent with Enable Cowork on and `can_use_tools` off — the flag has no switch of its own, so gating on it locked agents out while their settings read on
 - [ ] cw-08: A confirmation the worker raises (Approvals = Ask Me) is shown as the chat's own in-thread permission card, and Allow posts `MENTOR:BROWSE_CONFIRM` with that confirmation's id and `ok: true`
 - [ ] cw-05: An agent with client tools on can draw in the chat: ui_chart renders a chart under that turn's message, ui_table a scrollable table, ui_metrics a tile row, and ui_form a form whose submission is sent back to the agent and which then reads read-only
 - [ ] cw-06: A ui_form left unanswered when the user starts a new chat is settled rather than stranded: the panels clear and the agent is told it was dismissed
@@ -2537,19 +2552,29 @@ Issue #2731. Settings → Discovery → "Who Can Use This Agent?": the help line
 
 ---
 
-## Journey 96: Allowed File Types (7 checkpoints) — `journeys/96-allowed-file-types.spec.ts`
+## Journey 96: Allowed File Types (17 checkpoints) — `journeys/96-allowed-file-types.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/settings-tab.tsx`, `messages/en.json`
 
 Issue #2528. Settings → Capabilities ends with a File Uploads group whose Allowed File Types dialog sets the agent's `allowed_file_upload_extensions`; chat then limits the composer's file input and refuses other files with a toast. One throwaway agent (auto-deleted) is shared by the serial checkpoints. Only the S3 upload leg (and the 400 in aft-06) is mocked. The server's `file_error` WebSocket frame is not covered.
 
 - [x] aft-01: Admin opens Settings > Capabilities on a fresh agent: the last group is File Uploads (after Context Limits) with the "File Types Users Can Attach" row, its info tooltip and the Allowed File Types button, no count text
-- [x] aft-02: The Allowed File Types dialog lists the 12 common types and a footer count; typing .JSON adds json under "Added by You"; a duplicate shows "json is already in the list.", js-on shows "Use letters and numbers only, like json."; Clear All unticks everything
-- [x] aft-03: Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, json]; saving an unrelated setting does not resend it; reload and reopen shows the saved list
-- [x] aft-04: In chat the composer's file input accept is .pdf,.docx,.png,.json; report.exe and the extension-less README are refused with the toasts ".exe files aren't accepted by this agent." and "README has no file type, so this agent can't accept it." and not attached; report.pdf attaches (S3 leg mocked)
+- [x] aft-02: The Allowed File Types dialog lists the 12 common types and a footer count; typing .JPEG adds jpeg under "Added by You"; a duplicate shows "jpeg is already in the list.", js-on shows "Use letters and numbers only, like json."; Clear All unticks everything
+- [x] aft-03: Done then Save sends one JSON PUT with allowed_file_upload_extensions [pdf, docx, png, jpeg]; saving an unrelated setting does not resend it; reload and reopen shows the saved list
+- [x] aft-04: In chat the composer's file input accept is .pdf,.docx,.png,.jpeg; report.exe and the extension-less README are refused with the toasts ".exe files aren't accepted by this agent." and "README has no file type, so this agent can't accept it." and not attached; report.pdf attaches (S3 leg mocked)
 - [x] aft-05: Clear All + Save sends an empty list (everything allowed) and a csv then attaches with no refusal toast
 - [x] aft-06: Upload-URL 400 {"error":"This file type is not allowed for this mentor."} (mocked): the chip shows Retry and the toast says "<name> can't be used with this agent"
-- [x] aft-07: Refusing report.exe toasts with a "See allowed types" link; clicking it dismisses the toast and opens "File Types This Agent Accepts" listing pdf, docx, png, json with the count of 4; searching .png filters to png, "exe" shows ".exe isn't one of them.", Got It closes it; report.exe + notes.zip in one pick give one "2 files can't be added: report.exe and notes.zip." toast
+- [x] aft-07: Refusing report.exe toasts with a "See allowed types" link; clicking it dismisses the toast and opens "File Types This Agent Accepts" listing pdf, docx, png, jpeg with the count of 4; searching .png filters to png, "exe" shows ".exe isn't one of them.", Got It closes it; report.exe + notes.zip in one pick give one "2 files can't be added: report.exe and notes.zip." toast
+- [x] aft-08: On a model that reads files (iblai-fast), md and mp3 are `aria-disabled` with the tooltip "This agent's model can't read .md files. Choose a model that reads them in the LLM tab, then allow them here." and pdf is enabled; typing mp3 shows the same sentence in `allowed-file-types-error` and adds no chip (#3139)
+- [x] aft-09: Grandfather rule: a seeded saved md stays ticked and enabled with the once-removed tooltip and the row note "...can't read some of the allowed file types, so users can't attach them: .md."; untick/re-tick works before Save; untick + Save locks md after reopen (#3139)
+- [x] aft-10: Chat with md saved: accept excludes .md, notes.md toasts "Your agent's model can't read .md files." with no upload-url request, pack.zip keeps the allow-list refusal, report.pdf attaches (#3139)
+- [x] aft-11: Empty allow-list: the file input's accept has neither .md nor .mp3 (#3139)
+- [x] aft-12: Model that reads no files (deepseek-v3.2): `allowed-file-types-model-note` says users can't attach any; a saved pdf stays removable, other types are locked; chat shows no plus button (#3139)
+- [x] aft-13: Real backend 400 (notes.txt declared as text/markdown, passes the browser check by extension): the toast reads "notes.txt can't be attached. This file type is not supported by the selected AI model.", never developer_error text, and the failed card offers Retry (#3139, SDK #2344)
+- [x] aft-14: Signed in, a pasted image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)
+- [x] aft-15: Signed in, a whole-chat drag-and-drop image uploads exactly once: one upload-url request with the username in the path and one chip (#3139, SDK #2344)
+- [x] aft-16: Signed out on a guest-chat agent, a pasted image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)
+- [x] aft-17: Signed out on a guest-chat agent, a dropped image makes no upload-url request, shows no chip and no toast (#3139, SDK #2344)
 
 ---
 
@@ -2559,9 +2584,9 @@ Issue #2528. Settings → Capabilities ends with a File Uploads group whose Allo
 
 Issue iblai-platform#2743. A `?token=<share token>` link now rides in the chat frame's `shareable_link_token` while `token` stays the user's own credential (empty for anonymous) and `token_type` is no longer sent. One throwaway public agent with a real shareable link (auto-deleted) is shared by the serial checkpoints; only the chat WebSocket is mocked.
 
-- [x] slf-01: Signed-in user on the share-link URL: frame shareable_link_token equals the URL token, token is the user's axd token, token_type is not "link"
+- [x] slf-01: Signed-in user on the share-link URL: frame shareable_link_token equals the URL token, token is the user's DM token, token_type is not "link"
 - [x] slf-02: Anonymous visitor on the share-link URL: shareable_link_token set, token empty, no token_type "link", mocked reply renders
-- [x] slf-03: Signed-in user without ?token: no shareable_link_token key, token is the axd token, mocked reply renders
+- [x] slf-03: Signed-in user without ?token: no shareable_link_token key, token is the DM token, mocked reply renders
 
 ---
 
@@ -2659,17 +2684,21 @@ Issue iblai-platform#2885. Safety › View Flagged Prompts used to send `usernam
 
 ---
 
-## Journey 104: Blocked Message Shows Saved Response (5 checkpoints) — `journeys/104-blocked-message-shows-saved-response.spec.ts`
+## Journey 104: Blocked Message Shows a Block Notice (9 checkpoints) — `journeys/104-blocked-message-shows-saved-response.spec.ts`
 
-**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`
+**Source files:** `components/modals/edit-mentor-modal/tabs/safety-tab.tsx`, `components/modals/edit-prompt-modal.tsx`, `components/chat/sdk-chat.tsx`
 
-Issue iblai-platform#2883. When moderation or safety blocks a prompt the server sends one websocket frame (`error` = the agent's saved response, `kind` `innappropriate_prompt`, `target_system`, `reason`) and closes the socket; the chat must show the saved text as a normal agent reply, never a toast, never `reason`. The responses are saved through the real Safety tab on a throwaway agent (tracked with `MentorTracker`); only the chat websocket is mocked (`page.routeWebSocket`, counting connections). Needs the SDK `@iblai/web-utils` fix.
+Issues iblai-platform#2883 and #3068. When moderation, the safety system or the privacy / health-information filters block a turn, the server sends one websocket error frame (`error`, `kind`, `target_system`, `reason`, `status_code` 400, no `eos`) and closes the socket. The chat shows a distinct notice row (`[data-testid="chat-block-notice"][data-blocked-by=moderation|safety|privacy|phi]`, `role="status"`) with the `error` text: no agent bubble, no toast, no model revert, the user's message stays, `reason` is never visible. A saved reply with `additional_kwargs.withheld_by: "safety_system"` reloads as the safety notice; `output_controls` stays an ordinary reply. Only the chat websocket (`chatPage.mockChatWebSocket()`, frames via `chatBlockFrame()`) and the session-history GET (`chatPage.mockSessionHistory()`) are mocked; sfr-01 saves the responses through the real Safety tab on a throwaway agent (tracked with `MentorTracker`) in its own group, so sfr-02 to sfr-09 run even when it fails. Needs the SDK `@iblai/web-utils` fix.
 
 - [x] sfr-01: Admin saves a Moderation Response and a Safety Response on a new agent and the Safety tab shows both
-- [x] sfr-02: A moderation block frame shows the saved Moderation Response as the agent reply, no toast, no reason text
-- [x] sfr-03: A safety block frame (list-wrapped error) shows the saved Safety Response as the agent reply, no toast, no reason text
+- [x] sfr-02: A moderation block shows the Message Blocked by Safety Settings notice with the frame text; no agent bubble, toast or reason; the user's message stays
+- [x] sfr-03: A safety block (list-wrapped error) shows the Reply Blocked by Safety Settings notice; no agent bubble, toast or reason
 - [x] sfr-04: After a block the next message goes out on a new socket and is answered normally
-- [x] sfr-05: A block arriving mid-stream replaces the partial answer with the saved response
+- [x] sfr-05: A safety block arriving mid-stream removes the partial reply and shows the notice
+- [x] sfr-06: A privacy block shows the Personal Information Detected notice; model kept, message stays, composer empty, no toast
+- [x] sfr-07: A PHI block shows the Health Information Detected notice; model kept, message stays, composer empty, no toast
+- [x] sfr-08: Two blocks in a row show two notices; the internal reason is never on the page
+- [x] sfr-09: After a reload, a reply withheld_by safety_system shows as the safety notice and one withheld_by output_controls stays an ordinary agent reply
 
 ---
 
@@ -2791,3 +2820,330 @@ Issue iblai-platform#3000, live. Each test creates its own agent, selects the Ep
 - [ ] vmf-05 (regression, user-reported): In each reply above the file viewer opens by itself with the shared file, never the text editor (the bug showed the file as a text document until the person closed and reopened the canvas), the reply has exactly one card (`canvas-message-preview`), all with the Canvas tool switched off before the message is sent _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
 - [ ] vmf-06: A Python file (`e2e-script.py`, given content) opens by itself in the code view (`binary-canvas-code`), not the editor, showing the comment line with its `#`, the indented line and the `__main__` line, with line numbers and no preview problem; the reply's card says "Python file"; Export downloads `e2e-script.py` with the script as written _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
 - [ ] vmf-07: The html file of vmf-04 shows Preview and Code tabs: Preview is selected first and the page runs; Code shows the page's source with a Copy button; Preview again shows the same running page, its text still on after the click _(pending: needs that SDK release; flip to covered once journey 111 runs green)_
+
+---
+
+## Journey 112: Certificate Pages (3 checkpoints) — `journeys/112-certificate-pages.spec.ts`
+
+**Source files:** `app/certificates/[credential_id]/page.tsx`, `app/certificates/[credential_id]/opengraph-image.tsx`, `app/certificates/[credential_id]/twitter-image.tsx`, `app/credentials/[credential_id]/page.tsx`, `app/credentials/[credential_id]/opengraph-image.tsx`, `app/credentials/[credential_id]/twitter-image.tsx`, `app/platform/[tenantKey]/credentials/layout.tsx`, `app/platform/[tenantKey]/credentials/[credential_id]/page.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `components/certificates/public-certificate.tsx`, `components/certificates/public-certificate-page.tsx`, `lib/certificates.ts`, `lib/seo-certificate.ts`, `lib/certificate-social-image.tsx`, `providers/index.tsx`, `lib/config.ts`
+
+A certificate earned on the platform has a page anyone with the link can open and verify, `/certificates/<id>` (alias `/credentials/<id>`), rendered by the SDK's `PublicCertificate` (`@iblai/iblai-js` web-containers) with the organisation logo, the course, signatories, a verify line and share links, plus Open Graph/Twitter metadata, a generated social image and JSON-LD for crawlers. The profile's Education > Credentials cards link to it; someone signed in here is taken to the same certificate inside the app, `/platform/<tenant>/credentials/<id>`, where Add to LinkedIn Profile is offered. Needs a certificate issued to the test account; without one the journey skips.
+
+- [x] cpg-01: A profile Credentials card links to the certificate's page (/certificates/<id>); someone signed in who opens it is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>) with the Verified certificate badge, the tenant's platform name as "Issued by" and on the certificate (not when it is a generated 32-character key), an Add to LinkedIn Profile link and the app's navbar around it
+- [x] cpg-02: A visitor gets the certificate as a page of its own (also at the /credentials/<id> alias, which keeps its own path): Verified certificate, the organisation logo on the certificate, Share on LinkedIn/Facebook/X links but no LinkedIn profile button, the verify line without its protocol, the course linked to its LMS (SkillsAI) page in a new tab, a canonical link to /certificates/<id>, an og:title naming the achievement and a 1200x630 PNG opengraph-image
+- [x] cpg-03: An unknown or revoked certificate shows Certificate not found and carries a noindex robots tag
+
+---
+
+## Journey 120: Canvas Export in Embedded Frames (3 checkpoints) — `journeys/120-canvas-export-in-embedded-frames.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx` (the export itself lives in the SDK: `beginFileSave` in web-containers `lib/file-save.ts`, used by the canvas exports)
+
+Issue iblai-platform#2680. A frame whose `sandbox` lacks `allow-downloads` drops every download silently, so canvas Export said "Document exported" and no file arrived. The embedding page is served by `page.route` on the app's own origin with each sandbox, so the framed app keeps the test's sign-in; the document is put in the canvas with the chat's own artifact events. Each test accepts the file from the page or from a window it opened, since Chrome saves in a frame that allows downloads and Firefox and Safari use the window.
+
+- [x] fde-01: Our launcher's sandbox (allow-downloads): Export as Markdown downloads the file with its text and says it was exported
+- [x] fde-02: Without allow-downloads (our launcher before October 2026): PDF, Word and Markdown each download through a small window that closes on its own
+- [x] fde-03: New windows stay sandboxed: nothing downloads and the app says downloads are (or may be) blocked, never "exported"
+
+---
+
+## Journey 116: Chat on Channels (14 checkpoints, 14 pending) — `journeys/116-chat-on-channels.spec.ts`
+
+**Source files:** `lib/config.ts`, `components/chat/sdk-chat.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`
+
+Issue iblai-platform#3072. The "Channels" row at the end of the composer's "+" menu (SDK `ComposerPlusMenu`, a submenu on a computer and a page of the bottom sheet on a phone): one app per channel where the signed-in user can also chat with the agent, from `GET /v1/agents/{agentId}/channels/links`. The old "Chat on" row under the welcome message is gone. A linked app opens the chat at once; any other opens the "Chat on {channel}" popup first, whose Channels link opens Profile on that tab. Absent while loading, on any error, without a usable link, in embed, on a project and for visitors who are not signed in; the links are asked for as the composer mounts, so every chat has it. Behind `NEXT_PUBLIC_ENABLE_AGENT_CHANNELS`. No real bot can be verified on staging, so only con-01 reads the real list (on a fresh agent it deletes); the rest answer it from `channels-mock`, built from the mocked agent channels as the backend builds it. `window.open` is recorded instead of opening a tab, and Open is never pressed for an `sms:` or `slack:` link. con-11 creates one agent that anyone can chat with and deletes it in afterAll. A real bot cannot be driven in CI, so the end-to-end pass stays with the #3077 manual steps 4 and 8.
+
+- [ ] con-01: Flag on, real backend: a new agent with no channels asks for its links and its "+" menu has no Channels row _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-02 _(mocked dataset)_: Flag off: no Channels row and no links request, though the agent has a channel; turning the flag on shows it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-03 _(mocked dataset)_: Channels is the last row of the "+" menu; a linked Telegram app shows its logo and name and opens the chat in a new tab with no popup, and the welcome screen has no Chat on row _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-04 _(mocked dataset)_: An app not yet linked opens the popup that says what to do after the menu closes; Cancel opens nothing and returns focus to "+", and Open in Telegram opens the chat _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-05 _(mocked dataset)_: The Channels link in the popup opens Profile on the Channels tab, and closing Profile or switching to another tab clears it from the address _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-06 _(mocked dataset)_: A channel without a chat link has no app in Channels, and the Channels row is gone when no channel has one _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-07 _(mocked dataset)_: A refused (403) or unknown agent (404) answer hides the Channels row with no toast _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-08 _(mocked dataset)_: SMS on a computer shows the number to text and only Close _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-09 _(mocked dataset)_: A `slack://` link says it opens the Slack app before opening, even when linked _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-10 _(mocked dataset)_: A non-admin user sees the Channels row and a linked app opens the chat the same way _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-11 _(mocked dataset)_: A visitor who is not signed in, on an agent anyone can chat with: no Channels row and no links request _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-12 _(mocked dataset)_: Embed: no Channels row and no links request _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-13 _(mocked dataset)_: Phone: the "+" sheet's Channels page lists the apps in order within the screen with nothing scrolling sideways, and SMS shows the number to text and offers Open in Messages _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-14 _(mocked dataset)_: Linking on Channels turns the app into a one-click link _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+
+---
+
+## Journey 117: Spend-Limit Status and Expired Sign-In (4 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
+
+**Source files:** `components/sign-in-again-prompt.tsx`, `lib/sign-in-again.ts`, `lib/host-session-refresh.ts`, `lib/handlers.ts`, `lib/utils.ts`, `lib/auth-recovery-lock.ts`, `lib/chat-auth-recovery.ts`, `providers/index.tsx`, `app/layout.tsx` (the status read itself lives in the SDK: `useSpendCapStatus` in web-containers, `getSpendCapStatus` in data-layer)
+
+Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds; with a refused sign-in every read failed forever, and an embedded chat whose page never answered its request for new tokens left the user stuck with no way to sign in again. `page.clock` runs the minutes forward; the embedding page is served by `page.route` on the app's own origin.
+
+- [ ] scs-01: Opening a chat reads the spend-limit status once; three minutes on the page clock read nothing more; a finished reply reads it once more _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
+- [ ] scs-02: Embedded, with the status read refused (401) and a page that never answers: one status read, one request to the page for new tokens, then a "Sign In Again" dialog with one Sign In button after 10 seconds; three more minutes read nothing _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
+- [ ] scs-03: With the status read failing as a 502, opening a chat reads it once and three minutes on the page clock make no retry _(pending: runs on @iblai/iblai-js 4.2.2, which carries iblai-platform#3074; flip to covered once journey 117 runs green)_
+- [x] scs-04: After a minute on the page clock, hiding and showing the tab while offline reads no spend-limit status (not after the 3 second wait either); coming back online reads it exactly once, successfully, with no error logged _(issue iblai-platform#3147)_
+
+---
+
+## Journey 118: Chat maths while a reply streams (8 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+While an AI reply streams, a formula is cut at any character (`\df`, `\dfr`). The SDK's chat Markdown no longer reports those partial tokens to Sentry (`MarkdownLatexResidueError` / `MarkdownMathRenderError`), reasoning text never reports, and common model slips (double-escaped `\\(...\\)`, a `$` price inside a formula) are repaired and render as maths. The chat socket is mocked (no model quota) and Sentry envelope requests are intercepted locally.
+
+- [x] cmst-01: A reply streamed in small chunks, cut inside `\[\displaystyle\dfrac{a}{b}\]` and `\(v=\dfrac{d}{t}\)` and with reasoning text streaming too, ends with both formulas rendered as maths (no KaTeX error, no raw LaTeX) and no Sentry report of MarkdownLatexResidueError or MarkdownMathRenderError, during or after the stream
+- [x] cmst-02: A finished reply with a dollar price inside a formula (`\($1,080 \times 2\)`) and a double-escaped formula (`\\(\\dfrac{1}{2}\\)`) renders both as maths, the price shows $1,080 with no gap after the comma, no KaTeX error, and nothing is reported to Sentry
+- [x] cmst-03: A finished reply with maths written without markers (`90^\circ`, `\uparrow` / `\downarrow`, `\lambda \approx`, `\left( … \right)`, commands in table cells) renders every formula as maths, shows no raw backslash command, and reports nothing to Sentry
+- [x] cmst-04: Brackets that lost their backslash, `( \theta = 90^\circ )` and `[ \text{Revenue} = 5 \times 3 ]`, each render as one formula with no leftover brackets and no Sentry report
+- [x] cmst-05: `#` and `\cdot` / `^\circ` inside `\text{}` render without a KaTeX error or Sentry report, and a lone `\text{Revenue}` in prose shows just its words
+- [x] cmst-06: A code span (`\approx`), a Windows path (`C:\Users\to\file`) and ordinary parentheses `( page 4 )` stay literal with no formula and no Sentry report
+- [x] cmst-07: An unknown command (`\notarealcommand`) stays as written, is not turned into a formula, and is still reported to Sentry
+- [x] cmst-08: `$$` formulas written over several lines (closer followed by a full stop or words, closer on the formula's last line, prose before the opener) each render as maths with no raw `$$` and no Sentry report
+
+---
+
+## Journey 114: Profile Channels (16 checkpoints, 16 pending) — `journeys/114-connected-apps.spec.ts`
+
+**Source files:** `lib/config.ts`, `lib/mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/channels-tab.tsx`, `components/modals/edit-mentor-modal/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
+
+Issue iblai-platform#3010. The user page for linking a chat-app account to the platform account with the code an agent sent, and for unlinking; reached from the Channels item in the user menu (a row of the Account sheet on a phone) or through Profile. Behind `NEXT_PUBLIC_ENABLE_AGENT_CHANNELS`. The code endpoints are rate limited and never called for real, so every checkpoint that sends a code or shows linked accounts is mocked. capp-03 is red on staging until the RBAC seed gives members ChannelIdentities/list.
+
+- [ ] capp-01: Flag on: the user menu lists Channels under Profile and opens it, in the Profile rail with the banner, the Link Account button and the real list _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-02: Flag off: no menu item and no Profile rail entry _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-03: A non-admin user reaches the page through Profile too _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-04 _(mocked dataset)_: In the Link Account dialog, Continue with an empty box says to enter the code and sends nothing _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-05 _(mocked dataset)_: A typed code shows in capitals and is sent without its spaces or the full stop copied after it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-06 _(mocked dataset)_: A good code names channel, account and agent and Cancel links nothing _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-07 _(mocked dataset)_: Link Account links, toasts, closes the code dialog and shows the new row _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-08 _(mocked dataset)_: A refused code and too many tries show their sentences _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-09 _(mocked dataset)_: A refusal at redeem closes the confirm dialog and reopens the code dialog with the sentence under the field _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-10 _(mocked dataset)_: Linked accounts show as table rows with the app's logo and name, whole account ID, how long ago each was linked and the automatic-link sentence _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-11 _(mocked dataset)_: Unlink asks, deletes, drops the row and toasts _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-12 _(mocked dataset)_: A failed unlink says so inside the dialog and keeps the row _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-13 _(mocked dataset)_: A failed list shows the failed state, Try Again recovers and the Link Account dialog still works _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-14: Phone: the Account sheet's Channels row opens the page _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-15: Phone, flag off: no Channels pill in Profile and no row in the Account sheet _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+- [ ] capp-16 _(mocked dataset)_: Closing the Link Account dialog clears what was typed _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 114 runs green on it)_
+
+---
+
+## Journey 115: Chat Approvals — Paused Turns and Approvals Tab (15 checkpoints, 15 pending) — `journeys/115-chat-approvals.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`, `components/modals/edit-mentor-modal/tabs/approvals-tab.tsx`, `hooks/use-mentor-segments.ts`, `lib/constants.ts` (the approval cards, the composer's Approvals control and the Approvals tab themselves live in the SDK)
+
+Issue iblai-platform#3062 (backend iblai-dm-pro#3298, DM 6.6.0). A turn can pause for a tool approval or a question; the user answers in cards in the conversation and the turn resumes. Block A (hitl-01..03) is the agent's Approvals tab and needs no organization flag; each change is read back by API. Block B (hitl-04) patches the settings responses to show the composer's Approvals control gate. Block C (hitl-05..15) is live: each test creates its own agent with the Ephemeral Virtual Machine, puts it in Ask Me (Automatic allowed) by API and chats on ibl.ai Pro. The command prints a new random id (`cat /proc/sys/kernel/random/uuid`), so an id in the reply proves the command ran and a changed id proves it ran again; the turn is followed until it really ends, answering any further request the model makes. Besides Allow, Always Allow, Deny, a question, Stop, a reload and a draft, it sends messages in each mode: a chat switched to Automatic, an Automatic agent with a chat switched to Ask Me, a command pattern added in the tab, and an agent that locks Automatic; they run only where the organization has `ENABLE_CHAT_HUMAN_IN_THE_LOOP` on (off by default, agents on the graph runtime) and skip with that reason otherwise. Page objects: `page-objects/chat-approvals.page.ts`, `page-objects/edit-mentor/approvals.tab.ts`, `utils/chat-approvals-api.ts`.
+
+- [ ] hitl-01: Issue iblai-platform#3062: on a new agent, the admin opens the Approvals tab (Policies) in the Edit Agent modal: the grey info box (data-testid="approvals-info-box") and the Approvals select (data-testid="approvals-mode-select") show Automatic; choosing Ask Me saves at once (the agent's settings read `tool_permission_mode` manual by API) and the tab shows Ask Me after the modal is closed and reopened _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-02: The Let Users Choose Automatic switch (data-testid="approvals-allow-user-change") is off on a new agent; after choosing Ask Me the help line under the mode says users can't switch a chat to Automatic; turning the switch on saves at once (`allow_user_tool_permission_change` true by API) and the help line then says they can _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-03: Allowed Without Asking: with the agent's Virtual Machine turned on by API, Add Action picks Save a File from the Action list and adds a `write_file` row that applies to "Any Use"; Add Action picks Run a Command with the command pattern `pytest *` and adds an `execute` row showing the pattern; both are saved in `tool_permission_rules` and nothing is added to `tool_permission_exempt_tools`; deleting the Save a File row (bin button named Delete) opens a Delete Action confirmation (`approvals-delete-modal`), and confirming (`approvals-delete-confirm`) removes it from the table and from the rules while the Run a Command row stays _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-04: Chat: the composer's Approvals control (data-testid="chat-approvals-button") is absent when the agent's settings report `human_in_the_loop_enabled` false and shown when they report true (the settings responses are patched, so no backend flag is needed), and choosing Ask Me then Automatic updates its accessible name (Approvals: Ask Me / Approvals: Automatic) _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-05: Live: on a new agent in Ask Me with the Ephemeral Virtual Machine and the composer's Approvals control reading Ask Me, asking for a command that prints a new random id (`cat /proc/sys/kernel/random/uuid`) pauses the turn with an approval card (data-testid="interrupt-cards") headed "needs your permission" that shows the exact command and an Always Allow this Command button; Allow lets it run (any further request in the turn is allowed too) and the reply holds a random id, which the agent can only know by running the command _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-06: Live: Always Allow this Command on the approval card lets the command run (the reply holds a random id); asking for the same command again in the same chat runs it without a card and the reply holds a different id, so it really ran again _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-07: Live: Deny on the approval card opens a message field (data-testid="interrupt-deny-message"); with a message typed, the confirm button (data-testid="interrupt-deny-confirm") sends the denial, the cards go away (any further request is denied too), and the turn ends with a reply that holds no random id, so the command never ran _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-08: Live: asking the agent to use `ask_user` for a colour (Teal, Amber or Violet) shows a question card (data-testid starting interrupt-question-); Send (data-testid="interrupt-send") is disabled until an option is picked, then sends the answer, the turn ends without another card and the reply names the picked colour and neither of the others _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-09: Live: while a command waits for approval the composer says the agent is waiting for an answer (data-testid="composer-awaiting-input"); the stop button cancels the waiting turn: the cards and that line go away and the composer can send again _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-10: Live: reloading the page while a command waits for approval brings the approval card back with the same command and the composer's waiting line, and Allow then finishes the turn with a reply that holds a random id _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; red on iblai.org until the backend fixes `GET /v1/sessions/<id>/interrupts`, which answers 500 for every session)_
+- [ ] hitl-11: Live: while a command waits for approval, text typed in the composer stays (the draft is kept), Enter does not send it and the approval card stays _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-12: Live: on an Ask Me agent that lets users choose Automatic, the user switches the chat's Approvals control to Automatic before the first message; the command then runs without any card and the reply holds a random id _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-13: Live: on an Automatic agent that does not let users choose Automatic, the chat's control reads Automatic and the command runs without any card (the reply holds a random id); after the user switches the chat to Ask Me (always allowed, since it is stricter), the same command pauses with an approval card, and Allow runs it again with a different id _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-14: Live: on an Ask Me agent, the admin adds Run a Command with the pattern `cat /proc/sys/kernel/random/*` in the Approvals tab (saved in `tool_permission_rules`); in the chat the matching command runs without any card (the reply holds a random id), while a different command (`echo <marker>`) still pauses with an approval card _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+- [ ] hitl-15: Live: on an Ask Me agent that does not let users choose Automatic, the chat's Automatic option (data-testid="chat-approvals-option-auto") is locked (aria-disabled) with the reason This agent always asks first, picking it leaves the chat on Ask Me, and the approval card offers no Always Allow button _(pending: runs on @iblai/iblai-js 4.3.0, the release that carries iblai/iblai-platform#3062, and needs DM 6.6.0; flip to covered once journey 115 runs green)_
+
+---
+
+## Journey 119: Chat Connection Drop (3 checkpoints) — `journeys/119-chat-connection-drop.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/page.tsx`
+
+Issue iblai-platform#3106 (SDK `use-chat-v2.ts`, `@iblai/iblai-js` 4.3.2). The chat socket is mocked with `ChatPage.mockChatWebSocket()` (`page.routeWebSocket`); `close({code: 1011})` and `connectionCount()` drive and observe the drops. A mocked server close reaches the page as a `close` event only, so the SDK's `[ws-error]` warning (logged from the socket `error` event) cannot be provoked here; ccd-03 asserts the absence of errors and of the toast instead. The reconnect on `visibilitychange` / `online` and the offline / zero-count time-tracking skip are not covered (the latter needs an anonymous embed).
+
+- [x] ccd-01: A drop while an answer streams keeps the partial answer and shows the "Connection lost. Send your message again." toast
+- [x] ccd-02: After that drop the composer is free; the next message opens a new socket and its answer renders (not refused as busy)
+- [x] ccd-03: An idle drop shows no toast and logs no `[ws-error]` / `[ws-close]` console error; the next send opens a new socket and its answer renders
+- [x] ccd-04: A chat message the server fails on is never written to the console log, which goes to Sentry (iblai-platform#3075, `@iblai/iblai-js` 4.4.0)
+
+**Desktop-only, not reachable from web e2e:** `lib/tauri-command-errors.ts` (`isUnsupportedCommand`, used by save-file, use-model-download, use-tauri-offline, use-opencode-learner and coding-mode-button) only runs inside the Tauri desktop app. It is covered by its vitest unit tests; the Tauri suite (`e2e-tauri/`) is the place for an end-to-end checkpoint.
+
+---
+
+## Journey 113: Chat Error Logs Never Carry The Conversation (1 checkpoints, 1 pending) — `journeys/113-chat-error-logs-never-leak-conversation.spec.ts`
+
+**Source files:** `lib/handlers.ts`, `providers/index.tsx`
+
+The app forwards `console.error` to Sentry, and the SDK's chat socket used to log the last message it sent, so a user's message and the host page's HTML reached the error tracker on every chat error (iblai-platform#3075). The SDK now logs only a summary (ids, lengths). Runs over the mocked chat socket, so no chat quota is spent.
+
+- [ ] cel-01: A chat turn that streams a reply, then errors and closes (mocked socket, prompt and host page content on the wire) logs error messages to the console, and none of them hold the user's message, the reply or the host page's content (iblai-platform#3075) _(pending: flip to covered once journey 113 runs green)_
+
+---
+
+## Journey 121: Agent Monetization (18 checkpoints, 18 pending) — `journeys/121-agent-monetization.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/_components/monetization-wrapper/index.tsx`, `app/platform/_components/app-layout.tsx`, `hooks/monetization/access-gate.ts`, `hooks/monetization/use-monetization-check.ts`, `providers/index.tsx`, `components/modals/edit-mentor-modal/tabs/spend-caps-tab.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx` (the plans dialog, Purchases and Monetization views live in the SDK: `packages/web-containers/src/components/modals/paywall-modal.tsx`, `profile/purchases/` and `profile/monetization/`)
+
+Selling an agent, from both sides, all against mocks from `e2e/utils/monetization-mock.ts`. The local app talks to the production backend, so every test first registers `guardBillingWrites`, which aborts any billing or Stripe Connect request other than a GET; the access check, checkout, Stripe Connect status and onboarding, the agent's paywall and prices, the paywalled items and the buyer's subscriptions are answered from per-test state, and Stripe Checkout is a stub page. The seller tests use the agent the account lands on and never create one. The purchase-return tests use only the signed-in user's own email and abort and count any sign-out request. Skips: the whole journey unless the tenant sells (`enable_monetization` from `current_tenant`, else the tenant's `tenants` entry; off on the CI tenant); the Edit Agent tests without admin access, a Billing tab or the `#can_sell_items` permission; the Account tests when Account has no Monetization tab.
+
+- [ ] mon-01: An agent sold at one price (access check mocked as a 402 with that price) opens its plans dialog on load, named after the price (E2E Starter) and described as "Get access to" and the agent's name, showing $12.50/month, Secure checkout and an enabled Pay button _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-02: An agent sold at two prices opens "Choose your plan" with a card per price (its name, $12.50/month or $120.50/year, and the first card's "This includes:" feature) and a Pay button on each _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-03: Closing the plans dialog (Escape) leaves a banner across the top, "Get access to start chatting with" and the agent's name (after the credits banner, when it shows, is closed), whose Purchase Now reopens the dialog _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-04: Pay shows a disabled Redirecting... while checkout answers, posts the price id to the agent's checkout endpoint (`/api/billing/platforms/<tenant>/items/mentor/<agent>/checkout/`) with this agent page as both `success_url` and `cancel_url`, and leaves for the Stripe Checkout URL it answers (a stub page) _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-05: A checkout that fails (500) shows the toast "Couldn't start checkout. Try again.", keeps the dialog open on the agent page and Pay enabled again _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-06: A checkout refused because the user already has access (400 naming the subscription) shows "You already have access to this agent." instead of the generic error, with Pay enabled again _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-07: An agent the user may use (access check 200, `has_access` true) shows no plans dialog, no banner and no Purchase Now _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-08: A refusal with nothing to buy (402 with no prices) shows no paywall either _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-09: Back from buying (`?email=<own email>&platform_key=<tenant>&subscription_id=sub_e2e`, access granted) the toast says "You now have access to" and the agent's name, the three params leave the address, the page stays on the agent, no sign-out request is made (any is aborted and counted) and the user is still signed in _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-10: A link with the user's own email but no `subscription_id` only takes the params out of the address: no purchase toast, no sign-out request, still signed in _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-11: Profile > Purchases (`my-subscriptions` mocked) lists the bought agent (1 purchase): its name, Agent, Active, "E2E Starter — $12.50/month", renewal and start dates; opening it shows its details (price, Renews On, Subscribed Since, Cancel Subscription) and Back returns to the list _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-12: Admin who owns the organization's Stripe, not connected: Edit Agent > Billing > Monetization shows the connect card (`item-monetization-connect-stripe`) with Sell Access to this Agent, the connect-first line, Not Configured and an enabled Configure Stripe (not clicked), and no selling controls _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-13: Admin who does not own it is told "Stripe isn't connected for this organization yet. Ask your organization's owner to connect it.", with no Configure Stripe and no selling controls _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-14: Configure Stripe (onboarding mocked to send the browser straight back to its `return_url`, status switched to ready) reloads on Edit Agent > Billing > Monetization with the toast "Stripe is connected. Set a price to start selling.", `stripe_return` gone from the address and the selling controls shown; the onboarding request sends this page plus `stripe_return=1` as `return_url` and `refresh_url`, and `business_type` company _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-15: First price: Sell Access is locked ("Add a price to start selling.") until a price exists; the Add Price form (Monthly, default name Monthly plan, a note that adding turns Sell Access on) creates E2E Starter at $12.50/month, toasts Selling is on and Price created, turns Sell Access on and shows the checkout link ending `/buy/<paywall id>` with Copy Checkout Link; turning Sell Access off toasts Selling is off; the writes are PUT paywall (`is_enabled` true), POST price, PUT paywall (`is_enabled` false) _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-16: Deleting the last price of an agent on sale turns Sell Access off and locks it, shows the Add Price form and says "Sell Access was turned off because there's no price left. Add a price to sell again." (no Price deleted toast); the writes are DELETE price, then PUT paywall with `is_enabled` false _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-17: Account > Monetization through `?profileTab=monetization` (the link Stripe returns to) opens on Monetization; with Stripe ready it shows Configured, the charges and payouts line, Stripe Dashboard (not clicked) and Configured Items listing the agent (1 price, Active); opening it shows Sell Access on and the checkout link, and Back returns to the list _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+- [ ] mon-18: Account > Monetization without Stripe shows Not Configured, "Connect a Stripe account to enable monetization features.", an enabled Configure Stripe (not clicked) and "Connect Stripe first to configure paywalls.", with no Configured Items _(pending: written against @iblai/iblai-js 4.7.0; flip to covered once journey 121 runs green on a tenant that sells)_
+
+---
+
+## Journey 122: Agent Panels (12 checkpoints) — `journeys/122-agent-panels.spec.ts`
+
+**Source files:** `lib/agent-panels.ts`, `hooks/use-agent-panels.ts`, `hooks/use-agent-directory.ts`, `components/chat/agent-panels.tsx`, `components/chat/agent-panel.tsx`, `components/chat/agent-avatar.tsx`, `components/chat/agent-panel-dock.tsx`, `components/chat/agent-panel-picker.tsx`, `app/platform/[tenantKey]/[mentorId]/mentor-page-content.tsx`, `providers/index.tsx`, `messages/en.json`
+
+More than one agent on screen at once. The agent in the URL is the main window — leftmost, never closed, and the only one the address bar names; other agents open beside it as panels. A panel is the app's own chat embedded rather than a second `<Chat>`, because the SDK chat reads its session from one place in the store. That frame reads a different session map from its host (`session_id:framed` vs `session_id`), which is why maximizing has to carry each agent's conversation across — pn-05 pins it.
+
+- [x] pn-01: The chat offers to open another agent beside the one in the URL, from the dock
+- [x] pn-02: The picker leaves out the agent already in the URL — its conversation is keyed by agent, so a second view would be one thread twice
+- [x] pn-03: An opened agent appears beside the main window as the app's own chat embedded, and is still there after a reload
+- [x] pn-04: Minimizing parks an agent in the dock with its frame still loaded, and restoring brings it back; only Close ends a conversation
+- [x] pn-05: Maximizing a panel gives it the URL, demotes the old main window into its slot, and carries each conversation into the session map its new home reads
+- [x] pn-06: Closing an agent removes its panel and forgets it
+- [x] pn-07: A phone-width window shows the main window alone and parks the rest in the dock; widening brings them back
+- [x] pn-08: On a window with no row at all — a phone — a parked agent takes the main window; where there is a row it is restored into it, raised above the others
+- [x] pn-09: A panel's address says it is one, and the app skips the agent's own CSS and JavaScript there — an embed runs them because it is a host page's frame, while a panel is this page's own, signed in as this person
+- [x] pn-10: An agent displaced from a full row keeps its place rather than being parked, so widening the window brings it back
+- [x] pn-11: An agent demoted by a maximize on a phone keeps a slot as soon as the window is wide enough for a row
+- [x] pn-12: A refused agent list says it could not load rather than that there are no agents to open
+
+## Journey 123: Time tracking offline and on failure (2 checkpoints) — `journeys/123-time-tracking-offline.spec.ts`
+
+**Source files:** `hooks/use-mentor-time-tracking.tsx`, `providers/index.tsx` (the tracker itself lives in the SDK)
+
+Issue iblai-platform#3119. The app sends time spent on a page every 30 seconds. Offline nothing is sent: the time waits in localStorage (`time_tracking_pending:<user>`) and one request carries the sum with the original timestamp when the browser is back online. A refused send (502) keeps the time and the retry carries it. Real 30-second intervals are waited out (faking the page clock would freeze the app's own timers); the endpoint is answered locally.
+
+- [x] tto-01: Offline for two 30-second tracking intervals: no time update request is sent and the time is kept in localStorage; back online, exactly one request carries the summed count and the original timestamp
+- [x] tto-02: A time update answered with a 502 keeps the time (still pending) and the next send carries it with the original timestamp, after which nothing is left pending
+
+---
+
+## Journey 124: Modal Link Access (19 checkpoints, 19 covered) — `journeys/124-modal-link-access.spec.ts`
+
+**Source files:** `hooks/use-modal-link-access.ts`, `hooks/use-admin-entry-access.ts`, `hooks/user-navigate.ts`, `features/rbac/rbac-slice.ts`, `providers/index.tsx`, `hooks/use-mentor-segments.ts`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
+
+A `?modal=` link opens a window only when the check that shows its normal entry point passes (iblai-platform#3133). Refused entries leave the URL (other params kept) with no toast. An admin in User view counts as non-admin; the switch is Redux-only, so those links are opened in-app (history.pushState + popstate) and the switch is restored in a `finally`. mla-11 holds the platform permissions request open with page.route (needs RBAC on, otherwise no such request exists and the premise assertion fails); mla-12..15 run on the non-admin's default agent with its mentor settings and mentor-scoped permissions responses mocked (LLM and Prompts grants, or view_analytics only), so they do not depend on any account's real grants; mla-16/17 stay client-side because a reload resets User view.
+
+- [x] mla-01: A non-admin opening a link for each of invite_user, create_mentor, settings, edit_mentor and add_prompt sees no window, `modal` is removed from the URL, other query params stay and no error toast shows (iblai-platform#3133)
+- [x] mla-02: A non-admin opening edit_mentor links for the settings, prompts and llm tabs sees no Edit Agent window and `modal` is removed from the URL
+- [x] mla-03: A non-admin opening a stack of no_mentor_selected and invite_user gets the No Agent Selected window, no invite window, only no_mentor_selected left in the URL and other params kept
+- [x] mla-04: After a refused link is rewritten, browser Back returns to the page before it and Forward to the clean URL, and neither reopens a window
+- [x] mla-05: An admin opening invite_user, create_mentor and settings links gets each link's own window with its content (Invite Users, Create Agent with the name field, the My Agents list), with the link and other params kept in the URL
+- [x] mla-06: An admin opening edit_mentor links for the settings, prompts and llm tabs gets Edit Agent open on that tab's panel
+- [x] mla-07: An admin opening a stack of an unknown name and create_mentor gets the Create Agent window and only the unknown entry leaves the URL, other params kept
+- [x] mla-08: An admin in User view opening the four links in-app gets no window and `modal` leaves the URL (other params kept); back in Admin view the same four links open
+- [x] mla-09: An admin clicking New Agent, My Agents and Invites in the sidebar still opens each window, with its own entry in the URL (windows the app opens itself are not re-checked)
+- [x] mla-10: A link with an unknown modal name opens nothing and `modal` leaves the URL, other params kept, for a non-admin and an admin
+- [x] mla-11: A non-admin whose platform permissions are still pending (RBAC on, request held) opening a stack of no_mentor_selected and invite_user sees no window and keeps both entries in the URL; once the permissions arrive the No Agent Selected window opens, no invite window shows and only no_mentor_selected is left. On a tenant whose metadata says it has an active mentor domain (tenants list rewritten), where the provider never asks, the app sends the platform permissions request itself: an answer granting can_invite opens the Invites window, an answer without it or an HTTP 500 refuses invite_user (leaves the URL, other params kept, no hang); each asserts the app sent the request (needs RBAC enabled)
+- [x] mla-12: A non-admin opening an edit_mentor link for the llm tab, on an agent whose Edit Agent menu shows LLM, gets Edit Agent open on the LLM panel with other params kept
+- [x] mla-13: A non-admin opening an edit_mentor link for a tab their Edit Agent menu does not show (audit_log, api) on an agent where other tabs show sees no window and `modal` leaves the URL
+- [x] mla-14: A non-admin opening add_prompt on an agent whose menu shows Prompts keeps add_prompt in the URL (the unknown entry of the stack leaves) and gets the Add New Prompt window in a stack with the Prompts tab
+- [x] mla-15: A non-admin whose only agent grant is view_analytics (mentor-scoped RBAC response rewritten) opening edit_mentor with no tab or with tab=analytics sees no Edit Agent window and `modal` leaves the URL
+- [x] mla-16: An admin who opens New Agent from the sidebar, closes it and switches the header to User view (no reload) gets no window and no `modal` in the URL on browser Back or Forward; Admin view is restored afterwards
+- [x] mla-17: An admin who switches to User view and back to Admin view can still open New Agent from the sidebar, with create_mentor in the URL
+- [x] mla-18: A non-admin granted Prompts but without write access to suggested prompts opening add_prompt (beside the Prompts tab) gets no Add New Prompt window and add_prompt leaves the URL while Edit Agent opens
+- [x] mla-19: A non-admin granted LLM and Prompts but not Settings opening edit_mentor with no tab, or a tab name that no longer exists (tools), gets no Edit Agent window and `modal` leaves the URL; granted Settings too, the tools link opens Edit Agent on the Settings panel and stays in the URL
+
+---
+
+## Journey 125: Organization Channel Accounts (26 checkpoints, 26 pending) — `journeys/125-organization-channel-bots.spec.ts`
+
+**Source files:** `lib/config.ts`, `lib/mentor-segments.ts`, `components/modals/edit-mentor-modal/tabs/channels-tab.tsx`, `components/modals/edit-mentor-modal/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
+
+Issue iblai-platform#3007. Admins add, rename and delete the channel accounts (the chat app accounts on Microsoft Teams, Telegram, WhatsApp, Slack and Twilio SMS that users message to reach an agent), in Organization settings > Integrations > Channels (SDK `ChannelsTab`). Behind `NEXT_PUBLIC_ENABLE_AGENT_CHANNELS`, which every test turns on or off for its own page. Real backend saves made-up values as Not Verified; every Verified state is a mocked dataset. Each test removes its own stamped channel accounts through the API. Microsoft Teams, WhatsApp, Slack and Twilio SMS accounts are also added for real (chb-19, chb-20, chb-23, chb-24); chb-23 and chb-24 delete theirs through the page.
+
+- [ ] chb-01: Admin sees Channels right after Network in Integrations, with its description, the banner and Add Channel Account _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-02: Admin sees no Channels entry while the feature is off _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-03: Admin adds a Telegram account from the catalog and it is kept Not Verified _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-04: Admin gets a sentence under the field and no request for a bad form _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-05: Admin renames a Not Verified channel account and only the name and an empty value are sent _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-06: Admin cannot add a second channel account with the same name on the same channel _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-07: Admin deletes a channel account after confirming and the row goes _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-08 _(mocked dataset)_: Admin sees the channel of each channel account with its logo, Verified and Not Verified, and pages past ten channel accounts _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-09 _(mocked dataset)_: Admin sees the empty state when there are no channel accounts _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-10 _(mocked dataset)_: Admin recovers a failed list with Try Again _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-11 _(mocked dataset)_: Admin without permission sees only the permission sentence _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-12 _(mocked dataset)_: The catalog decides which channels and fields the form offers _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-13 _(mocked dataset)_: Admin saves a Verified WhatsApp account and copies its webhook URL and verify token _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-14 _(mocked dataset)_: Admin saves a Verified channel account and it is checked again: unchanged it sends an empty value, renamed the name and an empty value _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-15 _(mocked dataset)_: Admin changes one field of a Verified channel account and only that field is sent _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-16 _(mocked dataset)_: Admin refused the hidden values loses Copy and sees one permission sentence _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-17 _(mocked dataset)_: Admin is told an agent still uses the channel account when delete is refused _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-18: Non-admin has no way to Channels while the feature is on _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-19: Admin adds a Microsoft Teams account with the fields the catalog lists and it is kept Not Verified _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-20: Admin adds a WhatsApp account with our steps and its Edit Channel Account form shows the webhook URL the save returned _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-21 _(mocked dataset)_: Admin reveals a saved secret with its eye, and a refused read removes the eye with one sentence _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-22 _(mocked dataset)_: Admin choosing Telegram sees Access Token and our steps, and Bot Token nowhere in the form _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-23: Admin adds a Slack account with our steps for the fields the catalog lists, it is kept Not Verified with its Webhook URL, and deletes it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-24: Admin adds a Twilio SMS account with our steps for the fields the catalog lists, it is kept Not Verified with its Webhook URL, and deletes it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-25 _(mocked dataset)_: Admin turns channels off for all agents after confirming, and back on without a question _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+- [ ] chb-26 _(mocked dataset)_: A user the setting refuses sees no Channels for All Agents switch in the banner _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 125 runs green on it)_
+
+---
+
+## Journey 126: Agent Channels Tab (47 checkpoints, 47 pending) — `journeys/126-agent-channels-tab.spec.ts`
+
+**Source files:** `lib/config.ts`, `lib/mentor-segments.ts`, `hooks/use-hydrate-mentor-rbac.ts`, `components/modals/edit-mentor-modal/tabs/channels-tab.tsx`, `components/modals/edit-mentor-modal/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`
+
+Issues iblai-platform#3008 and #3009. Edit Agent > Integrations > Channels: a table with one row per available channel (Channel, Channel Account, Who Can Message), a switch that connects in the same click, a gear for "Configure {channel}" (channel account, address, who can message, Connection, and tabs for Allowed Users and Link Requests), and Manage Channel Accounts for people who may list the organization's channel accounts. ach-32 to ach-35 show what the agent's owner who is not an admin sees (locked switches, no Manage Channel Accounts, a form that keeps the channel account locked and does not offer Anyone) from the admin session, with RBAC forced on and the owner's permission answers mocked: they cover the tab's content, not how an owner reaches it. ach-36 runs in the real non-admin session, with the owner's permission answers mocked, and proves the app's own gate lets that person in through the `/mentors/{id}/channels/` grant. Behind `NEXT_PUBLIC_ENABLE_AGENT_CHANNELS`. Real checkpoints use one fresh agent and one made-up Not Verified Telegram account per worker, removed in afterAll (channel disconnected first); the rest run on a mocked dataset, which also answers the lookup that turns the usernames in Allowed Users and the Linked view into a name (ach-25, ach-38) and what the profile viewer reads when a name is clicked (ach-39), so no made-up username reaches the backend. ach-08 runs in the real non-admin session too, with the agent's settings and grants mocked so that Edit Agent opens on LLM: the link to Channels is refused for the missing grant alone.
+
+- [ ] ach-01: Admin opens Edit Agent Integrations, sees Channels with its description, and one row per available channel with its logo, every switch off and Manage Channel Accounts _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-02: With the flag off, Edit Agent has no Channels tab and a link to it opens Settings _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-03: Turning Telegram on while its only channel account is Not Verified opens Edit Channel Account for it in place and sends nothing _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-04: A connected channel whose channel account is Not Verified reads off with the red line, and turning it on opens Edit Channel Account with no request _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-05: Configure with Only Users You Allow sends only `dm_policy`, stays open on Allowed Users; the dropdown lists Anyone as selectable _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-06: Admin adds a Telegram user id, sees it listed, is told a repeat is already on the list and a malformed id is wrong, then removes it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-07: Admin disconnects Telegram through the Connection row and the row is Not Set Up again without a gear _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-08: With the flag on, a non-admin without the channels grant has no Channels tab in Edit Agent, and a link to it opens no window _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-10 _(mocked dataset)_: With one ready channel account the switch connects in the same click and the row says which channel account and who can message _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-11 _(mocked dataset)_: Switching a connected channel off then on sends PATCH enabled false then true with their toasts _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-12 _(mocked dataset)_: With no channel account the switch opens Add Channel Account in place with the channel locked and the agent name prefilled, and a Verified save connects the channel _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-13 _(mocked dataset)_: WhatsApp opens Connect with its Phone Number ID label, a blank one shows its sentence, and the typed address is sent _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-14 _(mocked dataset)_: WhatsApp shows the address sentence when the server refuses the address _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-15 _(mocked dataset)_: When the only channel account is used by another agent the switch opens Add Channel Account with the notice naming that channel account _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-16 _(mocked dataset)_: The Connect form lists only the channel accounts of its own channel with no address field, shows the sentence and Add Channel Account for a taken one, and choosing a free one connects _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-17 _(mocked dataset)_: The Who Can Message cell follows the saved policy: pairing, allowlist and anyone _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-18 _(mocked dataset)_: A channel saved as Anyone that now behaves as link-first says so in its row and in its form _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-19 _(mocked dataset)_: A Not Verified channel account shows the red line and reads off, and turning an off channel on opens Edit Channel Account with no PATCH _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-20 _(mocked dataset)_: Link Requests lists waiting users with Expires and Dismiss, an expired one reads Expired without them, and Dismiss removes the row _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-21 _(mocked dataset)_: Dismissing a request that was already used shows that it was already used or has expired _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-22 _(mocked dataset)_: The status box asks for each status and shows Nothing here yet when a status has no rows _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-23 _(mocked dataset)_: There is no tab strip, Link Requests or Allowed Users while the saved policy is Anyone _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-24 _(mocked dataset)_: Allowed Users is absent while the saved policy is link-first and is selected, with its box focused, once Only Users You Allow is saved _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-25 _(mocked dataset)_: Allowed Users rows show how each user got on the list, naming whoever added or linked them, by username when their name cannot be read _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-26 _(mocked dataset)_: Allowed Users shows ten users a page and moves to the next page _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-27 _(mocked dataset)_: When the tab cannot load it says so and Try Again brings the table back _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-28 _(mocked dataset)_: A 403 on the tab reads that the admin may not manage this agent channels _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-29 _(mocked dataset)_: When no channel is available the tab says so _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-30 _(mocked dataset)_: When the server refuses Anyone on an agent whose settings allow guests, the confirm opens instead of an error, and Cancel leaves the form as it was _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-31 _(mocked dataset)_: Manage Channel Accounts opens the Channel Accounts dialog with the organization channel accounts and no Channels for All Agents switch, and one this agent uses cannot be deleted from it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-32 _(mocked dataset)_: An agent owner without the routing permission sees every channel, locked switches say why, there is no Manage Channel Accounts and no channel account is read _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-33 _(mocked dataset)_: An agent owner turning a connected channel off is asked first, and it then stays locked off _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-34 _(mocked dataset)_: An agent owner has the channel account locked in the form, is not offered Anyone, and can still choose who may message _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-35 _(mocked dataset)_: An agent owner disconnecting a channel is told that only an organization admin can connect it again, and the row is then locked _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-36: A non-admin who owns the agent opens Edit Agent and reaches Channels through the `/mentors/{id}/channels/` grant, sees locked off switches and no Manage Channel Accounts (mocked dataset) _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it.)_
+- [ ] ach-37 _(mocked dataset)_: Saving Anyone on an agent that does not allow chat without signing in asks first, Cancel changes nothing, and Continue turns the setting on and then saves the channel _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-38 _(mocked dataset)_: The Linked view of Link Requests leads with a User column that names who linked, as a link and looked up only in that view, and shows a dash when the allow list has no pairing entry _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-39 _(mocked dataset)_: The name of a linked user opens their profile on top of the form, and closing the profile leaves the form on Link Requests with Linked still selected _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-40 _(mocked dataset)_: Twilio SMS opens Connect with the Phone Number box and its country code line, a number refused for its format says so, and the typed number is sent _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-41 _(mocked dataset)_: Slack connects in the same click, and its Configure form has no address box _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-42 _(mocked dataset)_: Slack Allowed Users asks for the workspace ID and member ID, refuses a member ID alone, and lists a lower-case pair in capitals _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-43 _(mocked dataset)_: All Channels in the description turns every channel of the agent off and on with no question, graying out the table while off _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-44 _(mocked dataset)_: With channels off for the organization the tab says so once above the table, and an on channel says it is not answering _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-45 _(mocked dataset)_: With channels off on the platform the tab says so, and an on channel says it is not answering _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-46 _(mocked dataset)_: All Channels is locked, saying why, for a user who may read it but not change it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-47 _(mocked dataset)_: A saved Anyone that fell back offers to allow it again, and Save asks, turns guest chat on and reads the channel back without saving it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+- [ ] ach-48 _(mocked dataset)_: A user who may not read All Channels gets no switch, the plain description box instead, and a usable table _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_

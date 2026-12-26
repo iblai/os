@@ -3,6 +3,7 @@ const env = {
   NEXT_PUBLIC_AUTH_URL: process.env.NEXT_PUBLIC_AUTH_URL,
   NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
   NEXT_PUBLIC_LEGACY_LMS_URL: process.env.NEXT_PUBLIC_LEGACY_LMS_URL,
+  NEXT_PUBLIC_SKILLS_URL: process.env.NEXT_PUBLIC_SKILLS_URL,
   NEXT_PUBLIC_MAIN_TENANT_KEY: process.env.NEXT_PUBLIC_MAIN_TENANT_KEY,
   NEXT_PUBLIC_IBL_TEMPLATE_MENTOR: process.env.NEXT_PUBLIC_IBL_TEMPLATE_MENTOR,
   NEXT_PUBLIC_EXTERNAL_PRICING_PAGE_URL:
@@ -55,6 +56,8 @@ const env = {
     process.env.NEXT_PUBLIC_ENABLE_SUPPORT_PHONE,
   NEXT_PUBLIC_ENABLE_GRADEBOOK_TAB:
     process.env.NEXT_PUBLIC_ENABLE_GRADEBOOK_TAB,
+  NEXT_PUBLIC_ENABLE_AGENT_CHANNELS:
+    process.env.NEXT_PUBLIC_ENABLE_AGENT_CHANNELS,
   NEXT_PUBLIC_PLAN_FEATURES_FREE: process.env.NEXT_PUBLIC_PLAN_FEATURES_FREE,
   NEXT_PUBLIC_PLAN_FEATURES_PRO: process.env.NEXT_PUBLIC_PLAN_FEATURES_PRO,
   NEXT_PUBLIC_PLAN_FEATURES_MAX: process.env.NEXT_PUBLIC_PLAN_FEATURES_MAX,
@@ -116,6 +119,9 @@ export const config = {
     if (apiBase) return `${apiBase}/lms`;
     return `https://learn.${domain()}`;
   },
+  // The LMS app (SkillsAI), where courses have their pages; not the edX LMS above.
+  skillsUrl: () =>
+    getEnv('NEXT_PUBLIC_SKILLS_URL', `https://skillsai.${domain()}`),
   legacyLmsUrl: () =>
     getEnv('NEXT_PUBLIC_LEGACY_LMS_URL', 'https://learn.iblai.app'),
   dmUrl: () => {
@@ -205,6 +211,10 @@ export const config = {
     getEnv('NEXT_PUBLIC_ENABLE_SUPPORT_PHONE', 'false') === 'true',
   enableGradebookTab: () =>
     getEnv('NEXT_PUBLIC_ENABLE_GRADEBOOK_TAB', 'false') === 'true',
+  // A deployment switch, not a per-organization one: the backend's own
+  // ENABLE_AGENT_CHANNELS is set per deployment and no endpoint reports it.
+  enableAgentChannels: () =>
+    getEnv('NEXT_PUBLIC_ENABLE_AGENT_CHANNELS', 'false') === 'true',
   // The bullets on each card of the plan picker, by the SDK's plan key (Pro is
   // `premium`). Each variable is a `|`-separated list; `**text**` shows in
   // bold. A plan whose variable is unset or empty keeps the SDK's bullets.

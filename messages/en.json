@@ -709,7 +709,11 @@
     "pageTitle": "Explore Agents",
     "clearSearch": "Clear search",
     "createAgentButton": "Create Agent",
-    "createAgentAriaLabel": "Create new agent"
+    "createAgentAriaLabel": "Create new agent",
+    "setDefaultFailed": "We couldn't set that agent as your default. Please try again.",
+    "removeDefaultFailed": "We couldn't remove that agent as your default. Please try again.",
+    "addFavoriteFailed": "We couldn't add that agent to your favorites. Please try again.",
+    "removeFavoriteFailed": "We couldn't remove that agent from your favorites. Please try again."
   },
   "exploreFeaturedMentorsSection": {
     "heading": "Featured",
@@ -752,7 +756,11 @@
     "featured": "Featured",
     "addToFavorites": "Add to favorites",
     "removeFromFavorites": "Remove from favorites",
-    "updatedOn": "Updated on {date}"
+    "updatedOn": "Updated on {date}",
+    "setAsDefault": "Set as default",
+    "removeAsDefault": "Remove as default",
+    "signInToSetDefault": "Sign in to set your default agent",
+    "signInToFavorite": "Sign in to add favorites"
   },
   "flaggedPromptsDeleteModerationLogModal": {
     "title": "Delete Moderation Log",
@@ -791,12 +799,14 @@
     "skills": "Skills",
     "grader": "Grader",
     "privacy": "Privacy",
+    "approvals": "Approvals",
     "tasks": "Tasks",
     "support": "Support",
     "disclaimers": "Disclaimers",
     "memory": "Memory",
     "evals": "Evals",
     "lti": "LTI",
+    "channels": "Channels",
     "setup": "Setup",
     "policies": "Policies",
     "integrations": "Integrations",
@@ -1251,6 +1261,12 @@
     "modelLoaded": "Loaded model: {model}",
     "modelLoadFailed": "Failed to load model: {error}"
   },
+  "monetizationWrapperIndex": {
+    "bannerText": "Get access to start chatting with {agentName}",
+    "buttonLabel": "Purchase Now",
+    "agentFallbackName": "this agent",
+    "accessGranted": "You now have access to {agentName}."
+  },
   "navBarEmbedNavBar": {
     "closeSidebar": "Close sidebar",
     "openSidebar": "Open sidebar",
@@ -1567,11 +1583,6 @@
     "proactivePromptAriaLabel": "Proactive prompt {status}",
     "proactivePromptContentAriaLabel": "Proactive prompt content",
     "proactivePromptLabel": "Proactive Prompt",
-    "studyPromptTitle": "Study Prompt",
-    "studyPromptInfoAriaLabel": "More info about study mode prompt",
-    "studyPromptTooltip": "Define behavior when Study Mode is active",
-    "studyPromptContentAriaLabel": "Study prompt content",
-    "studyPromptLabel": "Study Prompt",
     "guidedPromptTitle": "Guided Prompt",
     "guidedPromptInfoAriaLabel": "More info about guided prompt",
     "guidedPromptTooltip": "Guide the user interaction",
@@ -1847,7 +1858,11 @@
       "duplicateError": "{ext} is already in the list.",
       "invalidError": "Use letters and numbers only, like json.",
       "clearAll": "Clear All",
-      "done": "Done"
+      "done": "Done",
+      "unsupportedTooltip": "This agent's model can't read .{ext} files. Choose a model that reads them in the LLM tab, then allow them here.",
+      "savedUnsupportedTooltip": "This agent's model can't read .{ext} files. Once you remove them, you can't add them back until the agent uses a model that reads them.",
+      "savedUnsupportedNote": "This agent's model can't read some of the allowed file types, so users can't attach them: {types}.",
+      "noFileUploads": "This agent's model can't read files, so users can't attach any. Choose a model that reads them in the LLM tab."
     },
     "enableDedicatedSandboxLabel": "Enable dedicated sandbox",
     "enableDedicatedSandboxInfoAriaLabel": "More info about enable dedicated sandbox",
@@ -1883,7 +1898,7 @@
       "publicCatalogDescription": "People who aren't members, signed in elsewhere or signed out, can find it.",
       "publicCatalogTooltipAriaLabel": "More about the public catalog",
       "guestChatLabel": "Allow Chat Without Signing In",
-      "guestChatDescription": "Visitors and people from other organizations can chat as guests.",
+      "guestChatDescription": "Visitors and users from other organizations can chat as guests.",
       "guestChatTooltipAriaLabel": "More about chat without signing in",
       "summaryAdminsGuest": "Hidden from search. Anyone with the link can chat without signing in.",
       "summaryMembersGuest": "Members can find it. Anyone with the link can chat without signing in.",
@@ -2044,6 +2059,11 @@
     "updating": "Updating…",
     "later": "Later"
   },
+  "signInAgainPrompt": {
+    "title": "Sign In Again",
+    "description": "Your sign-in has expired. Sign in again to keep going.",
+    "signIn": "Sign In"
+  },
   "productTour": {
     "back": "Back",
     "close": "Close tour",
@@ -2065,5 +2085,19 @@
     "accountContent": "Invite people, manage users and groups, add secrets and change advanced settings from the tools at the bottom of the sidebar."
   },
   "recordSkillStart": "Record a skill",
-  "recordSkillStop": "Stop recording ({count})"
+  "recordSkillStop": "Stop recording ({count})",
+  "componentsChatAgentPanels": {
+    "dockLabel": "Open",
+    "minimize": "Minimize",
+    "maximize": "Make this the main agent",
+    "close": "Close",
+    "closeNamed": "Close {name}",
+    "untitledAgent": "Agent",
+    "addAgent": "Add Agent",
+    "searchAgents": "Search agents",
+    "noAgents": "No other agents to open",
+    "loading": "Loading…",
+    "limitReached": "Close a panel to open another",
+    "loadFailed": "Could not load the list. Close it and open it again."
+  }
 }
