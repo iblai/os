@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.16.1](https://github.com/iblai/os/compare/v1.16.0...v1.16.1) (2026-12-26)
+
+### Bug Fixes
+
+* **chat:** carry the panel marker in the frame, not the tab ([ff2044d](https://github.com/iblai/os/commit/ff2044d832aa4e2e858132c8883285283d421de3))
+* **chat:** carry the panel marker through the sign-in round trip ([1eadf83](https://github.com/iblai/os/commit/1eadf83d5b1bb15d75376c6878e7f5e5fba95ebd))
+* **chat:** give the panel marker a second carrier for the sign-in round trip ([6842cb4](https://github.com/iblai/os/commit/6842cb4404a7b07fc95f2d081edce936238c77fc))
+* **chat:** let pn-10 tell an absent agent from a slow one ([ccfb239](https://github.com/iblai/os/commit/ccfb239650e6ccc3e75acc155d7f39d0ac45ae74))
+* **chat:** restore an agent without reloading the ones beside it ([9dae232](https://github.com/iblai/os/commit/9dae2322ef026c60e840f9a4c54fa3107c15cee3))
+* **chat:** seat a maximized agent's predecessor where it sat ([fdd46e8](https://github.com/iblai/os/commit/fdd46e89a25eafe8d2239e7b2ed0fdd8555e5710))
+* **chat:** size the panel tests by the row, not the window ([79e8d29](https://github.com/iblai/os/commit/79e8d296cceebc5586320b58ddec0e61a5285f3c))
+* **chat:** stop a restore from parking a panel for good ([ace300a](https://github.com/iblai/os/commit/ace300ab7fa81655a903ab9f361a8e63d9692200))
+* **chat:** tell a list that failed from one with nothing in it ([1aaa5c5](https://github.com/iblai/os/commit/1aaa5c5300c5129e5b5521e9ea4e63bba8e0e2b9))
+
+### Documentation
+
+* **chat:** drop comments left behind by the restore rewrite ([4883265](https://github.com/iblai/os/commit/48832651f6e0e261adfc85a7c949b23622ed84b0))
+
+### Tests
+
+* **agent panels:** give pn-12 the retry budget a 500 actually costs ([676125f](https://github.com/iblai/os/commit/676125f78271b39458584af52803e0d6c0cfca47))
+* **e2e:** count the picker's choices once the list is on screen ([1fea828](https://github.com/iblai/os/commit/1fea8283da32c9252d77337145537ea015e91f8c))
+* **e2e:** pn-08 describes the slot rule it actually checks ([705e7e1](https://github.com/iblai/os/commit/705e7e1da72826c049426c66f013b2cfafb3f52d))
+
 ## [1.16.0](https://github.com/iblai/os/compare/v1.15.0...v1.16.0) (2026-12-22)
 
 ### Features
