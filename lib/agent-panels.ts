@@ -10,7 +10,8 @@
  * no session bookkeeping — the URL changes, and each side reads the session its
  * agent already had.
  */
-import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
+import { LOCAL_STORAGE_KEYS, QUERY_PARAMS } from '@/lib/constants';
+import { isInIframe } from '@/lib/utils';
 
 /** How many panels may sit beside the main window at once. */
 export const MAX_PANELS = 3;
@@ -24,8 +25,14 @@ export interface AgentPanel {
   name?: string;
   /** The agent's picture. Its initial stands in until this loads, or for good. */
   image?: string;
-  /** Collapsed to the dock. The conversation stays open. */
+  /** Collapsed to the dock by the person. The conversation stays open. */
   minimized: boolean;
+  /**
+   * Bumped each time this panel is asked for, deciding which of the open
+   * panels get the slots a narrow window leaves. Not a time: a counter, so a
+   * saved row restores the same way it looked.
+   */
+  shownAt?: number;
 }
 
 /** An agent being opened, as the picker knows it. */
@@ -79,6 +86,10 @@ function clean(panels: unknown, mainMentorId: string): AgentPanel[] {
       name: typeof panel?.name === 'string' ? panel.name : undefined,
       image: typeof panel?.image === 'string' ? panel.image : undefined,
       minimized: panel?.minimized === true,
+      shownAt:
+        typeof panel?.shownAt === 'number' && Number.isFinite(panel.shownAt)
+          ? panel.shownAt
+          : undefined,
     });
     if (out.length === MAX_PANELS) break;
   }
@@ -143,34 +154,58 @@ export function setMinimized(
   return panels.map((p) => (p.mentorId === mentorId ? { ...p, minimized } : p));
 }
 
-/**
- * Brings an agent on screen, making room by parking the last one shown.
- *
- * Which panels show is the first `capacity` that are not minimized, so
- * clearing the flag alone leaves an agent exactly where it was whenever the
- * row is already full — a laptop with the sidebar open fits one, and the
- * second agent's pill did nothing at all. Moving it to the front of the row
- * and minimizing whoever it displaces means a click always shows something.
- */
+/** Brings an agent on screen, raising it above the others to make room. */
 export function showPanel(
   panels: AgentPanel[],
   mentorId: string,
   capacity: number,
 ): AgentPanel[] {
-  const wanted = panels.find((p) => p.mentorId === mentorId);
-  if (!wanted || capacity <= 0) return panels;
+  const index = panels.findIndex((p) => p.mentorId === mentorId);
+  if (index < 0 || capacity <= 0) return panels;
 
-  const shown = panels.filter((p) => !p.minimized).slice(0, capacity);
-  if (shown.some((p) => p.mentorId === mentorId)) return panels;
+  // Order is never changed, and nobody else's flags are touched. Panels are
+  // keyed by agent, so moving one in the array moves its DOM node — and moving
+  // an `<iframe>` reloads it, which would reload the conversations of the
+  // panels left on screen. Asking for this one only raises it above the
+  // others: whoever it pushes off the row keeps `minimized: false`, so
+  // widening the window brings them straight back. Parking a panel is the
+  // person's own decision, never a side effect of showing another.
+  const cleared = panels.map((p) =>
+    p.mentorId === mentorId ? { ...p, minimized: false } : p,
+  );
+  // Raised only when it has to be. A panel opened into a row with room to
+  // spare never jumps the queue, so narrowing the window still keeps the
+  // leftmost panels rather than reshuffling which one survives.
+  if (visiblePanels(cleared, capacity).some((p) => p.mentorId === mentorId)) {
+    return cleared;
+  }
+  const top = cleared.reduce((n, p) => Math.max(n, p.shownAt ?? 0), 0);
+  return cleared.map((p) =>
+    p.mentorId === mentorId ? { ...p, shownAt: top + 1 } : p,
+  );
+}
 
-  // Full: the last one on screen gives up its slot.
-  const displaced = shown.length >= capacity ? shown[shown.length - 1] : null;
-  return panels.map((p) => {
-    if (p.mentorId === mentorId) return { ...p, minimized: false };
-    if (displaced && p.mentorId === displaced.mentorId)
-      return { ...p, minimized: true };
-    return p;
-  });
+/**
+ * The panels a window this wide shows, in the row's own order.
+ *
+ * One rule, used by the row and by `showPanel`, so the two cannot disagree
+ * about what is already on screen.
+ */
+export function visiblePanels(
+  panels: AgentPanel[],
+  capacity: number,
+): AgentPanel[] {
+  const room = Math.max(0, capacity);
+  // Equal `shownAt` keeps the row's own order, which is what a window wide
+  // enough for everything shows.
+  const wanted = new Set(
+    panels
+      .filter((p) => !p.minimized)
+      .sort((a, b) => (b.shownAt ?? 0) - (a.shownAt ?? 0))
+      .slice(0, room)
+      .map((p) => p.mentorId),
+  );
+  return panels.filter((p) => wanted.has(p.mentorId));
 }
 
 /**
@@ -189,11 +224,18 @@ export function maximizePanel(
   const index = panels.findIndex((p) => p.mentorId === mentorId);
   if (index < 0 || !main.mentorId || mentorId === main.mentorId) return null;
   const next = [...panels];
+  const top = panels.reduce((n, p) => Math.max(n, p.shownAt ?? 0), 0);
   next[index] = {
     mentorId: main.mentorId,
     name: main.name,
     image: main.image,
     minimized: false,
+    // Raised above the row, not merely given the clicked panel's standing: the
+    // agent arriving here was the main window a moment ago, and on a phone
+    // nothing raised the clicked panel either (`showPanel` returns early with
+    // no slots), so inheriting would leave it beaten by a staler panel once
+    // the window widens.
+    shownAt: top + 1,
   };
   return { nextMainMentorId: mentorId, panels: next };
 }
@@ -206,7 +248,19 @@ export function maximizePanel(
  * a conversation. A frame carries its own store, and the app already gives a
  * same-origin frame its own session map, so each panel keeps its own thread.
  */
-export const PANEL_PARAM = 'agent-panel';
+export const PANEL_PARAM = QUERY_PARAMS.AGENT_PANEL;
+
+/**
+ * The `name` the parent gives a panel's frame.
+ *
+ * `window.name` belongs to the frame, not the document: it is set before the
+ * first load, survives every same-origin navigation inside that frame —
+ * including the hard `location.href` resets that wipe the query string — and
+ * no sibling frame can read it. The query parameter alone could not do this
+ * job: carrying it through a reset meant storing it, and the only store that
+ * survives one is `sessionStorage`, which the whole tab shares.
+ */
+export const PANEL_FRAME_NAME = 'ibl-agent-panel';
 
 export function panelSrc(tenantKey: string, mentorId: string): string {
   // `embed` strips the app chrome a panel has no room for; `agent-panel` says
@@ -283,13 +337,20 @@ export function swapStoredSessions(
  */
 export function isAgentPanelFrame(): boolean {
   if (typeof window === 'undefined') return false;
+  // A panel is a frame. Saying so here keeps a top-level page that inherited
+  // the marker from somewhere out of panel mode — `redirect-to` is origin-wide
+  // localStorage and holds whole URLs, so a sign-in in another tab can send a
+  // top-level window to a panel's address.
+  if (!isInIframe()) return false;
+  if (window.name === PANEL_FRAME_NAME) return true;
   try {
-    if (new URLSearchParams(window.location.search).get(PANEL_PARAM) === 'true')
-      return true;
+    return (
+      new URLSearchParams(window.location.search).get(PANEL_PARAM) === 'true'
+    );
   } catch {
     // A URL we cannot parse is not a panel.
+    return false;
   }
-  return false;
 }
 
 /** Guards the one case that would make two panels share a conversation. */

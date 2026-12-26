@@ -681,14 +681,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             return false;
           }
 
-          // Not in an agent panel. An embed is a host page's frame, usually
-          // another origin; a panel is this page's own frame, signed in as
-          // this person — the agent's script would read their tokens and
-          // reach into their main window.
-          if (isInIframe() && !isAgentPanelFrame()) {
-            setExternalCSS(response.custom_css ?? '');
+          if (isInIframe()) {
+            // Ours, and the embed layout needs it wherever that layout is used.
             setDefaultEmbedCSS(config.defaultEmbedCssUrl() ?? '');
-            setExternalJS(response.custom_javascript ?? '');
+            // The agent's own code, which an embed runs because it is a host
+            // page's frame, usually on another origin. A panel is this page's
+            // own frame, signed in as this person, so the same script would
+            // read their tokens and reach into their main window.
+            if (!isAgentPanelFrame()) {
+              setExternalCSS(response.custom_css ?? '');
+              setExternalJS(response.custom_javascript ?? '');
+            }
             console.log('getMentorPublicSettings response', {
               allow_anonymous: response.allow_anonymous,
             });

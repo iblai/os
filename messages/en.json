@@ -2097,6 +2097,7 @@
     "searchAgents": "Search agents",
     "noAgents": "No other agents to open",
     "loading": "Loading…",
-    "limitReached": "Close a panel to open another"
+    "limitReached": "Close a panel to open another",
+    "loadFailed": "Could not load the list. Close it and open it again."
   }
 }
