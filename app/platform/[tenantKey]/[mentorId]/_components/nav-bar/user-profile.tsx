@@ -31,7 +31,12 @@ import {
   useSubscriptionHandlerV2,
   useSubscriptionFlowV2,
 } from '@iblai/iblai-js/web-utils';
-import { handleLogout, isStripeActivated, onAccountDeleted } from '@/lib/utils';
+import {
+  handleLogout,
+  isStripeActivated,
+  onAccountDeleted,
+  sendMessageToParentWebsite,
+} from '@/lib/utils';
 import { Tenant } from '@iblai/iblai-js/web-utils';
 import { useTenantObjectMetadata } from '@/hooks/use-tenant-object-metadata';
 import { UserApp } from '@iblai/iblai-api';
@@ -41,6 +46,7 @@ import {
 } from '@/features/rbac/rbac-slice';
 import { useModelDownload } from '@/hooks/use-model-download';
 import { useLockedTenant } from '@/hooks/use-tenant-lock';
+import { isChromeExtensionClient } from '@/lib/embed-client';
 import { LOCAL_LLM_CHANGED_EVENT } from '@/hooks/use-selected-local-model';
 
 type AccountSheetOptions = NonNullable<
@@ -49,7 +55,9 @@ type AccountSheetOptions = NonNullable<
 
 // `embed` = rendered inside the embedded mentor navbar. Embeds are a scoped,
 // host-owned surface, so the account-management affordances (logout, and the
-// instructor/learner mode switch) are hidden there.
+// instructor/learner mode switch) are hidden there — except in the Chrome
+// extension's panel, which is the whole surface a person is signed in to and
+// offers no way out of its own.
 export function UserProfile({
   embed = false,
   accountSheet,
@@ -75,6 +83,10 @@ export function UserProfile({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  // The URL's own `client`, not `useInChromeExtension` — that one also answers
+  // true for any embed with Cowork on, and a host page with Cowork is still a
+  // host page that owns its session.
+  const inChromeExtension = isChromeExtensionClient(searchParams);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [activeProfileTab, setActiveProfileTab] = useState<string>('basic');
   const isClosingRef = useRef(false);
@@ -299,6 +311,17 @@ export function UserProfile({
     dispatch(updateRbacPermissions(permissions ?? {}));
   };
 
+  // In the extension's panel the session being left is the panel's, not this
+  // frame's: clearing storage here alone leaves the panel signed in and it
+  // installs the same session straight back. The message goes out first so the
+  // panel has it before this frame starts failing on cleared tokens.
+  const signOut = () => {
+    if (inChromeExtension) {
+      sendMessageToParentWebsite({ signOut: true });
+    }
+    handleLogout();
+  };
+
   return (
     <UserProfileDropdown
       email={email}
@@ -319,7 +342,7 @@ export function UserProfile({
       showAccountTab={false}
       showTenantSwitcher={hasOtherTenants}
       showHelpLink={true}
-      showLogoutButton={!embed}
+      showLogoutButton={!embed || inChromeExtension}
       // Always offered, deliberately: the chooser fetches its own list, and
       // the tenants this app knows about are going away. In an embed the trip
       // is handed to the host rather than navigating the iframe, so it is
@@ -335,7 +358,7 @@ export function UserProfile({
       onProfileClick={handleProfileClick}
       onTabChange={handleTabChange}
       onBillingTabRequest={handleGetSubscriptionRelatedData}
-      onLogout={handleLogout}
+      onLogout={signOut}
       onHelpClick={handleHelpClick}
       defaultSupportPhone={config.defaultSupportPhoneNumber()}
       enableSupportPhone={config.enableSupportPhone()}

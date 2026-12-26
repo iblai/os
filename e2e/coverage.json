@@ -6363,6 +6363,11 @@
           "status": "covered"
         },
         {
+          "id": "emb-prof-07",
+          "description": "An embed that names itself the Chrome extension (`client=chrome-extension`) keeps Log Out in the profile menu — the panel offers no sign-out of its own — and clicking it posts `{ signOut: true }` to the host, whose session it is",
+          "status": "covered"
+        },
+        {
           "id": "emb-prof-05",
           "description": "Issue #2758: with show-user-profile=true the embed header order is New chat, ? menu, full screen, profile avatar, Close, with the profile directly before Close",
           "status": "covered"
