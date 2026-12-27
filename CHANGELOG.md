@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.16.2](https://github.com/iblai/os/compare/v1.16.1...v1.16.2) (2026-12-27)
+
+### Chores
+
+* **deps:** clear the four high advisories the audit gate reports ([ee7b534](https://github.com/iblai/os/commit/ee7b5347f3b65e45b955130fa15cb0a93f957cee))
+* **deps:** patch the open security advisories ([18b2fb2](https://github.com/iblai/os/commit/18b2fb24eba60855c3f4831de0b749da5e94b9a5))
+* **deps:** say where the two lifted packages actually reach ([4d354a7](https://github.com/iblai/os/commit/4d354a727e1c6955c35d68af272736cdf83adefa))
+* **tauri:** release app-v0.95.38 ([5a4e0f0](https://github.com/iblai/os/commit/5a4e0f09df8a6a5c315dbb8cd7dba6e4f35575bb))
+
 ## [1.16.1](https://github.com/iblai/os/compare/v1.16.0...v1.16.1) (2026-12-26)
 
 ### Bug Fixes
