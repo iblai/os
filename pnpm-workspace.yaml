@@ -8,7 +8,21 @@ onlyBuiltDependencies:
   - unrs-resolver
 overrides:
   flatted: '3.4.2'
-  glob: '>=14.0.2'
+  # GHSA-c6wh-w8c3-cv3g (absolute `ignore` bypassed when the cwd contains
+  # braces) and GHSA-qxr8-q827-836c (`ignore` patterns skip braceExpandMax),
+  # both <=14.0.5.
+  glob: '>=14.0.6 <15'
+  # GHSA-6jpm-p5cq-9q44 (input sourcemap sourcesContent leaks the original
+  # source), <5.51.3. Build-time only, but the leak ships in the sourcemap.
+  terser: '>=5.51.3 <6'
+  # GHSA-mc5p-3gj7-h877 — `compat`'s `template` compiles its input, so a
+  # template string reaches the Function constructor, <1.53.1. Not lint-time
+  # only: mermaid depends on it too (^1.45.1), so this ships in the browser
+  # bundle; @commitlint/cli (^1.46.0) is the other consumer. An exact version
+  # rather than a floor, and the smallest one past the advisory rather than the
+  # newest — a floor would have put es-toolkit's `latest` into a production
+  # bundle, which is what the axios stanza below refuses for the same reason.
+  es-toolkit: '1.53.2'
   # Floor raised to 11.0.9 for GHSA-cf2h-pxjq-68xw (quadratic compile time for
   # long wildcard patterns, >=11.0.0 <=11.0.6). Dev-only reach: @wdio/cli >
   # @wdio/config > glob.
@@ -103,8 +117,17 @@ overrides:
   # host ReDoS), GHSA-x97p-jq2g-jp4f (toFormData prototype pollution),
   # GHSA-3pq3-5fj3-cg6v and GHSA-542g-h47m-68v8 (HTTP/2 adapter),
   # GHSA-m8m8-qj5v-23w3 (createConnection gadget), GHSA-r4gj-5m52-g5wh
-  # (fetch adapter ignores maxRedirects: 0). Direct dependency, pinned to match.
-  axios: '>=1.20.0'
+  # (fetch adapter ignores maxRedirects: 0), and GHSA-6746-99mh-37fc (a
+  # prototype-polluted unsubscribe aborts an unrelated request), <1.21.0.
+  # Direct dependency, and it lifts the SDK with it: @iblai/iblai-js and
+  # @iblai/web-utils both pin axios 1.20.0 exactly, so this carries them across
+  # 1.21.0, where a `defaults.headers` set to something other than a plain
+  # object starts being sent as one literal header. Neither bundle assigns
+  # `defaults.headers` — they only call `axios.get`, `axios.delete` and
+  # `axios.isAxiosError` — so that change cannot reach them, though no live
+  # request was exercised here. An exact version rather than a floor: a floor
+  # resolves to whatever is newest, which here meant a release four days old.
+  axios: '1.22.0'
   prismjs: '>=1.30.0'
   # Floor raised 3.4.13 -> 3.4.17 for GHSA-cg2g-xh64-v4q7 (SAFE_FOR_TEMPLATES
   # bypass) and GHSA-mrv2-3pqr-j5jr (IN_PLACE hook removal, incomplete fix for
@@ -356,3 +379,10 @@ auditConfig:
     # Reached only through tooling (vitest/vite > tinyglobby, mocha > chokidar,
     # lint-staged, rollup plugins), on the repo's own glob patterns.
     - GHSA-fc5q-39xc-vjpf
+    # domutils node multiplication on deeply nested or wide documents
+    # (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr) — both patched only in 4.1.0,
+    # a major the cheerio line cannot take: cheerio 1.2.0, its latest, still
+    # asks for ^3.2.2, so every copy in the tree is 3.x. Dev-only reach:
+    # @wdio/cli > webdriverio > cheerio, parsing pages the Tauri e2e drives.
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
