@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const init = vi.fn();
 const captureConsoleIntegration = vi.fn(() => ({ name: 'CaptureConsole' }));
@@ -19,6 +19,10 @@ describe('sentry.edge.config', () => {
     captureConsoleIntegration.mockClear();
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   // Console errors carry per-person parts; without this hook each became its
   // own Sentry issue (iblai/iblai-platform#3073).
   it('groups console errors with the shared fingerprint hook', async () => {
@@ -27,6 +31,16 @@ describe('sentry.edge.config', () => {
 
     expect(init).toHaveBeenCalledTimes(1);
     expect(init.mock.calls[0][0].beforeSend).toBe(sentryBeforeSend);
+  });
+
+  it('does not initialize Sentry in development', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('NEXT_PUBLIC_IBL_SENTRY_DEV', '');
+
+    vi.resetModules();
+    await import('../sentry.edge.config');
+
+    expect(init).not.toHaveBeenCalled();
   });
 
   it('sends console errors to Sentry with the default DSN', async () => {

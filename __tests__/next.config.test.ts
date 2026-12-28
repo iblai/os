@@ -21,6 +21,7 @@ describe('next.config', () => {
 
   afterEach(() => {
     process.env = originalEnv;
+    vi.unstubAllEnvs();
     vi.resetModules();
   });
 
@@ -105,6 +106,56 @@ describe('next.config', () => {
     const config = (await import('../next.config')).default;
 
     expect(config.productionBrowserSourceMaps).toBe(false);
+  });
+
+  // Measured: listing the bare package names cut a cold dev compile of `/` by
+  // 6% (125s -> 117s) because nothing matched; the written subpaths cut it by
+  // 62% (125s -> 47s). Keep these in step with how the app imports the SDK.
+  it('optimizes the SDK barrels by the specifier the app actually imports', async () => {
+    vi.resetModules();
+    const config = (await import('../next.config')).default;
+
+    const optimized = config.experimental?.optimizePackageImports ?? [];
+
+    expect(optimized).toContain('@iblai/iblai-js/web-containers');
+    expect(optimized).toContain('@iblai/iblai-js/web-containers/next');
+    expect(optimized).toContain('@iblai/iblai-js/web-utils');
+    expect(optimized).toContain('@iblai/iblai-js/data-layer');
+    expect(optimized).toContain('@iblai/web-containers');
+  });
+
+  // The Sentry plugin injects the browser SDK into the client bundle, so
+  // skipping it is what keeps Session Replay out of a dev session.
+  it('skips the Sentry plugin in development', async () => {
+    const { withSentryConfig } = await import('@sentry/nextjs');
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('NEXT_PUBLIC_IBL_SENTRY_DEV', '');
+
+    vi.resetModules();
+    await import('../next.config');
+
+    expect(withSentryConfig).not.toHaveBeenCalled();
+  });
+
+  it('applies the Sentry plugin outside development', async () => {
+    const { withSentryConfig } = await import('@sentry/nextjs');
+    vi.stubEnv('NODE_ENV', 'production');
+
+    vi.resetModules();
+    await import('../next.config');
+
+    expect(withSentryConfig).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the Sentry plugin when development opts back in', async () => {
+    const { withSentryConfig } = await import('@sentry/nextjs');
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('NEXT_PUBLIC_IBL_SENTRY_DEV', 'true');
+
+    vi.resetModules();
+    await import('../next.config');
+
+    expect(withSentryConfig).toHaveBeenCalledTimes(1);
   });
 
   it('should transpile required packages', async () => {
@@ -249,12 +300,13 @@ describe('next.config', () => {
     ]);
   });
 
-  it('should configure turbopack rules', async () => {
+  // `next dev --turbopack` honours this block, so a rule naming a loader that
+  // is not installed would break the dev server rather than sit unused.
+  it('declares no turbopack loader the repo does not depend on', async () => {
     vi.resetModules();
     const config = (await import('../next.config')).default;
 
-    expect(config.turbopack?.rules).toBeDefined();
-    expect(config.turbopack?.rules?.['*.svg']).toEqual(['@svgr/webpack']);
+    expect(config.turbopack?.rules).toBeUndefined();
   });
 
   it('should parse URL patterns correctly', async () => {

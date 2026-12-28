@@ -75,7 +75,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 | Script                   | Description                                          |
 | ------------------------ | ---------------------------------------------------- |
-| `pnpm dev`               | Start development server (port 3000)                 |
+| `pnpm dev`               | Start development server (port 3000, Turbopack)      |
 | `pnpm build`             | Production build (standalone output)                 |
 | `pnpm start`             | Start production server via `server-wrapper.js`      |
 | `pnpm lint`              | Run ESLint with `--fix`, then `typecheck`            |
@@ -248,7 +248,32 @@ The app uses **[@iblai/iblai-js](https://www.npmjs.com/package/@iblai/iblai-js)*
 | `NEXT_PUBLIC_BASE_PATH`                            | No       | URL base path for subdirectory deployments                                                           |
 | `NEXT_IMAGE_PATTERNS`                              | No       | Comma-separated allowed image hosts                                                                  |
 | `NEXT_PUBLIC_IBL_SENTRY_DSN`                       | No       | Sentry DSN for client-side error reporting                                                           |
+| `NEXT_PUBLIC_IBL_SENTRY_DEV`                       | No       | Run Sentry under `next dev` (off by default)                                                         |
+| `IBL_DEV_BUNDLER`                                  | No       | `turbopack` (default) or `webpack` for `pnpm dev`                                                    |
 | `SENTRY_AUTH_TOKEN`                                | No       | Sentry auth token (build-time only)                                                                  |
+
+### Dev bundler
+
+`pnpm dev` runs Turbopack; `next build` always runs webpack. Measured on this
+app, Turbopack halves a cold compile (47s → 25s) and roughly halves the wait
+after an edit, but every restart is a cold build — `experimental.turbopackPersistentCaching`
+is canary-only on Next 15.5, so there is no disk cache to resume from, where
+webpack restarts from its cache packs in ~15s.
+
+Because the two bundlers have their own resolvers and CJS interop, dev can
+disagree with prod — `serverExternalPackages` already resolves differently under
+Turbopack (`@sentry/node-core` and `import-in-the-middle` warn there and not
+under webpack). To rule that out, or if you restart the dev server constantly,
+switch back per machine:
+
+```bash
+IBL_DEV_BUNDLER=webpack pnpm dev              # just this run
+echo 'IBL_DEV_BUNDLER=webpack' >> .env.local  # every run on this machine
+```
+
+The shell value wins over `.env.local`; anything other than `turbopack` or
+`webpack` fails the command rather than guessing. Switching invalidates the dev
+cache, so the first start after a switch is a cold one.
 
 ### Feature Flags
 
@@ -262,10 +287,11 @@ Feature flags are set via environment variables prefixed with `NEXT_PUBLIC_`. Th
 
 ### Sentry
 
-OS wires Sentry via `sentry.client.config.ts`, `sentry.server.config.ts`, and `sentry.edge.config.ts` at the repo root. Two env vars control it:
+OS wires Sentry via `instrumentation-client.ts` (the browser SDK — named for the file convention Turbopack reads; `sentry.client.config.ts` is ignored under Turbopack), `sentry.server.config.ts`, and `sentry.edge.config.ts` at the repo root. Two env vars control it:
 
-- `NEXT_PUBLIC_IBL_SENTRY_DSN` — runtime DSN for client/server error reporting. Leave empty to disable.
+- `NEXT_PUBLIC_IBL_SENTRY_DSN` — runtime DSN for client/server error reporting. Leaving it empty does **not** disable Sentry: `getEnv` skips empty values and each config falls back to a hardcoded DSN.
 - `SENTRY_AUTH_TOKEN` — **build-time only**; lets `next build` upload source maps so stack traces stay readable in production. Without it the build still succeeds, just with minified frames in Sentry.
+- `NEXT_PUBLIC_IBL_SENTRY_DEV` — set to `true` to run Sentry under `next dev`. It is off in development by default: Session Replay records every DOM mutation, which in a streaming chat is the heaviest thing on the main thread, and no local session is worth a replay quota. Turn it on when working on Sentry itself.
 
 ### SDK version pin
 

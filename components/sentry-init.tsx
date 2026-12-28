@@ -4,9 +4,14 @@ import { useEffect } from 'react';
 import * as Sentry from '@sentry/nextjs';
 import { getEnv } from '@/lib/config';
 import { sentryBeforeSend } from '@/lib/sentry-fingerprint';
+import { sentryEnabled } from '@/lib/sentry-enabled';
 
 export function SentryInit() {
   useEffect(() => {
+    // With the build-time plugin skipped there is no client yet, so without
+    // this the dev opt-out leaks: we would start one here.
+    if (!sentryEnabled) return;
+
     const currentClient = Sentry.getClient();
     let dsn: string | undefined;
     if (currentClient) {

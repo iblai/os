@@ -7,7 +7,7 @@
     "node": "25.3.0"
   },
   "scripts": {
-    "dev": "NODE_OPTIONS='--no-experimental-webstorage' next dev",
+    "dev": "NODE_OPTIONS='--no-experimental-webstorage' sh scripts/dev.sh",
     "build": "next build && ./scripts/post-build.sh",
     "sdk:local": "sh scripts/use-local-sdk.sh",
     "sdk:watch": "sh scripts/sdk-watch.sh",

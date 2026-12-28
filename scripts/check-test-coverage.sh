@@ -52,6 +52,12 @@ SKIP_COVERAGE_FILES=(
   "lib/locale-cookie.ts"
   # Build-time config (Next.js/webpack/Sentry) — not exercised by unit tests.
   "next.config.ts"
+  # Runtime Sentry setup. These DO have unit tests (__tests__/sentry-*.test.ts),
+  # but vitest.config.ts excludes `sentry.*.config.*` from coverage wholesale,
+  # so they can only ever read 0% here however well they are tested.
+  "instrumentation-client.ts"
+  "sentry.server.config.ts"
+  "sentry.edge.config.ts"
 )
 
 RED='\033[0;31m'
