@@ -60,9 +60,7 @@ export function SignInAgainPrompt() {
       >
         <AlertDialogHeader>
           <AlertDialogTitle>{t('title')}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t(continueAsGuest ? 'descriptionOrGuest' : 'description')}
-          </AlertDialogDescription>
+          <AlertDialogDescription>{t('description')}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <Button

@@ -367,7 +367,6 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         // 10 s for the host to answer, then the dialog.
         const dialog = frame.getByTestId('sign-in-again-prompt');
         await expect(dialog).toBeVisible({ timeout: 120_000 });
-        await expect(dialog).toContainText('close this to chat as a guest');
         // Nothing is dropped until the person chooses.
         const before = await readFrameStorage(host, ['dm_token', 'session_id']);
         expect(Boolean(before.dm_token)).toBe(true);
@@ -753,7 +752,6 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
 
         releaseSettings();
         await expect(close).toBeVisible({ timeout: 90_000 });
-        await expect(dialog).toContainText('close this to chat as a guest');
 
         await close.click();
         await expect(dialog).toHaveCount(0);

@@ -65,7 +65,7 @@ describe('SignInAgainPrompt', () => {
       render(<SignInAgainPrompt />);
       act(() => requireSignIn(asGuest));
       expect(screen.getByRole('alertdialog')).toHaveTextContent(
-        'descriptionOrGuest',
+        /^titledescriptionsignIn$/,
       );
 
       await close();
@@ -82,9 +82,6 @@ describe('SignInAgainPrompt', () => {
     act(() => requireSignIn());
     act(() => requireSignIn(asGuest));
 
-    expect(screen.getByRole('alertdialog')).toHaveTextContent(
-      'descriptionOrGuest',
-    );
     await userEvent.click(screen.getByRole('button', { name: 'close' }));
     expect(asGuest).toHaveBeenCalledTimes(1);
   });
