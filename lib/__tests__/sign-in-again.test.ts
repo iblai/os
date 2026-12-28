@@ -60,6 +60,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  window.name = '';
   Object.defineProperty(window, 'location', {
     value: realLocation,
     writable: true,
@@ -97,6 +98,25 @@ describe('signInAgain', () => {
     expect(window.location.href).toBe(
       'https://auth.ibl.ai/login/complete?redirect-path=%2Fplatform%2Facme%2Fbot%3Fembed%3Dtrue',
     );
+  });
+
+  // A panel whose address has been stripped by an in-frame navigation. Without
+  // the embed context on the return path `/sso-login-complete` discards it and
+  // the frame lands on whatever origin-wide `redirect-to` holds; without the
+  // marker it comes back looking like a host page's embed and the agent's own
+  // scripts run in this person's signed-in frame.
+  it('returns a panel to a path that still says it is one', () => {
+    goTo('https://os.ibl.ai/platform/acme/bot');
+    window.name = 'ibl-agent-panel';
+    vi.spyOn(window, 'open').mockReturnValue(null);
+
+    signInAgain();
+
+    const returnPath = decodeURIComponent(
+      new URL(window.location.href).searchParams.get('redirect-path') ?? '',
+    );
+    expect(returnPath).toContain('agent-panel=true');
+    expect(returnPath).toContain('embed=true');
   });
 
   it('goes straight to the auth app outside a frame', () => {

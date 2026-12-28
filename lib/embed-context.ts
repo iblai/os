@@ -22,6 +22,7 @@
 
 import { QUERY_PARAMS } from '@/lib/constants';
 import { isInIframe } from '@/lib/utils';
+import { isAgentPanelFrame } from '@/lib/agent-panels';
 
 export const EMBED_CONTEXT_KEYS = [
   QUERY_PARAMS.EMBED,
@@ -34,6 +35,11 @@ export const EMBED_CONTEXT_KEYS = [
   QUERY_PARAMS.ALLOW_MENTOR_SELECTION,
   QUERY_PARAMS.ALLOW_FULLSCREEN,
   QUERY_PARAMS.ENABLE_COWORK,
+  // Deliberately NOT here: the agent-panel marker. Everything in this list is
+  // mirrored into tab-scoped sessionStorage and handed back by
+  // `embedContextQuery()`, so a sibling same-origin frame recovering from the
+  // store would inherit the marker and stop running the agent's own CSS and
+  // JavaScript. A panel's frame carries it in `window.name` instead.
 ] as const;
 
 const STORAGE_KEY = 'ibl:embed-context';
@@ -97,7 +103,12 @@ export function getEmbedContext(): EmbedContext | null {
 
 /** Whether the app should render in embedded mode (URL or persisted). */
 export function isEmbedMode(): boolean {
-  return getEmbedContext()?.embed === 'true';
+  if (getEmbedContext()?.embed === 'true') return true;
+  // A panel is an embed by construction. Asked separately because the frame
+  // can know it is a panel when neither the address nor the store says
+  // anything — and a panel that reported "not embedded" would render the whole
+  // app, nav bar and dock and all, inside the panel column.
+  return isAgentPanelFrame();
 }
 
 /**
@@ -106,10 +117,20 @@ export function isEmbedMode(): boolean {
  */
 export function embedContextQuery(): string {
   const ctx = getEmbedContext();
-  if (!ctx) return '';
+  const panel = isAgentPanelFrame();
+  if (!ctx && !panel) return '';
   const params = new URLSearchParams();
   for (const key of EMBED_CONTEXT_KEYS) {
-    if (ctx[key] !== undefined) params.set(key, ctx[key]);
+    if (ctx?.[key] !== undefined) params.set(key, ctx[key]);
+  }
+  if (panel) {
+    // The marker's second carrier, and the reason it is read live and never
+    // stored: `window.name` is cleared when a frame is navigated to another
+    // origin, which the popup-blocked sign-in does to a panel
+    // (`signInAgain`), so on the way back only the address can say what this
+    // frame is. A panel is an embed by construction — see `panelSrc`.
+    params.set(QUERY_PARAMS.EMBED, 'true');
+    params.set(QUERY_PARAMS.AGENT_PANEL, 'true');
   }
   const qs = params.toString();
   return qs ? `?${qs}` : '';

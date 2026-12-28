@@ -37,6 +37,18 @@ describe('AgentPanel', () => {
     );
   });
 
+  // The frame's own carrier for the marker, and the only one that survives a
+  // navigation inside the frame that drops the query. Without this the prop
+  // could be deleted and every unit suite stayed green, because the tests that
+  // read it set `window.name` by hand.
+  it('names the frame so the app inside knows it is a panel', () => {
+    show();
+    expect(screen.getByTestId('agent-panel-frame-agent-1')).toHaveAttribute(
+      'name',
+      'ibl-agent-panel',
+    );
+  });
+
   it('falls back to a plain word before the agent’s name arrives', () => {
     show({ mentorId: 'agent-1', minimized: false });
     expect(screen.getByRole('region', { name: 'Agent' })).toBeInTheDocument();

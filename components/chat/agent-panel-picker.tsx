@@ -38,8 +38,14 @@ export function AgentPanelPicker({ taken, canOpenMore, onOpen }: Props) {
   const [open, setOpen] = useState(false);
   // Asked for only while the list is on screen. Querying on mount would add a
   // request to every chat load for a list most people never open.
-  const { mentors, searchQuery, setSearchQuery, isLoading, isUninitialized } =
-    useMentorsWithPagination(20, { enabled: open });
+  const {
+    mentors,
+    searchQuery,
+    setSearchQuery,
+    isLoading,
+    isUninitialized,
+    error,
+  } = useMentorsWithPagination(20, { enabled: open });
   // The first render after opening has asked for nothing yet: the query is
   // uninitialized, so `isLoading` is false and the list is empty. Without
   // this, "No other agents to open" flashes before the list arrives.
@@ -89,8 +95,27 @@ export function AgentPanelPicker({ taken, canOpenMore, onOpen }: Props) {
           {waiting && (
             <p className="px-1 py-2 text-xs text-gray-500">{t('loading')}</p>
           )}
-          {!waiting && choices.length === 0 && (
-            <p className="px-1 py-2 text-xs text-gray-500">{t('noAgents')}</p>
+          {/* Said apart from "none to open": a list that failed to arrive is
+              not an answer about how many agents there are, and saying it was
+              sent anyone reading it looking for agents they have. Only when
+              there is nothing to show, though — a refetch that fails over a
+              list already fetched keeps the list, and a failure notice above
+              agents the person can click says the opposite of what they see. */}
+          {!waiting && Boolean(error) && choices.length === 0 && (
+            <p
+              className="px-1 py-2 text-xs text-gray-500"
+              data-testid="agent-picker-error"
+            >
+              {t('loadFailed')}
+            </p>
+          )}
+          {!waiting && !error && choices.length === 0 && (
+            <p
+              className="px-1 py-2 text-xs text-gray-500"
+              data-testid="agent-picker-empty"
+            >
+              {t('noAgents')}
+            </p>
           )}
           {choices.map((agent) => (
             <button

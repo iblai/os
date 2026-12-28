@@ -5,6 +5,7 @@ import {
 } from '@/lib/auth-recovery-lock';
 import { getAuthItem, getPerTabAuthSnapshot } from '@/lib/auth-storage';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
+import { embedContextQuery } from '@/lib/embed-context';
 import { tokenRefreshUrl } from '@/lib/token-refresh';
 import { isInIframe, saveUserObjectToLocalStorage } from '@/lib/utils';
 
@@ -19,16 +20,34 @@ const SIGN_IN_WINDOW = 'ibl-sign-in';
  * session back and closes (`handOffSignIn`). The return path keeps the frame's
  * `embed=true`, which is what lets `/sso-login-complete` honour it.
  */
+function framedReturnPath(handOff: boolean): string {
+  const url = new URL(window.location.href);
+  // Only a window that has an opener can hand the session back.
+  if (handOff) url.searchParams.set(HANDOFF_PARAM, '1');
+  // The frame may have navigated somewhere that dropped the embed context:
+  // without `embed=true` `/sso-login-complete` will not honour the return path
+  // at all, and without the panel marker the frame comes back looking like a
+  // host page's embed, which runs the agent's own scripts in it.
+  const context = new URLSearchParams(embedContextQuery().replace(/^\?/, ''));
+  context.forEach((value, key) => {
+    if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+  });
+  return `${url.pathname}${url.search}`;
+}
+
 export function signInAgain(): void {
   if (isInIframe()) {
-    const url = new URL(window.location.href);
-    url.searchParams.set(HANDOFF_PARAM, '1');
     const popup = window.open(
-      tokenRefreshUrl(`${url.pathname}${url.search}`),
+      tokenRefreshUrl(framedReturnPath(true)),
       SIGN_IN_WINDOW,
       'popup,width=480,height=720',
     );
     if (popup) return;
+    // Blocked: the frame itself leaves for the auth app, so it must carry the
+    // same path. Without one it comes back on whatever origin-wide
+    // `redirect-to` holds, unmarked.
+    window.location.href = tokenRefreshUrl(framedReturnPath(false));
+    return;
   }
   window.location.href = tokenRefreshUrl();
 }

@@ -150,10 +150,10 @@ describe('AgentPanels', () => {
     expect(screen.queryByTestId('main-window')).toBeNull();
   });
 
-  // Keyed on a free slot, not on capacity: with room for one and two open,
-  // the second pill is parked by width, not minimized, so restoring it would
-  // change nothing. It takes the main window instead.
-  it('a pill parked by width takes the main window, at any capacity', async () => {
+  // Restore makes its own room rather than taking the main window: with one
+  // slot and two agents open, the parked one comes on screen and the one it
+  // displaces goes to the dock. Before this the pill did nothing at all.
+  it('a full row parks the agent it displaces instead of swapping the URL', async () => {
     observeAt(900);
     openPanels('a', 'b');
     render(
@@ -162,8 +162,12 @@ describe('AgentPanels', () => {
       </AgentPanels>,
     );
     expect(screen.getByTestId('agent-panel-a')).toBeVisible();
+
     await userEvent.click(screen.getByTestId('agent-dock-restore-b'));
-    expect(push).toHaveBeenCalledWith('/platform/acme/b');
+    expect(screen.getByTestId('agent-panel-b')).toBeVisible();
+    expect(screen.getByTestId('agent-panel-a')).not.toBeVisible();
+    // The main window is untouched — nothing routed.
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('a minimized pill is restored while a slot is free', async () => {
