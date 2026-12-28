@@ -11,10 +11,11 @@
 # not, or the reverse.
 set -eu
 
-# Same per-developer config as sdk-watch.sh: the shell wins, then .env.local
-# (git-ignored), then the default.
+# The shell wins, then .env.local (git-ignored), then the default. Last
+# assignment in the file wins, the way dotenv resolves duplicates — appending
+# the documented line to a copied .env.example must beat the blank one above it.
 if [ -z "${IBL_DEV_BUNDLER:-}" ] && [ -f .env.local ]; then
-  IBL_DEV_BUNDLER=$(grep -m1 '^IBL_DEV_BUNDLER=' .env.local 2>/dev/null | cut -d= -f2- | tr -d '"'"'"'' || true)
+  IBL_DEV_BUNDLER=$(grep '^IBL_DEV_BUNDLER=' .env.local 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '"'"'"'' || true)
 fi
 BUNDLER="${IBL_DEV_BUNDLER:-turbopack}"
 

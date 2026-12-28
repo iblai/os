@@ -271,8 +271,9 @@ IBL_DEV_BUNDLER=webpack pnpm dev              # just this run
 echo 'IBL_DEV_BUNDLER=webpack' >> .env.local  # every run on this machine
 ```
 
-The shell value wins over `.env.local`; anything other than `turbopack` or
-`webpack` fails the command rather than guessing. Switching invalidates the dev
+The shell value wins over `.env.local`, and the last assignment in the file wins
+over earlier ones; anything other than `turbopack` or `webpack` fails the
+command rather than guessing. Switching invalidates the dev
 cache, so the first start after a switch is a cold one.
 
 ### Feature Flags
