@@ -311,6 +311,18 @@ export function UserProfile({
     dispatch(updateRbacPermissions(permissions ?? {}));
   };
 
+  // Whether this menu offers a way out at all. The panel is told, so it can
+  // drop the Sign out row it keeps below the chat; it stays until then,
+  // because an app that fails to load draws no menu, and one older than this
+  // has a menu ending at Help.
+  const showLogoutButton = !embed || inChromeExtension;
+
+  useEffect(() => {
+    if (inChromeExtension && showLogoutButton) {
+      sendMessageToParentWebsite({ signOutInMenu: true });
+    }
+  }, [inChromeExtension, showLogoutButton]);
+
   // In the extension's panel the session being left is the panel's, not this
   // frame's: clearing storage here alone leaves the panel signed in and it
   // installs the same session straight back. The message goes out first so the
@@ -342,7 +354,7 @@ export function UserProfile({
       showAccountTab={false}
       showTenantSwitcher={hasOtherTenants}
       showHelpLink={true}
-      showLogoutButton={!embed || inChromeExtension}
+      showLogoutButton={showLogoutButton}
       // Always offered, deliberately: the chooser fetches its own list, and
       // the tenants this app knows about are going away. In an embed the trip
       // is handed to the host rather than navigating the iframe, so it is

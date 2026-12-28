@@ -408,8 +408,8 @@ describe('UserProfile', () => {
       );
     });
 
-    // The extension's panel is an embed with nowhere else to sign out: it
-    // shows no account row of its own below the chat.
+    // The extension's panel is an embed with nowhere else to sign out once it
+    // has dropped the account row it keeps below the chat.
     it('keeps logout in the menu when the embed is the extension panel', () => {
       chromeExtension.on = true;
 
@@ -444,6 +444,29 @@ describe('UserProfile', () => {
         signOut: true,
       });
       expect(mockHandleLogout).toHaveBeenCalled();
+    });
+
+    // The panel keeps its own Sign out row until it hears this, so that an
+    // app which fails to load — or one older than this menu — still leaves a
+    // way out.
+    it('tells the panel its menu can sign out', () => {
+      chromeExtension.on = true;
+
+      render(<UserProfile embed />);
+
+      expect(mockSendMessageToParentWebsite).toHaveBeenCalledWith({
+        signOutInMenu: true,
+      });
+    });
+
+    // Said only where it is true: every other embed hides the item, and a
+    // panel told otherwise would drop the only way out its person has.
+    it('stays quiet about the menu when it is not the extension', () => {
+      render(<UserProfile embed />);
+
+      expect(mockSendMessageToParentWebsite).not.toHaveBeenCalledWith({
+        signOutInMenu: true,
+      });
     });
 
     // Every other embed is a host page that owns its own session; a sign-out
