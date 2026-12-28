@@ -288,7 +288,7 @@ Feature flags are set via environment variables prefixed with `NEXT_PUBLIC_`. Th
 
 ### Sentry
 
-OS wires Sentry via `instrumentation-client.ts` (the browser SDK — named for the file convention Turbopack reads; `sentry.client.config.ts` is ignored under Turbopack), `sentry.server.config.ts`, and `sentry.edge.config.ts` at the repo root. Two env vars control it:
+OS wires Sentry via `instrumentation-client.ts` (the browser SDK — named for the file convention Turbopack reads; `sentry.client.config.ts` is ignored under Turbopack), `sentry.server.config.ts`, and `sentry.edge.config.ts` at the repo root. Three env vars control it:
 
 - `NEXT_PUBLIC_IBL_SENTRY_DSN` — runtime DSN for client/server error reporting. Leaving it empty does **not** disable Sentry: `getEnv` skips empty values and each config falls back to a hardcoded DSN.
 - `SENTRY_AUTH_TOKEN` — **build-time only**; lets `next build` upload source maps so stack traces stay readable in production. Without it the build still succeeds, just with minified frames in Sentry.

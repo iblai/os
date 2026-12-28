@@ -225,9 +225,11 @@ const sentryWebpackPluginOptions = {
   },
 };
 
-// The plugin is what injects instrumentation-client.ts, so skipping it is what
-// keeps the browser SDK out of dev; the guards inside the configs only cover
-// the runtimes Next loads itself.
+// Dev skips the plugin for its build-time cost only. It does NOT keep the
+// browser SDK out: Next loads instrumentation-client.ts itself, through its own
+// `private-next-instrumentation-client` alias, so that file's `import * as
+// Sentry` stays in the dev graph either way and the guard inside it is what
+// actually stops Sentry starting. Do not drop that guard.
 export default withAnalyzer(
   sentryEnabled
     ? withSentryConfig(withNextIntl(nextConfig), sentryWebpackPluginOptions)

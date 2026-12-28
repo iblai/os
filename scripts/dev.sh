@@ -14,8 +14,16 @@ set -eu
 # The shell wins, then .env.local (git-ignored), then the default. Last
 # assignment in the file wins, the way dotenv resolves duplicates — appending
 # the documented line to a copied .env.example must beat the blank one above it.
+# An inline comment, CRLF or stray spacing must not turn into a value, or the
+# check below refuses to start dev over a file dotenv itself reads fine.
 if [ -z "${IBL_DEV_BUNDLER:-}" ] && [ -f .env.local ]; then
-  IBL_DEV_BUNDLER=$(grep '^IBL_DEV_BUNDLER=' .env.local 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '"'"'"'' || true)
+  IBL_DEV_BUNDLER=$(
+    sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}IBL_DEV_BUNDLER=//p' .env.local 2>/dev/null |
+      tail -n1 |
+      tr -d '\r' |
+      sed -e 's/[[:space:]]*#.*$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^["'"'"']//' -e 's/["'"'"']$//' ||
+      true
+  )
 fi
 BUNDLER="${IBL_DEV_BUNDLER:-turbopack}"
 
@@ -27,6 +35,14 @@ case "$BUNDLER" in
     exit 1
     ;;
 esac
+
+# Polling lives in next.config.ts's webpack() hook, which Turbopack never calls,
+# so a container that needs it would lose hot reload with no error.
+if [ "$BUNDLER" = turbopack ] && [ "${USE_POLLING:-}" = 'true' ]; then
+  echo "dev: USE_POLLING=true needs webpack's watcher — using webpack"
+  BUNDLER=webpack
+  FLAG=''
+fi
 
 echo "dev: $BUNDLER"
 # Unquoted on purpose: empty must expand to no argument at all.
