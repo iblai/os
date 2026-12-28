@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-24 | 1501 checkpoints (1257 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-28 | 1502 checkpoints (1258 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2870,7 +2870,7 @@ Issue iblai-platform#3072. The "Channels" row at the end of the composer's "+" m
 
 ---
 
-## Journey 117: Spend-Limit Status and Expired Sign-In (13 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
+## Journey 117: Spend-Limit Status and Expired Sign-In (14 checkpoints, 3 pending) — `journeys/117-spend-cap-status-sign-in.spec.ts`
 
 **Source files:** `components/sign-in-again-prompt.tsx`, `lib/sign-in-again.ts`, `lib/host-session-refresh.ts`, `lib/handlers.ts`, `lib/utils.ts`, `lib/auth-recovery-lock.ts`, `lib/chat-auth-recovery.ts`, `providers/index.tsx`, `app/layout.tsx` (the status read itself lives in the SDK: `useSpendCapStatus` in web-containers, `getSpendCapStatus` in data-layer)
 
@@ -2889,6 +2889,7 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 - [x] scs-11: When only the requests sent before a new sign-in arrived are refused, the saved sign-in still works and the page never answers, the person stays signed in: no dialog, dm_token and userData kept
 - [x] scs-12: Embedded on a page from another site, a visitor who never signed in opens an agent anyone may use and the server refuses one of the chat's requests (faked 401): the chat stays usable and the Sign In Again dialog never appears
 - [x] scs-13: On an agent anyone may use, an older backend answers the check of a dead sign-in with 403 instead of 401 (faked): the Sign In Again dialog can still be closed, and the chat opens for a visitor
+- [x] scs-14: On an agent anyone may use whose public settings only load after the Sign In Again dialog is up, the dialog gains its close button, and closing it opens the chat for a visitor
 
 ---
 

@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-24",
+  "lastUpdated": "2026-12-28",
   "summary": {
-    "totalCheckpoints": 1501,
-    "coveredCheckpoints": 1257,
+    "totalCheckpoints": 1502,
+    "coveredCheckpoints": 1258,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
     "pendingCheckpoints": 201,
@@ -8180,6 +8180,11 @@
         {
           "id": "scs-13",
           "description": "On an agent anyone may use, an older backend answers the check of a dead sign-in with 403 instead of 401 (faked): the Sign In Again dialog can still be closed, and the chat opens for a visitor",
+          "status": "covered"
+        },
+        {
+          "id": "scs-14",
+          "description": "On an agent anyone may use whose public settings only load after the Sign In Again dialog is up, the dialog gains its close button, and closing it opens the chat for a visitor",
           "status": "covered"
         }
       ]

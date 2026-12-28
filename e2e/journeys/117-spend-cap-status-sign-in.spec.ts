@@ -42,6 +42,7 @@ import { waitForPageReady } from '../utils/resilient';
  * with no way to close it; a sign-in the server still accepts is never dropped.
  * scs-12: a visitor who never signed in never sees the dialog.
  * scs-13: an older backend answers a dead sign-in with 403, not 401.
+ * scs-14: the agent's settings arrive after the dialog is already up.
  */
 
 const STATUS = '/spend-caps/status/';
@@ -720,6 +721,47 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         const kept = await readFrameStorage(host, ['dm_token']);
         expect(kept.dm_token).toBeNull();
       } finally {
+        await context.close();
+        await hostPage.close();
+      }
+    });
+
+    test('scs-14: on an agent anyone may use whose settings load after the Sign In Again dialog is already up, the dialog can then be closed to chat as a guest', async ({
+      page,
+      browser,
+    }) => {
+      test.skip(!mentorId, 'scs-05 setup did not run');
+      await navigateToMentorApp(page, chatUrl.split('?')[0]);
+      const context = await newDeadSignInContext(browser, page);
+      let releaseSettings = () => {};
+      const settingsHeld = new Promise<void>((resolve) => {
+        releaseSettings = resolve;
+      });
+      await context.route('**/public-settings/**', async (route) => {
+        await settingsHeld;
+        await route.fallback();
+      });
+      const host = await context.newPage();
+      const hostPage = await serveHostPage(host, chatUrl, 'another-site');
+      try {
+        await host.goto(hostPage.url, { waitUntil: 'domcontentloaded' });
+        const frame = host.frameLocator('#app');
+        const dialog = frame.getByTestId('sign-in-again-prompt');
+        const close = dialog.getByRole('button', { name: 'Close' });
+        await expect(dialog).toBeVisible({ timeout: 120_000 });
+        await expect(close).toHaveCount(0);
+
+        releaseSettings();
+        await expect(close).toBeVisible({ timeout: 90_000 });
+        await expect(dialog).toContainText('close this to chat as a guest');
+
+        await close.click();
+        await expect(dialog).toHaveCount(0);
+        await expect(frame.getByPlaceholder('Ask anything')).toBeVisible({
+          timeout: 120_000,
+        });
+      } finally {
+        releaseSettings();
         await context.close();
         await hostPage.close();
       }
