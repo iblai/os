@@ -95,8 +95,11 @@ export function isSignInRequired(): boolean {
 
 /** `asGuest` is given when the person may close the prompt and go on as one. */
 export function requireSignIn(asGuest?: () => void): void {
-  continueAsGuest = asGuest ?? null;
+  const next = asGuest ?? null;
+  const promptChanged = signInRequired && continueAsGuest !== next;
+  continueAsGuest = next;
   setSignInRequired(true);
+  if (promptChanged) signInListeners.forEach((listener) => listener());
 }
 
 export function getContinueAsGuest(): (() => void) | null {

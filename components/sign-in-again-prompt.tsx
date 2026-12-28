@@ -34,6 +34,11 @@ export function SignInAgainPrompt() {
     isSignInRequired,
     () => false,
   );
+  const continueAsGuest = useSyncExternalStore(
+    subscribeSignInRequired,
+    getContinueAsGuest,
+    () => null,
+  );
 
   useEffect(() => {
     handOffSignIn();
@@ -46,8 +51,6 @@ export function SignInAgainPrompt() {
   }, [required]);
 
   if (!required) return null;
-
-  const continueAsGuest = getContinueAsGuest();
 
   return (
     <AlertDialog open onOpenChange={(open) => !open && continueAsGuest?.()}>
