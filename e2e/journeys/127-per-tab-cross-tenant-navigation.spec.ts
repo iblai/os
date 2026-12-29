@@ -69,6 +69,53 @@ test.describe('Journey 127: Cross-organization navigation (per-tab auth)', () =>
     ).toBeVisible({ timeout: 30_000 });
   });
 
+  // The case @conradmugabe's video showed: a tab opened fresh on the link has no
+  // session of its own, only the last login's seed, and the first fix read only
+  // the session — so the guard still applied and the loader never cleared.
+  test('a tab opened fresh on the link lands there too, with only a seed to go on', async ({
+    browser,
+  }) => {
+    test.skip(
+      !SECOND_TENANT_MENTOR_URL,
+      'Set SECOND_TENANT_MENTOR_URL to enable the cross-organization tests',
+    );
+
+    // Sign in on the user's own organization, then open the other
+    // organization's link in a tab of its own — the email/bookmark path.
+    const context = await browser.newContext({
+      storageState: 'playwright/.auth/user-chrome.json',
+    });
+    try {
+      const signedIn = await context.newPage();
+      await navigateToMentorApp(signedIn);
+      expect(await perTabAuthIsOn(signedIn), {
+        message:
+          'per-tab auth must be on for this journey — start the app with NEXT_PUBLIC_IBL_PER_TAB_AUTH=true',
+      }).toBe(true);
+
+      const fresh = await context.newPage();
+      // Its own tab: no sessionStorage of its own, only the shared seed.
+      expect(await fresh.evaluate(() => window.sessionStorage.length)).toBe(0);
+
+      const requestedPath = new URL(SECOND_TENANT_MENTOR_URL).pathname;
+      await fresh.goto(SECOND_TENANT_MENTOR_URL, {
+        waitUntil: 'domcontentloaded',
+        timeout: 80_000,
+      });
+
+      await safeWaitForURL(fresh, (url) => url.pathname === requestedPath, {
+        timeout: 80_000,
+      });
+      await waitForPageReady(fresh);
+
+      await expect(
+        fresh.getByRole('textbox', { name: 'Ask anything', exact: true }),
+      ).toBeVisible({ timeout: 30_000 });
+    } finally {
+      await context.close();
+    }
+  });
+
   test('re-visiting the organization it is already on never detours through auth', async ({
     page,
   }) => {
