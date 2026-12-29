@@ -137,7 +137,7 @@ Every agent (mentor) and project the suite creates must be gone when the run end
 
 | Var                 | Purpose                                                                                                                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DM_URL`            | DM API base incl. `/dm` (e.g. `https://api.stg1.iblai.org/dm`). Set in CI; enables the loud rule                                                                                                         |
+| `DM_URL`            | DM API base incl. `/dm` (e.g. `https://api.stg1.ibl.network/dm`). Set in CI; enables the loud rule                                                                                                         |
 | `E2E_STRICT_COUNTS` | `1` → the residue teardown fails when the before/after mentor or project count differs                                                                                                                   |
 | `E2E_RUN_ID`        | Optional run token; defaults to a timestamp chosen once in `playwright.config.ts`                                                                                                                        |
 | `E2E_SKIP_SWEEP`    | `1` → both stale sweepers (`globalTeardown`) log and return without reaping or invoking the loud rule; the residue teardown still runs. Used by `e2e/scripts/bisect-residue.sh`                          |
@@ -147,7 +147,7 @@ Every agent (mentor) and project the suite creates must be gone when the run end
 
 ```bash
 # e2e/.env.local holds the tenant creds + MENTOR_NEXTJS_HOST as usual
-DM_URL=https://api.stg1.iblai.org/dm E2E_STRICT_COUNTS=1 PLAYWRIGHT_HTML_OPEN=never \
+DM_URL=https://api.stg1.ibl.network/dm E2E_STRICT_COUNTS=1 PLAYWRIGHT_HTML_OPEN=never \
   pnpm exec playwright test --config e2e/playwright.config.ts --project=mentor-desktop-chrome
 ```
 

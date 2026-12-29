@@ -2,7 +2,7 @@
 # Per-journey residue bisect: runs each spec in isolation with the stale
 # sweepers disabled and records the mentor/project count delta per spec.
 #
-# Usage: DM_URL=https://api.stg1.iblai.org/dm e2e/scripts/bisect-residue.sh [spec|glob ...]
+# Usage: DM_URL=https://api.stg1.ibl.network/dm e2e/scripts/bisect-residue.sh [spec|glob ...]
 #   PROJECT  playwright project (default mentor-desktop-chrome)
 #   OUT      output dir (default e2e/.residue/bisect-<timestamp>)
 set -u
