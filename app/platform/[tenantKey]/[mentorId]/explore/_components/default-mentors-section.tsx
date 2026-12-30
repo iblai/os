@@ -16,6 +16,49 @@ import {
 } from './section';
 
 export const DEFAULT_MENTORS_LIMIT = 12;
+/** The search API refuses a larger `limit`; rows past it are fetched by offset. */
+const MAX_PAGE_SIZE = 100;
+
+type SearchArgs = Parameters<typeof useGetAiSearchMentorsQuery>[0];
+
+type PageState = { hasNext: boolean; isFetching: boolean };
+
+function MentorItem({
+  mentor,
+}: {
+  mentor: React.ComponentProps<typeof MentorCardWithStar>['mentor'];
+}) {
+  const t = useTranslations('exploreDefaultMentorsSection');
+  return (
+    <div
+      role="listitem"
+      aria-label={t('exploreAgentAriaLabel', { name: mentor.name })}
+    >
+      <MentorCardWithStar mentor={mentor} />
+    </div>
+  );
+}
+
+function OffsetPage({
+  args,
+  onState,
+}: {
+  args: SearchArgs;
+  onState: (state: PageState) => void;
+}) {
+  const { data, isFetching } = useGetAiSearchMentorsQuery(args);
+  const hasNext = !!data?.next;
+
+  React.useEffect(() => {
+    onState({ hasNext, isFetching });
+  }, [hasNext, isFetching, onState]);
+
+  return (data?.results ?? []).map(
+    (mentor: React.ComponentProps<typeof MentorItem>['mentor']) => (
+      <MentorItem key={mentor.id} mentor={mentor} />
+    ),
+  );
+}
 
 export function DefaultMentorsSection() {
   const t = useTranslations('exploreDefaultMentorsSection');
@@ -38,32 +81,46 @@ export function DefaultMentorsSection() {
     setNumberOfMentors(DEFAULT_MENTORS_LIMIT);
   }, [debouncedSearch, filters.categories, filters.llm_providers]);
 
+  const searchArgs = {
+    platform_key: tenantKey,
+    query: debouncedSearch || undefined,
+    category: filters.categories || undefined,
+    llm: filters.llm_providers || undefined,
+    types: filters.types || undefined,
+    subjects: filters.subjects || undefined,
+    featured: filters.is_featured === 'true' ? true : undefined,
+    include_main_public_mentors: includeMainPublicMentors,
+  };
+
   const {
     data: mentors,
     isLoading,
-    isFetching: mentorsFetching,
+    isFetching: firstPageFetching,
   } = useGetAiSearchMentorsQuery(
-    {
-      platform_key: tenantKey,
-      query: debouncedSearch || undefined,
-      limit: numberOfMentors,
-      category: filters.categories || undefined,
-      llm: filters.llm_providers || undefined,
-      types: filters.types || undefined,
-      subjects: filters.subjects || undefined,
-      featured: filters.is_featured === 'true' ? true : undefined,
-      include_main_public_mentors: includeMainPublicMentors,
-    },
+    { ...searchArgs, limit: Math.min(numberOfMentors, MAX_PAGE_SIZE) },
     {
       skip: !tenantKey,
     },
   );
 
+  const offsets = Array.from(
+    { length: Math.ceil(numberOfMentors / MAX_PAGE_SIZE) - 1 },
+    (_, i) => (i + 1) * MAX_PAGE_SIZE,
+  );
+  const [lastPage, setLastPage] = React.useState<PageState>({
+    hasNext: false,
+    isFetching: false,
+  });
+  const mentorsFetching =
+    firstPageFetching || (offsets.length > 0 && lastPage.isFetching);
+  const hasNextPage = offsets.length ? lastPage.hasNext : !!mentors?.next;
+
   React.useEffect(() => {
     setDefaultMentorsLoading(mentorsFetching);
   }, [mentorsFetching]);
   const hasMentors = mentors?.results && mentors.results.length > 0;
-  const bothEmpty = !hasMentors && !isLoading;
+  const isAwaitingResults = isLoading || (!hasMentors && mentorsFetching);
+  const bothEmpty = !hasMentors && !isAwaitingResults;
 
   const allMentorsToShow = React.useMemo(() => {
     return mentors?.results || [];
@@ -73,7 +130,9 @@ export function DefaultMentorsSection() {
     if (isSearching) {
       return {
         title: t('searchResultsTitle', { query: debouncedSearch }),
-        subtext: t('searchResultsSubtext', { count: mentors?.count ?? 0 }),
+        subtext: mentorsFetching
+          ? undefined
+          : t('searchResultsSubtext', { count: mentors?.count ?? 0 }),
       };
     }
     if (filters.subjects) {
@@ -106,7 +165,7 @@ export function DefaultMentorsSection() {
 
   const { title, subtext } = getDynamicTitleAndSubtext();
 
-  if (isLoading) {
+  if (isAwaitingResults) {
     // The heading is known before the data, so render it now rather than
     // letting it push the grid down when the first page lands.
     return (
@@ -139,16 +198,21 @@ export function DefaultMentorsSection() {
             aria-label={t('allAgentsListAriaLabel')}
           >
             {allMentorsToShow.map((mentor) => (
-              <div
-                key={mentor.id}
-                role="listitem"
-                aria-label={t('exploreAgentAriaLabel', { name: mentor.name })}
-              >
-                <MentorCardWithStar mentor={mentor} />
-              </div>
+              <MentorItem key={mentor.id} mentor={mentor} />
+            ))}
+            {offsets.map((offset) => (
+              <OffsetPage
+                key={offset}
+                args={{
+                  ...searchArgs,
+                  offset,
+                  limit: Math.min(numberOfMentors - offset, MAX_PAGE_SIZE),
+                }}
+                onState={setLastPage}
+              />
             ))}
           </div>
-          {mentors?.next && (
+          {hasNextPage && (
             <div className="mt-8 flex justify-center">
               <Button
                 variant="outline"
