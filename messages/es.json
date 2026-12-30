@@ -2099,5 +2099,8 @@
     "loading": "Cargando…",
     "limitReached": "Cierra un panel para abrir otro",
     "loadFailed": "No se pudo cargar la lista. Ciérrala y vuelve a abrirla."
+  },
+  "projectPage": {
+    "cannotBeOpened": "No se pudo abrir este proyecto."
   }
 }

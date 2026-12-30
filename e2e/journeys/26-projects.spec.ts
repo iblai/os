@@ -2,7 +2,12 @@ import { test, expect } from '../fixtures/mentor-test';
 import { navigateToMentorApp, checkAdminStatus } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
 import { E2E_LLM_NAME, generateProjectName } from '../fixtures/test-data';
-import { deleteProjectByName } from '../utils/project-cleanup';
+import {
+  deleteProjectById,
+  deleteProjectByName,
+} from '../utils/project-cleanup';
+import { observeDmBase, resolveDmApiBase } from '../utils/dm-api';
+import { registerProject } from '../utils/resource-tracker';
 
 // ─── Journey 26: Projects ───────────────────────────────────────────────────
 //
@@ -637,5 +642,75 @@ test.describe('Journey 26: No Agent Selected modal from projects index (feat-182
 
     await expect(modal).not.toBeVisible({ timeout: 5_000 });
     await expect(page).toHaveURL(/\/explore/, { timeout: 15_000 });
+  });
+});
+
+// ─── Projects with no agents (#1984) ────────────────────────────────────────
+// The UI only creates a project with at least one agent, so the empty one is
+// created through the same API the UI uses.
+test.describe('Journey 26-E: Projects — No Agents', () => {
+  test('admin clicks a project with no agents on the Projects page and in the sidebar and gets a message instead of the project', async ({
+    page,
+    projectPage,
+  }) => {
+    test.setTimeout(150_000);
+    observeDmBase(page);
+    await navigateToMentorApp(page);
+    expect(await checkAdminStatus(page), 'admin account').toBe(true);
+    const name = generateProjectName();
+    const dmBase = await resolveDmApiBase(page);
+    const auth = await page.evaluate(() => ({
+      token: localStorage.getItem('axd_token'),
+      username: JSON.parse(localStorage.getItem('userData') ?? '{}')
+        .user_nicename as string,
+      tenantKey: JSON.parse(localStorage.getItem('current_tenant') ?? '{}')
+        .key as string,
+    }));
+    const created = await page.request.post(
+      `${dmBase}/api/ai-mentor/orgs/${auth.tenantKey}/users/${auth.username}/projects/`,
+      {
+        headers: { Authorization: `Token ${auth.token}` },
+        data: { name, description: '', shared: false, mentors_to_add: [] },
+      },
+    );
+    expect(created.ok(), await created.text()).toBe(true);
+    const id = await registerProject(page, name);
+
+    try {
+      await projectPage.navigateViaProjectsSidebarButton();
+      const card = page.locator('h3', { hasText: name });
+      await expect(card).toBeVisible({ timeout: 30_000 });
+      const indexUrl = page.url();
+      await card.click();
+      await expect(
+        page.getByText('This project has no agents yet.'),
+      ).toBeVisible({ timeout: 10_000 });
+      await page.waitForTimeout(3_000);
+      expect(page.url()).toBe(indexUrl);
+
+      // Sidebar list, from a chat page.
+      await navigateToMentorApp(page);
+      const chatUrl = new URL(page.url()).pathname;
+      const row = page
+        .getByTestId('sidebar-projects-scroll')
+        .getByRole('button', { name, exact: true });
+      if ((await row.count()) === 0) {
+        await page
+          .getByTestId('sidebar-nav')
+          .getByRole('button', { name: /^projects$/i })
+          .first()
+          .click();
+      }
+      await expect(row).toBeVisible({ timeout: 30_000 });
+      await row.click();
+      await expect(
+        page.getByText('Add an agent to this project first.'),
+      ).toBeVisible({ timeout: 10_000 });
+      await page.waitForTimeout(3_000);
+      expect(new URL(page.url()).pathname).toBe(chatUrl);
+    } finally {
+      if (id) await deleteProjectById(page, id);
+      else await deleteProjectByName(page, name);
+    }
   });
 });

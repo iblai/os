@@ -49,8 +49,7 @@ import {
  * `capability_human_support` flag. It is HIDDEN when the platform does not
  * return that flag, and rendered but LOCKED (disabled) when the agent's model
  * cannot use Human Support. `HumanSupportTab.hasToggle()` and `isLocked()`
- * guard both — the chat-driven lifecycle test skips (rather than fails) in
- * either case, since the agent has no tool to call then.
+ * check both — the chat-driven lifecycle test fails in either case.
  *
  * ── Isolation ────────────────────────────────────────────────────────────
  *
@@ -198,13 +197,16 @@ test.describe('Journey 65: Mentor Human Support Tab', () => {
     // support-03: ensure Human Support is available and on. The toggle is
     // hidden entirely when the platform does not return the
     // `capability_human_support` flag, and locked when the agent's model
-    // cannot use Human Support — skip the chat-driven lifecycle rather than
-    // fail, since the agent has nothing to call in either case.
-    const hasToggle = await editMentorPage.humanSupport.hasToggle();
-    test.skip(
-      !hasToggle || (await editMentorPage.humanSupport.isLocked()),
-      'Human Support is not available for this agent — Support toggle not rendered or locked',
-    );
+    // cannot use Human Support. Both are failures here: the agent is new and
+    // on a model that supports it.
+    expect(
+      await editMentorPage.humanSupport.hasToggle(),
+      'the Human Support switch is missing',
+    ).toBe(true);
+    expect(
+      await editMentorPage.humanSupport.isLocked(),
+      'the Human Support switch is locked',
+    ).toBe(false);
     await editMentorPage.humanSupport.setEnabled(true);
     await editMentorPage.close();
 
@@ -351,6 +353,86 @@ test.describe('Journey 65: Mentor Human Support Tab', () => {
     );
 
     await editMentorPage.close();
+  });
+
+  // support-11 (#99): the user side. A normal user raises the ticket, the
+  // admin answers it, and the user reads the answer back from the agent.
+  test('a normal user raises a ticket through chat, the admin sees it in Support and replies, and the user sees the reply but has no Support tab', async ({
+    page,
+    editMentorPage,
+    nonadminPage,
+    nonadminChatPage,
+  }) => {
+    test.setTimeout(600_000);
+    await editMentorPage.open('Settings');
+    await editMentorPage.settings.setVisibility('Users');
+    await editMentorPage.settings.saveConfirmingAdminVisibility();
+    await editMentorPage.close();
+    await editMentorPage.open('Support');
+    expect(await editMentorPage.humanSupport.hasToggle()).toBe(true);
+    await editMentorPage.humanSupport.setEnabled(true);
+    await editMentorPage.close();
+    const agentUrl = new URL(page.url());
+    const mentorUrl = agentUrl.origin + agentUrl.pathname;
+
+    await navigateToMentorApp(nonadminPage, mentorUrl);
+    await waitForPageReady(nonadminPage);
+    await nonadminChatPage.startNewChat();
+    const subject = `E2E User Support ${Date.now()}`;
+    await sendAgentChatMessage(
+      nonadminPage,
+      `Use your support ticket tool to create a support ticket now with ` +
+        `exactly this subject: "${subject}". Description: please assist. ` +
+        `Reply in short plain text only; no canvas or document.`,
+    );
+    await waitForAgentChatResponse(nonadminPage).catch(() => {});
+
+    await editMentorPage.open('Support');
+    await editMentorPage.humanSupport.waitForTicketInList(subject, {
+      timeoutMs: 120_000,
+      refresh: async () => {
+        await editMentorPage.close();
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await waitForPageReady(page);
+        await editMentorPage.open('Support');
+      },
+    });
+    await editMentorPage.humanSupport.openTicket(subject);
+    const code = `REF-${Date.now()}`;
+    const reply = `We fixed it. Your reference is ${code}.`;
+    await editMentorPage.humanSupport.reply(reply);
+    await editMentorPage.humanSupport.expectMessageInConversation(reply);
+    await editMentorPage.close();
+
+    await sendAgentChatMessage(
+      nonadminPage,
+      `Look up my support ticket "${subject}" with your support ticket tool ` +
+        `and quote the latest reply to it word for word.`,
+    );
+    await expect(nonadminChatPage.aiMessages.last()).toContainText(code, {
+      timeout: 120_000,
+    });
+
+    // Neither the agent menu nor a link to the tab offers it to the user.
+    await nonadminPage
+      .getByRole('button', { name: /^Selected agent dropdown button$/ })
+      .click();
+    await expect(nonadminPage.getByRole('menu')).toBeVisible();
+    await expect(
+      nonadminPage.getByRole('menuitem', { name: 'Support', exact: true }),
+    ).toHaveCount(0);
+    await nonadminPage.keyboard.press('Escape');
+    const modal = encodeURIComponent(
+      JSON.stringify([{ name: 'edit_mentor', tab: 'support' }]),
+    );
+    await nonadminPage.goto(`${mentorUrl}?modal=${modal}`);
+    await waitForPageReady(nonadminPage);
+    await expect(nonadminChatPage.chatInput).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(
+      nonadminPage.getByRole('tab', { name: 'Support', exact: true }),
+    ).toHaveCount(0);
   });
 
   // support-10: phone view (< 768px) of a ticket-less agent — full-screen

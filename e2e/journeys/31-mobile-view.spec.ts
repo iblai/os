@@ -80,24 +80,6 @@ test.describe('Journey 31: Mobile View', () => {
       await expect(nonadminExplorePage.searchInput).toHaveValue('test');
     },
   );
-
-  // fixme: mobile sidebar/explore elements not visible — viewport or layout change
-  test.fixme(
-    'non-admin on mobile goes to datasets tab and performs upload and untrain/delete flow',
-    async ({ nonadminPage, nonadminEditMentorPage }) => {
-      const dropdown = nonadminPage.getByRole('button', {
-        name: 'Selected agent dropdown button',
-      });
-      if (!(await dropdown.isVisible({ timeout: 10_000 }).catch(() => false)))
-        return;
-      await nonadminEditMentorPage.open('Datasets');
-      await nonadminPage.waitForTimeout(1_000);
-      await expect(
-        nonadminEditMentorPage.datasets.addResourceButton,
-      ).toBeVisible({ timeout: 10_000 });
-      await nonadminEditMentorPage.close();
-    },
-  );
 });
 
 // ── Journey 31 (admin): Account sheet User/Admin labels (issue #2592, #2765) ──

@@ -563,4 +563,47 @@ describe('DefaultMentorsSection', () => {
       );
     });
   });
+
+  describe('while results are on the way, and past the API page size', () => {
+    it('does not claim there are no results while a search is being fetched', () => {
+      mockUseGetAiSearchMentorsQuery.mockReturnValue({
+        data: { results: [], count: 0, next: null },
+        isLoading: false,
+        isFetching: true,
+      });
+
+      renderWithContext({ isSearching: true, debouncedSearch: 'tide' });
+
+      expect(screen.queryByTestId('empty-state')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toBeInTheDocument();
+    });
+
+    it('fetches rows past 100 by offset instead of raising limit', async () => {
+      mockUseGetAiSearchMentorsQuery.mockImplementation((args) => ({
+        data: {
+          results: args.offset
+            ? [{ ...mockMentors[0], id: `at-${args.offset}`, name: 'Later' }]
+            : mockMentors,
+          next: 'more',
+        },
+        isLoading: false,
+        isFetching: false,
+      }));
+      const user = userEvent.setup();
+      renderWithContext();
+
+      for (let i = 0; i < 8; i++) {
+        await user.click(screen.getByRole('button'));
+      }
+
+      const requests = mockUseGetAiSearchMentorsQuery.mock.calls.map(
+        ([args]) => args,
+      );
+      expect(Math.max(...requests.map((args) => args.limit))).toBe(100);
+      expect(requests).toContainEqual(
+        expect.objectContaining({ offset: 100, limit: 8 }),
+      );
+      expect(screen.getByText('Later')).toBeInTheDocument();
+    });
+  });
 });

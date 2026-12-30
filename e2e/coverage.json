@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-22",
+  "lastUpdated": "2026-12-30",
   "summary": {
-    "totalCheckpoints": 1492,
-    "coveredCheckpoints": 1248,
-    "deprecatedCheckpoints": 27,
+    "totalCheckpoints": 1536,
+    "coveredCheckpoints": 1277,
+    "deprecatedCheckpoints": 28,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 201,
+    "pendingCheckpoints": 215,
     "percent": 100,
-    "totalJourneys": 135,
-    "activeJourneys": 133
+    "totalJourneys": 154,
+    "activeJourneys": 152
   },
   "journeys": [
     {
@@ -144,6 +144,11 @@
         {
           "id": "ui-06",
           "description": "Profile dropdown shows the current organization as a label with no in-place picker, and its Organizations entry opens the auth app chooser in its own tab (/me?action=switch-tenant&popup=1 with a return address), leaving this tab untouched; closing that tab means no switch. Skips when the account belongs to a single organization",
+          "status": "covered"
+        },
+        {
+          "id": "ui-07",
+          "description": "With the organization list failing to load, the profile menu still offers Organizations and it opens the chooser, also after a reload (#1927)",
           "status": "covered"
         }
       ]
@@ -2069,6 +2074,11 @@
           "id": "proj-17",
           "description": "On projects index with no mentorId, clicking New Chat sidebar button shows No Agent Selected modal; Explore Agents button navigates to /explore (feat-1821)",
           "status": "covered"
+        },
+        {
+          "id": "proj-18",
+          "description": "Clicking a project with no agents, on the Projects page or in the sidebar, shows a message and does not open it (#1984)",
+          "status": "covered"
         }
       ]
     },
@@ -2463,7 +2473,7 @@
         {
           "id": "mob-07",
           "description": "Dataset upload and untrain/delete flow works on mobile",
-          "status": "covered"
+          "status": "deprecated"
         },
         {
           "id": "mob-08",
@@ -4148,6 +4158,11 @@
           "description": "Reopening a Recent chat restores that session's own options: a chat that had Canvas enabled shows the Canvas toggle active again (aria-pressed=true) after switching to a new chat with Canvas off and back. The SDK tools hook (useMentorTools) restores tools + canvas from the session detail (my-chat-history/{session_id}) and the chat no longer sends a session update turning canvas off on the chat being opened",
           "status": "pending",
           "note": "Needs an SDK build that includes the useMentorTools session restore (web-utils); red until the app picks that build up"
+        },
+        {
+          "id": "rcr-04",
+          "description": "The pinned list request carries no session id, is not reloaded by switching chats or New Chat, and pinning/unpinning reorders it (#2608)",
+          "status": "covered"
         }
       ]
     },
@@ -4816,6 +4831,11 @@
           "id": "support-10",
           "description": "Phone view (375x812, touch) of an agent with no tickets: the Edit Agent dialog fills the viewport, the info sheet opens and closes, the Human Support row shows, the status filter sheet lists its options, closes on the backdrop and applies a picked option, and the page never scrolls sideways",
           "status": "covered"
+        },
+        {
+          "id": "support-11",
+          "description": "A normal user raises a ticket, the admin replies from the Support tab, the user reads the reply and has no Support tab (#99); fails: the support tool returns no replies",
+          "status": "pending"
         }
       ]
     },
@@ -7062,6 +7082,11 @@
           "id": "um-18",
           "description": "Real (unmocked): after the admin unticks a model in User Models, the non-admin no longer sees it in the in-chat model picker while the other allowed model stays",
           "status": "covered"
+        },
+        {
+          "id": "um-19",
+          "description": "A user's whole model list equals the allowed list (#2675)",
+          "status": "covered"
         }
       ]
     },
@@ -8183,6 +8208,16 @@
         {
           "id": "cmst-08",
           "description": "$$ formulas written over several lines (closer followed by a full stop or words, closer on the formula's last line, prose before the opener) each render as maths with no raw $$ and no Sentry report",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-09",
+          "description": "A formula wider than the bubble scrolls inside it (desktop and 390px) and list markers show, also after a reload (#403)",
+          "status": "covered"
+        },
+        {
+          "id": "cmst-10",
+          "description": "LaTeX headings, lists, tables, code lines and dollar signs render with no raw code in one reply (#2441)",
           "status": "covered"
         }
       ]
@@ -9370,6 +9405,348 @@
           "description": "A user who may not read All Channels gets no switch, the plain description box instead, and a usable table (mocked dataset)",
           "status": "pending",
           "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it."
+        }
+      ]
+    },
+    {
+      "id": "canvas-replies-after-reload",
+      "name": "Canvas Replies After Reload",
+      "spec": "127-canvas-replies-after-reload.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "j127-01",
+          "description": "A saved canvas opens with formulas as maths and prices as text (#2441)",
+          "status": "covered"
+        },
+        {
+          "id": "j127-02",
+          "description": "A canvas-only reply shows just its card after a reload (#2526); fails: SDK prints the \"[Artifact: ...]\" line",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "history-transcripts-maths-money",
+      "name": "Maths and Money in Saved Chats",
+      "spec": "128-history-transcripts-maths-money.spec.ts",
+      "sourceFiles": ["components/markdown.tsx"],
+      "checkpoints": [
+        {
+          "id": "j128-01",
+          "description": "Edit Agent History shows formulas as maths and every amount in full (#154)",
+          "status": "covered"
+        },
+        {
+          "id": "j128-02",
+          "description": "Analytics Transcripts shows the same (#154)",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "shared-page-matches-live-chat",
+      "name": "Shared Chat Page",
+      "spec": "129-shared-page-matches-live-chat.spec.ts",
+      "sourceFiles": ["components/markdown.tsx"],
+      "checkpoints": [
+        {
+          "id": "j129-01",
+          "description": "Formulas, lists, a table and a file look the same on the shared page as in live chat (#1641)",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "reply-ratings",
+      "name": "Rating a Reply",
+      "spec": "130-reply-ratings.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "j130-01",
+          "description": "Thumbs up then down on a normal reply shows the choice with no error (#2526)",
+          "status": "covered"
+        },
+        {
+          "id": "j130-02",
+          "description": "Thumbs up then down on a canvas-only reply shows the choice with no error (#2526)",
+          "status": "covered"
+        },
+        {
+          "id": "j130-03",
+          "description": "The rating carries the message id and is still shown after a reload, normal reply (#2527); fails: SDK",
+          "status": "pending"
+        },
+        {
+          "id": "j130-04",
+          "description": "Same on a canvas-only reply (#2527); fails: SDK",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "tall-formulas",
+      "name": "Tall Formulas",
+      "spec": "131-tall-formulas.spec.ts",
+      "sourceFiles": ["app/globals.css"],
+      "checkpoints": [
+        {
+          "id": "j131-01",
+          "description": "An integral with limits is fully visible in a reply on desktop",
+          "status": "covered"
+        },
+        {
+          "id": "j131-02",
+          "description": "Same at 390px",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "embed-switches-persist",
+      "name": "Embed Switches Persist",
+      "spec": "132-embed-switches-persist.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "j132-01",
+          "description": "Context Aware and Open By Default stay on after save and reload, then off (#2592)",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "embed-agent-selection",
+      "name": "Embed Agent Selection",
+      "spec": "133-embed-agent-selection.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "j133-01",
+          "description": "The option is added to the embed code and a signed-in person switches agents keeping settings, without New Agent or My Agents (#2659)",
+          "status": "covered"
+        },
+        {
+          "id": "j133-02",
+          "description": "With the option off there is no Agents button (#2659)",
+          "status": "covered"
+        },
+        {
+          "id": "j133-03",
+          "description": "A signed-out person sees no Agents button (#2659)",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "mid-chat-changes-and-composer-readiness",
+      "name": "Chat Readiness and Mid-Chat Changes",
+      "spec": "134-mid-chat-changes-and-composer-readiness.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "j134-01",
+          "description": "Composer and Send stay off until the new session arrives and Enter sends nothing (#810)",
+          "status": "covered"
+        },
+        {
+          "id": "j134-02",
+          "description": "Changing name, instructions, model, tool and audience mid-chat keeps the chat answering, with and without reload (#122)",
+          "status": "covered"
+        },
+        {
+          "id": "j134-03",
+          "description": "Another agent's session is refused by the server and the chat recovers (#122)",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "embed-dead-sign-in",
+      "name": "A Sign-In That Goes Bad",
+      "spec": "135-embed-dead-sign-in.spec.ts",
+      "sourceFiles": ["lib/handlers.ts"],
+      "checkpoints": [
+        {
+          "id": "j135-01",
+          "description": "A host repeating a dead sign-in gets Sign In Again, no reload loop, typed text stays (#3079); failing, not diagnosed",
+          "status": "pending"
+        },
+        {
+          "id": "j135-02",
+          "description": "Outside an embed the person is sent to sign in once (#3079); failing, not diagnosed",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "embed-untrusted-messages",
+      "name": "Messages From Untrusted Websites",
+      "spec": "136-embed-untrusted-messages.spec.ts",
+      "sourceFiles": ["lib/handlers.ts"],
+      "checkpoints": [
+        {
+          "id": "j136-01",
+          "description": "A page on another address cannot sign the chat in or restyle it (#2590); failing, not diagnosed",
+          "status": "pending"
+        },
+        {
+          "id": "j136-02",
+          "description": "The real host still works and no sign-in token reaches the console (#2590); failing, not diagnosed",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "dictation-agent-and-public-reopen",
+      "name": "Dictation and Public Agents",
+      "spec": "137-dictation-agent-and-public-reopen.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "j137-01",
+          "description": "The recording sent to the server names the agent (#2413); fails: SDK",
+          "status": "pending"
+        },
+        {
+          "id": "j137-02",
+          "description": "Reopen Last Conversation works for a signed-in person on an anyone-visible agent (#2629); fails: SDK",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "help-center-default",
+      "name": "Help Center Default",
+      "spec": "138-help-center-default.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "j138-01",
+          "description": "With nothing saved, Help Center is on, shows ibl.ai/support and Help opens it (#2610)",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "user-role-change-row-lock",
+      "name": "Role Change Row Lock",
+      "spec": "139-user-role-change-row-lock.spec.ts",
+      "sourceFiles": ["app/platform/[tenantKey]/layout.tsx"],
+      "checkpoints": [
+        {
+          "id": "j139-01",
+          "description": "A held role save locks only that row, sends one save and stays locked until the new list arrives (#2384)",
+          "status": "covered"
+        },
+        {
+          "id": "j139-02",
+          "description": "A failed save shows a message, restores the role and unlocks (#2384)",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "grader-add-criterion-after-first-save",
+      "name": "Grader First Save",
+      "spec": "140-grader-add-criterion-after-first-save.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "j140-01",
+          "description": "Add Criterion works right after the first grading save on a new agent (#1413); fails: SDK",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "deleted-project-link",
+      "name": "Deleted Project Link",
+      "spec": "141-deleted-project-link.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/projects/[projectId]/[mentorId]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "j141-01",
+          "description": "Opening the link of a deleted project shows a message and returns to Projects (#1984)",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "organization-list-failure",
+      "name": "Organization List Failure",
+      "spec": "142-organization-list-failure.spec.ts",
+      "sourceFiles": ["providers/index.tsx"],
+      "checkpoints": [
+        {
+          "id": "j142-01",
+          "description": "When the organization list fails on open, a message appears within seconds and the person lands on their agent; fails: SDK",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "explore-search-hover-see-more",
+      "name": "Explore Search, Card Hover and See More",
+      "spec": "143-explore-search-hover-see-more.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/[mentorId]/explore/_components/default-mentors-section.tsx",
+        "app/platform/[tenantKey]/[mentorId]/explore/_components/mentor-card-with-star.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "j143-01",
+          "description": "A held search never says no agents match and results belong to what was typed (#3375)",
+          "status": "covered"
+        },
+        {
+          "id": "j143-02",
+          "description": "The mouse on the bottom edge of a card leaves it still and a click opens the agent",
+          "status": "covered"
+        },
+        {
+          "id": "j143-03",
+          "description": "With more than 100 agents, See more keeps loading until all are listed",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "non-admin-permissions",
+      "name": "What a Normal User May Do on an Agent",
+      "spec": "144-non-admin-permissions.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "j144-01",
+          "description": "A Viewer sees the datasets list and never Add Resource, also while loading (#972)",
+          "status": "covered"
+        },
+        {
+          "id": "j144-02",
+          "description": "A non-admin allowed to use API keys creates and deletes one and cannot delete another's (#1539)",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "share-link-and-refusal-as-user",
+      "name": "Normal User on a Share Link",
+      "spec": "145-share-link-and-refusal-as-user.spec.ts",
+      "sourceFiles": ["components/chat/sdk-chat.tsx"],
+      "checkpoints": [
+        {
+          "id": "j145-01",
+          "description": "A user without access has upload, voice, call and tools on a share link and a suggested prompt gets a reply (#14); fails: SDK disables prompts",
+          "status": "pending"
+        },
+        {
+          "id": "j145-02",
+          "description": "A signed-in user without permission sees the message and stays signed in (#2154); fails: SDK signs them out",
+          "status": "pending"
         }
       ]
     }

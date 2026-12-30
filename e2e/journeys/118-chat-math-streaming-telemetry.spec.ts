@@ -452,4 +452,205 @@ test.describe('Journey 118: Chat maths while a reply streams', () => {
     await expectSentryInterceptionWorks(page);
     expect(reportedMathErrors()).toEqual([]);
   });
+
+  // ── cmst-10..13: long formulas, lists and LaTeX documents (#403, #2441) ───
+
+  /** Plays `reply` as one finished answer and returns what a reload needs. */
+  async function playReloadableReply(
+    page: Page,
+    chatPage: ChatPage,
+    prompt: string,
+    reply: string,
+  ) {
+    const ws = await chatPage.mockChatWebSocket();
+    await gotoReadyChat(page, chatPage);
+    const sid = await sendAndCaptureSession(chatPage, ws, prompt);
+    ws.send({ generation_id: `e2e-gen-${Date.now()}`, session_id: sid });
+    ws.send({ data: reply, session_id: sid });
+    ws.send({ eos: true, session_id: sid });
+    const aiMessage = chatPage.getLastAiMessage();
+    await expect(
+      page.getByRole('button', { name: /stop streaming/i }),
+    ).toHaveCount(0, { timeout: 15_000 });
+    const reload = async () => {
+      await chatPage.mockSessionHistory(sid, [
+        { type: 'human', content: prompt },
+        { type: 'ai', content: reply },
+      ]);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await waitForPageReady(page);
+      // The mocked history, not the live turn, is what is on screen now.
+      await expect(page.getByText(prompt).first()).toBeVisible({
+        timeout: 30_000,
+      });
+    };
+    return { aiMessage, reload };
+  }
+
+  /**
+   * The formula is wider than its box, stays inside the reply, scrolls to its
+   * last term, and nothing around it (the page included) scrolls sideways.
+   */
+  async function expectFormulaScrollsInsideBubble(aiMessage: Locator) {
+    const formula = aiMessage.locator('.katex-display').first();
+    await expect(formula).toBeVisible({ timeout: 30_000 });
+    await expect
+      .poll(
+        () =>
+          formula.evaluate((el) => {
+            const body = el.closest('[data-testid="ai-message-body"]')!;
+            const box = el.getBoundingClientRect();
+            const bubble = body.getBoundingClientRect();
+            const overflowing: string[] = [];
+            for (let p = el.parentElement; p; p = p.parentElement) {
+              const x = getComputedStyle(p).overflowX;
+              if (p.scrollWidth > p.clientWidth + 1 && x !== 'hidden') {
+                overflowing.push(`${p.tagName}.${p.className}`.slice(0, 80));
+              }
+            }
+            el.scrollLeft = el.scrollWidth;
+            // The `\tag`-free formula ends at the last glyph of its last part.
+            const parts = el.querySelectorAll('.katex-html > .katex-base');
+            const last = parts[parts.length - 1].getBoundingClientRect();
+            const result = {
+              widerThanBox: el.scrollWidth > el.clientWidth + 1,
+              insideBubble:
+                box.left >= bubble.left - 1 && box.right <= bubble.right + 1,
+              insideViewport: box.right <= window.innerWidth,
+              scrolledToEnd: last.right <= box.right + 1,
+              overflowing,
+            };
+            el.scrollLeft = 0;
+            return result;
+          }),
+        { timeout: 15_000 },
+      )
+      .toEqual({
+        widerThanBox: true,
+        insideBubble: true,
+        insideViewport: true,
+        scrolledToEnd: true,
+        overflowing: [],
+      });
+  }
+
+  /** Every list item shows its bullet or number. */
+  async function expectListMarkers(aiMessage: Locator) {
+    const markers = (selector: string) =>
+      aiMessage.locator(selector).evaluateAll((items) =>
+        items.map((li) => {
+          const style = getComputedStyle(li);
+          const list = getComputedStyle(li.parentElement!);
+          const room =
+            parseFloat(list.paddingLeft) + parseFloat(list.marginLeft);
+          return style.display === 'list-item' && room > 8
+            ? style.listStyleType
+            : `hidden (${style.display}, ${room}px)`;
+        }),
+      );
+    expect(await markers('ul > li')).toEqual(['disc', 'disc']);
+    expect(await markers('ol > li')).toEqual(['decimal', 'decimal']);
+  }
+
+  const LONG_FORMULA = `\\[ S = ${Array.from(
+    { length: 45 },
+    (_, i) => `a_{${i + 1}}`,
+  ).join(' + ')} \\]`;
+  const LONG_REPLY = [
+    'Here is the sum:',
+    LONG_FORMULA,
+    '- first bullet\n- second bullet',
+    '1. first step\n2. second step',
+  ].join('\n\n');
+
+  for (const { name, viewport } of [
+    { name: 'on desktop', viewport: { width: 1440, height: 900 } },
+    { name: 'at 390 px', viewport: { width: 390, height: 844 } },
+  ]) {
+    test(`a wide formula scrolls inside its bubble and lists keep their markers ${name}, also after a reload`, async ({
+      page,
+      chatPage,
+    }) => {
+      const { aiMessage, reload } = await playReloadableReply(
+        page,
+        chatPage,
+        `Give me a long sum and two lists ${Date.now()}`,
+        LONG_REPLY,
+      );
+      await page.setViewportSize(viewport);
+      await expectFormulaScrollsInsideBubble(aiMessage);
+      await expectListMarkers(aiMessage);
+
+      await reload();
+      await expectFormulaScrollsInsideBubble(chatPage.getLastAiMessage());
+      await expectListMarkers(chatPage.getLastAiMessage());
+    });
+  }
+
+  test('a finished reply written as a LaTeX document shows headings, lists, a table and code lines with no raw code', async ({
+    page,
+    chatPage,
+  }) => {
+    const aiMessage = await playFinishedReply(
+      page,
+      chatPage,
+      'Answer as a LaTeX document.',
+      [
+        '\\section{Summary}',
+        '\\subsection{Details}',
+        '\\begin{itemize}\n\\item apples\n\\item pears\n\\end{itemize}',
+        '\\begin{enumerate}\n\\item wash\n\\item slice\n\\end{enumerate}',
+        '$$\n\\begin{tabular}{|l|r|}\n\\hline\nFruit & Count \\\\\n\\hline\nKiwi & 3 \\\\\n\\hline\n\\end{tabular}\n$$',
+        '\\begin{verbatim}\nprint("hello")\n\\end{verbatim}',
+        'Then run \\verb|ls -l| and \\texttt{pwd}.',
+      ].join('\n\n'),
+    );
+
+    await expect(
+      aiMessage.getByRole('heading', { name: 'Summary' }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      aiMessage.getByRole('heading', { name: 'Details' }),
+    ).toBeVisible();
+    await expect(aiMessage.locator('ul > li')).toHaveText(['apples', 'pears']);
+    await expect(aiMessage.locator('ol > li')).toHaveText(['wash', 'slice']);
+    await expect(aiMessage.locator('th')).toHaveText(['Fruit', 'Count']);
+    await expect(aiMessage.locator('td')).toHaveText(['Kiwi', '3']);
+    await expect(
+      aiMessage.locator('pre', { hasText: 'print("hello")' }),
+    ).toBeVisible();
+    await expect(aiMessage.locator('code', { hasText: 'ls -l' })).toBeVisible();
+    await expect(aiMessage.locator('code', { hasText: 'pwd' })).toBeVisible();
+    await expect(aiMessage.locator('.katex-error')).toHaveCount(0);
+    expect(await visibleText(aiMessage)).not.toMatch(
+      /\\(begin|end|item|section|subsection|hline|verb|texttt)|\$\$|&/,
+    );
+  });
+
+  test('a reply with lists, a table of formulas and a code block holding a dollar sign shows all three correctly', async ({
+    page,
+    chatPage,
+  }) => {
+    const aiMessage = await playFinishedReply(
+      page,
+      chatPage,
+      'Give me lists, a table and code.',
+      [
+        '- first bullet\n- second bullet',
+        '1. first step\n2. second step',
+        '| Name | Formula |\n|---|---|\n| Area | $\\pi r^2$ |\n| Speed | \\(\\frac{d}{t}\\) |',
+        '```bash\necho "$HOME costs $5"\n```',
+      ].join('\n\n'),
+    );
+
+    await expectListMarkers(aiMessage);
+    await expect(aiMessage.locator('td .katex')).toHaveCount(2, {
+      timeout: 15_000,
+    });
+    await expect(aiMessage.locator('.katex')).toHaveCount(2);
+    await expect(aiMessage.locator('.katex-error')).toHaveCount(0);
+    await expect(aiMessage.locator('pre code')).toContainText(
+      'echo "$HOME costs $5"',
+    );
+  });
 });

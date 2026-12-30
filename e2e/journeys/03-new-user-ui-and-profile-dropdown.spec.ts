@@ -161,8 +161,7 @@ test.describe('Journey 3: New User UI & Profile Dropdown', () => {
   // What is left in the menu is the organization the user is in (a label, no
   // picker) plus an "Organizations" entry that opens the chooser in its own
   // tab — this one stays put, so closing that tab means no switch. The entry
-  // only appears when there is somewhere to go, so a single-organization
-  // account skips rather than fails.
+  // is always there (#1927): the chooser fetches its own organizations.
   test('profile dropdown offers no in-place picker, and Organizations opens the chooser in its own tab', async ({
     nonadminPage,
     nonadminNavbarPage,
@@ -175,23 +174,9 @@ test.describe('Journey 3: New User UI & Profile Dropdown', () => {
       nonadminNavbarPage.profileDropdownMenu.getByRole('combobox'),
     ).toHaveCount(0);
 
-    let hasEntry = false;
-    try {
-      await nonadminNavbarPage.organizationsItem.waitFor({
-        state: 'visible',
-        timeout: 5_000,
-      });
-      hasEntry = true;
-    } catch {
-      hasEntry = false;
-    }
-
-    if (!hasEntry) {
-      logger.info(
-        'ui-06: no Organizations entry — this account belongs to a single organization; skipping the trip',
-      );
-      return;
-    }
+    await expect(nonadminNavbarPage.organizationsItem).toBeVisible({
+      timeout: 10_000,
+    });
 
     const appUrlBefore = nonadminPage.url();
     const [chooser] = await Promise.all([
@@ -215,6 +200,47 @@ test.describe('Journey 3: New User UI & Profile Dropdown', () => {
     await chooser.close();
     await nonadminPage.waitForTimeout(1_000);
     expect(nonadminPage.url()).toBe(appUrlBefore);
+  });
+
+  // ui-07 (#1927)
+  test('with the organization list failing to load, the profile dropdown still offers Organizations and it opens the chooser, also after a reload', async ({
+    nonadminPage,
+    nonadminNavbarPage,
+  }) => {
+    test.setTimeout(420_000);
+    let failed = 0;
+    await nonadminPage.route(/\/users\/platforms\//, async (route) => {
+      failed += 1;
+      await route.fulfill({ status: 500, json: { detail: 'e2e failure' } });
+    });
+
+    for (const attempt of ['first load', 'reload']) {
+      const before = failed;
+      await nonadminPage.reload({ waitUntil: 'domcontentloaded' });
+      await expect
+        .poll(() => failed, {
+          timeout: 60_000,
+          message: `${attempt}: the organization list request was made to fail`,
+        })
+        .toBeGreaterThan(before);
+      // The app holds its loading screen while it retries the list.
+      await expect(
+        nonadminPage.getByRole('button', { name: /^More options/ }),
+      ).toBeVisible({ timeout: 120_000 });
+      await nonadminNavbarPage.openProfileDropdown();
+      await expect(nonadminNavbarPage.organizationsItem).toBeVisible({
+        timeout: 10_000,
+      });
+      const [chooser] = await Promise.all([
+        nonadminPage.context().waitForEvent('page', { timeout: 20_000 }),
+        nonadminNavbarPage.organizationsItem.click(),
+      ]);
+      await chooser.waitForLoadState('domcontentloaded');
+      expect(new URL(chooser.url()).searchParams.get('action')).toBe(
+        'switch-tenant',
+      );
+      await chooser.close();
+    }
   });
 });
 
