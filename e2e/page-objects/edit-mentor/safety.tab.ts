@@ -1,4 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { expectSaved, waitForSave } from '../../utils/save-wait';
 
 export type FlaggedFilter = 'Moderation' | 'Safety';
 export type SafetyPromptKind = 'Moderation' | 'Safety';
@@ -85,9 +86,9 @@ export class SafetyTab {
     await box.fill(text);
     await editor.getByRole('button', { name: 'Save', exact: true }).click();
     // The editor stays open after a save; the success toast confirms it.
-    await expect(
+    await expectSaved(
       this.page.getByText(/agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    );
     await editor
       .getByRole('button', { name: 'Close', exact: true })
       .first()
@@ -136,11 +137,13 @@ export class SafetyTab {
 
     const save = editDialog.getByRole('button', { name: /^save$/i }).first();
     await expect(save).toBeEnabled();
-    const saved = this.page.waitForResponse(
-      (res) =>
-        res.request().method() === 'PUT' &&
-        /\/mentors\/[^/]+\/settings\//.test(res.url()),
-      { timeout: 30_000 },
+    const saved = waitForSave((timeout) =>
+      this.page.waitForResponse(
+        (res) =>
+          res.request().method() === 'PUT' &&
+          /\/mentors\/[^/]+\/settings\//.test(res.url()),
+        { timeout },
+      ),
     );
     await save.click();
     expect((await saved).ok()).toBe(true);

@@ -12,6 +12,7 @@ import {
   selectCallMode,
   saveVoiceSettings,
 } from '@iblai/iblai-js/playwright';
+import { expectSaved, waitForSave } from '../../utils/save-wait';
 
 export type VoiceProviderId = Parameters<typeof selectVoiceProvider>[1];
 export type VoiceCapability = 'voice-calls' | 'dictation';
@@ -193,9 +194,7 @@ export class VoiceTab {
       timeout: 15_000,
     });
     const toast = `${SURFACE_SWITCH[capability].name} turned ${target ? 'on' : 'off'} for ${SURFACE_NAME[surface]}`;
-    await expect(this.page.getByText(toast).first()).toBeVisible({
-      timeout: 15_000,
-    });
+    await expectSaved(this.page.getByText(toast).first());
   }
 
   /** Whether Voice Calls is on for In-App Chat. */
@@ -302,16 +301,18 @@ export class VoiceTab {
     await expect(this.callConfigSaveButton).toBeEnabled({ timeout: 10_000 });
     // The save refetches the agent settings, and the form re-syncs from that
     // response; a toggle click before it lands is overwritten with the old value.
-    const settingsRefetched = this.page.waitForResponse(
-      (response) =>
-        response.request().method() === 'GET' &&
-        /\/mentors\/[^/]+\/settings\/$/.test(new URL(response.url()).pathname),
-      { timeout: 30_000 },
+    const settingsRefetched = waitForSave((timeout) =>
+      this.page.waitForResponse(
+        (response) =>
+          response.request().method() === 'GET' &&
+          /\/mentors\/[^/]+\/settings\/$/.test(
+            new URL(response.url()).pathname,
+          ),
+        { timeout },
+      ),
     );
     await this.callConfigSaveButton.click();
-    await expect(
-      this.page.getByText('Voice call settings saved').first(),
-    ).toBeVisible({ timeout: 30_000 });
+    await expectSaved(this.page.getByText('Voice call settings saved').first());
     await settingsRefetched;
     await expect(this.smartDocumentRetrievalToggle).toHaveAttribute(
       'aria-checked',

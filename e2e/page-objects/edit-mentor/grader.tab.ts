@@ -20,6 +20,7 @@ import {
   type GraderSubTab,
   type GraderCriterionInput,
 } from '@iblai/iblai-js/playwright';
+import { waitForSave } from '../../utils/save-wait';
 
 const SETUP_PATH = '/grader-config/';
 const RUBRIC_PATH = '/grader-config/criteria/';
@@ -284,11 +285,13 @@ export class GraderTab {
 
   /** The settings save that carries `field`. Call it before the click that saves. */
   private settingsSave(field: string): Promise<Response> {
-    return this.page.waitForResponse(
-      (res) =>
-        ['PUT', 'PATCH'].includes(res.request().method()) &&
-        (res.request().postData() ?? '').includes(field),
-      { timeout: 30_000 },
+    return waitForSave((timeout) =>
+      this.page.waitForResponse(
+        (res) =>
+          ['PUT', 'PATCH'].includes(res.request().method()) &&
+          (res.request().postData() ?? '').includes(field),
+        { timeout },
+      ),
     );
   }
 
@@ -553,11 +556,13 @@ export class GraderTab {
       // flight, too short to catch reliably, so the save is judged by its
       // own response.
       const [save] = await Promise.all([
-        this.page.waitForResponse(
-          (res) =>
-            ['POST', 'PATCH'].includes(res.request().method()) &&
-            new URL(res.url()).pathname.endsWith(SETUP_PATH),
-          { timeout: 30_000 },
+        waitForSave((timeout) =>
+          this.page.waitForResponse(
+            (res) =>
+              ['POST', 'PATCH'].includes(res.request().method()) &&
+              new URL(res.url()).pathname.endsWith(SETUP_PATH),
+            { timeout },
+          ),
         ),
         saveButton.click(),
       ]);

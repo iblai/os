@@ -39,6 +39,7 @@ import { test, expect } from '../fixtures/mentor-test';
 import { navigateToMentorApp, checkAdminStatus } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
 import { logger } from '@iblai/iblai-js/playwright';
+import { expectSaved } from '../utils/save-wait';
 
 // Temp file used to persist the shared mentor URL across serial-retry workers.
 // Playwright creates a new Node.js process for each serial retry, so
@@ -193,9 +194,7 @@ test.describe.fixme('Journey 46: Prompt Caching Toggle', () => {
     await saveButton.click();
 
     // Verify the save API call succeeded
-    await expect(
-      page.getByText(/Agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    await expectSaved(page.getByText(/Agent updated successfully/i).first());
     logger.info(
       'pc-02: Save succeeded — Agent updated successfully toast appeared',
     );
@@ -265,9 +264,7 @@ test.describe.fixme('Journey 46: Prompt Caching Toggle', () => {
     const saveButton = editMentorPage.settings.saveButton;
     await expect(saveButton).toBeEnabled({ timeout: 10_000 });
     await saveButton.click();
-    await expect(
-      page.getByText(/Agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    await expectSaved(page.getByText(/Agent updated successfully/i).first());
     logger.info('pc-03: Save succeeded for enable_prompt_caching=false');
 
     await editMentorPage.close();
