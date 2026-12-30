@@ -20,10 +20,13 @@ import { TenantKeyMentorIdParams } from '@/lib/types';
 import {
   useLazyGetShareableLinkPublicQuery,
   useLazyGetShareableLinkQuery,
+  useGetUserProjectDetailsQuery,
 } from '@iblai/iblai-js/data-layer';
 import { useMediaQuery } from 'react-responsive';
 import { toast } from 'sonner';
 import { config } from '@/lib/config';
+import { useUsername } from '@/hooks/use-user';
+import { useTranslations } from 'next-intl';
 
 export default function Page() {
   const { tenantKey, projectId } = useParams<ProjectPageParams>();
@@ -43,6 +46,20 @@ export default function Page() {
   const searchParams = useSearchParams();
 
   const metadata = useTenantObjectMetadata(tenantKey);
+
+  const t = useTranslations('projectPage');
+  const username = useUsername();
+  const { isError: isProjectMissing } = useGetUserProjectDetailsQuery(
+    { tenantKey, username: username ?? '', id: Number(projectId) },
+    { skip: !username },
+  );
+
+  React.useEffect(() => {
+    if (isProjectMissing) {
+      toast.error(t('cannotBeOpened'));
+      router.replace(`/platform/${tenantKey}/projects`);
+    }
+  }, [isProjectMissing, tenantKey, router, t]);
 
   React.useEffect(() => {
     dispatch(chatActions.setShouldStartNewChat(true));

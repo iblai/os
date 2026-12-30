@@ -54,13 +54,20 @@ vi.mock('@/hooks/use-tenant-object-metadata', () => ({
 const mockPublicUnwrap = vi.fn();
 const mockGetShareableTokenPublic = vi.fn(() => ({ unwrap: mockPublicUnwrap }));
 let mockPublicData: { token: string } | undefined;
+let mockProjectMissing = false;
 vi.mock('@iblai/iblai-js/data-layer', () => ({
+  useGetUserProjectDetailsQuery: () => ({ isError: mockProjectMissing }),
   useLazyGetShareableLinkQuery: () => [vi.fn(), { data: undefined }],
   useLazyGetShareableLinkPublicQuery: () => [
     mockGetShareableTokenPublic,
     { data: mockPublicData },
   ],
 }));
+
+vi.mock('@/hooks/use-user', () => ({ useUsername: () => 'user' }));
+
+const translate = (key: string) => key;
+vi.mock('next-intl', () => ({ useTranslations: () => translate }));
 
 vi.mock('@/hooks/use-is-preview-mode', () => ({
   useIsPreviewMode: () => false,
@@ -105,6 +112,14 @@ describe('projects [mentorId] page', () => {
     mockTokenParam = null;
     mockPublicData = undefined;
     mockIsMobile = false;
+    mockProjectMissing = false;
+  });
+
+  it('says so and returns to Projects when the project cannot be loaded', () => {
+    mockProjectMissing = true;
+    render(<Page />);
+    expect(mockToastError).toHaveBeenCalledWith('cannotBeOpened');
+    expect(mockReplace).toHaveBeenCalledWith('/platform/test-tenant/projects');
   });
 
   it('should export dynamic config', () => {
