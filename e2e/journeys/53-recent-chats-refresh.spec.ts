@@ -330,3 +330,107 @@ test.describe('Journey 53: Recent Chats Refresh — session options', () => {
     },
   );
 });
+
+// rcr-04..06 (#2608): the pinned list is one request for the person, not one
+// per chat.
+test.describe('Journey 53: Recent Chats Refresh — pinned list', () => {
+  test.setTimeout(300_000);
+
+  test('pinned messages are requested without session_id, not reloaded by switching chats or New Chat, and pin / unpin move the chat and reload the list', async ({
+    page,
+    chatPage,
+    sidebarPage,
+    createMentorPage,
+  }) => {
+    const pinnedGets: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (
+        request.method() === 'GET' &&
+        url.pathname.endsWith('/pin-message/')
+      ) {
+        pinnedGets.push(url.href);
+      }
+    });
+
+    await navigateToMentorApp(page);
+    expect(await checkAdminStatus(page), 'admin account').toBe(true);
+    await createMentorPage.openAndCreate();
+    await waitForPageReady(page);
+    await sidebarPage.expandChatsSection();
+    const { mentorId } = await getPlatformContext(page);
+
+    const sessions: string[] = [];
+    for (const text of ['pin-one', 'pin-two']) {
+      if (sessions.length) await chatPage.startNewChat();
+      await chatPage.sendMessage(`${text} ${Date.now()}: reply with "ok".`);
+      await waitForStreamingDone(
+        page,
+        chatPage.sendButton,
+        chatPage.aiMessages,
+      );
+      const sessionId = (await chatPage.getCachedSessionId(mentorId))!;
+      sessions.push(sessionId);
+      await expect(
+        sidebarPage.getRecentChatRowBySession(sessionId),
+      ).toBeVisible({ timeout: 30_000 });
+    }
+    const [older, newer] = sessions;
+    expect(older).not.toBe(newer);
+    expect(pinnedGets.length, 'the pinned list was loaded').toBeGreaterThan(0);
+
+    // Switching chats and New Chat leave the pinned list alone.
+    await page.waitForTimeout(3_000);
+    const loaded = pinnedGets.length;
+    for (const sessionId of [older, newer, older]) {
+      await sidebarPage.getRecentChatRowBySession(sessionId).click();
+      await expect(chatPage.userMessages.first()).toBeVisible({
+        timeout: 30_000,
+      });
+    }
+    await chatPage.startNewChat();
+    await page.waitForTimeout(3_000);
+    expect(pinnedGets.length).toBe(loaded);
+
+    const panel = page.getByTestId('pinned-chats-list');
+    const allRows = page.locator(
+      '[data-testid="chat-row"] button[data-session-id]',
+    );
+    const act = async (sessionId: string, action: 'Pin' | 'Unpin') => {
+      const row = page.locator('[data-testid="chat-row"]', {
+        has: page.locator(`button[data-session-id="${sessionId}"]`),
+      });
+      await row.hover();
+      await row.getByRole('button', { name: 'Chat actions' }).click();
+      await page.getByRole('menuitem', { name: action, exact: true }).click();
+    };
+
+    // The older chat sits second; pinning takes it to the top.
+    await expect(allRows.first()).toHaveAttribute('data-session-id', newer);
+    await act(older, 'Pin');
+    await expect(
+      panel.locator(`button[data-session-id="${older}"]`),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(allRows.first()).toHaveAttribute('data-session-id', older);
+    await expect
+      .poll(() => pinnedGets.length, { timeout: 30_000 })
+      .toBeGreaterThan(loaded);
+    await page.waitForTimeout(3_000);
+    const afterPin = pinnedGets.length;
+
+    await act(older, 'Unpin');
+    await expect(sidebarPage.getRecentChatRowBySession(older)).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(panel).toHaveCount(0);
+    await expect(allRows.first()).toHaveAttribute('data-session-id', newer);
+    await expect(allRows.nth(1)).toHaveAttribute('data-session-id', older);
+    await expect
+      .poll(() => pinnedGets.length, { timeout: 30_000 })
+      .toBeGreaterThan(afterPin);
+
+    for (const href of pinnedGets) {
+      expect(new URL(href).searchParams.has('session_id'), href).toBe(false);
+    }
+  });
+});

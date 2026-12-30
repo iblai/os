@@ -608,6 +608,34 @@ test.describe.serial('Journey 92: User Models, real end to end', () => {
       .llm_resources;
   }
 
+  /** Every model the open composer model menu offers, under every provider. */
+  async function allModels(page: Page): Promise<string[]> {
+    const names = new Set<string>();
+    const collect = async () => {
+      const shown = await page
+        .locator('[data-testid="composer-model-item"]')
+        .evaluateAll((items) =>
+          items.map((i) => i.getAttribute('data-model') ?? ''),
+        );
+      shown.forEach((name) => names.add(name));
+    };
+    const providers = page.locator(
+      '[data-testid^="composer-model-provider-"]:visible',
+    );
+    await expect(
+      providers.or(page.locator('[data-testid="composer-model-item"]')).first(),
+    ).toBeVisible();
+    await collect();
+    for (let i = 0; i < (await providers.count()); i++) {
+      await providers.nth(i).click();
+      await expect(
+        page.locator('[data-testid="composer-model-item"]').last(),
+      ).toBeVisible();
+      await collect();
+    }
+    return [...names].sort();
+  }
+
   test('um-17: models the admin allows through User Models are exactly the ones a user can pick in chat', async ({
     page,
     nonadminPage,
@@ -707,6 +735,27 @@ test.describe.serial('Journey 92: User Models, real end to end', () => {
     await expect(item(REMOVED)).toBeVisible();
     await expect(item(NEVER_ALLOWED)).toHaveCount(0);
     await expect(item('gpt-4o-mini')).toHaveCount(0);
+    await nonadminPage.keyboard.press('Escape');
+
+    // #2675: not only the named models — the user's whole list, across every
+    // provider, is the allowed list, so an extra model from another provider
+    // is caught. The tenant list is restored in afterAll.
+    const allowed = [KEPT, REMOVED].sort();
+    const set = await page.request.post(accessUrl('set'), {
+      headers: { Authorization: `Token ${dmToken}` },
+      data: {
+        platform_key: tenantKey,
+        llm_resources: allowed.map((m) => `llms/${PROVIDER}/models/${m}`),
+      },
+    });
+    expect(set.ok()).toBe(true);
+    await nonadminPage.reload({ waitUntil: 'domcontentloaded' });
+    await waitForPageReady(nonadminPage);
+    await nonadminChatPage.openPlusMenu();
+    await nonadminChatPage.modelMenuTrigger.click();
+    await expect
+      .poll(() => allModels(nonadminPage), { timeout: 30_000 })
+      .toEqual(allowed);
     await nonadminPage.keyboard.press('Escape');
   });
 

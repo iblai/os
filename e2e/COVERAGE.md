@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-22 | 1492 checkpoints (1248 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-30 | 1536 checkpoints (1277 covered, 215 pending/fixme, 16 not-reproducible in default env, 28 deprecated) | 154 journeys (152 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -45,7 +45,7 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 3: New User UI & Profile Dropdown (6 checkpoints) — `journeys/03-new-user-ui-and-profile-dropdown.spec.ts`
+## Journey 3: New User UI & Profile Dropdown (7 checkpoints) — `journeys/03-new-user-ui-and-profile-dropdown.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/modals/settings-modal.tsx`
 
@@ -55,6 +55,7 @@ When adding a new page or modifying an existing user flow:
 - [x] Sidebar admin-only buttons (e.g. New Project) show upgrade/auth dialog for non-admins when visible
 - [x] Non-admin in the main OR an advertising tenant sees full admin sidebar (New Agent, Workflows, Analytics, Invites, Management, Secrets, API, Monetization, Memory, Advanced) and clicking any trial-gated entry opens the upgrade/pricing dialog; gracefully skips when paywall is off
 - [x] Profile dropdown shows the current organization as a label with no in-place picker, and its "Organizations" entry opens the auth app chooser in its own tab (`/me?action=switch-tenant&popup=1` with a return address), leaving this tab untouched; closing that tab means no switch. Skips when the account belongs to a single organization
+- [x] With the organization list failing to load, the profile menu still offers Organizations and it opens the chooser, also after a reload (#1927)
 
 ---
 
@@ -546,7 +547,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 
 ---
 
-## Journey 26: Projects (17 checkpoints) — `journeys/26-projects.spec.ts`
+## Journey 26: Projects (18 checkpoints) — `journeys/26-projects.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/projects/page.tsx`, `app/platform/[tenantKey]/projects/[projectId]/[mentorId]/page.tsx`, `hooks/user-navigate.ts`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/index.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/chat/sdk-chat.tsx`, `components/modals/no-mentor-selected-modal.tsx`
 
@@ -567,6 +568,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 - [x] Kebab Delete flow on index page: confirmation dialog removes the card _(feat-1821)_
 - [x] "LLM Model Selector" navbar button is visible on a mentor chat page but hidden on the projects index (isProjectsIndexPage guard) _(feat-1821)_
 - [x] On projects index with no mentorId, clicking "New Chat" shows "No Agent Selected" modal; "Explore Agents" button navigates to /explore _(feat-1821)_
+- [x] Clicking a project with no agents, on the Projects page or in the sidebar, shows a message and does not open it (#1984)
 
 ---
 
@@ -666,7 +668,7 @@ The "Remember past conversations" (`enable_memory_component`) master toggle move
 - [x] Navbar components render correctly in mobile view
 - [x] Explore page title, description, and tabs display correctly on mobile
 - [x] Search and mentor cards work correctly on mobile
-- [x] Dataset upload and untrain/delete flow works on mobile
+- [ ] ~~Dataset upload and untrain/delete flow works on mobile~~ _(deprecated: a normal user gets no Add Resource, see Journey 144)_
 - [x] Admin on mobile opens the account sheet and sees Admin/User labels (not Instructor/Learner) in its User or Admin group, and the pressed side flips when toggled (#2592, #2765)
 - [x] Issue #121: on an iPhone 14 viewport the chat page's html and body have `overscroll-behavior: none` (computed), so swiping up cannot scroll the app shell and leave a blank gap
 
@@ -1030,7 +1032,7 @@ The journey needs `@iblai/iblai-js` 3.9.0 or later: the page object imports help
 
 ---
 
-## Journey 65: Mentor Human Support Tab (10 checkpoints) — `journeys/65-mentor-human-support-tab.spec.ts`
+## Journey 65: Mentor Human Support Tab (11 checkpoints) — `journeys/65-mentor-human-support-tab.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/tabs/human-support-tab.tsx`, `components/modals/edit-mentor-modal/tabs/index.ts`, `components/modals/edit-mentor-modal/index.tsx`, `hooks/use-mentor-segments.ts`
 
@@ -1046,6 +1048,7 @@ The Support tab (Activity category) wraps the SDK's `AgentHumanSupportTab`: an a
 - [x] support-08: Admin closes the ticket, the closed notice replaces the composer and the list status reflects Closed
 - [x] support-09: Phone view (375x812, touch) of a ticket: it shows as a card, tapping it opens the full-screen Support Ticket screen with the reply composer, Back returns to the list, the status filter sheet hides it under Closed and brings it back under All Statuses, and the page never scrolls sideways
 - [x] support-10: Phone view (375x812, touch) of an agent with no tickets: the Edit Agent dialog fills the viewport, the info sheet opens and closes, the Human Support row shows, the status filter sheet lists its options, closes on the backdrop and applies a picked option, and the page never scrolls sideways
+- [ ] A normal user raises a ticket, the admin replies from the Support tab, the user reads the reply and has no Support tab (#99); fails: the support tool returns no replies
 
 ---
 
@@ -1246,7 +1249,7 @@ Covers the "Enable Prompt Caching" toggle added to the Capabilities sub-tab of t
 
 ---
 
-## Journey 53: Recent Chats Refresh (3 checkpoints; 1 pending) — `journeys/53-recent-chats-refresh.spec.ts`
+## Journey 53: Recent Chats Refresh (4 checkpoints; 1 pending) — `journeys/53-recent-chats-refresh.spec.ts`
 
 **Source files:** `app/platform/[tenantKey]/[mentorId]/_components/app-sidebar/index.tsx`, `components/chat/sdk-chat.tsx`
 
@@ -1255,6 +1258,7 @@ Regression guard for the `SidebarChatsSection` `useEffect` that calls `refetchRe
 - [x] rcr-01: New chat appears in the sidebar Recent list immediately after the first AI response finishes streaming — no page reload _(regression guard for issue #1982)_
 - [x] rcr-02: Clicking an existing Recent chat row loads the conversation in the chat panel _(regression guard for issue #1881: `handleSelectRow` must write `cachedSessionId[mentorId]` to localStorage so the message loader re-fires)_
 - [ ] rcr-03: Reopening a Recent chat restores that session's own options — a chat that had Canvas enabled shows the Canvas toggle active again after switching to a new chat with Canvas off and back; the chat no longer sends a session update turning canvas off on the chat being opened _(pending: needs an SDK build that includes the `useMentorTools` session restore)_
+- [x] The pinned list request carries no session id, is not reloaded by switching chats or New Chat, and pinning/unpinning reorders it (#2608)
 
 ---
 
@@ -2477,7 +2481,7 @@ Unlike Journey 40, nothing is stubbed: playback is detected by wrapping `HTMLMed
 
 ---
 
-## Journey 92: User Models (18 checkpoints) — `journeys/92-users-models.spec.ts`
+## Journey 92: User Models (19 checkpoints) — `journeys/92-users-models.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/llm-tab.tsx`
 
@@ -2501,6 +2505,7 @@ Tenant admins choose which models users may use ([iblai-platform#2675](https://g
 - [x] um-16: The box counts the models allowed for users ("0 models allowed for users")
 - [x] um-17: Real (unmocked): the admin allows two models through the User Models dialog, and a non-admin opening chat with that agent sees exactly those models in the in-chat model picker (not another model of the same provider, not the previously allowed one)
 - [x] um-18: Real (unmocked): after the admin unticks a model in User Models, the non-admin no longer sees it in the in-chat model picker while the other allowed model stays
+- [x] A user's whole model list equals the allowed list (#2675)
 
 ---
 
@@ -2883,7 +2888,7 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 
 ---
 
-## Journey 118: Chat maths while a reply streams (8 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
+## Journey 118: Chat maths while a reply streams (10 checkpoints) — `journeys/118-chat-math-streaming-telemetry.spec.ts`
 
 **Source files:** `components/chat/sdk-chat.tsx`
 
@@ -2897,6 +2902,8 @@ While an AI reply streams, a formula is cut at any character (`\df`, `\dfr`). Th
 - [x] cmst-06: A code span (`\approx`), a Windows path (`C:\Users\to\file`) and ordinary parentheses `( page 4 )` stay literal with no formula and no Sentry report
 - [x] cmst-07: An unknown command (`\notarealcommand`) stays as written, is not turned into a formula, and is still reported to Sentry
 - [x] cmst-08: `$$` formulas written over several lines (closer followed by a full stop or words, closer on the formula's last line, prose before the opener) each render as maths with no raw `$$` and no Sentry report
+- [x] A formula wider than the bubble scrolls inside it (desktop and 390px) and list markers show, also after a reload (#403)
+- [x] LaTeX headings, lists, tables, code lines and dollar signs render with no raw code in one reply (#2441)
 
 ---
 
@@ -3147,3 +3154,175 @@ Issues iblai-platform#3008 and #3009. Edit Agent > Integrations > Channels: a ta
 - [ ] ach-46 _(mocked dataset)_: All Channels is locked, saying why, for a user who may read it but not change it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
 - [ ] ach-47 _(mocked dataset)_: A saved Anyone that fell back offers to allow it again, and Save asks, turns guest chat on and reads the channel back without saving it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
 - [ ] ach-48 _(mocked dataset)_: A user who may not read All Channels gets no switch, the plain description box instead, and a usable table _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 126 runs green on it)_
+
+---
+
+## Journey 127: Canvas Replies After Reload (2 checkpoints, 1 pending) — `journeys/127-canvas-replies-after-reload.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+- [x] A saved canvas opens with formulas as maths and prices as text (#2441)
+- [ ] A canvas-only reply shows just its card after a reload (#2526); fails: SDK prints the "[Artifact: ...]" line
+
+---
+
+## Journey 128: Maths and Money in Saved Chats (2 checkpoints) — `journeys/128-history-transcripts-maths-money.spec.ts`
+
+**Source files:** `components/markdown.tsx`
+
+- [x] Edit Agent History shows formulas as maths and every amount in full (#154)
+- [x] Analytics Transcripts shows the same (#154)
+
+---
+
+## Journey 129: Shared Chat Page (1 checkpoints) — `journeys/129-shared-page-matches-live-chat.spec.ts`
+
+**Source files:** `components/markdown.tsx`
+
+- [x] Formulas, lists, a table and a file look the same on the shared page as in live chat (#1641)
+
+---
+
+## Journey 130: Rating a Reply (4 checkpoints, 2 pending) — `journeys/130-reply-ratings.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+- [x] Thumbs up then down on a normal reply shows the choice with no error (#2526)
+- [x] Thumbs up then down on a canvas-only reply shows the choice with no error (#2526)
+- [ ] The rating carries the message id and is still shown after a reload, normal reply (#2527); fails: SDK
+- [ ] Same on a canvas-only reply (#2527); fails: SDK
+
+---
+
+## Journey 131: Tall Formulas (2 checkpoints) — `journeys/131-tall-formulas.spec.ts`
+
+**Source files:** `app/globals.css`
+
+- [x] An integral with limits is fully visible in a reply on desktop
+- [x] Same at 390px
+
+---
+
+## Journey 132: Embed Switches Persist (1 checkpoints) — `journeys/132-embed-switches-persist.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+- [x] Context Aware and Open By Default stay on after save and reload, then off (#2592)
+
+---
+
+## Journey 133: Embed Agent Selection (3 checkpoints) — `journeys/133-embed-agent-selection.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+- [x] The option is added to the embed code and a signed-in person switches agents keeping settings, without New Agent or My Agents (#2659)
+- [x] With the option off there is no Agents button (#2659)
+- [x] A signed-out person sees no Agents button (#2659)
+
+---
+
+## Journey 134: Chat Readiness and Mid-Chat Changes (3 checkpoints) — `journeys/134-mid-chat-changes-and-composer-readiness.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+- [x] Composer and Send stay off until the new session arrives and Enter sends nothing (#810)
+- [x] Changing name, instructions, model, tool and audience mid-chat keeps the chat answering, with and without reload (#122)
+- [x] Another agent's session is refused by the server and the chat recovers (#122)
+
+---
+
+## Journey 135: A Sign-In That Goes Bad (2 checkpoints, 2 pending) — `journeys/135-embed-dead-sign-in.spec.ts`
+
+**Source files:** `lib/handlers.ts`
+
+- [ ] A host repeating a dead sign-in gets Sign In Again, no reload loop, typed text stays (#3079); failing, not diagnosed
+- [ ] Outside an embed the person is sent to sign in once (#3079); failing, not diagnosed
+
+---
+
+## Journey 136: Messages From Untrusted Websites (2 checkpoints, 2 pending) — `journeys/136-embed-untrusted-messages.spec.ts`
+
+**Source files:** `lib/handlers.ts`
+
+- [ ] A page on another address cannot sign the chat in or restyle it (#2590); failing, not diagnosed
+- [ ] The real host still works and no sign-in token reaches the console (#2590); failing, not diagnosed
+
+---
+
+## Journey 137: Dictation and Public Agents (2 checkpoints, 2 pending) — `journeys/137-dictation-agent-and-public-reopen.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+- [ ] The recording sent to the server names the agent (#2413); fails: SDK
+- [ ] Reopen Last Conversation works for a signed-in person on an anyone-visible agent (#2629); fails: SDK
+
+---
+
+## Journey 138: Help Center Default (1 checkpoints) — `journeys/138-help-center-default.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+- [x] With nothing saved, Help Center is on, shows ibl.ai/support and Help opens it (#2610)
+
+---
+
+## Journey 139: Role Change Row Lock (2 checkpoints) — `journeys/139-user-role-change-row-lock.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/layout.tsx`
+
+- [x] A held role save locks only that row, sends one save and stays locked until the new list arrives (#2384)
+- [x] A failed save shows a message, restores the role and unlocks (#2384)
+
+---
+
+## Journey 140: Grader First Save (1 checkpoints, 1 pending) — `journeys/140-grader-add-criterion-after-first-save.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+- [ ] Add Criterion works right after the first grading save on a new agent (#1413); fails: SDK
+
+---
+
+## Journey 141: Deleted Project Link (1 checkpoints) — `journeys/141-deleted-project-link.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/projects/[projectId]/[mentorId]/page.tsx`
+
+- [x] Opening the link of a deleted project shows a message and returns to Projects (#1984)
+
+---
+
+## Journey 142: Organization List Failure (1 checkpoints, 1 pending) — `journeys/142-organization-list-failure.spec.ts`
+
+**Source files:** `providers/index.tsx`
+
+- [ ] When the organization list fails on open, a message appears within seconds and the person lands on their agent; fails: SDK
+
+---
+
+## Journey 143: Explore Search, Card Hover and See More (3 checkpoints) — `journeys/143-explore-search-hover-see-more.spec.ts`
+
+**Source files:** `app/platform/[tenantKey]/[mentorId]/explore/_components/default-mentors-section.tsx`, `app/platform/[tenantKey]/[mentorId]/explore/_components/mentor-card-with-star.tsx`
+
+- [x] A held search never says no agents match and results belong to what was typed (#3375)
+- [x] The mouse on the bottom edge of a card leaves it still and a click opens the agent
+- [x] With more than 100 agents, See more keeps loading until all are listed
+
+---
+
+## Journey 144: What a Normal User May Do on an Agent (2 checkpoints) — `journeys/144-non-admin-permissions.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+- [x] A Viewer sees the datasets list and never Add Resource, also while loading (#972)
+- [x] A non-admin allowed to use API keys creates and deletes one and cannot delete another's (#1539)
+
+---
+
+## Journey 145: Normal User on a Share Link (2 checkpoints, 2 pending) — `journeys/145-share-link-and-refusal-as-user.spec.ts`
+
+**Source files:** `components/chat/sdk-chat.tsx`
+
+- [ ] A user without access has upload, voice, call and tools on a share link and a suggested prompt gets a reply (#14); fails: SDK disables prompts
+- [ ] A signed-in user without permission sees the message and stays signed in (#2154); fails: SDK signs them out
+
+---
