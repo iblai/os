@@ -376,6 +376,12 @@ body {
   font-size: 1em;
 }
 
+/* The reply body hides a display formula's vertical overflow, which cut the
+ * bottom row of pixels off a lower integral limit. */
+.chat-ai-message-response .katex-display {
+  padding-block: 0.2em;
+}
+
 /* QR pairing scanner (Tauri mobile): while scanning, the barcode-scanner
    plugin renders the camera BEHIND the webview, so the page itself must go
    transparent and everything except the scan overlay must vanish — any
