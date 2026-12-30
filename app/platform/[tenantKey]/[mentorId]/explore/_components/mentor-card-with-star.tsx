@@ -87,7 +87,7 @@ export function MentorCardWithStar({ mentor }: MentorCardWithStarProps) {
 
   return (
     <Card
-      className="group h-full cursor-pointer rounded-xl border border-gray-200 bg-white p-4 shadow-none transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-[#38A1E5]/50 hover:shadow-[0_8px_24px_-12px_rgba(56,161,229,0.45)] focus-visible:ring-2 focus-visible:ring-[#38A1E5] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group h-full cursor-pointer rounded-xl border border-gray-200 bg-white p-4 shadow-none transition-[border-color,box-shadow] duration-200 hover:border-[#38A1E5]/50 hover:shadow-[0_8px_24px_-12px_rgba(56,161,229,0.45)] focus-visible:ring-2 focus-visible:ring-[#38A1E5] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none"
       onClick={handleCardClick}
       tabIndex={0}
       onKeyDown={handleCardKeyDown}
