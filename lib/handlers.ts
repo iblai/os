@@ -107,7 +107,6 @@ export function useIframeHandlers() {
   }, []);
 
   const handleTokenMessage = (tokenData: string) => {
-    console.log('[useIframeHandlers] tokenData', tokenData);
     let payload: Record<string, any>;
     try {
       payload = JSON.parse(tokenData);
