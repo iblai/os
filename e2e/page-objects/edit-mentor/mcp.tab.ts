@@ -2,7 +2,7 @@ import { Page, Locator, Response, expect } from '@playwright/test';
 import { MCP_SERVER_LIST_PATH } from '../../utils/mcp-servers';
 import type { CreatedMcpServer } from '../../utils/mcp-servers';
 import { MENTOR_SETTINGS_PATH } from '../chat-mcp-menu.page';
-import { expectSaved, waitForSave } from '../../utils/save-wait';
+import { SAVE_TIMEOUT, expectSaved } from '../../utils/save-wait';
 
 const isCall = (res: Response, method: string, path: RegExp) =>
   res.request().method() === method && path.test(new URL(res.url()).pathname);
@@ -238,11 +238,9 @@ export class McpTab {
     await this.ensureMcpOn();
     const toggle = this.toggle(serverId);
     await expect(toggle).toHaveAttribute('aria-checked', String(!enabled));
-    const saved = waitForSave((timeout) =>
-      this.page.waitForResponse(
-        (res) => isCall(res, 'PUT', MENTOR_SETTINGS_PATH),
-        { timeout },
-      ),
+    const saved = this.page.waitForResponse(
+      (res) => isCall(res, 'PUT', MENTOR_SETTINGS_PATH),
+      { timeout: SAVE_TIMEOUT },
     );
     await toggle.click();
     const response = await saved;
@@ -300,17 +298,13 @@ export class McpTab {
       exact: true,
     });
     await expect(submit).toBeEnabled({ timeout: 5_000 });
-    const created = waitForSave((timeout) =>
-      this.page.waitForResponse(
-        (res) => isCall(res, 'POST', MCP_SERVER_LIST_PATH),
-        { timeout },
-      ),
+    const created = this.page.waitForResponse(
+      (res) => isCall(res, 'POST', MCP_SERVER_LIST_PATH),
+      { timeout: SAVE_TIMEOUT },
     );
-    const attached = waitForSave((timeout) =>
-      this.page.waitForResponse(
-        (res) => isCall(res, 'PUT', MENTOR_SETTINGS_PATH),
-        { timeout },
-      ),
+    const attached = this.page.waitForResponse(
+      (res) => isCall(res, 'PUT', MENTOR_SETTINGS_PATH),
+      { timeout: SAVE_TIMEOUT },
     );
     await submit.click();
     const response = await created;
@@ -344,12 +338,9 @@ export class McpTab {
     await bin.click();
     await expect(this.removeDialog).toBeVisible({ timeout: 10_000 });
     await expect(this.removeDialog).toContainText(name);
-    const deleted = waitForSave((timeout) =>
-      this.page.waitForResponse(
-        (res) =>
-          isCall(res, 'DELETE', new RegExp(`/mcp-servers/${serverId}/$`)),
-        { timeout },
-      ),
+    const deleted = this.page.waitForResponse(
+      (res) => isCall(res, 'DELETE', new RegExp(`/mcp-servers/${serverId}/$`)),
+      { timeout: SAVE_TIMEOUT },
     );
     await this.removeDialog
       .getByRole('button', { name: LABELS.delete, exact: true })

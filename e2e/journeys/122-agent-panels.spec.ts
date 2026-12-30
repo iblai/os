@@ -378,11 +378,7 @@ test.describe('Journey 122: agent panels', () => {
     // so the refusal cannot land inside the default 5 s expect budget. A 4xx
     // would fail fast (`NEVER_RETRY_STATUSES`), but a server error is the
     // failure this checkpoint is named for, so the wait is the honest way to
-    // assert it. Above the config's 120 s default rather than equal to it:
-    // this test spends a slow navigate, then the backoff, then the wait on
-    // top of each other, and a number equal to the default would also clamp a
-    // deliberately raised TEST_TIMEOUT back down.
-    test.setTimeout(180_000);
+    // assert it.
 
     await page.route(
       (url) => /\/mentors\/$/.test(url.pathname),

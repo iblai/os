@@ -1,5 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
-import { expectSaved, waitForSave } from '../../utils/save-wait';
+import { SAVE_TIMEOUT, expectSaved } from '../../utils/save-wait';
 
 export type FlaggedFilter = 'Moderation' | 'Safety';
 export type SafetyPromptKind = 'Moderation' | 'Safety';
@@ -137,13 +137,11 @@ export class SafetyTab {
 
     const save = editDialog.getByRole('button', { name: /^save$/i }).first();
     await expect(save).toBeEnabled();
-    const saved = waitForSave((timeout) =>
-      this.page.waitForResponse(
-        (res) =>
-          res.request().method() === 'PUT' &&
-          /\/mentors\/[^/]+\/settings\//.test(res.url()),
-        { timeout },
-      ),
+    const saved = this.page.waitForResponse(
+      (res) =>
+        res.request().method() === 'PUT' &&
+        /\/mentors\/[^/]+\/settings\//.test(res.url()),
+      { timeout: SAVE_TIMEOUT },
     );
     await save.click();
     expect((await saved).ok()).toBe(true);

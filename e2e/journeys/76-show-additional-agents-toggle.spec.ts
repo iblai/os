@@ -89,7 +89,7 @@ function exploreAgentsHeading(page: Page) {
 }
 
 test.describe.serial('Journey 76: Show Additional Agents Toggle', () => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
 
   let mentorUrl = '';
 

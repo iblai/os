@@ -12,7 +12,7 @@ import {
   selectCallMode,
   saveVoiceSettings,
 } from '@iblai/iblai-js/playwright';
-import { expectSaved, waitForSave } from '../../utils/save-wait';
+import { SAVE_TIMEOUT, expectSaved } from '../../utils/save-wait';
 
 export type VoiceProviderId = Parameters<typeof selectVoiceProvider>[1];
 export type VoiceCapability = 'voice-calls' | 'dictation';
@@ -301,15 +301,11 @@ export class VoiceTab {
     await expect(this.callConfigSaveButton).toBeEnabled({ timeout: 10_000 });
     // The save refetches the agent settings, and the form re-syncs from that
     // response; a toggle click before it lands is overwritten with the old value.
-    const settingsRefetched = waitForSave((timeout) =>
-      this.page.waitForResponse(
-        (response) =>
-          response.request().method() === 'GET' &&
-          /\/mentors\/[^/]+\/settings\/$/.test(
-            new URL(response.url()).pathname,
-          ),
-        { timeout },
-      ),
+    const settingsRefetched = this.page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        /\/mentors\/[^/]+\/settings\/$/.test(new URL(response.url()).pathname),
+      { timeout: SAVE_TIMEOUT },
     );
     await this.callConfigSaveButton.click();
     await expectSaved(this.page.getByText('Voice call settings saved').first());

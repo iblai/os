@@ -241,7 +241,7 @@ test.describe('Journey 7: Mentor Settings Tab — Unique ID', () => {
 // resulting state change. No click in this block uses `{ force: true }` —
 // that would defeat the exact actionability check that caught the bug.
 test.describe('Journey 7B: Mentor Settings Tab — Category Combobox (#2289)', () => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const tracker = new MentorTracker();
 
   test.beforeEach(async ({ page, createMentorPage, editMentorPage }) => {

@@ -19,7 +19,7 @@ import {
 } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
 import type { EditMentorPage } from '../page-objects/edit-mentor/edit-mentor.page';
-import { expectSaved, waitForSave } from '../utils/save-wait';
+import { SAVE_TIMEOUT, expectSaved } from '../utils/save-wait';
 
 interface Row {
   audience: 'All Members' | 'Admins Only';
@@ -140,10 +140,9 @@ test.describe.serial('Journey 99: Discovery audience and catalog', () => {
       await settings.setGuestChat(row.guest);
       await expect(settings.discoverySummary).toHaveText(row.summary);
 
-      const saved = waitForSave((timeout) =>
-        page.waitForResponse((res) => isDiscoverySave(res.request()), {
-          timeout,
-        }),
+      const saved = page.waitForResponse(
+        (res) => isDiscoverySave(res.request()),
+        { timeout: SAVE_TIMEOUT },
       );
       await settings.saveButton.click();
       if (row.audience === 'Admins Only') {
