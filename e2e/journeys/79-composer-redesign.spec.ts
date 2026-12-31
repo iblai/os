@@ -143,16 +143,16 @@ test.describe('Journey 79: Composer Redesign', () => {
   });
 
   // cr-05: the Tools submenu toggles a tool on, it appears as a chip once
-  // active, and one click on the chip turns it off. The "+N" overflow needs
-  // four active tools and only three can be switched on from agent settings,
-  // so it is not driven here (cr-18).
+  // active, and one click on the chip turns it off. Each tool is driven on its
+  // own, so a chip folded into "+N" never decides whether the others pass; the
+  // overflow itself is cr-18.
   test('admin toggles tools from the Tools submenu, sees them as chips and turns each off with one click', async ({
     page,
     chatPage,
     editMentorPage,
   }) => {
     // Generous budget: this test's own mentor setup (serial-suite first
-    // test only) can run ~95s, and toggling up to 3 tools through the Tools
+    // test only) can run ~95s, and toggling up to 4 tools through the Tools
     // submenu (editMentorPage + composer) adds real time on top — comfortably
     // fits within the default 120s test timeout when the shared mentor is
     // already cached, but running this test alone (e.g. via `-g`) forces a
@@ -160,16 +160,18 @@ test.describe('Journey 79: Composer Redesign', () => {
     test.setTimeout(240_000);
 
     // The composer's tool list is fed by the agent's capabilities (Web
-    // Search, Code Interpreter, Image Generation). Which of them can be
-    // switched on depends on the agent's model and the tenant, so discover
-    // the switches that are actually available rather than assuming them.
+    // Search, Code Interpreter, Image Generation, Video Generation). Which of
+    // them can be switched on depends on the agent's model and the tenant, so
+    // discover the switches that are actually available rather than assuming
+    // them.
     // Google Slides/Docs are excluded: toggling them in the composer opens a
     // Google OAuth popup instead of a plain session-tools PUT, which this
     // checkpoint (chip rendering) has no need to drive.
     const COMPOSER_TOOLS: { composerName: string; slug: CapabilitySlug }[] = [
       { composerName: 'Web Search', slug: 'web-search' },
       { composerName: 'Code', slug: 'code-interpreter' },
-      { composerName: 'Image', slug: 'image-generation' },
+      { composerName: 'Image Generation', slug: 'image-generation' },
+      { composerName: 'Video Generation', slug: 'video-generation' },
     ];
     await editMentorPage.open('Settings');
     await waitForPageReady(page);
@@ -186,7 +188,6 @@ test.describe('Journey 79: Composer Redesign', () => {
       available.length < 2,
       `Only ${available.length} composer tool(s) available on this tenant — need at least 2 for this checkpoint`,
     );
-    const toEnable = available.map((tool) => tool.composerName);
     for (const tool of available) {
       await capabilities.setEnabled(tool.slug, true);
     }
@@ -194,11 +195,14 @@ test.describe('Journey 79: Composer Redesign', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForPageReady(page);
 
-    for (const name of toEnable) {
-      await chatPage.enableTool(name);
+    // Turning the switches on above turned the tools on in the open chat too,
+    // so start from none on.
+    for (const { composerName } of available) {
+      await chatPage.disableTool(composerName);
     }
 
-    // At most three tools: all render as direct chips with no overflow.
+    // One tool at a time: with several on, a chip can fold into "+N" and the
+    // single-click removal below would have nothing to click.
     // A plain single click per chip (not the retry-safe `disableTool`
     // helper, which drives the Tools submenu instead) — the bug that
     // motivated retrying was a queued-tool-toggle getting lost on a brand
@@ -207,15 +211,15 @@ test.describe('Journey 79: Composer Redesign', () => {
     // checkpoint below and scm-02 in journey 77). This checkpoint is about
     // guarding that a single click reliably removes the chip, so it must
     // NOT hide a regression behind a retry loop.
-    for (const name of toEnable) {
+    for (const { composerName: name } of available) {
+      await chatPage.enableTool(name);
+      await expect(chatPage.getToolChip(name)).toBeVisible({
+        timeout: 10_000,
+      });
       await chatPage.getToolChip(name).click();
       await expect(chatPage.getToolChip(name)).toHaveCount(0, {
         timeout: 10_000,
       });
-    }
-
-    for (const name of toEnable) {
-      await expect(chatPage.getToolChip(name)).toHaveCount(0);
     }
   });
 

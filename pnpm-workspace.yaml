@@ -91,7 +91,9 @@ overrides:
   # 5.x, which every consumer here declares itself incompatible with.
   # Floor lifted again to 4.3.2 for GHSA-2883-xcg3-v3hh (prototype pollution
   # via crafted !!js/object tags in the same 4.x line). Same dev-only reach.
-  js-yaml: '>=4.3.2 <5'
+  # Floor lifted again to 4.3.3 for GHSA-2xrw-5p2q-h55j (uncontrolled resource
+  # consumption, >=4.0.0 <4.3.3). Same dev-only reach.
+  js-yaml: '>=4.3.3 <5'
   # GHSA-4cwx-7wf7-3272 (cross-user information disclosure) affects >=8.0.0 <8.9.0.
   # Only 8.7.0 resolves here (@wdio/local-runner > webdriver), so lifting the floor
   # past the 6.x line is safe — nothing depends on a 6.x or 7.x undici.
@@ -233,7 +235,11 @@ overrides:
   # Floor raised to 8.23.0 for GHSA-37g9-w4hg-h9qr (memory exhaustion from
   # unbounded automatic pong responses, >=8.0.0 <8.23.0). Dev-only reach:
   # @next/bundle-analyzer > webpack-bundle-analyzer's local report server.
-  ws: '>=8.23.0'
+  # Floor raised again to 8.23.4 for four denial-of-service advisories in frame
+  # parsing and decompression: GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr
+  # (<8.23.2), GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525 (<8.23.4). Same
+  # dev-only reach.
+  ws: '>=8.23.4'
   # Floor lifted to 6.16.0 for GHSA-x5fp-wj9c-mxmx + GHSA-4mjr-xmp4-gh2g
   # (parameter-parsing DoS), reached through the MCP SDK's express.
   qs: '>=6.16.1'

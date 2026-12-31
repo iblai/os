@@ -18,6 +18,13 @@ export const CHAT_ON_CHANNELS_LABELS = {
   cancel: 'Cancel',
   close: 'Close',
   sms: 'SMS',
+  aiApps: ['Claude', 'ChatGPT', 'Gemini', 'Copilot'],
+  aiAppDescription: (app: string) =>
+    `Add this agent to ${app} once, then chat with it there.`,
+  agentLink: 'Agent Link',
+  guide: 'Step-by-step guide with pictures',
+  copyLink: 'Copy Link',
+  copied: 'Copied',
 } as const;
 
 const L = CHAT_ON_CHANNELS_LABELS;
@@ -33,7 +40,8 @@ const CHANNEL_LINKS_PATH = /\/v1\/agents\/[^/]+\/channels\/links$/;
  * with a link that can be opened; never in embed, on a project, for a visitor
  * who is not signed in, or with `NEXT_PUBLIC_ENABLE_AGENT_CHANNELS` off
  * (`agent-channels-flag.ts`). The links are asked for as the composer mounts,
- * so every chat has the row, not only a new one.
+ * so every chat has the row, not only a new one. Claude, ChatGPT, Gemini and
+ * Copilot head the row whatever the flag, so a signed-in user always has it.
  *
  * Desktop: a Radix dropdown whose "Channels" row (`composer-channels-trigger`,
  * a menuitem) opens a submenu (`composer-channels-menu`, role menu named
@@ -70,6 +78,8 @@ export class ChatOnChannelsPage {
   readonly channelsMenu: Locator;
   /** Every app in the open list, in order. */
   readonly apps: Locator;
+  /** Claude, ChatGPT, Gemini and Copilot, at the top of the open list. */
+  readonly aiApps: Locator;
   /** The retired "Chat on" row under the welcome message. */
   readonly legacyRow: Locator;
   /** Any "Chat on {channel}" popup, whatever its channel. */
@@ -93,9 +103,14 @@ export class ChatOnChannelsPage {
       'composer-channels-menu',
     );
     this.channelsMenu = this.channelsSubmenu.or(this.channelsSheetPage);
+    const channelApp = '[data-testid^="composer-channel-"]';
     this.apps = this.channelsSubmenu
-      .getByRole('menuitem')
-      .or(this.channelsSheetPage.getByRole('button'));
+      .locator(channelApp)
+      .or(this.channelsSheetPage.locator(channelApp));
+    const aiApp = '[data-testid^="composer-ai-app-"]';
+    this.aiApps = this.channelsSubmenu
+      .locator(aiApp)
+      .or(this.channelsSheetPage.locator(aiApp));
     this.legacyRow = page.getByTestId('chat-on-channels');
     this.anyDialog = page.getByRole('alertdialog', {
       name: new RegExp(`^${L.title('')}`),
@@ -194,6 +209,18 @@ export class ChatOnChannelsPage {
       await expect(this.channelsRow).toHaveCount(0);
       await this.closePlusMenu();
     }
+    await expect(this.legacyRow).toHaveCount(0);
+  }
+
+  /**
+   * Asserts the open "+" menu lists no agent channel: its Channels row holds
+   * only Claude, ChatGPT, Gemini and Copilot.
+   */
+  async expectNoChannelApps(): Promise<void> {
+    await this.openChannelsMenu();
+    await expect(this.aiApps).toHaveText([...L.aiApps]);
+    await expect(this.apps).toHaveCount(0);
+    await this.closePlusMenu();
     await expect(this.legacyRow).toHaveCount(0);
   }
 

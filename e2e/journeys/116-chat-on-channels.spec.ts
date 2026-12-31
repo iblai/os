@@ -11,7 +11,9 @@
  * Profile on that tab and which, closed, returns focus to "+". The row is
  * absent while the list loads, on an error, or without a link that can be
  * opened, and the welcome message no longer carries a "Chat on" row. Behind
- * NEXT_PUBLIC_ENABLE_AGENT_CHANNELS.
+ * NEXT_PUBLIC_ENABLE_AGENT_CHANNELS. Claude, ChatGPT, Gemini and Copilot
+ * head the row whatever the flag (con-15), so a signed-in user always has it:
+ * "no channel" below means the row lists only those four.
  *
  * No real bot can be verified on staging, so only con-01 reads the real list;
  * every other checkpoint answers it from `channels-mock`, which builds it from
@@ -21,9 +23,9 @@
  *
  * Checkpoints:
  *  con-01 flag on, real backend: a new agent with no channels asks for its
- *         links and its "+" menu has no Channels row
- *  con-02 (mocked) flag off: no Channels row and no request, though the agent
- *         has a channel; turning the flag on shows it
+ *         links and its Channels row lists no channel
+ *  con-02 (mocked) flag off: no channel in Channels and no request, though
+ *         the agent has a channel; turning the flag on shows it
  *  con-03 (mocked) Channels is the last row of "+"; a linked Telegram app shows
  *         its logo and name, opens the chat in a new tab with no popup, and
  *         the welcome screen has no "Chat on" row
@@ -33,8 +35,8 @@
  *         Channels tab; closing Profile or switching tabs clears it from
  *         the address
  *  con-06 (mocked) a channel without a chat link has no app; with none left
- *         the Channels row is gone
- *  con-07 (mocked) a 403 or a 404 hides the Channels row with no toast
+ *         Channels lists no channel
+ *  con-07 (mocked) a 403 or a 404 hides the channels with no toast
  *  con-08 (mocked) SMS on a computer shows the number to text and only Close
  *  con-09 (mocked) a slack:// link says it opens the Slack app, even linked
  *  con-10 (mocked) a non-admin user sees the Channels row and opens a chat the same way
@@ -46,6 +48,10 @@
  *         number to text, with Open in Messages
  *  con-14 (mocked) linking on Channels turns the app into a one-click
  *         link
+ *  con-15 (mocked) with the flag off, Claude, ChatGPT, Gemini and Copilot
+ *         head Channels; Claude's popup gives the agent's link with three
+ *         steps, Copy Link copies it and keeps the popup open, Close returns
+ *         focus to "+"
  */
 import type { Browser, Page, TestInfo } from '@playwright/test';
 import { test, expect } from '../fixtures/mentor-test';
@@ -144,7 +150,7 @@ async function reloadChat(page: Page, chatOn: ChatOnChannelsPage) {
 }
 
 test.describe('Journey 116: Chat on Channels', () => {
-  test('con-01 flag on, real backend: a new agent with no channels asks for its links and its "+" menu has no Channels row', async ({
+  test('con-01 flag on, real backend: a new agent with no channels asks for its links and its Channels row lists no channel', async ({
     page,
     createMentorPage,
   }) => {
@@ -169,13 +175,13 @@ test.describe('Journey 116: Chat on Channels', () => {
       expect(await response.json()).toMatchObject({ count: 0, results: [] });
 
       await expect(chatOn.welcome).toBeVisible();
-      await chatOn.expectNoChannelsRow();
+      await chatOn.expectNoChannelApps();
     } finally {
       await deleteMentorById(page, agentId);
     }
   });
 
-  test('con-02 (mocked) flag off: no Channels row and no request, though the agent has a channel; turning the flag on shows it', async ({
+  test('con-02 (mocked) flag off: no channel in Channels and no request, though the agent has a channel; turning the flag on shows it', async ({
     page,
   }) => {
     const { mock, agentId, chatOn } = await mockedChat(page);
@@ -185,7 +191,7 @@ test.describe('Journey 116: Chat on Channels', () => {
     await turnAgentChannelsOff(page);
     await expect(chatOn.welcome).toBeVisible({ timeout: 30_000 });
     await expect(chatOn.composer).toBeVisible();
-    await chatOn.expectNoChannelsRow();
+    await chatOn.expectNoChannelApps();
     expect(linksRequests(mock)).toHaveLength(0);
 
     await turnAgentChannelsOn(page);
@@ -308,7 +314,7 @@ test.describe('Journey 116: Chat on Channels', () => {
     mock.assertClean();
   });
 
-  test('con-06 (mocked) a channel without a chat link has no app; with none left the Channels row is gone', async ({
+  test('con-06 (mocked) a channel without a chat link has no app; with none left Channels lists no channel', async ({
     page,
   }) => {
     const { mock, agentId, chatOn } = await mockedChat(page);
@@ -329,11 +335,11 @@ test.describe('Journey 116: Chat on Channels', () => {
     await expect
       .poll(() => linksRequests(mock).length)
       .toBeGreaterThan(askedBefore);
-    await chatOn.expectNoChannelsRow();
+    await chatOn.expectNoChannelApps();
     mock.assertClean();
   });
 
-  test('con-07 (mocked) a 403 or a 404 hides the Channels row with no toast', async ({
+  test('con-07 (mocked) a 403 or a 404 hides the channels with no toast', async ({
     page,
   }) => {
     const { mock, agentId, chatOn } = await mockedChat(page);
@@ -343,7 +349,7 @@ test.describe('Journey 116: Chat on Channels', () => {
     mock.refuseLinks(403);
     await showWithFlag(page, agentId, chatOn);
     await expect.poll(() => linksRequests(mock).length).toBeGreaterThan(0);
-    await chatOn.expectNoChannelsRow();
+    await chatOn.expectNoChannelApps();
     await expect(chatOn.toasts).toHaveCount(0);
 
     const askedBefore = linksRequests(mock).length;
@@ -352,7 +358,7 @@ test.describe('Journey 116: Chat on Channels', () => {
     await expect
       .poll(() => linksRequests(mock).length)
       .toBeGreaterThan(askedBefore);
-    await chatOn.expectNoChannelsRow();
+    await chatOn.expectNoChannelApps();
     await expect(chatOn.toasts).toHaveCount(0);
 
     mock.refuseLinks(null);
@@ -492,6 +498,43 @@ test.describe('Journey 116: Chat on Channels', () => {
       .poll(() => chatOn.openedLinks())
       .toEqual([[TELEGRAM_URL, ...NEW_TAB]]);
     await expect(chatOn.anyDialog).toHaveCount(0);
+    mock.assertClean();
+  });
+
+  test('con-15 (mocked) with the flag off, Claude, ChatGPT, Gemini and Copilot head Channels, and the popup gives the agent link to add there', async ({
+    page,
+  }) => {
+    const { mock, agentId, chatOn } = await mockedChat(page);
+    await turnAgentChannelsOff(page);
+    await expect(chatOn.composer).toBeVisible({ timeout: 30_000 });
+
+    await chatOn.openChannelsMenu();
+    await expect(chatOn.aiApps).toHaveText([...L.aiApps]);
+    await expect(chatOn.apps).toHaveCount(0);
+
+    await chatOn.pick('Claude');
+    const dialog = chatOn.dialog('Claude');
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
+    await expect(chatOn.channelsMenu).toBeHidden();
+    await expect(dialog).toContainText(L.aiAppDescription('Claude'));
+    await expect(
+      dialog.getByRole('textbox', { name: L.agentLink, exact: true }),
+    ).toHaveValue(new RegExp(`^https://[^/]+/mcp/agent-chat/${agentId}$`, 'i'));
+    await expect(dialog.getByRole('listitem')).toHaveCount(3);
+    await expect(
+      dialog.getByRole('button', { name: L.guide, exact: true }),
+    ).toBeVisible();
+
+    await dialog.getByRole('button', { name: L.copyLink, exact: true }).click();
+    await expect(
+      dialog.getByRole('button', { name: L.copied, exact: true }),
+    ).toBeVisible();
+    await expect(dialog).toBeVisible();
+
+    await chatOn.closeButton('Claude').click();
+    await expect(dialog).toBeHidden();
+    await expect(chatOn.plusButton).toBeFocused();
+    expect(await chatOn.openedLinks()).toEqual([]);
     mock.assertClean();
   });
 

@@ -255,9 +255,9 @@ export class ChatPage {
    * trigger no longer exists (the trigger is now a plain submenu row with a
    * count badge, not a standalone pill). To disarm a skill without typing,
    * re-select it in the Skills menu (`getSkillsMenuItem(slug)` — a checkbox
-   * item that un-arms on a second click) or use its "Remove {name}" active
-   * chip (`getToolChip`/`composer-active-row`, when it isn't collapsed into
-   * "+N"). Kept as a locator that never matches anything, so any caller that
+   * item that un-arms on a second click) or use its "Remove {name}" row
+   * behind "+N" (`composer-active-row`, there only while a tool chip is
+   * folded). Kept as a locator that never matches anything, so any caller that
    * still references it fails loudly (a missing property would be a
    * TypeScript error; an always-empty locator fails at the `expect()` site
    * with a clear "0 elements" message) rather than silently reinterpreting
@@ -2028,9 +2028,11 @@ export class ChatPage {
 
   // ── Composer tools (issue #2586) ─────────────────────────────────────────
   //
-  // A session tool the mentor has ENABLED is only ever in the DOM two ways:
+  // A session tool the mentor has ENABLED is only ever in the DOM three ways:
   // ACTIVE, as a removable chip in the toolbar (`composer-tool-chip`, named
-  // "Turn off {name}") — or, active or not, as a row inside the "+" menu's
+  // "Turn off {name}") — ACTIVE but collapsed behind "+N", as a row of the
+  // same name in the "+N" list (`composer-active-row`, only while that list
+  // is open) — or, active or not, as a row inside the "+" menu's
   // Tools page (a `menuitemcheckbox` on desktop, a `switch` on phones, both
   // named exactly `{name}`, e.g. "Web Search"). There is no longer a
   // permanently-visible always-there button for an enabled-but-inactive tool
@@ -2039,7 +2041,15 @@ export class ChatPage {
   // for the mentor at all"; `isToolActive()`/`getToolButton()` are for "is it
   // currently ON", which callers should check without assuming a menu is open.
 
-  /** The active-chip form of a tool, if currently rendered (`Turn off {name}`). */
+  /** The "+N" control that holds the chips which do not fit the composer row. */
+  private get chipsMoreButton(): Locator {
+    return this.page.getByTestId('composer-chips-more');
+  }
+
+  /**
+   * The active-chip form of a tool, if currently rendered (`Turn off {name}`);
+   * its row in the "+N" list carries the same name while that list is open.
+   */
   getToolChip(name: string): Locator {
     return this.page.getByRole('button', {
       name: `Turn off ${name}`,
@@ -2068,13 +2078,27 @@ export class ChatPage {
   /**
    * Whether tool `name` is currently ON: true if its active chip is showing,
    * else — if the Tools submenu happens to be open — whatever its row's
-   * `aria-checked` says, else false (nothing on-screen claims it's active).
+   * `aria-checked` says, else — when the chips are folded into "+N", so a
+   * chip can be hidden while its tool is on — the row's state under "+" >
+   * Tools (the menu is closed again), else false.
    */
   async isToolActive(name: string): Promise<boolean> {
     if (await this.getToolChip(name).first().isVisible()) return true;
     const menuItem = this.getSubmenuToolItem(name).first();
     if (await menuItem.isVisible()) {
       return (await menuItem.getAttribute('aria-checked')) === 'true';
+    }
+    if (await this.chipsMoreButton.isVisible()) {
+      await this.openToolsMenu();
+      try {
+        const row = this.getSubmenuToolItem(name).first();
+        await row.waitFor({ state: 'visible', timeout: 5_000 });
+        return (await row.getAttribute('aria-checked')) === 'true';
+      } catch {
+        return false;
+      } finally {
+        await this.closePlusMenu();
+      }
     }
     return false;
   }
@@ -2218,8 +2242,10 @@ export class ChatPage {
    */
   waitForSessionToolsUpdate(
     timeout = 15_000,
-    bodyPredicate: (body: { tools?: string[] }) => boolean = () => true,
-  ): Promise<{ tools?: string[] }> {
+    bodyPredicate: (
+      body: Record<string, unknown> & { tools?: string[] },
+    ) => boolean = () => true,
+  ): Promise<Record<string, unknown> & { tools?: string[] }> {
     return this.page
       .waitForRequest(
         (request) => {

@@ -1,12 +1,12 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-22",
+  "lastUpdated": "2026-12-31",
   "summary": {
-    "totalCheckpoints": 1492,
+    "totalCheckpoints": 1494,
     "coveredCheckpoints": 1248,
     "deprecatedCheckpoints": 27,
     "notReproducibleCheckpoints": 16,
-    "pendingCheckpoints": 201,
+    "pendingCheckpoints": 203,
     "percent": 100,
     "totalJourneys": 135,
     "activeJourneys": 133
@@ -6221,7 +6221,7 @@
         },
         {
           "id": "cr-05",
-          "description": "Toggling tools from the \"+\" menu's Tools submenu renders each as a chip, and one click on a chip turns that tool off",
+          "description": "Toggling tools (Web Search, Code, Image Generation, Video Generation), one at a time, from the \"+\" menu's Tools submenu renders each as a chip, and one click on the chip turns that tool off",
           "status": "covered"
         },
         {
@@ -6282,7 +6282,7 @@
         },
         {
           "id": "cr-18",
-          "description": "With four or more active tools the composer keeps two chips and collapses the rest into a \"+N\" button that opens the active list (\"Clear all\" included); unit-covered in the SDK's composer-tool-chips.test.tsx; not e2e-reproducible since #2838: the overflow needs four active tools and the agent's capability switches turn on at most three composer tools (Web Search, Code, Image); the Google tools open a sign-in popup instead",
+          "description": "With four or more active tools the composer keeps two chips and collapses the rest into a \"+N\" button that lists what has no chip of its own (the folded tools, then the armed skills, one row each that turns it off, so \"+2\" lists two rows) with \"Clear All\", which turns off every composer tool and takes the skills out of the message; unit-covered in the SDK's composer-tool-chips.test.tsx; not driven end to end: it needs four composer tools offered at once, which depends on the organization and the model, so no run can count on it",
           "status": "not-reproducible"
         }
       ]
@@ -7876,6 +7876,12 @@
           "description": "Issue #2838: the Datasets tab shows an Enhanced Document Retrieval switch in a box under the info box and above the search row, named \"Enhanced Document Retrieval\"; turning it on saves capability_advanced_document_search and enable_multi_query_rag true in the same request with the toast \"Enhanced Document Retrieval turned on\", turning it off saves both false",
           "status": "pending",
           "note": "In @iblai/iblai-js 3.0.0, which the app now uses; flip to covered once journey 108 runs green."
+        },
+        {
+          "id": "agc-12",
+          "description": "An open chat follows the agent's Image Generation switch: turning it on in Settings > Capabilities sends one session PUT whose body holds capability_image_generation true and no tools key, and the \"Image Generation\" chip appears without a reload; turning it off removes the chip and its Tools row",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.17.0, the first release in which an open chat follows the capability switches; flip to covered once journey 108 runs green on it."
         }
       ]
     },
@@ -8820,13 +8826,13 @@
       "checkpoints": [
         {
           "id": "con-01",
-          "description": "Flag on, real backend: a new agent with no channels asks for its links and its \"+\" menu has no Channels row",
+          "description": "Flag on, real backend: a new agent with no channels asks for its links and its Channels row lists no channel",
           "status": "pending",
           "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
         },
         {
           "id": "con-02",
-          "description": "Flag off: no Channels row and no links request, though the agent has a channel; turning the flag on shows it",
+          "description": "Flag off: no channel in Channels and no links request, though the agent has a channel; turning the flag on shows it",
           "status": "pending",
           "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
         },
@@ -8850,13 +8856,13 @@
         },
         {
           "id": "con-06",
-          "description": "A channel without a chat link has no app in Channels, and the Channels row is gone when no channel has one",
+          "description": "A channel without a chat link has no app in Channels, and Channels lists no channel when none has one",
           "status": "pending",
           "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
         },
         {
           "id": "con-07",
-          "description": "A refused (403) or unknown agent (404) answer hides the Channels row with no toast",
+          "description": "A refused (403) or unknown agent (404) answer hides the channels with no toast",
           "status": "pending",
           "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
         },
@@ -8901,6 +8907,12 @@
           "description": "Linking on Channels turns the app into a one-click link",
           "status": "pending",
           "note": "Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it."
+        },
+        {
+          "id": "con-15",
+          "description": "With the flag off, Claude, ChatGPT, Gemini and Copilot head Channels; Claude's popup gives the agent's link with three steps, Copy Link copies it and keeps the popup open, and Close returns focus to \"+\"",
+          "status": "pending",
+          "note": "Not yet run on @iblai/iblai-js 4.17.0, the first release with Claude, ChatGPT, Gemini and Copilot in Channels; flip to covered once journey 116 runs green on it."
         }
       ]
     },

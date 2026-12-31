@@ -1,6 +1,6 @@
 # MentorAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-22 | 1492 checkpoints (1248 covered, 201 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
+> Last updated: 2026-12-31 | 1494 checkpoints (1248 covered, 203 pending/fixme, 16 not-reproducible in default env, 27 deprecated) | 135 journeys (133 active, 2 deprecated) | 100% covered | Auth: admin + non-admin storageState
 
 ## How This Works
 
@@ -2164,13 +2164,13 @@ Covers issue #2586's test infrastructure: `e2e/utils/embed-harness-server.mjs`, 
 
 **Source files:** `components/chat/sdk-chat.tsx`
 
-Covers issue #2586's composer rebuild: the classic UploadMenu + always-visible InsideButtons/OutsideButtons rows are replaced by a single "+" menu (Upload File, Camera, Tools ›, Skills ›, Prompts, Memory), a desktop Radix dropdown or a phone bottom sheet depending on viewport. Active tools/skills render as removable chips in the composer toolbar, with 4+ active collapsing the overflow into a "+N" button that opens an active list ("Clear all" included). Complements journey 77 (attach menu / session-tools REST contract / WS file references) and journey 67 (the `/` skill picker, updated in place for the new menu location).
+Covers issue #2586's composer rebuild: the classic UploadMenu + always-visible InsideButtons/OutsideButtons rows are replaced by a single "+" menu (Upload File, Camera, Tools ›, Skills ›, Prompts, Memory), a desktop Radix dropdown or a phone bottom sheet depending on viewport. Active tools render as removable chips in the composer toolbar; with 4+ active, or in a row too narrow for them, the rest collapse into a "+N" button that lists what has no chip of its own (the collapsed tools and the armed skills, "Clear All" included). Complements journey 77 (attach menu / session-tools REST contract / WS file references) and journey 67 (the `/` skill picker, updated in place for the new menu location).
 
 - [x] cr-01: The empty-state chat screen renders name, welcome text, disclaimer and the composer directly below it, in that DOM order
 - [x] cr-02: On a phone-width viewport the empty-state composer is pinned to the bottom of the screen instead of centred with the name/welcome block
 - [x] cr-03: The composer's single "+" menu opens and exposes Upload File, Camera and (when the mentor has tools enabled) a Tools submenu trigger
 - [x] cr-04: Escape closes the "+" menu and returns focus to its trigger
-- [x] cr-05: Toggling tools from the "+" menu's Tools submenu renders each as a chip, and one click on a chip turns that tool off
+- [x] cr-05: Toggling tools (Web Search, Code, Image Generation, Video Generation), one at a time, from the "+" menu's Tools submenu renders each as a chip, and one click on the chip turns that tool off
 - [x] cr-06: The composer's file card renders every upload state — uploading, done, failed (with Retry) and too-large — via mocked upload responses
 - [x] cr-07: Screen share, dictate, voice call and Send remain independent composer controls, never nested inside the "+" menu
 - [x] cr-08: Guided prompts on the main chat stay visible while the user types, including a "/" skill command
@@ -2182,7 +2182,7 @@ Covers issue #2586's composer rebuild: the classic UploadMenu + always-visible I
 - [x] cr-15 (issue #2586): The Memory row in the "+" menu never shows a trailing chevron (unlike Tools and Skills, both of which open a sub-page/submenu) on desktop or mobile, and clicking it opens the Memory panel ("Your Memory")
 - [x] cr-16 (issue #2586): The composer in CONVERSATION state (after a mocked reply) still shows an active tool chip, the Canvas "Turn off Canvas" × pill, and the "/" skill picker positioned above the composer; a 320-390px viewport in that state has no horizontal overflow with Send visible
 - [ ] cr-17: Below 520px the composer's tool pills keep one line: Canvas off shows only its icon (its name kept as the accessible name), Canvas on alone shows its name and its "Turn off Canvas" ×; from 520px up the name shows on or off _(pending: `test.fixme`, never run — needs an authenticated session (PLAYWRIGHT_USERNAME / PLAYWRIGHT_PASSWORD), which no env it has run in had; the pinned SDK (web-containers 1.48.0) has the tool row it tests, and the SDK measures the row rather than the window, so its 390px step still needs checking on the first run; the two-pills-on case needs the desktop app's Code or Cowork pill. Covered meanwhile by the SDK's `composer-tool-row` and `chat-input-form` "tool pills on phone widths" Vitest cases and the OS `coding-mode-button` "in the SDK composer's tool row" cases)_
-- [ ] _(not-reproducible)_ cr-18: With four or more active tools the composer keeps two chips and collapses the rest into a "+N" button that opens the active list ("Clear all" included) — unit-covered in the SDK's `composer-tool-chips.test.tsx`; not e2e-reproducible since #2838: the overflow needs four active tools and the agent's capability switches turn on at most three composer tools (Web Search, Code, Image); the Google tools open a sign-in popup instead
+- [ ] _(not-reproducible)_ cr-18: With four or more active tools the composer keeps two chips and collapses the rest into a "+N" button that lists what has no chip of its own (the folded tools, then the armed skills, one row each that turns it off, so "+2" lists two rows) with "Clear All", which turns off every composer tool and takes the skills out of the message — unit-covered in the SDK's `composer-tool-chips.test.tsx`; not driven end to end: it needs four composer tools offered at once, which depends on the organization and the model, so no run can count on it
 
 ---
 
@@ -2749,7 +2749,7 @@ Issue iblai-platform#2975. "Retry for a new response" used to render on every an
 
 ---
 
-## Journey 108: Agent Capabilities (11 checkpoints, 11 pending) — `journeys/108-agent-capabilities.spec.ts`
+## Journey 108: Agent Capabilities (12 checkpoints, 12 pending) — `journeys/108-agent-capabilities.spec.ts`
 
 **Source files:** `components/modals/edit-mentor-modal/index.tsx`, `components/modals/edit-mentor-modal/tabs/datasets-tab/agent-datasets-tab.tsx`, `components/modals/edit-mentor-modal/tabs/grader-tab.tsx`, `components/modals/edit-mentor-modal/tabs/human-support-tab.tsx`, `components/modals/edit-mentor-modal/tabs/mcp-tab/index.tsx`, `components/modals/edit-mentor-modal/tabs/screenshare-tab.tsx`, `hooks/use-mentor-segments.ts`
 
@@ -2766,6 +2766,7 @@ Issue iblai-platform#2838. The Tools tab is gone; what an agent can do is a set 
 - [ ] agc-09: A capability row's "More info about {name}" button shows its tooltip on hover (Web Search) and on keyboard focus (Plan), and the switch's accessible name is the capability label ("Web Search") — replaces tools-03 and tools-04 of the removed Tools tab _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
 - [ ] agc-10: The MCP tab's header switch (`mcp-capability-toggle`, named "MCP") is off on a new agent with the connector list greyed; turning it on saves `tool_slugs` containing `mcp` with the toast "MCP turned on" and the list becomes usable; turning it off saves without `mcp` ("MCP turned off") and greys the list again _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
 - [ ] agc-11: The Datasets tab shows an Enhanced Document Retrieval switch in a box under the info box and above the search row, named "Enhanced Document Retrieval"; turning it on saves `capability_advanced_document_search` and `enable_multi_query_rag` true in the same request with the toast "Enhanced Document Retrieval turned on", turning it off saves both false _(pending: in `@iblai/iblai-js` 3.0.0, which the app now uses; flip to covered once journey 108 runs green)_
+- [ ] agc-12: An open chat follows the agent's Image Generation switch: turning it on in Settings > Capabilities sends one session PUT whose body holds `capability_image_generation` true and no `tools` key, and the "Image Generation" chip appears without a reload; turning it off removes the chip and its Tools row _(pending: Not yet run on @iblai/iblai-js 4.17.0, the first release in which an open chat follows the capability switches; flip to covered once journey 108 runs green on it)_
 
 ---
 
@@ -2847,19 +2848,19 @@ Issue iblai-platform#2680. A frame whose `sandbox` lacks `allow-downloads` drops
 
 ---
 
-## Journey 116: Chat on Channels (14 checkpoints, 14 pending) — `journeys/116-chat-on-channels.spec.ts`
+## Journey 116: Chat on Channels (15 checkpoints, 15 pending) — `journeys/116-chat-on-channels.spec.ts`
 
 **Source files:** `lib/config.ts`, `components/chat/sdk-chat.tsx`, `app/platform/[tenantKey]/[mentorId]/_components/nav-bar/user-profile.tsx`
 
-Issue iblai-platform#3072. The "Channels" row at the end of the composer's "+" menu (SDK `ComposerPlusMenu`, a submenu on a computer and a page of the bottom sheet on a phone): one app per channel where the signed-in user can also chat with the agent, from `GET /v1/agents/{agentId}/channels/links`. The old "Chat on" row under the welcome message is gone. A linked app opens the chat at once; any other opens the "Chat on {channel}" popup first, whose Channels link opens Profile on that tab. Absent while loading, on any error, without a usable link, in embed, on a project and for visitors who are not signed in; the links are asked for as the composer mounts, so every chat has it. Behind `NEXT_PUBLIC_ENABLE_AGENT_CHANNELS`. No real bot can be verified on staging, so only con-01 reads the real list (on a fresh agent it deletes); the rest answer it from `channels-mock`, built from the mocked agent channels as the backend builds it. `window.open` is recorded instead of opening a tab, and Open is never pressed for an `sms:` or `slack:` link. con-11 creates one agent that anyone can chat with and deletes it in afterAll. A real bot cannot be driven in CI, so the end-to-end pass stays with the #3077 manual steps 4 and 8.
+Issue iblai-platform#3072. The "Channels" row at the end of the composer's "+" menu (SDK `ComposerPlusMenu`, a submenu on a computer and a page of the bottom sheet on a phone): one app per channel where the signed-in user can also chat with the agent, from `GET /v1/agents/{agentId}/channels/links`. The old "Chat on" row under the welcome message is gone. A linked app opens the chat at once; any other opens the "Chat on {channel}" popup first, whose Channels link opens Profile on that tab. Absent while loading, on any error, without a usable link, in embed, on a project and for visitors who are not signed in; the links are asked for as the composer mounts, so every chat has it. Behind `NEXT_PUBLIC_ENABLE_AGENT_CHANNELS`, except Claude, ChatGPT, Gemini and Copilot, which head the row whatever the flag and open a popup with the agent's connector link (con-15). No real bot can be verified on staging, so only con-01 reads the real list (on a fresh agent it deletes); the rest answer it from `channels-mock`, built from the mocked agent channels as the backend builds it. `window.open` is recorded instead of opening a tab, and Open is never pressed for an `sms:` or `slack:` link. con-11 creates one agent that anyone can chat with and deletes it in afterAll. A real bot cannot be driven in CI, so the end-to-end pass stays with the #3077 manual steps 4 and 8.
 
-- [ ] con-01: Flag on, real backend: a new agent with no channels asks for its links and its "+" menu has no Channels row _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
-- [ ] con-02 _(mocked dataset)_: Flag off: no Channels row and no links request, though the agent has a channel; turning the flag on shows it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-01: Flag on, real backend: a new agent with no channels asks for its links and its Channels row lists no channel _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-02 _(mocked dataset)_: Flag off: no channel in Channels and no links request, though the agent has a channel; turning the flag on shows it _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
 - [ ] con-03 _(mocked dataset)_: Channels is the last row of the "+" menu; a linked Telegram app shows its logo and name and opens the chat in a new tab with no popup, and the welcome screen has no Chat on row _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
 - [ ] con-04 _(mocked dataset)_: An app not yet linked opens the popup that says what to do after the menu closes; Cancel opens nothing and returns focus to "+", and Open in Telegram opens the chat _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
 - [ ] con-05 _(mocked dataset)_: The Channels link in the popup opens Profile on the Channels tab, and closing Profile or switching to another tab clears it from the address _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
-- [ ] con-06 _(mocked dataset)_: A channel without a chat link has no app in Channels, and the Channels row is gone when no channel has one _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
-- [ ] con-07 _(mocked dataset)_: A refused (403) or unknown agent (404) answer hides the Channels row with no toast _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-06 _(mocked dataset)_: A channel without a chat link has no app in Channels, and Channels lists no channel when none has one _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-07 _(mocked dataset)_: A refused (403) or unknown agent (404) answer hides the channels with no toast _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
 - [ ] con-08 _(mocked dataset)_: SMS on a computer shows the number to text and only Close _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
 - [ ] con-09 _(mocked dataset)_: A `slack://` link says it opens the Slack app before opening, even when linked _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
 - [ ] con-10 _(mocked dataset)_: A non-admin user sees the Channels row and a linked app opens the chat the same way _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
@@ -2867,6 +2868,7 @@ Issue iblai-platform#3072. The "Channels" row at the end of the composer's "+" m
 - [ ] con-12 _(mocked dataset)_: Embed: no Channels row and no links request _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
 - [ ] con-13 _(mocked dataset)_: Phone: the "+" sheet's Channels page lists the apps in order within the screen with nothing scrolling sideways, and SMS shows the number to text and offers Open in Messages _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
 - [ ] con-14 _(mocked dataset)_: Linking on Channels turns the app into a one-click link _(pending: Not yet run on @iblai/iblai-js 4.11.0, the first release with agent channels; flip to covered once journey 116 runs green on it)_
+- [ ] con-15 _(mocked dataset)_: With the flag off, Claude, ChatGPT, Gemini and Copilot head Channels; Claude's popup gives the agent's link with three steps, Copy Link copies it and keeps the popup open, and Close returns focus to "+" _(pending: Not yet run on @iblai/iblai-js 4.17.0, the first release with Claude, ChatGPT, Gemini and Copilot in Channels; flip to covered once journey 116 runs green on it)_
 
 ---
 
