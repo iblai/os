@@ -23,12 +23,20 @@ export class AnalyticsPage {
       name: 'Analytics',
       exact: true,
     });
-    this.overviewTab = page.getByRole('tab', { name: /overview/i });
-    this.usersTab = page.getByRole('tab', { name: /users/i });
-    this.topicsTab = page.getByRole('tab', { name: /topics/i });
-    this.transcriptsTab = page.getByRole('tab', { name: /transcripts/i });
-    this.costsTab = page.getByRole('tab', { name: /costs/i });
-    this.reportsTab = page.getByRole('tab', { name: /reports|data reports/i });
+    // Links in a named nav since `@iblai/iblai-js` 4.16.0 (tabs before).
+    // Data Reports is the same kind of link, outside the nav.
+    const sections = page.getByRole('navigation', {
+      name: 'Analytics sections',
+    });
+    this.overviewTab = sections.getByRole('link', { name: /overview/i });
+    this.usersTab = sections.getByRole('link', { name: /users/i });
+    this.topicsTab = sections.getByRole('link', { name: /topics/i });
+    this.transcriptsTab = sections.getByRole('link', { name: /transcripts/i });
+    this.costsTab = sections.getByRole('link', { name: /costs/i });
+    this.reportsTab = page.getByRole('link', {
+      name: 'Data Reports',
+      exact: true,
+    });
   }
 
   /**
@@ -86,10 +94,10 @@ export class AnalyticsPage {
     const locator = tabLocators[tab];
     await expect(locator).toBeVisible({ timeout: 15_000 });
     await locator.click();
-    // The tab list reflects active state through `aria-selected`. Wait
-    // for that to settle rather than sleeping a magic 1s — flakiness
-    // here was caused by races between the click and content render.
-    await expect(locator).toHaveAttribute('aria-selected', 'true', {
+    // The open section's link carries `aria-current="page"`. Wait for that
+    // to settle rather than sleeping a magic 1s — flakiness here was caused
+    // by races between the click and content render.
+    await expect(locator).toHaveAttribute('aria-current', 'page', {
       timeout: 10_000,
     });
   }

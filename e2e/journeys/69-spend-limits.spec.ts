@@ -1116,10 +1116,10 @@ test.describe('Journey 69: Spend Limits — Tenant settings (Spend Limits + Agen
 
     await expect(filterInput).toBeVisible({ timeout: 10_000 });
     await filterInput.fill(AGENT_LIMITS_SEARCH_QUERY);
-    await expect(results.getByRole('button').first()).toBeVisible({
+    await expect(results.getByRole('option').first()).toBeVisible({
       timeout: 20_000,
     });
-    const candidates = (await results.getByRole('button').allTextContents())
+    const candidates = (await results.getByRole('option').allTextContents())
       .map((t) => t.trim())
       .filter(Boolean);
     expect(
@@ -1134,11 +1134,11 @@ test.describe('Journey 69: Spend Limits — Tenant settings (Spend Limits + Agen
     let selectedIsCapless = false;
     for (const candidateName of candidates.slice(0, 5)) {
       await filterInput.fill(AGENT_LIMITS_SEARCH_QUERY);
-      await expect(results.getByRole('button').first()).toBeVisible({
+      await expect(results.getByRole('option').first()).toBeVisible({
         timeout: 20_000,
       });
       await results
-        .getByRole('button', { name: candidateName, exact: true })
+        .getByRole('option', { name: candidateName, exact: true })
         .click();
       await expect(
         section.getByTestId('agent-limits-filter-selected'),
@@ -1183,11 +1183,11 @@ test.describe('Journey 69: Spend Limits — Tenant settings (Spend Limits + Agen
           `empty-state → create path.`,
       });
       await filterInput.fill(AGENT_LIMITS_SEARCH_QUERY);
-      await expect(results.getByRole('button').first()).toBeVisible({
+      await expect(results.getByRole('option').first()).toBeVisible({
         timeout: 20_000,
       });
       await results
-        .getByRole('button', { name: selectedName, exact: true })
+        .getByRole('option', { name: selectedName, exact: true })
         .click();
       await expect(filteredRow).toBeVisible({ timeout: 15_000 });
       await clearAgentLimitsFilter(page);

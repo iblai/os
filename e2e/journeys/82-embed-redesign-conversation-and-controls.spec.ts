@@ -245,7 +245,7 @@ test.describe('Journey 82: Embed Mode Redesign — Conversation & Controls', () 
     // failing requests). Asserting the heading too, not just the composer,
     // means a genuinely STUCK spinner would fail this test instead of
     // passing silently.
-    await expect(panelFrame.locator('h1').first()).toBeVisible({
+    await expect(panelFrame.getByTestId('welcome-heading')).toBeVisible({
       timeout: EMBED_READY_TIMEOUT,
     });
 
@@ -586,7 +586,7 @@ test.describe('Journey 82: Embed Mode Redesign — Conversation & Controls', () 
     });
     // Regression guard: catch a stuck welcome spinner (see er-01's doc
     // comment) rather than only confirming the composer mounted.
-    await expect(iframe.locator('h1').first()).toBeVisible({
+    await expect(iframe.getByTestId('welcome-heading')).toBeVisible({
       timeout: EMBED_READY_TIMEOUT,
     });
 
@@ -805,7 +805,7 @@ test.describe('Journey 82: Embed Mode Redesign — Conversation & Controls', () 
     await expect(chatInput).toBeVisible({ timeout: 20_000 });
     // Regression guard: catch a stuck welcome spinner in the LTI frame too
     // (see er-01's doc comment), not just that the composer mounted.
-    await expect(iframe.locator('h1').first()).toBeVisible({
+    await expect(iframe.getByTestId('welcome-heading')).toBeVisible({
       timeout: EMBED_READY_TIMEOUT,
     });
     await expect(
@@ -889,7 +889,7 @@ test.describe('Journey 82: Embed Mode Redesign — Conversation & Controls', () 
     // Best-effort: whichever of the empty-state heading or an existing
     // conversation bubble renders, something recognizable from the
     // redesigned chat tree is present alongside the composer.
-    const heading = preview.locator('h1').first();
+    const heading = preview.getByTestId('welcome-heading');
     const aiMessage = preview.locator('.chat-ai-message-response').first();
     let sawContent = false;
     try {

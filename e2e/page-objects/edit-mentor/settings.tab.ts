@@ -152,11 +152,10 @@ export class SettingsTab {
       name: 'Copy',
       exact: true,
     });
-    // Capabilities sub-tab. The "Enable Verbose Reasoning" toggle (show_reasoning);
-    // aria-label is "Enable Verbose Reasoning enabled" / "Enable Verbose Reasoning disabled"
-    // depending on current state.
+    // Capabilities sub-tab. The "Enable Verbose Reasoning" toggle
+    // (show_reasoning), named by its label alone; its state is `aria-checked`.
     this.verboseReasoningToggle = dialog.getByRole('switch', {
-      name: /^Enable Verbose Reasoning /i,
+      name: /^Enable Verbose Reasoning$/i,
     });
     this.showLastConversationToggle = dialog.getByTestId(
       'settings-show-last-conversation-switch',
@@ -170,7 +169,7 @@ export class SettingsTab {
     });
     // Capabilities sub-tab. Labelled "Enable File Attachments" (feat/1902).
     this.allowFileAttachmentsToggle = dialog.getByRole('switch', {
-      name: /^enable file attachments (enabled|disabled)$/i,
+      name: /^enable file attachments$/i,
     });
     // Capabilities sub-tab, Advanced section (issue #2544). Labelled "Show
     // additional agents"; persists `show_explore_mentors`.
@@ -255,8 +254,8 @@ export class SettingsTab {
     const label = SettingsTab.CAPABILITY_ROW_LABEL[capability];
     const name =
       surface === 'embed'
-        ? new RegExp(`^${label} \\(embed widget\\) (enabled|disabled)$`, 'i')
-        : new RegExp(`^${label} (enabled|disabled)$`, 'i');
+        ? new RegExp(`^${label} \\(embed widget\\)$`, 'i')
+        : new RegExp(`^${label}$`, 'i');
     return row.getByRole('switch', { name });
   }
 

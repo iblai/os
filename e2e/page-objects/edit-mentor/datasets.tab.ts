@@ -64,9 +64,9 @@ export class DatasetsTab {
     );
     this.emptyState = dialog.getByText(/no datasets/i);
     this.paginationNext = dialog.getByRole('button', { name: /next/i });
-    // H22 fix: training switch uses "training for document" name pattern
+    // The training switch is named "Training for {document name}".
     this.trainingSwitch = dialog
-      .getByRole('switch', { name: /training for document/i })
+      .getByRole('switch', { name: /^training for /i })
       .first();
     this.deleteButton = dialog.getByRole('button', { name: /delete/i }).first();
     this.infoBox = dialog.getByTestId('datasets-info-box');
@@ -496,7 +496,7 @@ export class DatasetsTab {
 
   /** The training switch inside a specific row (see `datasetRowByName`). */
   trainingSwitchInRow(row: Locator): Locator {
-    return row.getByRole('switch', { name: /training for document/i });
+    return row.getByRole('switch', { name: /^training for /i });
   }
 
   /** The Schedule Retrain (clock icon) button inside a specific row. */

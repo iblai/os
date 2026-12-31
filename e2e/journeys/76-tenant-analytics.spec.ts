@@ -88,9 +88,7 @@ test.describe('Journey 76: Tenant-wide Analytics', () => {
     await expect(page).toHaveURL(
       new RegExp(`/platform/${tenantKey}/analytics/reports/?$`),
     );
-    await expect(
-      page.getByRole('tab', { name: /data reports/i }),
-    ).toBeVisible();
+    await expect(analyticsPage.reportsTab).toBeVisible();
   });
 
   test('the sidebar Analytics entry opens the tenant-wide section, agent in the URL or not', async ({

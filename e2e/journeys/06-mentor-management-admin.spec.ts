@@ -247,14 +247,8 @@ test.describe('Journey 6: Mentor Management — Admin', () => {
     }
 
     // The card label is backend-owned (display_name, or the raw key when the
-    // backend ships none), so read it off the logo alt rather than assuming.
-    const providerLabel = (
-      await editMentorPage.llm
-        .providerLogo('iblai')
-        .evaluate(
-          (el) => el.getAttribute('alt') ?? el.getAttribute('aria-label') ?? '',
-        )
-    ).replace(/ logo$/, '');
+    // backend ships none), so read it off the card rather than assuming.
+    const providerLabel = await editMentorPage.llm.providerLabel('iblai');
     expect(providerLabel).not.toBe('');
 
     // Pick an ibl.ai model that is not already active — a fresh mentor may

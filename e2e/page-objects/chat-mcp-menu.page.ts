@@ -62,12 +62,10 @@ export class ChatMcpMenuPage {
     nothingOn: 'Nothing is on for this agent yet.',
     failedToLoad: 'Failed to load connectors',
     retry: 'Retry',
-    /** A sign-in server's switch is named "{name} off: turn on to sign in". */
-    turnOnToSignIn: 'off: turn on to sign in',
-    /** "{name} on for this chat". */
-    onForThisChat: 'on for this chat',
-    /** "{name} is required by your organization". */
-    required: 'is required by your organization',
+    /** What a sign-in server's switch says about itself (`aria-description`). */
+    turnOnToSignIn: (name: string) => `Turn on to sign in to ${name}`,
+    /** The same, for a server the organization requires. */
+    required: 'Required by your organization',
     /** "{name} connected successfully", once a sign-in lands. */
     connected: 'connected successfully',
     /** The explainer's title: "Sign in to {name}". */

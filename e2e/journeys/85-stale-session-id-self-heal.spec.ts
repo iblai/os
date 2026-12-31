@@ -10,9 +10,10 @@
  *
  * Fix (SDK Chat + `@iblai/web-utils` / `@iblai/data-layer`):
  *   - The cache key is `${tenantKey}:${mentorId}`.
- *   - Retries are unchanged: the dead id is fetched 1 + 3 times. Only after
- *     the last 404 do `getSessionId` / `getSharedSessionId` return it as
- *     `{ error }` (instead of throwing), so the chat can see the status.
+ *   - The dead id is fetched once: `getSessionId` / `getSharedSessionId`
+ *     return its 404 as `{ error }` (instead of throwing), so the chat can
+ *     see the status, and a 404 a request says it expects is not retried
+ *     (`@iblai/iblai-js` 4.15.0; before that it was fetched 1 + 3 times).
  *   - That 404, or a WS "Session not found" frame, calls `onSessionNotFound`
  *     (no toast): the dead id is dropped and a fresh session is minted
  *     (`POST .../sessions/`).
@@ -341,7 +342,7 @@ function countSessionMints(page: Page): { count: () => number } {
 }
 
 test.describe('Journey 85: Stale Session Id Self-Heal', () => {
-  test('sess-01: a stale localStorage session id is retried 1 + 3 times, then self-heals, and chat remains usable', async ({
+  test('sess-01: a stale localStorage session id is fetched once, then self-heals, and chat remains usable', async ({
     page,
     chatPage,
   }) => {
@@ -352,9 +353,9 @@ test.describe('Journey 85: Stale Session Id Self-Heal', () => {
     const key = sessionCacheKey(tenantKey, mentorId);
     const deadSessionId = 'deadbeef-1234-4abc-8def-000000000001';
 
-    // chat-privacy-effective still retries and throws on the dead id, as on
-    // main; it is not part of this fix, so its console.error noise (with and
-    // without the URL — RTK re-logs the bare `{status, data}`) is excluded.
+    // Older SDKs logged chat-privacy-effective's 404 on the dead id (with and
+    // without the URL — RTK re-logs the bare `{status, data}`); that noise
+    // stays excluded so the check holds on either side of 4.15.0.
     // getSessionId's 404 is returned as `{ error }`, so RTK never logs it.
     const consoleErrors: string[] = [];
     page.on('console', (msg) => {
@@ -416,10 +417,10 @@ test.describe('Journey 85: Stale Session Id Self-Heal', () => {
     await chatPage.sendMessage('Hello, this is an e2e sanity check message.');
     await chatPage.waitForAIResponseOrUserAgreement(60_000);
 
-    // Retries unchanged: 1 initial + 3 retries, all before the POST that
+    // Asked for once (an expected 404 is not retried), before the POST that
     // mints the replacement, and never re-fetched after it (the errored
     // query provides no `sessionId` tag for createSessionId to invalidate).
-    expect(sessionGetRequests.length).toBe(4);
+    expect(sessionGetRequests.length).toBe(1);
     for (const t of sessionGetRequests) {
       expect(t).toBeLessThanOrEqual(firstCreateAt);
     }
@@ -587,9 +588,9 @@ test.describe('Journey 85: Stale Session Id Self-Heal', () => {
     await chatPage.sendMessage('Hello from embed.');
     await chatPage.waitForAIResponseOrUserAgreement(60_000);
 
-    // Exactly 4 (1 initial + 3 retries), all before the POST that mints the
-    // replacement — see sess-01.
-    expect(sessionGetRequests.length).toBe(4);
+    // Exactly once, before the POST that mints the replacement — see
+    // sess-01.
+    expect(sessionGetRequests.length).toBe(1);
     for (const t of sessionGetRequests) {
       expect(t).toBeLessThanOrEqual(firstCreateAt);
     }

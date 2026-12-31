@@ -118,9 +118,7 @@ test.describe('Journey 25: Mentor MCP Tab', () => {
     const tab = editMentorPage.mcp;
 
     await expect(tab.toggle(serverId)).toHaveAttribute('aria-checked', 'false');
-    await expect(tab.toggle(serverId)).toHaveAccessibleName(
-      `${name} ${LABELS.disabled}`,
-    );
+    await expect(tab.toggle(serverId)).toHaveAccessibleName(name);
     await expect(tab.configureButton(serverId)).toHaveAccessibleName(
       LABELS.configure,
     );
@@ -152,9 +150,7 @@ test.describe('Journey 25: Mentor MCP Tab', () => {
       'true',
       { timeout: 30_000 },
     );
-    await expect(tab.toggle(created.id)).toHaveAccessibleName(
-      `${name} ${LABELS.enabled}`,
-    );
+    await expect(tab.toggle(created.id)).toHaveAccessibleName(name);
     const { ids, toolSlugs } = await mcp.agentAttachments();
     expect(ids).toContain(created.id);
     expect(toolSlugs).toContain('mcp');
