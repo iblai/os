@@ -486,6 +486,23 @@ describe('SdkChat', () => {
       expect(lastProps().showChannelLinks).toBe(false);
     });
 
+    it('offers Claude, ChatGPT, Gemini and Copilot whether agent channels are on or off', () => {
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showAiAppLinks).toBe(true);
+
+      agentChannelsOn = true;
+      tauri = true;
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showAiAppLinks).toBe(true);
+    });
+
+    it('leaves out Claude, ChatGPT, Gemini and Copilot in the phone apps', () => {
+      tauri = true;
+      tauriPhone = true;
+      render(<SdkChat isPreviewMode={false} />);
+      expect(lastProps().showAiAppLinks).toBe(false);
+    });
+
     it('opens Channels in Profile by replacing the URL, so Back does not reopen it', () => {
       render(<SdkChat isPreviewMode={false} />);
       lastProps().config.openConnectedApps();

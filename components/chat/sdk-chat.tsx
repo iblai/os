@@ -385,6 +385,7 @@ export function SdkChat({
       // Not in the phone apps: their external opener loads a link inside a
       // sign-in sheet.
       showChannelLinks={appConfig.enableAgentChannels() && !isTauriPhone()}
+      showAiAppLinks={!isTauriPhone()}
       slots={{
         composerExtraControls: codeShown ? (
           <CodingModeButton
