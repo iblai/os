@@ -7881,7 +7881,7 @@
           "id": "agc-12",
           "description": "An open chat follows the agent's Image Generation switch: turning it on in Settings > Capabilities sends one session PUT whose body holds capability_image_generation true and no tools key, and the \"Image Generation\" chip appears without a reload; turning it off removes the chip and its Tools row",
           "status": "pending",
-          "note": "Needs the iblai-js release in which an open chat follows the capability switches; flip to covered once journey 108 runs green on it."
+          "note": "Not yet run on @iblai/iblai-js 4.17.0, the first release in which an open chat follows the capability switches; flip to covered once journey 108 runs green on it."
         }
       ]
     },
@@ -8912,7 +8912,7 @@
           "id": "con-15",
           "description": "With the flag off, Claude, ChatGPT, Gemini and Copilot head Channels; Claude's popup gives the agent's link with three steps, Copy Link copies it and keeps the popup open, and Close returns focus to \"+\"",
           "status": "pending",
-          "note": "Needs the iblai-js release with Claude, ChatGPT, Gemini and Copilot in Channels; flip to covered once journey 116 runs green on it."
+          "note": "Not yet run on @iblai/iblai-js 4.17.0, the first release with Claude, ChatGPT, Gemini and Copilot in Channels; flip to covered once journey 116 runs green on it."
         }
       ]
     },
