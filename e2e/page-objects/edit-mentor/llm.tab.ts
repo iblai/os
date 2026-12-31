@@ -65,17 +65,22 @@ export class LlmTab {
   }
 
   /**
-   * Returns the clickable provider card for a given provider (e.g. "OpenAI"),
-   * found by the name it shows; clicking it opens the LLM Selection model
-   * picker. The logo is decorative (`alt=""`) since `@iblai/iblai-js` 4.16.0,
-   * so it no longer names the card.
+   * Returns the clickable provider card for a given provider (e.g. "OpenAI").
+   * Each card renders the provider logo (alt "<Provider> logo") and the
+   * provider name; clicking it opens the LLM Selection model picker.
    *
-   * `exact: true` is required (issue #2502): "OpenAI" is a substring of
-   * "Azure OpenAI", so a loose match resolves to both cards.
+   * `exact: true` is required (issue #2502): Playwright's accessible-name
+   * filter is a substring match by default, and a provider with no backend
+   * logo now renders a `<span role="img" aria-label="{label} logo">`
+   * placeholder — "OpenAI logo" is a substring of "Azure OpenAI logo", so a
+   * loose match against "OpenAI" resolves to BOTH the OpenAI card's real
+   * `<img>` and the unrelated Azure OpenAI card's placeholder span, a strict
+   * mode violation. Exact matching disambiguates them.
    */
   providerCard(providerName: string): Locator {
-    return this.providerCards.filter({
-      has: this.page.getByText(providerName, { exact: true }),
+    return this.dialog.getByRole('img', {
+      name: `${providerName} logo`,
+      exact: true,
     });
   }
 
@@ -93,16 +98,16 @@ export class LlmTab {
   }
 
   /**
-   * The name a provider card shows, resolved by raw API key. It is the LAST
-   * `<span>` in the card: a provider with no backend logo renders a
-   * placeholder span (the name's first letter) ahead of it.
+   * The logo element for a provider card, resolved by raw API key. Provider
+   * artwork is backend-owned (`LLMResponse.logo`): when the backend ships a
+   * logo URL the card renders a real `<img>`; when it doesn't, it renders a
+   * `data-testid="llm-provider-logo-placeholder"` `<span role="img">` with
+   * the label's first letter instead — there is no bundled fallback image
+   * any more. `getByRole('img', ...)` matches either shape since the
+   * placeholder also carries `role="img"`.
    */
-  async providerLabel(providerKey: string): Promise<string> {
-    const label = await this.providerCardByKey(providerKey)
-      .locator('span')
-      .last()
-      .textContent();
-    return (label ?? '').trim();
+  providerLogo(providerKey: string): Locator {
+    return this.providerCardByKey(providerKey).getByRole('img');
   }
 
   /**

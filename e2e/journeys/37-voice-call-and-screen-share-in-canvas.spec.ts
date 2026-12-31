@@ -177,35 +177,10 @@ test.describe('Journey 37: Voice Call and Screen Share in Canvas', () => {
       }
       if (!visible) return;
 
-      // Calls sign in with the Data Manager token since `@iblai/iblai-js`
-      // 4.12.0. A backend older than 6.15.0 (iblai-dm-pro#3334) refuses that
-      // with "Call credentials require a student token." and the
-      // screen-sharing window closes at once, so the button cannot stay on
-      // there; any other answer must leave it on.
-      const callCredentials = nonadminPage
-        .waitForResponse(
-          (response) =>
-            response.request().method() === 'POST' &&
-            response.url().includes('/create-call-credentials/'),
-          { timeout: 15_000 },
-        )
-        .catch(() => null);
-
       await screenShareBtn.click();
+      await nonadminPage.waitForTimeout(500);
 
-      const answer = await callCredentials;
-      const refusedByOlderBackend =
-        answer?.status() === 403 &&
-        /student token/i.test(await answer.text().catch(() => ''));
-      if (refusedByOlderBackend) {
-        test.info().annotations.push({
-          type: 'skipped-assertion',
-          description:
-            'the backend predates 6.15.0 and refused the call credentials, so the button could not stay on; only the no-submit check ran',
-        });
-      } else {
-        await expect(screenShareBtn).toHaveClass(/ibl-button-primary/);
-      }
+      await expect(screenShareBtn).toHaveClass(/ibl-button-primary/);
 
       const userMessages = await nonadminChatPage.userMessages.count();
       expect(userMessages).toBe(0);

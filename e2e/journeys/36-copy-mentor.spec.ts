@@ -133,7 +133,7 @@ test.describe('Journey 36: Copy Mentor', () => {
 
     const expectedCopyName = `Copy of ${mentorName}`;
     const mentorHeading = page
-      .getByTestId('welcome-heading')
+      .locator('h1:not(.sr-only)')
       .filter({ hasText: new RegExp(expectedCopyName) });
     await expect(mentorHeading).toBeVisible({ timeout: 30_000 });
     await registerMentor(page, expectedCopyName);
@@ -160,7 +160,7 @@ test.describe('Journey 36: Copy Mentor', () => {
     await copyMentorDialog.submitCopy();
 
     const mentorHeading = page
-      .getByTestId('welcome-heading')
+      .locator('h1:not(.sr-only)')
       .filter({ hasText: new RegExp(`^${customName}$`) });
     await expect(mentorHeading).toBeVisible({ timeout: 30_000 });
     await registerMentor(page, customName);
@@ -212,7 +212,7 @@ test.describe('Journey 36: Copy Mentor', () => {
 
     const expectedCopyName = `Copy of ${mentorName}`;
     const mentorHeading = page
-      .getByTestId('welcome-heading')
+      .locator('h1:not(.sr-only)')
       .filter({ hasText: new RegExp(expectedCopyName) });
     await expect(mentorHeading).toBeVisible({ timeout: 30_000 });
     await registerMentor(page, expectedCopyName);

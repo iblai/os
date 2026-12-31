@@ -53,6 +53,9 @@ export class McpTab {
     scopeAgent: 'Agent',
     scopeOrganization: 'Organization',
     scopeUserHint: 'Each person signs in with their own account from the chat.',
+    /** The card switch's accessible name: "{name} enabled" / "{name} disabled". */
+    enabled: 'enabled',
+    disabled: 'disabled',
     mcpOnToast: 'MCP turned on',
     mcpOffToast: 'MCP turned off',
     onToast: (name: string) => `${name} is on for this agent`,
@@ -256,7 +259,9 @@ export class McpTab {
       enabled ? LABELS.onToast(name) : LABELS.offToast(name),
     );
     await expect(toggle).toHaveAttribute('aria-checked', String(enabled));
-    await expect(toggle).toHaveAccessibleName(name);
+    await expect(toggle).toHaveAccessibleName(
+      `${name} ${enabled ? LABELS.enabled : LABELS.disabled}`,
+    );
   }
 
   async openAdd(): Promise<Locator> {

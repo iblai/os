@@ -477,7 +477,10 @@ test.describe('Journey 126: Agent Channels Tab', () => {
           entry.logo_url!,
         );
         await expect(
-          channels.root.getByRole('switch', { name: entry.name, exact: true }),
+          channels.root.getByRole('switch', {
+            name: L.switchName(entry.name, false),
+            exact: true,
+          }),
         ).not.toBeChecked();
         await expect(channels.toggle(entry.channel)).not.toBeChecked();
         await expect(channels.botCell(entry.channel)).toHaveText(L.notSetUp);
@@ -865,7 +868,7 @@ test.describe('Journey 126: Agent Channels Tab', () => {
       await expect(channels.toggle('telegram')).not.toBeChecked();
       await expect(
         channels.root.getByRole('switch', {
-          name: TELEGRAM_NAME,
+          name: L.switchName(TELEGRAM_NAME, false),
           exact: true,
         }),
       ).toBeVisible();

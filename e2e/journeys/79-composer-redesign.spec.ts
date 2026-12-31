@@ -63,7 +63,7 @@ test.describe('Journey 79: Composer Redesign', () => {
     const emptyState = page.getByTestId('chat-empty-state');
     await expect(emptyState).toBeVisible({ timeout: 20_000 });
 
-    const nameHeading = emptyState.getByTestId('welcome-heading');
+    const nameHeading = emptyState.locator('h1').first();
     await expect(nameHeading).toBeVisible();
     const composer = chatPage.getComposerTextarea();
     await expect(composer).toBeVisible();

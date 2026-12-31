@@ -52,8 +52,9 @@ async function openAdvancedTab(page: Page): Promise<Locator> {
 }
 
 /**
- * Locator for the Memory System switch in the Advanced tab, named "Memory
- * System"; its state is `aria-checked`.
+ * Locator for the Memory System switch in the Advanced tab. The switch's
+ * aria-label reflects state ("Memory system enabled" or "Memory system
+ * disabled"), so we match on the prefix to find it regardless of state.
  */
 function memorySystemSwitch(dialog: Locator): Locator {
   return dialog.getByRole('switch', { name: /^Memory system/i });
@@ -76,11 +77,14 @@ async function setMemorySystem(
 
   const toggle = memorySystemSwitch(dialog);
   await toggle.click();
-  // The switch follows the saved setting, so waiting for it asserts the
-  // change went through instead of relying on a brittle toast match.
-  await expect(toggle).toHaveAttribute('aria-checked', String(desired), {
-    timeout: 10_000,
-  });
+  // The aria-label is rebuilt from the updated state after the mutation
+  // resolves — waiting for it asserts the switch actually flipped instead
+  // of relying on a brittle toast match.
+  await expect(toggle).toHaveAttribute(
+    'aria-label',
+    desired ? /enabled/i : /disabled/i,
+    { timeout: 10_000 },
+  );
   // Let tenant settings propagate through RTK Query caches before the next
   // page action reads them.
   await page.waitForTimeout(1_000);

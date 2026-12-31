@@ -65,10 +65,7 @@ async function downloadChatHistoryReportDirectly(
   page: Page,
   timeout = 90_000,
 ): Promise<void> {
-  const dataReportsTab = page.getByRole('link', {
-    name: 'Data Reports',
-    exact: true,
-  });
+  const dataReportsTab = page.getByRole('tab', { name: 'Data Reports' });
   await expect(dataReportsTab).toBeVisible({ timeout: 120_000 });
   await dataReportsTab.click();
   await waitForPageReady(page);

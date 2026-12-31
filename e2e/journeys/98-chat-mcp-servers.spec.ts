@@ -304,10 +304,8 @@ test.describe('Journey 98: Chat MCP Servers', () => {
         'aria-checked',
         'true',
       );
-      await expect(mcp.serverToggle(serverId)).toHaveAccessibleName(name);
-      await expect(mcp.serverToggle(serverId)).toHaveAttribute(
-        'aria-description',
-        ChatMcpMenuPage.LABELS.required,
+      await expect(mcp.serverToggle(serverId)).toHaveAccessibleName(
+        `${name} ${ChatMcpMenuPage.LABELS.required}`,
       );
     });
 
@@ -496,10 +494,8 @@ test.describe('Journey 98: Chat MCP Servers', () => {
       await expect(mcp.serverRow(server.id)).toContainText(server.name, {
         timeout: 10_000,
       });
-      await expect(toggle).toHaveAccessibleName(server.name);
-      await expect(toggle).toHaveAttribute(
-        'aria-description',
-        LABELS.turnOnToSignIn(server.name),
+      await expect(toggle).toHaveAccessibleName(
+        `${server.name} ${LABELS.turnOnToSignIn}`,
       );
       await expect(toggle).toHaveAttribute('aria-checked', 'false');
       await expect(toggle).toBeEnabled();
@@ -531,10 +527,8 @@ test.describe('Journey 98: Chat MCP Servers', () => {
         timeout: 30_000,
       });
       await expect(toggle).toBeEnabled();
-      await expect(toggle).toHaveAccessibleName(server.name);
-      await expect(toggle).toHaveAttribute(
-        'aria-description',
-        LABELS.turnOnToSignIn(server.name),
+      await expect(toggle).toHaveAccessibleName(
+        `${server.name} ${LABELS.turnOnToSignIn}`,
       );
 
       // The explainer is said once: the next turn-on opens the sign-in at once.
@@ -574,9 +568,10 @@ test.describe('Journey 98: Chat MCP Servers', () => {
       await expect(mcp.serverRow(server.id)).toContainText(server.name, {
         timeout: 10_000,
       });
-      await expect(toggle).toHaveAccessibleName(server.name);
+      await expect(toggle).toHaveAccessibleName(
+        `${server.name} ${LABELS.onForThisChat}`,
+      );
       await expect(toggle).toHaveAttribute('aria-checked', 'true');
-      await expect(toggle).not.toHaveAttribute('aria-description');
       await expect(toggle).toBeEnabled();
       await expect(mcp.explainerDialog(server.name)).toHaveCount(0);
     });
@@ -602,9 +597,8 @@ test.describe('Journey 98: Chat MCP Servers', () => {
       await mcp.open();
 
       const toggle = mcp.serverToggle(server.id);
-      await expect(toggle).toHaveAttribute(
-        'aria-description',
-        LABELS.turnOnToSignIn(server.name),
+      await expect(toggle).toHaveAccessibleName(
+        `${server.name} ${LABELS.turnOnToSignIn}`,
         { timeout: 10_000 },
       );
       await mcp.turnOnToSignIn(server.id, server.name);
@@ -661,9 +655,8 @@ test.describe('Journey 98: Chat MCP Servers', () => {
       await mcp.open();
 
       const toggle = mcp.serverToggle(server.id);
-      await expect(toggle).toHaveAttribute(
-        'aria-description',
-        LABELS.turnOnToSignIn(server.name),
+      await expect(toggle).toHaveAccessibleName(
+        `${server.name} ${LABELS.turnOnToSignIn}`,
         { timeout: 10_000 },
       );
       const popupOpened = nonadminPage.waitForEvent('popup');
@@ -679,8 +672,9 @@ test.describe('Journey 98: Chat MCP Servers', () => {
         timeout: 15_000,
       });
       await expect(toggle).toBeEnabled();
-      await expect(toggle).toHaveAccessibleName(server.name);
-      await expect(toggle).not.toHaveAttribute('aria-description');
+      await expect(toggle).toHaveAccessibleName(
+        `${server.name} ${LABELS.onForThisChat}`,
+      );
 
       await mcp.close();
       await mcp.expectRowBadge('1');
@@ -706,9 +700,10 @@ test.describe('Journey 98: Chat MCP Servers', () => {
       await expect(mcp.serverRow(server.id)).toContainText(server.name, {
         timeout: 10_000,
       });
-      await expect(toggle).toHaveAccessibleName(server.name);
+      await expect(toggle).toHaveAccessibleName(
+        `${server.name} ${LABELS.onForThisChat}`,
+      );
       await expect(toggle).toHaveAttribute('aria-checked', 'true');
-      await expect(toggle).not.toHaveAttribute('aria-description');
       await expect(toggle).toBeEnabled();
       await expect(mcp.explainerDialog(server.name)).toHaveCount(0);
     });

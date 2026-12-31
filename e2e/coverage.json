@@ -6674,7 +6674,7 @@
       "checkpoints": [
         {
           "id": "sess-01",
-          "description": "A dead session id seeded into the tenant-scoped `session_id` cache is fetched exactly once, before the POST .../sessions/ that mints the replacement and never after it; no \"Session not found\" toast; the chat stays usable (real send + reply)",
+          "description": "A dead session id seeded into the tenant-scoped `session_id` cache is fetched exactly 4 times (1 initial + 3 retries, retries unchanged), all before the POST .../sessions/ that mints the replacement and never after it; no \"Session not found\" toast; the chat stays usable (real send + reply)",
           "status": "covered"
         },
         {
@@ -6689,7 +6689,7 @@
         },
         {
           "id": "sess-04",
-          "description": "In embed mode (`?embed=true`) a dead session id self-heals with no manual New chat, fetching the dead id exactly once, before the mint",
+          "description": "In embed mode (`?embed=true`) a dead session id self-heals with no manual New chat, fetching the dead id exactly 4 times, all before the mint",
           "status": "covered"
         },
         {
@@ -7372,7 +7372,7 @@
         },
         {
           "id": "chat-mcp-06",
-          "description": "A server created with user_can_disable false and attached to a fresh agent shows a lock (mcp-server-required-{id}) beside a disabled switch that stays checked, named by the server alone and described as \"Required by your organization\"",
+          "description": "A server created with user_can_disable false and attached to a fresh agent shows a lock (mcp-server-required-{id}) beside a disabled switch that stays checked, named \"{name} is required by your organization\"",
           "status": "covered"
         },
         {
@@ -7392,12 +7392,12 @@
         },
         {
           "id": "chat-mcp-10",
-          "description": "Non-admin, with the server list mocked to one per-user (auth_scope \"user\") OAuth server the agent uses (settings GET patched) and no connection or connected service: the \"+\" row is named exactly \"MCP\" with no badge (a server waiting for a sign-in is not counted); its switch shows off and enabled, named by the server alone and described as \"Turn on to sign in to {name}\"; turning it on the first time opens the \"Sign in to {name}\" explainer saying their own account will be used and \"If no window opens, allow pop-ups for this site and try again.\", and Continue opens a popup at the sign-in URL the connected-services start endpoint returned (mocked) while the switch shows on and locked; Escape and Close leave the panel open while that window is up; closing the window without signing in gives the switch back, off and enabled, within 30s; turning it on again opens the sign-in at once, with no explainer",
+          "description": "Non-admin, with the server list mocked to one per-user (auth_scope \"user\") OAuth server the agent uses (settings GET patched) and no connection or connected service: the \"+\" row is named exactly \"MCP\" with no badge (a server waiting for a sign-in is not counted); its switch shows off and enabled, named \"{name} off: turn on to sign in\"; turning it on the first time opens the \"Sign in to {name}\" explainer saying their own account will be used and \"If no window opens, allow pop-ups for this site and try again.\", and Continue opens a popup at the sign-in URL the connected-services start endpoint returned (mocked) while the switch shows on and locked; Escape and Close leave the panel open while that window is up; closing the window without signing in gives the switch back, off and enabled, within 30s; turning it on again opens the sign-in at once, with no explainer",
           "status": "covered"
         },
         {
           "id": "chat-mcp-11",
-          "description": "Non-admin, with the server list and connections mocked to one per-user OAuth server they have signed in to (connected services mocked empty): the \"+\" row's badge reads \"1\", and the server's switch is on for this chat and enabled, named by the server alone, with no description, with no sign-in prompt",
+          "description": "Non-admin, with the server list and connections mocked to one per-user OAuth server they have signed in to (connected services mocked empty): the \"+\" row's badge reads \"1\", and the server's switch is on for this chat and enabled, named \"{name} on for this chat\", with no sign-in prompt",
           "status": "covered"
         },
         {
@@ -7417,12 +7417,12 @@
         },
         {
           "id": "chat-mcp-15",
-          "description": "Non-admin, with a per-user OAuth server mocked with no sign-in yet, turns its switch on: the sign-in window (the provider page answers with a redirect to the app's /google-oauth-callback/ page, whose callback request is mocked as a finished sign-in) posts back to the chat, the app stores the connection (POST mcp-server-connections/, mocked 201, after which the connections list and connected services carry it), the window closes itself, the toast \"{name} connected successfully\" shows, the switch is on for this chat, enabled and named by the server alone, with no description, and the \"+\" row's badge reads \"1\"",
+          "description": "Non-admin, with a per-user OAuth server mocked with no sign-in yet, turns its switch on: the sign-in window (the provider page answers with a redirect to the app's /google-oauth-callback/ page, whose callback request is mocked as a finished sign-in) posts back to the chat, the app stores the connection (POST mcp-server-connections/, mocked 201, after which the connections list and connected services carry it), the window closes itself, the toast \"{name} connected successfully\" shows, the switch is on for this chat, enabled and named \"{name} on for this chat\", and the \"+\" row's badge reads \"1\"",
           "status": "covered"
         },
         {
           "id": "chat-mcp-16",
-          "description": "Non-admin, with the server list mocked to an OAuth server whose auth_scope is \"mentor\" (a shared agent account) and no connection: its switch shows the plain per-chat state, on and enabled, named by the server alone, with no description, and no sign-in explainer is offered (shared sign-ins are made in agent settings)",
+          "description": "Non-admin, with the server list mocked to an OAuth server whose auth_scope is \"mentor\" (a shared agent account) and no connection: its switch shows the plain per-chat state, on and enabled, named \"{name} on for this chat\", and no sign-in explainer is offered (shared sign-ins are made in agent settings)",
           "status": "covered"
         },
         {

@@ -155,23 +155,6 @@ async function useAsDefaultAgent(
       });
     },
   );
-  // A user's own default agent outranks the organization's (`@iblai/iblai-js`
-  // 4.15.0), and journey 05 sets and clears one on this same account.
-  await page.route(
-    (url) => url.pathname.endsWith('/recently-accessed-mentors/'),
-    async (route) => {
-      const response = await route.fetch();
-      if (!response.ok()) {
-        await route.fulfill({ response });
-        return;
-      }
-      const agents = (await response.json()) as Record<string, unknown>;
-      await route.fulfill({
-        response,
-        json: { ...agents, default_mentor: null },
-      });
-    },
-  );
 }
 
 /**

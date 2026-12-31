@@ -32,6 +32,8 @@ export const AGENT_CHANNELS_LABELS = {
   notSetUp: 'Not Set Up',
   botNotVerified: (channel: string) =>
     `Not Verified. Turn ${channel} on to fix it.`,
+  switchName: (channel: string, on: boolean) =>
+    `${channel}: ${on ? 'On' : 'Off'} for this agent`,
   lockedTurnOn: 'Only an organization admin can turn this on.',
   turnOffTitle: (channel: string) => `Turn Off ${channel}`,
   turnOffConfirm: (channel: string) =>
