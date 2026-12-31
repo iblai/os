@@ -8128,7 +8128,7 @@
         },
         {
           "id": "scs-03",
-          "description": "Issue iblai-platform#3074: with the status read failing as a 502 HTML page, opening a chat reads it once (twice when a saved conversation reopens, since the usage line then asks too) and three more minutes on the page clock make no retry",
+          "description": "Issue iblai-platform#3074: with the status read failing as a 502 HTML page, opening a chat reads it once and three more minutes on the page clock make no retry",
           "status": "pending",
           "note": "Runs on @iblai/iblai-js 4.2.2, the release that carries iblai/iblai-platform#3074 (the spend-limit status read on events, no timer, no retries); flip to covered once journey 117 runs green."
         },
