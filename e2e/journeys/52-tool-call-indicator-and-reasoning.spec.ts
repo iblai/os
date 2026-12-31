@@ -315,8 +315,13 @@ test.describe('Journey 52: Tool Call Indicator and Reasoning Section', () => {
     await editMentorPage.capabilities.openAndSet('web-search', true);
     await editMentorPage.close();
 
-    // Verify the tool is offered (enabled-but-inactive lives in the "+" menu's
-    // Tools page now, issue #2586) but do NOT activate it.
+    // An open chat follows the agent's switches, so turning Web Search on
+    // above turned it on in the chat too; turn it off again here.
+    await chatPage.disableTool('Web Search');
+    expect(await chatPage.isToolActive('Web Search')).toBe(false);
+
+    // Still offered (enabled-but-inactive lives in the "+" menu's Tools page,
+    // issue #2586) but NOT activated.
     expect(await chatPage.isToolAvailable('Web Search')).toBe(true);
 
     await chatPage.sendMessage('What is the current date today?');

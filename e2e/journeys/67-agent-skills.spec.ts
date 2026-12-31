@@ -1333,9 +1333,9 @@ test.describe('Journey 67: Agent Skills — chat composer slash skill picker', (
   // Selecting one arms its `/slug` token, inserted INLINE in the composer
   // text and highlighted there — the approved #2586 design has NO separate
   // skill chip anywhere (unlike tools, `ComposerToolChips` never renders a
-  // top-level chip for a skill, and its "+N" active list only ever surfaces
-  // skill rows alongside 4+ already-active TOOL chips, so it plays no part
-  // in a skills-only flow like this one). Skills are single-select: arming
+  // top-level chip for a skill, and its "+N" list only shows a skill row
+  // while a TOOL chip is collapsed behind it, so it plays no part in a
+  // skills-only flow like this one). Skills are single-select: arming
   // one replaces whatever was armed before. The composer text is the single
   // source of truth the `/` picker, the Skills submenu and the highlight all
   // derive from, so arming/removing via either surface always agrees with

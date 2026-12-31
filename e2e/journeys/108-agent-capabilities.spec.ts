@@ -35,7 +35,8 @@ import {
  * agc-05 Grading and Lesson Completion save, agc-06 Support switch saves,
  * agc-07 Screen switch saves, agc-08 an old link to the Tools tab opens
  * Settings, agc-09 info button tooltip and switch name, agc-10 MCP tab
- * header switch, agc-11 Enhanced Document Retrieval in the Datasets tab.
+ * header switch, agc-11 Enhanced Document Retrieval in the Datasets tab,
+ * agc-12 an open chat follows the Image Generation switch.
  */
 
 const SETTINGS_PUT =
@@ -490,5 +491,77 @@ test.describe.serial('Journey 108: Agent Capabilities', () => {
     ).toBe(false);
     expect(readCapabilityFlag(off ?? '', 'enable_multi_query_rag')).toBe(false);
     await editMentorPage.close();
+  });
+
+  test('agc-12: an open chat follows the Image Generation switch: on adds the chip with one session update, off removes it and its Tools row', async ({
+    page,
+    editMentorPage,
+    chatPage,
+  }) => {
+    await openAgent(page);
+    const { mentorId } = await getPlatformContext(page);
+    const capabilities = editMentorPage.capabilities;
+
+    await editMentorPage.open('Settings');
+    await waitForPageReady(page);
+    await capabilities.open();
+    test.skip(
+      !(await capabilities.toggle('image-generation').isEnabled()),
+      "The agent's model cannot use Image Generation",
+    );
+    const wasOn = await capabilities.isEnabled('image-generation');
+    await capabilities.setEnabled('image-generation', false);
+    await editMentorPage.close();
+
+    // A chat that already holds the tool gets no update when the switch comes
+    // back on, so the switch is flipped against a chat started while it was off.
+    const earlierSession = await chatPage.getCachedSessionId(mentorId);
+    await chatPage.startNewChat();
+    await expect
+      .poll(
+        async () => {
+          const session = await chatPage.getCachedSessionId(mentorId);
+          return !!session && session !== earlierSession;
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+
+    await editMentorPage.open('Settings');
+    await capabilities.open();
+    const [body] = await Promise.all([
+      chatPage.waitForSessionToolsUpdate(
+        30_000,
+        (update) => update.capability_image_generation === true,
+      ),
+      capabilities.setEnabled('image-generation', true),
+    ]);
+    expect(body).not.toHaveProperty('tools');
+
+    await editMentorPage.close();
+    // Not the chip alone: with other tools on, it can sit behind "+N".
+    await expect
+      .poll(() => chatPage.isToolActive('Image Generation'), {
+        timeout: 30_000,
+      })
+      .toBe(true);
+
+    await editMentorPage.open('Settings');
+    await capabilities.open();
+    await capabilities.setEnabled('image-generation', false);
+    await editMentorPage.close();
+    // Not the chip alone: a chip behind "+N" is already gone while the tool is on.
+    await expect
+      .poll(() => chatPage.isToolAvailable('Image Generation'), {
+        timeout: 30_000,
+      })
+      .toBe(false);
+
+    if (wasOn) {
+      await editMentorPage.open('Settings');
+      await capabilities.open();
+      await capabilities.setEnabled('image-generation', true);
+      await editMentorPage.close();
+    }
   });
 });
