@@ -560,6 +560,9 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
           failedSettings++;
           return route.fulfill({ status: 500, headers, json: {} });
         }
+        // The search below is sent a moment after typing, which can be after the
+        // sign-in ends. Refusing it would empty the list before the click.
+        if (request.url().includes('/ai-search/')) return route.fallback();
         if (!request.headers()['authorization']) return route.fallback();
         return route.fulfill({
           status: 401,
