@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/mentor-test';
 import { navigateToMentorApp, checkAdminStatus } from '../utils/auth';
 import { parsePlatformUrl, safeWaitForURL } from '../utils/navigation';
@@ -14,7 +14,10 @@ import {
   shouldDisplayCSVInEditableTableFormat,
   shouldAllowEditingCellValuesInCSVEditor,
   shouldAddNewRowWhenClickingAddRowButton,
+  shouldSaveEditedCSVAndTriggerDownload,
+  shouldCloseCSVEditorWithoutSavingWhenClickingCancel,
   shouldCloseCSVEditorWhenClickingCloseButton,
+  shouldVerifyCSVEditorDialogAccessibility,
   shouldOpenCSVEditorForUserMetadataReport,
   shouldDisableOtherDownloadButtonsWhileGeneratingReport,
   navigateToReportDownload,
@@ -46,49 +49,6 @@ const REPORT_CARDS = [
   },
 ];
 
-const DEFERRED_NOTIFICATION_TEXT =
-  'You will be notified once the report is available.';
-
-/** Starts a new report from its card, through the date-range picker. */
-async function triggerReport(page: Page, card: Locator): Promise<void> {
-  // Regenerate always opens the picker; Download on a finished report doesn't.
-  const regenerateButton = card.getByRole('button', {
-    name: 'Regenerate report',
-  });
-  const downloadButton = card.getByRole('button', { name: 'Download report' });
-  const hasRegenerate = await regenerateButton.isVisible().catch(() => false);
-  await (hasRegenerate ? regenerateButton : downloadButton).click();
-
-  const dateRangePopover = page.getByTestId('report-date-range-popover');
-  await expect(dateRangePopover).toBeVisible({ timeout: 10_000 });
-  await dateRangePopover
-    .getByRole('button', { name: /^(Generate|Regenerate)$/ })
-    .click();
-  await expect(dateRangePopover).not.toBeVisible({ timeout: 10_000 });
-}
-
-/**
- * Opens the User Report in the CSV editor. Replaces the SDK helpers that wait
- * for `networkidle` first: the page also loads the user's recent chats, and
- * when the server is slow to answer that, the page is never idle although the
- * editor is open and ready.
- */
-async function openUserReportEditor(page: Page): Promise<Locator> {
-  await navigateToDataReports(page);
-  const card = page.getByLabel('User Report report card');
-  await expect(card).toBeVisible({ timeout: 60_000 });
-  await triggerReport(page, card);
-
-  const editor = page.getByRole('dialog', { name: 'Edit CSV Data' });
-  const deferred = page.getByText(DEFERRED_NOTIFICATION_TEXT);
-  await expect(editor.or(deferred).first()).toBeVisible({ timeout: 90_000 });
-  test.skip(await deferred.isVisible(), 'The report was put off by the server');
-  await expect(
-    editor.getByRole('table', { name: 'CSV data table' }),
-  ).toBeVisible();
-  return editor;
-}
-
 /**
  * Local copy of the SDK's `shouldDirectlyDownloadChatHistoryReportWithoutCSVEditor`
  * with a longer report-generation timeout. The SDK helper hard-codes 40s for
@@ -98,6 +58,9 @@ async function openUserReportEditor(page: Page): Promise<Locator> {
  * and lives in node_modules, we reproduce its logic here verbatim and bump the
  * window. Keep this in sync with the SDK implementation.
  */
+const DEFERRED_NOTIFICATION_TEXT =
+  'You will be notified once the report is available.';
+
 async function downloadChatHistoryReportDirectly(
   page: Page,
   timeout = 90_000,
@@ -119,7 +82,25 @@ async function downloadChatHistoryReportDirectly(
   // fires as soon as the date-range picker is confirmed.
   const downloadPromise = page.waitForEvent('download', { timeout });
 
-  const triggerAsync = triggerReport(page, chatHistoryCard);
+  // Inlined `triggerReportFromCard`: prefer Regenerate (always opens the
+  // picker), else Download; then confirm the date-range popover.
+  const triggerAsync = (async () => {
+    const regenerateButton = chatHistoryCard.getByRole('button', {
+      name: 'Regenerate report',
+    });
+    const downloadButton = chatHistoryCard.getByRole('button', {
+      name: 'Download report',
+    });
+    const hasRegenerate = await regenerateButton.isVisible().catch(() => false);
+    const trigger = hasRegenerate ? regenerateButton : downloadButton;
+    await trigger.click();
+    const dateRangePopover = page.getByTestId('report-date-range-popover');
+    await expect(dateRangePopover).toBeVisible({ timeout: 10_000 });
+    await dateRangePopover
+      .getByRole('button', { name: /^(Generate|Regenerate)$/ })
+      .click();
+    await expect(dateRangePopover).not.toBeVisible({ timeout: 10_000 });
+  })();
 
   // Either the browser fires a download, or the backend defers and shows the
   // deferred-notification toast. Both are valid outcomes.
@@ -216,14 +197,7 @@ test.describe('Journey 19: Data Reports', () => {
     analyticsPage,
   }) => {
     await analyticsPage.goto();
-    const editor = await openUserReportEditor(page);
-
-    const downloadPromise = page.waitForEvent('download', { timeout: 40_000 });
-    await editor.getByTestId('csv-save-button').click();
-    const download = await downloadPromise;
-
-    expect(download.suggestedFilename()).toBe('report.csv');
-    await expect(editor).not.toBeVisible();
+    await shouldSaveEditedCSVAndTriggerDownload(page);
   });
 
   test('admin goes to CSV editor and clicks Cancel to close without saving', async ({
@@ -231,10 +205,7 @@ test.describe('Journey 19: Data Reports', () => {
     analyticsPage,
   }) => {
     await analyticsPage.goto();
-    const editor = await openUserReportEditor(page);
-
-    await editor.getByTestId('csv-cancel-button').click();
-    await expect(editor).not.toBeVisible();
+    await shouldCloseCSVEditorWithoutSavingWhenClickingCancel(page);
   });
 
   // fixme: CSV editor Close button test times out at 120s — app may not render the close button
@@ -251,18 +222,7 @@ test.describe('Journey 19: Data Reports', () => {
     analyticsPage,
   }) => {
     await analyticsPage.goto();
-    const editor = await openUserReportEditor(page);
-
-    for (const name of [
-      'Save changes and download CSV',
-      'Cancel editing and close dialog',
-      'Add Row',
-    ]) {
-      await expect(editor.getByRole('button', { name })).toBeVisible();
-    }
-    await expect(
-      editor.getByRole('region', { name: 'CSV data editor' }),
-    ).toBeVisible();
+    await shouldVerifyCSVEditorDialogAccessibility(page);
   });
 
   test('admin goes to Data Reports tab and opens the CSV editor for the User Metadata Report', async ({

@@ -19,7 +19,6 @@ import {
 } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
 import type { EditMentorPage } from '../page-objects/edit-mentor/edit-mentor.page';
-import { SAVE_TIMEOUT, expectSaved } from '../utils/save-wait';
 
 interface Row {
   audience: 'All Members' | 'Admins Only';
@@ -142,14 +141,14 @@ test.describe.serial('Journey 99: Discovery audience and catalog', () => {
 
       const saved = page.waitForResponse(
         (res) => isDiscoverySave(res.request()),
-        { timeout: SAVE_TIMEOUT },
+        { timeout: 30_000 },
       );
       await settings.saveButton.click();
       if (row.audience === 'Admins Only') {
         // Narrowing to admins asks first (#2731).
         const confirm = settings.adminVisibilityConfirm;
         const toast = page.getByText(/agent updated successfully/i).first();
-        await expectSaved(confirm.or(toast).first());
+        await confirm.or(toast).first().waitFor({ timeout: 30_000 });
         if (await confirm.isVisible()) await settings.confirmAdminVisibility();
       }
       const res = await saved;
@@ -229,7 +228,9 @@ test.describe.serial('Journey 99: Discovery audience and catalog', () => {
     await settings.setAudience('All Members');
     await settings.setPublicCatalog(true);
     await settings.saveButton.click();
-    await expectSaved(page.getByText(/agent updated successfully/i).first());
+    await expect(
+      page.getByText(/agent updated successfully/i).first(),
+    ).toBeVisible({ timeout: 30_000 });
     await expect(settings.adminVisibilityConfirm).toBeHidden();
 
     await settings.setAudience('Admins Only');

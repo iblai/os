@@ -1,6 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
 import type { SettingsTab } from './settings.tab';
-import { expectSaved } from '../../utils/save-wait';
 
 export const CAPABILITY_SLUGS = [
   'web-search',
@@ -153,8 +152,8 @@ export class CapabilitiesSection {
       ),
       toggle.click(),
     ]);
-    await expectSaved(toast);
     const response = await request.response();
+    await expect(toast).toBeVisible({ timeout: 15_000 });
     await expect(toggle).toHaveAttribute('aria-checked', String(target), {
       timeout: 10_000,
     });

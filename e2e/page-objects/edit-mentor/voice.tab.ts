@@ -12,7 +12,6 @@ import {
   selectCallMode,
   saveVoiceSettings,
 } from '@iblai/iblai-js/playwright';
-import { SAVE_TIMEOUT, expectSaved } from '../../utils/save-wait';
 
 export type VoiceProviderId = Parameters<typeof selectVoiceProvider>[1];
 export type VoiceCapability = 'voice-calls' | 'dictation';
@@ -194,7 +193,9 @@ export class VoiceTab {
       timeout: 15_000,
     });
     const toast = `${SURFACE_SWITCH[capability].name} turned ${target ? 'on' : 'off'} for ${SURFACE_NAME[surface]}`;
-    await expectSaved(this.page.getByText(toast).first());
+    await expect(this.page.getByText(toast).first()).toBeVisible({
+      timeout: 15_000,
+    });
   }
 
   /** Whether Voice Calls is on for In-App Chat. */
@@ -305,10 +306,12 @@ export class VoiceTab {
       (response) =>
         response.request().method() === 'GET' &&
         /\/mentors\/[^/]+\/settings\/$/.test(new URL(response.url()).pathname),
-      { timeout: SAVE_TIMEOUT },
+      { timeout: 30_000 },
     );
     await this.callConfigSaveButton.click();
-    await expectSaved(this.page.getByText('Voice call settings saved').first());
+    await expect(
+      this.page.getByText('Voice call settings saved').first(),
+    ).toBeVisible({ timeout: 30_000 });
     await settingsRefetched;
     await expect(this.smartDocumentRetrievalToggle).toHaveAttribute(
       'aria-checked',

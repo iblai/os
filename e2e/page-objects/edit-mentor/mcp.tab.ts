@@ -2,7 +2,6 @@ import { Page, Locator, Response, expect } from '@playwright/test';
 import { MCP_SERVER_LIST_PATH } from '../../utils/mcp-servers';
 import type { CreatedMcpServer } from '../../utils/mcp-servers';
 import { MENTOR_SETTINGS_PATH } from '../chat-mcp-menu.page';
-import { SAVE_TIMEOUT, expectSaved } from '../../utils/save-wait';
 
 const isCall = (res: Response, method: string, path: RegExp) =>
   res.request().method() === method && path.test(new URL(res.url()).pathname);
@@ -240,7 +239,7 @@ export class McpTab {
     await expect(toggle).toHaveAttribute('aria-checked', String(!enabled));
     const saved = this.page.waitForResponse(
       (res) => isCall(res, 'PUT', MENTOR_SETTINGS_PATH),
-      { timeout: SAVE_TIMEOUT },
+      { timeout: 30_000 },
     );
     await toggle.click();
     const response = await saved;
@@ -300,11 +299,11 @@ export class McpTab {
     await expect(submit).toBeEnabled({ timeout: 5_000 });
     const created = this.page.waitForResponse(
       (res) => isCall(res, 'POST', MCP_SERVER_LIST_PATH),
-      { timeout: SAVE_TIMEOUT },
+      { timeout: 30_000 },
     );
     const attached = this.page.waitForResponse(
       (res) => isCall(res, 'PUT', MENTOR_SETTINGS_PATH),
-      { timeout: SAVE_TIMEOUT },
+      { timeout: 30_000 },
     );
     await submit.click();
     const response = await created;
@@ -340,7 +339,7 @@ export class McpTab {
     await expect(this.removeDialog).toContainText(name);
     const deleted = this.page.waitForResponse(
       (res) => isCall(res, 'DELETE', new RegExp(`/mcp-servers/${serverId}/$`)),
-      { timeout: SAVE_TIMEOUT },
+      { timeout: 30_000 },
     );
     await this.removeDialog
       .getByRole('button', { name: LABELS.delete, exact: true })
@@ -356,7 +355,9 @@ export class McpTab {
   }
 
   /** Success toasts are the authoritative signal that a mutation landed. */
-  async expectToast(text: string): Promise<void> {
-    await expectSaved(this.page.getByText(text, { exact: true }).first());
+  async expectToast(text: string, timeout = 30_000): Promise<void> {
+    await expect(
+      this.page.getByText(text, { exact: true }).first(),
+    ).toBeVisible({ timeout });
   }
 }

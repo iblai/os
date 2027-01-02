@@ -12,7 +12,9 @@ process.env.E2E_RUN_ID = process.env.E2E_RUN_ID || String(Date.now());
 
 const testTimeout = process.env.TEST_TIMEOUT
   ? parseInt(process.env.TEST_TIMEOUT, 10)
-  : 240_000;
+  : process.env.CI
+    ? 120_000
+    : 120_000;
 
 const testRetries = process.env.TEST_RETRIES
   ? parseInt(process.env.TEST_RETRIES, 10)

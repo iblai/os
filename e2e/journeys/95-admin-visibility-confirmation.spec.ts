@@ -23,7 +23,6 @@ import {
   getPlatformContext,
 } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
-import { expectSaved } from '../utils/save-wait';
 
 const isVisibilitySave = (req: Request) =>
   ['PUT', 'PATCH'].includes(req.method()) &&
@@ -132,7 +131,9 @@ test.describe.serial('Journey 95: Admin visibility confirmation', () => {
       settings.confirmAdminVisibility(),
     ]);
     expect(request.postData() ?? '').toContain('viewable_by_tenant_admins');
-    await expectSaved(page.getByText(/agent updated successfully/i).first());
+    await expect(
+      page.getByText(/agent updated successfully/i).first(),
+    ).toBeVisible({ timeout: 30_000 });
     await expect(settings.adminVisibilityConfirm).toBeHidden();
     await editMentorPage.close();
 
@@ -162,14 +163,18 @@ test.describe.serial('Journey 95: Admin visibility confirmation', () => {
     await settings.setVisibility('Users');
     await expect(settings.audienceHelp).toContainText(/every member/i);
     await settings.saveButton.click();
-    await expectSaved(page.getByText(/agent updated successfully/i).first());
+    await expect(
+      page.getByText(/agent updated successfully/i).first(),
+    ).toBeVisible({ timeout: 30_000 });
     await expect(settings.adminVisibilityConfirm).toBeHidden();
 
     // All Members -> public catalog is not a narrowing either.
     await settings.setVisibility('Anyone');
     await settings.saveButton.click();
     await expect(settings.adminVisibilityConfirm).toBeHidden();
-    await expectSaved(page.getByText(/agent updated successfully/i).first());
+    await expect(
+      page.getByText(/agent updated successfully/i).first(),
+    ).toBeVisible({ timeout: 30_000 });
     await editMentorPage.close();
   });
 });
