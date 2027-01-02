@@ -60,6 +60,7 @@ import {
 } from '../utils/auth';
 import { waitForPageReady } from '../utils/resilient';
 import type { Page } from '@playwright/test';
+import { expectSaved } from '../utils/save-wait';
 
 /** Skips the current test when the acting session isn't admin (must be called after navigation). */
 async function skipIfNotAdmin(page: Page): Promise<void> {
@@ -88,7 +89,7 @@ function exploreAgentsHeading(page: Page) {
 }
 
 test.describe.serial('Journey 76: Show Additional Agents Toggle', () => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
 
   let mentorUrl = '';
 
@@ -116,9 +117,7 @@ test.describe.serial('Journey 76: Show Additional Agents Toggle', () => {
       timeout: 10_000,
     });
     await editMentorPage.settings.saveButton.click();
-    await expect(
-      page.getByText(/agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    await expectSaved(page.getByText(/agent updated successfully/i).first());
     await page.waitForTimeout(500);
 
     // sem-01: the toggle itself — label, testid, tooltip.

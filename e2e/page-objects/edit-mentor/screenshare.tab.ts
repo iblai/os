@@ -1,5 +1,6 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { isVisibleWithin } from '../../utils/resilient';
+import { expectSaved } from '../../utils/save-wait';
 
 /**
  * Accessible name of the tab panel's own heading.
@@ -140,11 +141,11 @@ export class ScreenShareTab {
     if (isOn === target) return;
 
     await this.capabilityToggle.click();
-    await expect(
+    await expectSaved(
       this.page
         .getByText(`Screen Sharing turned ${target ? 'on' : 'off'}`)
         .first(),
-    ).toBeVisible({ timeout: 15_000 });
+    );
     await expect(this.capabilityToggle).toHaveAttribute(
       'aria-checked',
       String(target),

@@ -1,4 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { expectSaved } from '../../utils/save-wait';
 
 export class SettingsTab {
   readonly page: Page;
@@ -323,9 +324,9 @@ export class SettingsTab {
       ),
       this.saveButton.click(),
     ]);
-    await expect(
+    await expectSaved(
       this.page.getByText(/Agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    );
     return request.postData() ?? '';
   }
 
@@ -407,14 +408,11 @@ export class SettingsTab {
     await expect(this.saveButton).toBeEnabled({ timeout: 10_000 });
     await this.saveButton.click();
     const toast = this.page.getByText(/agent updated successfully/i).first();
-    await this.adminVisibilityConfirm.or(toast).first().waitFor({
-      state: 'visible',
-      timeout: 30_000,
-    });
+    await expectSaved(this.adminVisibilityConfirm.or(toast).first());
     if (await this.adminVisibilityConfirm.isVisible()) {
       await this.adminVisibilityConfirmButton.click();
     }
-    await expect(toast).toBeVisible({ timeout: 30_000 });
+    await expectSaved(toast);
   }
 
   async setVisibilityAnyone(): Promise<void> {
@@ -486,9 +484,9 @@ export class SettingsTab {
     // started invalidating the mentor cache. Don't wait for networkidle here:
     // the app fires a periodic analytics heartbeat (~every 30s) so networkidle
     // can hang indefinitely in steady state.
-    await expect(
+    await expectSaved(
       this.page.getByText(/Agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    );
     // Small buffer to let the post-mutation refetch land and React re-render
     // with fresh mentor data before the caller closes/reopens the dialog.
     await this.page.waitForTimeout(500);
@@ -526,9 +524,9 @@ export class SettingsTab {
       this.saveButton.click(),
     ]);
     const response = await request.response();
-    await expect(
+    await expectSaved(
       this.page.getByText(/Agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    );
     return {
       body: request.postData() ?? '',
       url: request.url(),
@@ -572,9 +570,9 @@ export class SettingsTab {
     );
     await expect(this.saveButton).toBeEnabled({ timeout: 10_000 });
     await this.saveButton.click();
-    await expect(
+    await expectSaved(
       this.page.getByText(/Agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    );
     // Small buffer for RTK Query cache invalidation before the caller closes
     // or re-opens the dialog.
     await this.page.waitForTimeout(500);
@@ -610,9 +608,9 @@ export class SettingsTab {
     }
     await expect(this.saveButton).toBeEnabled({ timeout: 10_000 });
     await this.saveButton.click();
-    await expect(
+    await expectSaved(
       this.page.getByText(/Agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    );
     // Buffer for RTK Query cache invalidation: the mutation response triggers
     // an invalidate tag, but the refetch is async. 2 s is enough for the
     // follow-on GET to land and React to re-render before close+reopen.
@@ -641,9 +639,9 @@ export class SettingsTab {
       );
       await expect(this.saveButton).toBeEnabled({ timeout: 10_000 });
       await this.saveButton.click();
-      await expect(
+      await expectSaved(
         this.page.getByText(/agent updated successfully/i).first(),
-      ).toBeVisible({ timeout: 30_000 });
+      );
       await this.page.waitForTimeout(500);
     }
   }
@@ -670,9 +668,9 @@ export class SettingsTab {
       );
       await expect(this.saveButton).toBeEnabled({ timeout: 10_000 });
       await this.saveButton.click();
-      await expect(
+      await expectSaved(
         this.page.getByText(/agent updated successfully/i).first(),
-      ).toBeVisible({ timeout: 30_000 });
+      );
       await this.page.waitForTimeout(500);
     }
   }
@@ -715,9 +713,9 @@ export class SettingsTab {
     }
     await expect(this.saveButton).toBeEnabled({ timeout: 10_000 });
     await this.saveButton.click();
-    await expect(
+    await expectSaved(
       this.page.getByText(/agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    );
     await this.page.waitForTimeout(500);
   }
 
@@ -843,9 +841,9 @@ export class SettingsTab {
       this.saveButton.click(),
     ]);
     const response = await request.response();
-    await expect(
+    await expectSaved(
       this.page.getByText(/Agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    );
     const body = JSON.parse(request.postData() ?? '{}');
     return {
       extensions: body.allowed_file_upload_extensions,
