@@ -483,6 +483,82 @@ test.describe('Journey 80: Embed Header + LTI Redesign', () => {
     ).toHaveCount(0);
   });
 
+  // emb-prof-08: the panel keeps a Sign out row of its own below the chat
+  // until the app tells it this menu can do the job — an app that fails to
+  // load draws no menu, and one older than that item has a menu ending at
+  // Help. The announcement rides the first render, so the host has to be
+  // listening before the frame boots: addInitScript, not a later evaluate.
+  test('the extension panel is told the menu can sign out', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __hostMessages: unknown[] };
+      w.__hostMessages = [];
+      window.addEventListener('message', (event) =>
+        w.__hostMessages.push(event.data),
+      );
+    });
+    const iframe = await gotoEmbedHarness(page, page.url(), {
+      'show-user-profile': 'true',
+      client: 'chrome-extension',
+    });
+    await expect(iframe.locator('#chat-input-textarea')).toBeVisible({
+      timeout: 20_000,
+    });
+
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (
+            window as unknown as { __hostMessages: unknown[] }
+          ).__hostMessages.find(
+            (m) => (m as { signOutInMenu?: boolean })?.signOutInMenu === true,
+          ),
+        ),
+      )
+      .toMatchObject({ signOutInMenu: true });
+  });
+
+  // emb-prof-07: the Chrome extension's panel names itself on the iframe URL
+  // (`client=chrome-extension`). It is the whole surface a person is signed in
+  // to and offers no way out of its own, so the menu keeps Log Out — and the
+  // session being left is the panel's, so leaving is handed to it.
+  test('the extension panel keeps Log Out in the menu and hands the sign-out to the host', async ({
+    page,
+  }) => {
+    const iframe = await gotoEmbedHarness(page, page.url(), {
+      'show-user-profile': 'true',
+      client: 'chrome-extension',
+    });
+    await page.evaluate(() => {
+      const w = window as unknown as { __hostMessages: unknown[] };
+      w.__hostMessages = [];
+      window.addEventListener('message', (event) =>
+        w.__hostMessages.push(event.data),
+      );
+    });
+    await expect(iframe.locator('#chat-input-textarea')).toBeVisible({
+      timeout: 20_000,
+    });
+
+    await iframe.getByRole('button', { name: 'More options' }).click();
+    const logOut = iframe.getByRole('menuitem', { name: 'Log Out' });
+    await expect(logOut).toBeVisible();
+    await logOut.click();
+
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (
+            window as unknown as { __hostMessages: unknown[] }
+          ).__hostMessages.find(
+            (m) => (m as { signOut?: boolean })?.signOut === true,
+          ),
+        ),
+      )
+      .toMatchObject({ signOut: true });
+  });
+
   test('embed Profile opens the profile dialog inside the frame and Cancel closes it', async ({
     page,
   }) => {

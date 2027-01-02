@@ -126,6 +126,18 @@ describe('host display flags survive navigation', () => {
   });
 });
 
+describe('the host that named itself survives navigation', () => {
+  // Who the host is decides what the menu offers, so it has to outlive a
+  // navigation that drops the query.
+  it('carries the client name through a hard navigation', () => {
+    framed();
+    setUrl('/platform/acme/bot-1?embed=true&client=chrome-extension');
+    persistEmbedContextFromUrl();
+    setUrl('/');
+    expect(getEmbedContext()?.client).toBe('chrome-extension');
+  });
+});
+
 describe('appendEmbedContext', () => {
   beforeEach(() => setUrl(EMBED_URL));
 
