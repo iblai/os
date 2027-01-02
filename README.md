@@ -18,7 +18,7 @@ Build, deploy, and manage intelligent conversational agents — from prototype t
 
 <a href="https://os.ibl.ai"><img src="https://img.shields.io/badge/Use_it_on_the_Web-2563eb?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Use it on the Web" height="42"></a>
 &nbsp;
-<a href="https://github.com/iblai/os/releases/download/app-v0.95.38/ibl.ai_0.95.38_universal.dmg"><img src="https://img.shields.io/badge/Download_for_macOS-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="42"></a>
+<a href="https://github.com/iblai/os/releases/download/app-v0.95.39/ibl.ai_0.95.39_universal.dmg"><img src="https://img.shields.io/badge/Download_for_macOS-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="42"></a>
 &nbsp;
 <a href="https://github.com/iblai/os/releases/download/app-v0.95.39/ibl.ai_0.95.39_x64-setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" height="42"></a>
 
