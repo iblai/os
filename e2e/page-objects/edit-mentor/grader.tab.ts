@@ -20,6 +20,7 @@ import {
   type GraderSubTab,
   type GraderCriterionInput,
 } from '@iblai/iblai-js/playwright';
+import { SAVE_TIMEOUT } from '../../utils/save-wait';
 
 const SETUP_PATH = '/grader-config/';
 const RUBRIC_PATH = '/grader-config/criteria/';
@@ -288,7 +289,7 @@ export class GraderTab {
       (res) =>
         ['PUT', 'PATCH'].includes(res.request().method()) &&
         (res.request().postData() ?? '').includes(field),
-      { timeout: 30_000 },
+      { timeout: SAVE_TIMEOUT },
     );
   }
 
@@ -557,7 +558,7 @@ export class GraderTab {
           (res) =>
             ['POST', 'PATCH'].includes(res.request().method()) &&
             new URL(res.url()).pathname.endsWith(SETUP_PATH),
-          { timeout: 30_000 },
+          { timeout: SAVE_TIMEOUT },
         ),
         saveButton.click(),
       ]);

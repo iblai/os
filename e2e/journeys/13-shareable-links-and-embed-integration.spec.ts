@@ -22,6 +22,7 @@ import {
 import type { EditMentorPage } from '../page-objects/edit-mentor/edit-mentor.page';
 import { logger } from '@iblai/iblai-js/playwright';
 import { MentorTracker } from '../utils/mentor-cleanup';
+import { expectSaved } from '../utils/save-wait';
 
 // Reused across journeys — a real, small PNG already checked into the repo
 // (see journeys 08 and 20) rather than a fabricated fake-bytes file, since the
@@ -846,13 +847,13 @@ test.describe('Journey 13: Shareable Links & Embed Integration', () => {
         .first();
       await expect(saveBtn).toBeEnabled({ timeout: 5_000 });
       await saveBtn.click();
-      await expect(
+      await expectSaved(
         page
           .locator('[data-sonner-toast]', {
             hasText: /agent updated successfully/i,
           })
           .first(),
-      ).toBeVisible({ timeout: 15_000 });
+      );
       await editMentorPage.close();
 
       await editMentorPage.open('Embed');

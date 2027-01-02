@@ -1,5 +1,6 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { UsersModelsDialog } from './users-models.dialog';
+import { expectSaved } from '../../utils/save-wait';
 
 /** One provider grid card as rendered by `tabs/llm-tab.tsx`. */
 export interface LlmProviderCardInfo {
@@ -224,9 +225,7 @@ export class LlmTab {
 
     // The selection is persisted via the edit-mentor mutation and confirmed
     // with a success toast.
-    await expect(
-      this.page.getByText(/LLM updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    await expectSaved(this.page.getByText(/LLM updated successfully/i).first());
 
     // Close the model picker (it does not auto-close) so the parent dialog is
     // interactable again.

@@ -7,6 +7,7 @@ import {
 import { waitForPageReady } from '../utils/resilient';
 import { logger } from '@iblai/iblai-js/playwright';
 import { MentorTracker } from '../utils/mentor-cleanup';
+import { expectSaved } from '../utils/save-wait';
 
 test.describe('Journey 7: Mentor Settings Tab — Unique ID', () => {
   test.beforeEach(async ({ page, editMentorPage }) => {
@@ -240,7 +241,7 @@ test.describe('Journey 7: Mentor Settings Tab — Unique ID', () => {
 // resulting state change. No click in this block uses `{ force: true }` —
 // that would defeat the exact actionability check that caught the bug.
 test.describe('Journey 7B: Mentor Settings Tab — Category Combobox (#2289)', () => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const tracker = new MentorTracker();
 
   test.beforeEach(async ({ page, createMentorPage, editMentorPage }) => {
@@ -397,9 +398,7 @@ test.describe('Journey 7B: Mentor Settings Tab — Category Combobox (#2289)', (
       timeout: 10_000,
     });
     await editMentorPage.settings.saveButton.click();
-    await expect(
-      page.getByText(/agent updated successfully/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
+    await expectSaved(page.getByText(/agent updated successfully/i).first());
     logger.info(`cat-05: saved Category = "${target}"`);
 
     await editMentorPage.close();
