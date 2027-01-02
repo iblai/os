@@ -758,8 +758,15 @@ test.describe('Journey 117: Spend-limit status and expired sign-in', () => {
         await expect(dialog).toBeVisible({ timeout: 120_000 });
         await expect(close).toHaveCount(0);
 
+        // Leave every other request unanswered: one more refusal would make the
+        // app ask the host again, and hide a dialog that only changes then.
+        const isOtherApiCall = ({ pathname }: URL) =>
+          pathname.includes('/api/') &&
+          !/\/public-settings\/|\/token\/verify\//.test(pathname);
+        await context.route(isOtherApiCall, () => {});
         releaseSettings();
-        await expect(close).toBeVisible({ timeout: 90_000 });
+        await expect(close).toBeVisible({ timeout: 60_000 });
+        await context.unroute(isOtherApiCall);
 
         await close.click();
         await expect(dialog).toHaveCount(0);

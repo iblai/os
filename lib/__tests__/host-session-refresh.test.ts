@@ -332,4 +332,73 @@ describe('refreshSessionFromHost', () => {
     expect(isSignInRequired()).toBe(true);
     expect(getContinueAsGuest()).toBeNull();
   });
+
+  // The agent's settings can load after the prompt is already up, on a page
+  // that sends nothing else.
+  describe('when the agent turns out to open without signing in later', () => {
+    beforeEach(async () => {
+      await hostNeverAnswers();
+      expect(getContinueAsGuest()).toBeNull();
+      mockSendMessageToParentWebsite.mockClear();
+    });
+
+    it('lets the prompt be closed at once, without asking the host again', async () => {
+      setAgentOpensWithoutSignIn('agent-a', true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(getContinueAsGuest()).not.toBeNull();
+      expect(mockSendMessageToParentWebsite).not.toHaveBeenCalled();
+
+      getContinueAsGuest()!();
+      expect(mockReload).toHaveBeenCalledTimes(1);
+    });
+
+    it.each<[string, () => void]>([
+      ['the server still accepts the sign-in', () => signInIs(200)],
+      ['the server is down', () => signInIs(502)],
+      [
+        'the frame shares storage with the app',
+        () => mockSharesStorageWithParent.mockReturnValue(true),
+      ],
+    ])('keeps the prompt open when %s', async (_name, arrange) => {
+      arrange();
+      setAgentOpensWithoutSignIn('agent-a', true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(isSignInRequired()).toBe(true);
+      expect(getContinueAsGuest()).toBeNull();
+    });
+
+    it('does not bring the prompt back when new tokens arrive during the check', async () => {
+      mockFetch.mockImplementation(async () => {
+        clearSignInRequired();
+        return {
+          ok: false,
+          status: 401,
+          headers: new Headers({ 'content-type': 'application/json' }),
+        };
+      });
+      setAgentOpensWithoutSignIn('agent-a', true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(mockFetch).toHaveBeenCalled();
+      expect(isSignInRequired()).toBe(false);
+    });
+
+    it('keeps the prompt open when the agent stops opening without signing in during the check', async () => {
+      mockFetch.mockImplementation(async () => {
+        setAgentOpensWithoutSignIn('agent-a', false);
+        return {
+          ok: false,
+          status: 401,
+          headers: new Headers({ 'content-type': 'application/json' }),
+        };
+      });
+      setAgentOpensWithoutSignIn('agent-a', true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(mockFetch).toHaveBeenCalled();
+      expect(getContinueAsGuest()).toBeNull();
+    });
+  });
 });

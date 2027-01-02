@@ -2889,7 +2889,7 @@ Issue iblai-platform#3074. The chat read the spend-limit status every 60 seconds
 - [x] scs-11: When only the requests sent before a new sign-in arrived are refused, the saved sign-in still works and the page never answers, the person stays signed in: no dialog, dm_token and userData kept
 - [x] scs-12: Embedded on a page from another site, a visitor who never signed in opens an agent anyone may use and the server refuses one of the chat's requests (faked 401): the chat stays usable and the Sign In Again dialog never appears
 - [x] scs-13: On an agent anyone may use, an older backend answers the check of a dead sign-in with 403 instead of 401 (faked): the Sign In Again dialog can still be closed, and the chat opens for a visitor
-- [x] scs-14: On an agent anyone may use whose public settings only load after the Sign In Again dialog is up, the dialog gains its close button, and closing it opens the chat for a visitor
+- [x] scs-14: On an agent anyone may use whose public settings only load after the Sign In Again dialog is up, the dialog gains its close button even if the page sends nothing else, and closing it opens the chat for a visitor
 
 ---
 

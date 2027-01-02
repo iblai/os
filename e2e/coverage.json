@@ -8184,7 +8184,7 @@
         },
         {
           "id": "scs-14",
-          "description": "On an agent anyone may use whose public settings only load after the Sign In Again dialog is up, the dialog gains its close button, and closing it opens the chat for a visitor",
+          "description": "On an agent anyone may use whose public settings only load after the Sign In Again dialog is up, the dialog gains its close button even if the page sends nothing else, and closing it opens the chat for a visitor",
           "status": "covered"
         }
       ]

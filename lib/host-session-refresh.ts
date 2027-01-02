@@ -1,5 +1,6 @@
 import {
   beginAuthRecoveryRoundTrip,
+  isSignInRequired,
   requireSignIn,
 } from '@/lib/auth-recovery-lock';
 import { clearPerTabSession, getAuthItem } from '@/lib/auth-storage';
@@ -52,6 +53,15 @@ export function setAgentOpensWithoutSignIn(
   open: boolean,
 ): void {
   openAgentId = open ? mentorId : null;
+  if (isSignInRequired() && canContinueSignedOut()) void letPromptBeClosed();
+}
+
+// The prompt went up before the agent's settings loaded. A page that has gone
+// quiet sends no other request that would decide this again.
+async function letPromptBeClosed(): Promise<void> {
+  const signIn = await checkSavedSignIn();
+  if (signIn === 'refused' && isSignInRequired() && canContinueSignedOut())
+    requireSignIn(continueSignedOut);
 }
 
 // The answer is kept with its agent: the settings of the next agent can fail
