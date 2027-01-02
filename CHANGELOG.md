@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.17.0](https://github.com/iblai/os/compare/v1.16.2...v1.17.0) (2027-01-02)
+
+### Features
+
+* **chat:** keep Log Out in the agent menu inside the Chrome extension ([bc33cce](https://github.com/iblai/os/commit/bc33cce493b4ff13a086aa51cc6dfa81f89a254d))
+* **chat:** tell the extension panel its menu can sign out ([7989f07](https://github.com/iblai/os/commit/7989f075322170bd548f3edc3416db2e5d302b80))
+
+### Bug Fixes
+
+* **dev:** address the pre-push review on the bundler switch ([32a0d34](https://github.com/iblai/os/commit/32a0d348c1fd5c43a50491d9301e5668aaa83541))
+* **dev:** make the webpack switch work on a copied .env, and keep Sentry for e2e ([a96faba](https://github.com/iblai/os/commit/a96faba34415869d5dfd949970707e64e8d30a47))
+
+### Performance
+
+* **dev:** cut dev compile time with Turbopack and SDK barrel optimization ([432e2fb](https://github.com/iblai/os/commit/432e2fb057833f08ddaf39300cbbd01f8d80eed5))
+
+### Chores
+
+* **tauri:** record app-v0.95.38 downloads ([54056e8](https://github.com/iblai/os/commit/54056e8ec940455fd098ec88556cd4df2bb1e028))
+* **tauri:** record app-v0.95.38 downloads ([aab9047](https://github.com/iblai/os/commit/aab9047779e46ce1af24faf6ff19518f4dc15a08))
+
 ## [1.16.2](https://github.com/iblai/os/compare/v1.16.1...v1.16.2) (2026-12-27)
 
 ### Chores
