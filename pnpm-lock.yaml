@@ -80,8 +80,8 @@ importers:
         specifier: 4.166.0-ai
         version: 4.166.0-ai
       '@iblai/iblai-js':
-        specifier: 4.11.0
-        version: 4.11.0(3763f120120611a6a0f660f2ec0c3fd9)
+        specifier: 4.15.0
+        version: 4.15.0(3763f120120611a6a0f660f2ec0c3fd9)
       '@iblai/iblai-web-mentor':
         specifier: 1.3.4
         version: 1.3.4(@babel/core@7.29.7)(@types/babel__core@7.20.5)(rollup@4.62.2)(typescript@5.9.3)
@@ -1167,8 +1167,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@iblai/data-layer@2.10.0':
-    resolution: {integrity: sha512-TvWebwe5OioL653ExGmrCL48XiUouebAA3XZsfsM0aP9HywnxHffa9lOiL09UoVdA7loQ1O/c79VAFOxOEy/rA==}
+  '@iblai/data-layer@2.12.0':
+    resolution: {integrity: sha512-6YdLQRL5V53LY8OtWHrkgUlF+QF9b0bJbG3813Y9qJqQnEHTa5kIEA3zobywHNWFQmP3rNLa9U4+g8zb8vwOEA==}
     engines: {node: 25.3.0}
     peerDependencies:
       '@reduxjs/toolkit': 2.7.0
@@ -1179,8 +1179,8 @@ packages:
   '@iblai/iblai-api@4.166.0-ai':
     resolution: {integrity: sha512-dY9Jv+CkXEyTxRsOQFay5YvYe8K2LSQluJJvtssGQV2RbrxPPzONaKfnhcyarDs7Ft35Xqk1fuErjhUwNG3OIg==}
 
-  '@iblai/iblai-js@4.11.0':
-    resolution: {integrity: sha512-PwxFReHmNcnG9AnvX3bDa+e9LY3zG8rxkuKY3chLZxpMpMI/ugS5NgX32YqbE1osHn16IjqRmXLrZJ8Snf9YDw==}
+  '@iblai/iblai-js@4.15.0':
+    resolution: {integrity: sha512-Ih9ggZe6k5ysJ0t1wa2SrZj5mlg27SQKSh60Cgb+gDfWibj45FyPGKeABcrHUM+15wdLpZwyvzyEYwhFQI/g+Q==}
     engines: {node: '>=20.0.0'}
     hasBin: true
     peerDependencies:
@@ -1204,19 +1204,19 @@ packages:
   '@iblai/iblai-web-mentor@1.3.4':
     resolution: {integrity: sha512-w0K22cQl/LquXDDnVi7DgiOeuS+iha85poZxuLCtJqvwyCxAMLch1DWN3LbNCxw+YGhrV7BOEENp8s7bZ+7ZGw==}
 
-  '@iblai/mcp@3.6.0':
-    resolution: {integrity: sha512-mJZL7wkdCjeYB1hyKGcXKVm38weAUFURxq6e9uQtOYrTk6vW6aRl4YFAdYsOLuCn0GjcNCeb0HZmBoz5HUVOyQ==}
+  '@iblai/mcp@3.7.0':
+    resolution: {integrity: sha512-u4CEf9Q/Odk8wS1ev/gZQwORCyrf6M7r5SOzePqnIyEvsj/hSgOwkQj2ZFIfa9bx9AOlrAuKaDapF8Ni9t6i4A==}
     engines: {node: '>=20.0.0'}
     hasBin: true
 
-  '@iblai/web-containers@3.10.0':
-    resolution: {integrity: sha512-gXHOnEjFtTJ8gQ2fIV5gki/dlC1i/hUCcNA6Ewgl1OL1HxRdnJZ1enWET7u8OqYsEpZ9kGy2/UtXZHvqDjbuYA==}
+  '@iblai/web-containers@3.14.0':
+    resolution: {integrity: sha512-4FY9xRrfnZm1wD0CFs5iW4IeDKH7nofvlE61pmogS2ppwVDKOaQ4dPJaf/azj23Z+MepP7ohZbAuNSmjQbVymg==}
     engines: {node: 25.3.0}
     peerDependencies:
-      '@iblai/agent-ai': 2.15.3
-      '@iblai/data-layer': 2.10.0
+      '@iblai/agent-ai': 2.16.1
+      '@iblai/data-layer': 2.12.0
       '@iblai/iblai-api': 4.166.0-ai
-      '@iblai/web-utils': 3.10.0
+      '@iblai/web-utils': 3.12.0
       '@livekit/components-react': 2.8.1
       '@radix-ui/react-dialog': ^1.1.7
       '@reduxjs/toolkit': 2.7.0
@@ -1241,8 +1241,8 @@ packages:
       sonner:
         optional: true
 
-  '@iblai/web-utils@3.10.0':
-    resolution: {integrity: sha512-M7K6IuGlpGaEz/EnccNGx5jQIFEy1WieaM10k0xHTTRiVvcxpn+JenEJsX+ylRusIWZXjEpu4uL0zB+ozffP8A==}
+  '@iblai/web-utils@3.12.0':
+    resolution: {integrity: sha512-9OQq+Dnz5N/2+cxsSXqJHRD2jUVG3evgiBxqvnw0qmv+WXgJbEv/mqlVEDXYVctMXTevj/R29O2sHvVB48Po/A==}
     engines: {node: 25.3.0}
     peerDependencies:
       '@iblai/data-layer': ^1.1.2
@@ -7671,6 +7671,9 @@ packages:
     resolution: {integrity: sha512-b94GiNHQNy6JNTrt5w6zNyffMrNkXZb3KTkCZJb2V1xaEGCk093vkZ2jk3tpaeP33/OiXC+WvK9AxUebnf5nbw==}
     engines: {node: '>= 0.6.3'}
 
+  leaflet@1.9.4:
+    resolution: {integrity: sha512-nxS1ynzJOmOlHp+iL3FyWqK89GtNL8U8rvlMOsQdTTssxZwCXh8N2NB3GDQOL+YR3XnWyZAxwQixURb+FA74PA==}
+
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
     engines: {node: '>= 0.8.0'}
@@ -10018,7 +10021,6 @@ packages:
 
   tw-animate-css@1.2.9:
     resolution: {integrity: sha512-9O4k1at9pMQff9EAcCEuy1UNO43JmaPQvq+0lwza9Y0BQ6LB38NiMj+qHqjoQf40355MX+gs6wtlR6H9WsSXFg==}
-    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -11206,7 +11208,7 @@ snapshots:
       - yaml
       - zod
 
-  '@iblai/data-layer@2.10.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)':
+  '@iblai/data-layer@2.12.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)':
     dependencies:
       '@iblai/iblai-api': 4.166.0-ai
       '@reduxjs/toolkit': 2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
@@ -11219,13 +11221,13 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@iblai/iblai-js@4.11.0(3763f120120611a6a0f660f2ec0c3fd9)':
+  '@iblai/iblai-js@4.15.0(3763f120120611a6a0f660f2ec0c3fd9)':
     dependencies:
-      '@iblai/data-layer': 2.10.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
+      '@iblai/data-layer': 2.12.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
       '@iblai/iblai-api': 4.166.0-ai
-      '@iblai/mcp': 3.6.0
-      '@iblai/web-containers': 3.10.0(c1ee7919ee169bbe4ca9d80dd0528b06)
-      '@iblai/web-utils': 3.10.0(@iblai/data-layer@2.10.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(@iblai/iblai-api@4.166.0-ai)(@tauri-apps/api@2.12.5)(@tauri-apps/plugin-os@2.3.2)(@types/react@19.1.17)(next@15.5.29(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@20.17.48)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(redux@5.0.1)(sonner@2.0.7(react-dom@19.1.0(react@19.1.0))(react@19.1.0))
+      '@iblai/mcp': 3.7.0
+      '@iblai/web-containers': 3.14.0(01c4de5072d0741363be00828c3e758c)
+      '@iblai/web-utils': 3.12.0(@iblai/data-layer@2.12.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(@iblai/iblai-api@4.166.0-ai)(@tauri-apps/api@2.12.5)(@tauri-apps/plugin-os@2.3.2)(@types/react@19.1.17)(next@15.5.29(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@20.17.48)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(redux@5.0.1)(sonner@2.0.7(react-dom@19.1.0(react@19.1.0))(react@19.1.0))
       '@radix-ui/react-dialog': 1.1.7(@types/react-dom@19.2.1(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@reduxjs/toolkit': 2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
       axios: 1.22.0
@@ -11273,7 +11275,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@iblai/mcp@3.6.0':
+  '@iblai/mcp@3.7.0':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.1(zod@4.6.6)
       zod: 4.6.6
@@ -11281,12 +11283,12 @@ snapshots:
       - '@cfworker/json-schema'
       - supports-color
 
-  '@iblai/web-containers@3.10.0(c1ee7919ee169bbe4ca9d80dd0528b06)':
+  '@iblai/web-containers@3.14.0(01c4de5072d0741363be00828c3e758c)':
     dependencies:
       '@iblai/agent-ai': 2.15.3(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
-      '@iblai/data-layer': 2.10.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
+      '@iblai/data-layer': 2.12.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
       '@iblai/iblai-api': 4.166.0-ai
-      '@iblai/web-utils': 3.10.0(@iblai/data-layer@2.10.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(@iblai/iblai-api@4.166.0-ai)(@tauri-apps/api@2.12.5)(@tauri-apps/plugin-os@2.3.2)(@types/react@19.1.17)(next@15.5.29(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@20.17.48)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(redux@5.0.1)(sonner@2.0.7(react-dom@19.1.0(react@19.1.0))(react@19.1.0))
+      '@iblai/web-utils': 3.12.0(@iblai/data-layer@2.12.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(@iblai/iblai-api@4.166.0-ai)(@tauri-apps/api@2.12.5)(@tauri-apps/plugin-os@2.3.2)(@types/react@19.1.17)(next@15.5.29(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@20.17.48)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(redux@5.0.1)(sonner@2.0.7(react-dom@19.1.0(react@19.1.0))(react@19.1.0))
       '@radix-ui/react-accordion': 1.2.8(@types/react-dom@19.2.1(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@radix-ui/react-avatar': 1.1.7(@types/react-dom@19.2.1(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@radix-ui/react-checkbox': 1.2.3(@types/react-dom@19.2.1(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -11339,6 +11341,7 @@ snapshots:
       jquery: 3.7.1
       jspdf: 4.2.1
       katex: 0.18.2
+      leaflet: 1.9.4
       lucide-react: 0.528.0(react@19.1.0)
       next-themes: 0.4.6(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       pdfjs-dist: 4.8.69
@@ -11389,10 +11392,10 @@ snapshots:
       - supports-color
       - vinxi
 
-  '@iblai/web-utils@3.10.0(@iblai/data-layer@2.10.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(@iblai/iblai-api@4.166.0-ai)(@tauri-apps/api@2.12.5)(@tauri-apps/plugin-os@2.3.2)(@types/react@19.1.17)(next@15.5.29(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@20.17.48)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(redux@5.0.1)(sonner@2.0.7(react-dom@19.1.0(react@19.1.0))(react@19.1.0))':
+  '@iblai/web-utils@3.12.0(@iblai/data-layer@2.12.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(@iblai/iblai-api@4.166.0-ai)(@tauri-apps/api@2.12.5)(@tauri-apps/plugin-os@2.3.2)(@types/react@19.1.17)(next@15.5.29(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@20.17.48)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(redux@5.0.1)(sonner@2.0.7(react-dom@19.1.0(react@19.1.0))(react@19.1.0))':
     dependencies:
       '@ai-sdk/openai-compatible': 3.0.5(zod@4.6.6)
-      '@iblai/data-layer': 2.10.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
+      '@iblai/data-layer': 2.12.0(@reduxjs/toolkit@2.7.0(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
       '@iblai/iblai-api': 4.166.0-ai
       '@modelcontextprotocol/sdk': 1.32.1(zod@4.6.6)
       '@reduxjs/toolkit': 2.11.2(react-redux@9.2.0(@types/react@19.1.17)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
@@ -18311,6 +18314,8 @@ snapshots:
   lazystream@1.0.1:
     dependencies:
       readable-stream: 2.3.8
+
+  leaflet@1.9.4: {}
 
   levn@0.4.1:
     dependencies:

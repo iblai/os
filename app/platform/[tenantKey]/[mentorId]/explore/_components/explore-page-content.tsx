@@ -16,6 +16,7 @@ import {
   useSetDefaultMentorMutation,
   useClearDefaultMentorMutation,
 } from '@iblai/iblai-js/data-layer';
+import type { DefaultMentor } from '@iblai/iblai-js/data-layer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useNavigate } from '@/hooks/user-navigate';
@@ -52,18 +53,6 @@ export function isAgentCreatedBy(
   const data = item.data as { created_by?: unknown } | undefined;
   return data?.created_by === username;
 }
-
-/**
- * What the recently-accessed response carries for the user's own default. The
- * SDK declares this shape but does not export it by name, and only the id
- * identifies the agent — the `slug` and `name` it also carries would match no
- * card, since cards are keyed on `unique_id`.
- */
-type UsersDefaultAgent = {
-  unique_id?: string;
-  /** Older payloads carry only the id, under `mentor`. */
-  mentor?: string;
-};
 
 interface ExplorePageContentProps {
   tenantKey: string;
@@ -219,7 +208,9 @@ export function ExplorePageContent({ tenantKey }: ExplorePageContentProps) {
   // `recent_mentors` off it the same way.
   const usersDefault = (
     recentlyAccessed as unknown as {
-      default_mentor?: UsersDefaultAgent | null;
+      // `mentor` is not on DefaultMentor: older payloads carry only the id
+      // under that name.
+      default_mentor?: (DefaultMentor & { mentor?: string }) | null;
     }
   )?.default_mentor;
   // Matched against each card's `unique_id`, so only the id identifies it; the
