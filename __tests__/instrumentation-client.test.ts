@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Capture what sentry.client.config passes to Sentry without running the real SDK.
+// Capture what instrumentation-client passes to Sentry without running the real SDK.
 const init = vi.fn();
 // Typed with the options argument the real `replayIntegration` receives;
 // a zero-arg implementation makes `mock.calls[0][0]` a type error.
@@ -8,18 +8,20 @@ const replayIntegration = vi.fn((_options?: Record<string, unknown>) => ({
   name: 'Replay',
 }));
 const captureConsoleIntegration = vi.fn(() => ({ name: 'CaptureConsole' }));
+const captureRouterTransitionStart = vi.fn();
 
 vi.mock('@sentry/nextjs', () => ({
   init,
   replayIntegration,
   captureConsoleIntegration,
+  captureRouterTransitionStart,
 }));
 
 vi.mock('@/lib/config', () => ({
   getEnv: (_key: string, fallback: string) => fallback,
 }));
 
-describe('sentry.client.config', () => {
+describe('instrumentation-client', () => {
   beforeEach(() => {
     vi.resetModules();
     init.mockClear();
@@ -28,7 +30,7 @@ describe('sentry.client.config', () => {
   });
 
   it('initializes Sentry once with performance-tuned sampling', async () => {
-    await import('../sentry.client.config');
+    await import('../instrumentation-client');
 
     expect(init).toHaveBeenCalledTimes(1);
     const cfg = init.mock.calls[0][0];
@@ -41,17 +43,25 @@ describe('sentry.client.config', () => {
     expect(cfg.replaysOnErrorSampleRate).toBe(1.0);
   });
 
+  // Next calls this export on every client navigation; without it a navigation
+  // is not tied to its trace.
+  it('exports the router transition hook Next looks for', async () => {
+    const mod = await import('../instrumentation-client');
+
+    expect(mod.onRouterTransitionStart).toBe(captureRouterTransitionStart);
+  });
+
   // Console errors carry per-person parts; without this hook each became its
   // own Sentry issue (iblai/iblai-platform#3073).
   it('groups console errors with the shared fingerprint hook', async () => {
-    await import('../sentry.client.config');
+    await import('../instrumentation-client');
     const { sentryBeforeSend } = await import('../lib/sentry-fingerprint');
 
     expect(init.mock.calls[0][0].beforeSend).toBe(sentryBeforeSend);
   });
 
   it('configures Session Replay to mask text, block media, and cap mutations', async () => {
-    await import('../sentry.client.config');
+    await import('../instrumentation-client');
 
     expect(replayIntegration).toHaveBeenCalledTimes(1);
     const replayOpts = replayIntegration.mock.calls[0][0];
@@ -60,6 +70,35 @@ describe('sentry.client.config', () => {
       blockAllMedia: true,
       mutationLimit: 1500,
       mutationBreadcrumbLimit: 500,
+    });
+  });
+
+  // Sentry has no DSN env var to clear: the config falls back to a hardcoded
+  // one, so dev would otherwise record every local session.
+  describe('development opt-out', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it('does not initialize Sentry in development', async () => {
+      vi.stubEnv('NODE_ENV', 'development');
+      vi.stubEnv('NEXT_PUBLIC_IBL_SENTRY_DEV', '');
+
+      vi.resetModules();
+      await import('../instrumentation-client');
+
+      expect(init).not.toHaveBeenCalled();
+      expect(replayIntegration).not.toHaveBeenCalled();
+    });
+
+    it('initializes when development opts back in', async () => {
+      vi.stubEnv('NODE_ENV', 'development');
+      vi.stubEnv('NEXT_PUBLIC_IBL_SENTRY_DEV', 'true');
+
+      vi.resetModules();
+      await import('../instrumentation-client');
+
+      expect(init).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -78,7 +117,7 @@ describe('sentry.client.config', () => {
       'https://api.example.com/api/ai-mentor/orgs/acme/sessions/?page=2';
 
     const loadConfig = async () => {
-      await import('../sentry.client.config');
+      await import('../instrumentation-client');
       return init.mock.calls[0][0];
     };
 

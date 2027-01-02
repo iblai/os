@@ -1,6 +1,6 @@
 //! Sentry reporting for the Rust side of the app.
 //!
-//! The WebView already reports its own errors (`sentry.client.config.ts`),
+//! The WebView already reports its own errors (`instrumentation-client.ts`),
 //! but nothing here did: a Rust failure existed only as a line on a stderr
 //! no desktop user ever reads, so a background installer that 404s showed as
 //! a spinner that never resolves and produced no signal at all.
@@ -19,7 +19,7 @@
 //!   noise.
 //!
 //! Reports into the SAME self-hosted project as the web app
-//! (`sentry.client.config.ts`), so this needs no setup to work and both halves
+//! (`instrumentation-client.ts`), so this needs no setup to work and both halves
 //! of one user's bad session land in one place. Two things keep the Rust
 //! events findable in a project whose console integration reports every
 //! `console.error` of a streaming chat app: the `runtime` tag below, and a
@@ -53,7 +53,7 @@ const SETTINGS_TELEMETRY: &str = "telemetry";
 const DSN_VAR: &str = "IBL_SENTRY_DSN_DESKTOP";
 
 /// The web app's project, shared by default — same literal as the fallback in
-/// `sentry.client.config.ts` / `components/sentry-init.tsx`. A DSN is a public
+/// `instrumentation-client.ts` / `components/sentry-init.tsx`. A DSN is a public
 /// ingest key, not a secret: this one already ships in the web bundle under
 /// `NEXT_PUBLIC_IBL_SENTRY_DSN`.
 const DEFAULT_DSN: &str = "https://f953ef66c4e0d5bda480069132dc9aee@sentry.ibl.network/33";
@@ -614,7 +614,7 @@ mod tests {
     fn rust_events_stay_findable_in_the_shared_project() {
         assert_eq!(
             DEFAULT_DSN, "https://f953ef66c4e0d5bda480069132dc9aee@sentry.ibl.network/33",
-            "must stay the project sentry.client.config.ts reports to"
+            "must stay the project instrumentation-client.ts reports to"
         );
         let release = options().release.expect("a release tag");
         assert!(

@@ -3,6 +3,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import withBundleAnalyzer from '@next/bundle-analyzer';
 import type { NextConfig } from 'next';
 import type { RemotePattern } from 'next/dist/shared/lib/image-config';
+import { sentryEnabled } from './lib/sentry-enabled';
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
@@ -122,7 +123,19 @@ const nextConfig: NextConfig = {
     // Tree-shake barrel exports from these heavy libraries so only what's
     // actually used is bundled. Next optimizes a built-in list by default;
     // these are large ones this app uses that aren't covered.
-    optimizePackageImports: ['recharts', 'date-fns', 'lucide-react'],
+    optimizePackageImports: [
+      'recharts',
+      'date-fns',
+      'lucide-react',
+      // Dev does not tree-shake, so a route importing one SDK component pulls
+      // the whole ~6k-file tree behind these barrels. Matched against the
+      // specifier as written: `@iblai/iblai-js` alone never fires.
+      '@iblai/iblai-js/web-containers',
+      '@iblai/iblai-js/web-containers/next',
+      '@iblai/iblai-js/web-utils',
+      '@iblai/iblai-js/data-layer',
+      '@iblai/web-containers',
+    ],
   },
   // Prevent CDN/browser from serving stale HTML that references old chunk hashes.
   // Static assets under /_next/static/ already get immutable caching from Next.js.
@@ -156,11 +169,10 @@ const nextConfig: NextConfig = {
     '@sentry/node-core',
   ],
   productionBrowserSourceMaps: false,
-  turbopack: {
-    rules: {
-      '*.svg': ['@svgr/webpack'],
-    },
-  },
+  // Empty on purpose: a rule here names a loader Turbopack must resolve, and
+  // @svgr/webpack is not a dependency. Add both together if SVGs ever become
+  // modules rather than image URLs.
+  turbopack: {},
   webpack: (config, { dev }) => {
     if (dev) {
       // Only use polling in Docker/container environments where file watching doesn't work
@@ -213,6 +225,13 @@ const sentryWebpackPluginOptions = {
   },
 };
 
+// Dev skips the plugin for its build-time cost only. It does NOT keep the
+// browser SDK out: Next loads instrumentation-client.ts itself, through its own
+// `private-next-instrumentation-client` alias, so that file's `import * as
+// Sentry` stays in the dev graph either way and the guard inside it is what
+// actually stops Sentry starting. Do not drop that guard.
 export default withAnalyzer(
-  withSentryConfig(withNextIntl(nextConfig), sentryWebpackPluginOptions),
+  sentryEnabled
+    ? withSentryConfig(withNextIntl(nextConfig), sentryWebpackPluginOptions)
+    : withNextIntl(nextConfig),
 );

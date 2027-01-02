@@ -209,6 +209,9 @@ const config = defineConfig({
             url: 'http://localhost:3000',
             reuseExistingServer: !process.env.CI,
             timeout: 120_000,
+            // Journey 118 drives the app's own Sentry client, which `next dev`
+            // otherwise leaves unstarted.
+            env: { NEXT_PUBLIC_IBL_SENTRY_DEV: 'true' },
           },
         ]),
     // Second-origin embed test harness (issue #2586) — always started,

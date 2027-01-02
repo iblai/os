@@ -21,6 +21,27 @@ describe('Playwright Chromium sandbox', () => {
   });
 });
 
+// `next dev` leaves Sentry unstarted, and journey 118 asserts the app exposes a
+// Sentry client it can drive. Without this the dev-served e2e run fails eight
+// tests on a positive control, not on the behaviour under test.
+describe('Playwright dev server', () => {
+  it('opts the dev-served app back into Sentry', () => {
+    const servers = Array.isArray(e2eConfig.webServer)
+      ? e2eConfig.webServer
+      : e2eConfig.webServer
+        ? [e2eConfig.webServer]
+        : [];
+    const appServer = servers.find((s) => s.command === 'pnpm dev');
+
+    // Absent when MENTOR_NEXTJS_HOST points the suite at an external server.
+    if (!appServer) {
+      expect(process.env.MENTOR_NEXTJS_HOST).toBeTruthy();
+      return;
+    }
+    expect(appServer.env?.NEXT_PUBLIC_IBL_SENTRY_DEV).toBe('true');
+  });
+});
+
 // The CI image ships its own browser build, which must match the Playwright we
 // install, or the e2e run uses a browser the test code was not built against.
 describe('Playwright version pinning', () => {

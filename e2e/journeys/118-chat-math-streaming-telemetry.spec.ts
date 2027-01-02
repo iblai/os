@@ -88,7 +88,15 @@ test.describe('Journey 118: Chat maths while a reply streams', () => {
       client.captureMessage(message);
       return true;
     }, marker);
-    expect(sent, 'the app exposes a Sentry client').toBe(true);
+    // `next dev` leaves Sentry unstarted. playwright.config.ts passes
+    // NEXT_PUBLIC_IBL_SENTRY_DEV to the server it starts itself, but a dev
+    // server already on :3000 is reused as-is (reuseExistingServer), so say how
+    // to fix it rather than failing on the control with no explanation.
+    expect(
+      sent,
+      'the app exposes a Sentry client — restart your dev server with ' +
+        'NEXT_PUBLIC_IBL_SENTRY_DEV=true, or stop it and let Playwright start one',
+    ).toBe(true);
     await expect
       .poll(() => envelopeBodies.some((body) => body.includes(marker)), {
         timeout: 15_000,
