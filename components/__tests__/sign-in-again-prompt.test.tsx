@@ -42,6 +42,58 @@ describe('SignInAgainPrompt', () => {
     expect(screen.getByRole('button', { name: 'signIn' })).toBeInTheDocument();
   });
 
+  it('cannot be closed when the agent needs a sign-in', async () => {
+    render(<SignInAgainPrompt />);
+    act(() => requireSignIn());
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'close' })).toBeNull();
+  });
+
+  it.each([
+    [
+      'the X',
+      () => userEvent.click(screen.getByRole('button', { name: 'close' })),
+    ],
+    ['Escape', () => userEvent.keyboard('{Escape}')],
+  ])(
+    'goes on as a guest from %s when the agent allows it',
+    async (_, close) => {
+      const asGuest = vi.fn();
+      render(<SignInAgainPrompt />);
+      act(() => requireSignIn(asGuest));
+      expect(screen.getByRole('alertdialog')).toHaveTextContent(
+        /^titledescriptionsignIn$/,
+      );
+
+      await close();
+
+      expect(asGuest).toHaveBeenCalledTimes(1);
+      expect(mockSignInAgain).not.toHaveBeenCalled();
+    },
+  );
+
+  // The agent's settings can arrive after the prompt is already up.
+  it('can be closed once the agent turns out to be open to guests', async () => {
+    const asGuest = vi.fn();
+    render(<SignInAgainPrompt />);
+    act(() => requireSignIn());
+    act(() => requireSignIn(asGuest));
+
+    await userEvent.click(screen.getByRole('button', { name: 'close' }));
+    expect(asGuest).toHaveBeenCalledTimes(1);
+  });
+
+  it('can no longer be closed once the agent needs a sign-in', () => {
+    render(<SignInAgainPrompt />);
+    act(() => requireSignIn(vi.fn()));
+    act(() => requireSignIn());
+
+    expect(screen.queryByRole('button', { name: 'close' })).toBeNull();
+  });
+
   it('starts the sign-in from its one button', async () => {
     render(<SignInAgainPrompt />);
     act(() => requireSignIn());
